@@ -906,6 +906,12 @@ const mixin = {
   updateAbyss(dt) {
     const ab = this.ab;
     if (!ab || this.isPaused) return;
+    // (8.2.12) The wind's dip under a strike comes back up whatever happens next. It used to be
+    // counted down only further on, past the exit's and the elevator's early returns: when the
+    // last case of a Chaos level (or below the Edge) held lightning, or a strike had just
+    // landed, the wind stayed at about a third of its level all the way to the exit or
+    // through the ride up.
+    if (ab.duck > 0) { ab.duck = Math.max(0, ab.duck - dt); this._abDuck(); }
     // (8.1.0) Riding the elevator up from below the Edge: the chaos clock waits.
     if (ab.lift && ab.lift.ride) { this._abUpdateRide(dt); return; }
     // The clock: a run's own, or the chaos clock (it waits while the exit is open).
@@ -921,7 +927,6 @@ const mixin = {
     }
     ab.cover = Math.max(0, ab.cover - dt);
     ab.grace = Math.max(0, ab.grace - dt);
-    if (ab.duck > 0) { ab.duck = Math.max(0, ab.duck - dt); this._abDuck(); }
     ab.nextStrike -= dt;
     if (ab.nextStrike <= 0) this._abStrike();
     this._abUpdateCreatures(dt);
@@ -1102,7 +1107,10 @@ export default {
   },
   room() { return AB_ROOM; },
   turns(game) { return game.state === STATE && !(game.ab && game.ab.lift && game.ab.lift.ride); },
-  blockPause(game) { return !!(game.ab && game.ab.lift && game.ab.lift.ride); },
+  // (8.2.12) Not once the game is already paused: a ride the page itself paused (the phone
+  // locked, another app) could never be resumed, as the three-finger tap was refused too
+  // (as Island Mode's rides: js/modes/island.js).
+  blockPause(game) { return !!(game.ab && game.ab.lift && game.ab.lift.ride) && !game.isPaused; },
   blockStride(game) { return !!(game.ab && game.ab.lift && game.ab.lift.ride); },
   surroundings() { return [1.0, 0.0]; },     // no walls anywhere
   strideSig(game) { return game.ab ? `${!!game.ab.exit}|${!!game.ab.lift}|${!!(game.ab.lift && game.ab.lift.ride)}` : ''; },

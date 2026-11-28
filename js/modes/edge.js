@@ -732,7 +732,10 @@ export default {
   },
   room() { return ED_ROOM; },
   turns(game) { return game.state === STATE && !(game.ed && (game.ed.falling || game.ed.next)); },
-  blockPause(game) { return !!(game.ed && game.ed.falling); },
+  // (8.2.12) Not once the game is already paused: a fall the page itself paused (the phone
+  // locked, another app) could never be resumed, as the three-finger tap was refused too,
+  // and the run could only be quit (as Island Mode's rides: js/modes/island.js).
+  blockPause(game) { return !!(game.ed && game.ed.falling) && !game.isPaused; },
   // (Between crossings you keep the way you face: the next crossing is laid out ahead of it.)
   keepFacing(game) { return !!(game.ed && game.ed.next); },
   blockStride(game) { return !!(game.ed && (game.ed.falling || game.ed.next || game.ed.dead)); },

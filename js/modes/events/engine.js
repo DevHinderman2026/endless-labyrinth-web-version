@@ -337,7 +337,8 @@ export const EngineMixin = {
       } else {
         const ev = pair;
         const feed = this.eventFeed;
-        const fresh = feed.fetchedAt !== null && performance.now() / 1000 - feed.fetchedAt < EVENT_START_CHECK;
+        // (8.2.12: by the feed's own count, which a phone's sleep does not hold back.)
+        const fresh = feed.fetchedAt !== null && feed.age() < EVENT_START_CHECK;
         if (!fresh) {
           // Check the event's file again before a run starts, so one the developer
           // has stopped or changed is never played from an old copy.
@@ -390,7 +391,13 @@ export const EngineMixin = {
     this.evPreparing = token;
     const files = [...new Set([...soundFiles(ev), ev.item.bonus_file].filter((f) => f))];
     const audio = this.audio;
-    this.evRecordings = {};
+    // (8.2.12) Each unpacking fills a table of its own. They all filled, and emptied,
+    // this.evRecordings: back out of an event still being unpacked and double tap one
+    // again, and the first, finishing, threw away the table the second was still
+    // filling. The second then failed, its event never started, and the Events menu
+    // took no swipes until a triple tap.
+    const recs = {};
+    this.evRecordings = recs;
     // The background drone of a battle or tower room is picked now and decoded with
     // the rest, so it starts the moment the run does, as on the desktop.
     this.evPrepicked = null;
@@ -405,11 +412,11 @@ export const EngineMixin = {
       for (const kind of ['dry', 'dull', 'dull1']) {
         try { if (pair[kind]) got[kind] = await audio._decodeEntry(pair[kind]); } catch (e) { /* the theme's own sound is used */ }
       }
-      if (got.dry) this.evRecordings[stemOf(f)] = got;
+      if (got.dry) recs[stemOf(f)] = got;
     })]).then(() => {
       if (this.evPreparing !== token || this.state !== S_EVENTS_MENU) {
         if (this.evPreparing === token) this.evPreparing = null;
-        if (this.state !== S_EVENT) this.evRecordings = null;
+        if (this.state !== S_EVENT && this.evRecordings === recs) this.evRecordings = null;
         return;
       }
       this.evPreparing = null;

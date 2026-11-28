@@ -268,6 +268,7 @@ export class Gestures {
           this.turnTimer = null;
           g.turn = null;
           g.stride = dy < 0 ? 'run' : 'back';
+          g.strideId = t.identifier;     // (8.2.12: the finger that runs, see _end)
           this.emit(dy < 0 ? 'run_start' : 'back_start');
         }
         continue;
@@ -307,6 +308,7 @@ export class Gestures {
           // Slide up and hold: a run; slide down and hold: a backward walk. Either
           // lasts for as long as this finger stays down.
           g.stride = dy < 0 ? 'run' : 'back';
+          g.strideId = t.identifier;     // (8.2.12: the finger that runs, see _end)
           this.emit(dy < 0 ? 'run_start' : 'back_start');
         } else this.emit(dy > 0 ? 'down' : 'up');
       }
@@ -321,6 +323,10 @@ export class Gestures {
       g.touches.delete(t.identifier);
       if (g.accelId === t.identifier) this._releaseAccel();
       if (g.turn && g.turn.id === t.identifier) this._endTurn();     // the turning finger itself
+      // (8.2.12) The running finger itself, as a turn's and the throttle's. Until now a run
+      // or a backward walk ended only when every finger had lifted, so with a second finger
+      // resting on the screen you kept running after the running finger was lifted.
+      if (g.stride && g.strideId === t.identifier) this._endStride();
     }
     if (g.touches.size > 0) return;
     this._cancelHold();

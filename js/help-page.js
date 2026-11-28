@@ -93,6 +93,7 @@ let audio = null;
 let ready = null;       // the packs, attached
 let current = null;
 let watcher = null;
+let asked = 0;          // (8.2.12) the Play presses so far: only the latest one's sound plays
 
 function status(text) {
   $('demo-bar').hidden = false;
@@ -113,6 +114,10 @@ async function playDemo(button, section, item) {
   // here, before anything is waited for.
   if (!audio) { audio = new AudioEngine(); audio.unlock(); } else audio.resume();
   stopDemo(false);
+  // (8.2.12) A second Play pressed while the first was still being got ready (the first
+  // one of a visit reads the packs' lists, which takes a moment) used to play both sounds
+  // at once, and Stop stopped only the later one. Now only the latest press plays.
+  const mine = ++asked;
   const title = words(item.title);
   status(`Getting ${title} ready.`);
   try {
@@ -130,11 +135,13 @@ async function playDemo(button, section, item) {
     audio.setRoom(room);
     const buf = await audio.prepare(item.sound);
     if (!buf) throw new Error('missing');
+    if (mine !== asked) return;         // (8.2.12: another Play has been pressed since)
     current = audio.play(item.sound);
     if (!current) throw new Error('missing');
   } catch (e) {
     ready = null;
     console.warn(e);
+    if (mine !== asked) return;         // (8.2.12: the later press says how it went)
     status('That sound could not be played. Check your internet connection and try again.');
     return;
   }

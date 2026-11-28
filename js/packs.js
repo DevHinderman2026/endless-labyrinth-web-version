@@ -157,11 +157,17 @@ export async function loadPacks(onProgress = () => {}) {
     const url = 'packs/' + p.file;
     let blob = null;
     if (cache) {
-      const hit = await cache.match(url);
-      if (hit) {
-        blob = await hit.blob();
-        if (blob.size !== p.bytes) blob = null;
-      }
+      // (8.2.12) A kept copy that cannot be read (a phone that has let go of part of what
+      // it kept for the site) is a copy that is not there, as openPacks has it: the pack
+      // is downloaded again. Until now the failure ended the loading, with "Check your
+      // internet connection", on every try.
+      try {
+        const hit = await cache.match(url);
+        if (hit) {
+          blob = await hit.blob();
+          if (blob.size !== p.bytes) blob = null;
+        }
+      } catch (e) { blob = null; }
     }
     if (blob) {
       done += p.bytes;

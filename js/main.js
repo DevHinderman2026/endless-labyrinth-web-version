@@ -121,6 +121,9 @@ async function start() {
     setText('progress', '');   // (6.0.0 review fix: it went on saying "Loading sounds: 91 percent.")
     speech.speak(msg);
     $('start').disabled = false;
+    // (8.2.12) The sound engine made for this try is closed: each failed try used to leave
+    // one running, and a phone allows only a few.
+    try { audio.ctx.close(); } catch (err) { /* closed already */ }
     audio = null;
     return;
   }
@@ -167,14 +170,60 @@ function begin() {
 
 // Every touch, tap and key press wakes the sound if the phone has stopped it:
 // these are the moments a phone allows sound to start again.
+//
+// (Web 8.2.12, Russell, 28 November 2026: on an iPhone and an iPad the sounds dropped out
+// during play until he tapped the screen.) An iPhone lets a NEW sound engine start only
+// inside a touch that it counts as a tap: a finger put down and lifted again without
+// moving. The lift that ends a swipe or a slide does not count (WebKit bugs 212117 and
+// 248265), and the game is played with swipes. So each touch is watched from its start:
+// `tap` is true for a key press, a click, and a touch whose fingers all lifted within
+// TAP_MS without any of them moving more than TAP_PX. Only then is a new engine made (a
+// fresh one for the run, or a spare if the old one has stopped: js/audio.js fresh and
+// wake); after any other touch the engine there is only asked to carry on.
+const TAP_PX = 10;
+const TAP_MS = 600;
+const fingers = new Map();    // finger -> where and when it came down
+let touchMoved = false;       // some finger of this touch has moved, or stayed down too long
+const passive = { capture: true, passive: true };
+document.addEventListener('touchstart', (e) => {
+  if (e.touches.length === e.changedTouches.length) { fingers.clear(); touchMoved = false; }   // the first fingers of a new touch
+  for (const t of e.changedTouches) fingers.set(t.identifier, [t.clientX, t.clientY, performance.now()]);
+}, passive);
+document.addEventListener('touchmove', (e) => {
+  for (const t of e.changedTouches) {
+    const f = fingers.get(t.identifier);
+    if (f && Math.hypot(t.clientX - f[0], t.clientY - f[1]) > TAP_PX) touchMoved = true;
+  }
+}, passive);
+document.addEventListener('touchcancel', () => { fingers.clear(); touchMoved = true; }, passive);
+function isTap(e) {
+  if (e.type === 'keydown') return !e.repeat;
+  if (e.type === 'click') return true;
+  if (e.type === 'pointerup') return e.pointerType !== 'touch';   // (a finger's lift is judged at its touchend)
+  // touchend
+  const now = performance.now();
+  for (const t of e.changedTouches) {
+    const f = fingers.get(t.identifier);
+    if (!f || now - f[2] > TAP_MS) touchMoved = true;
+    fingers.delete(t.identifier);
+  }
+  return e.touches.length === 0 && !touchMoved;
+}
 for (const type of ['touchend', 'pointerup', 'click', 'keydown']) {
-  document.addEventListener(type, () => {
+  document.addEventListener(type, (e) => {
     if (!audio) return;
+    let tap = false;
+    try { tap = isTap(e); } catch (err) { tap = false; }
     // (6.3.7) After a run, the first touch on the main menu makes a fresh sound engine
     // for the next one: here, inside the touch, the only place a phone lets one start.
-    try { if (game && game.freshSoundDue && game.freshSoundDue()) audio.fresh(); } catch (e) { console.error(e); }
-    audio.wake();
-  }, { capture: true, passive: true });
+    // (8.2.12: inside a tap, and on trial; if it will not start, the game asks again later.)
+    try {
+      if (tap && game && game.freshSoundDue && audio.canFresh() && game.freshSoundDue()) {
+        audio.fresh({ quiet: () => game.freshSoundQuiet(), inRun: () => !!(game.playing && !game.isPaused), done: (ok) => { if (!ok) game.freshSoundMissed(); } });
+      }
+    } catch (err) { console.error(err); }
+    audio.wake(tap);
+  }, passive);
 }
 
 function onGesture(g) {
@@ -187,6 +236,12 @@ function onGesture(g) {
 }
 const gestures = new Gestures($('stage'), onGesture);
 gestures.braille = braille;
+// (8.2.12) Before Start has been pressed, Enter and Space on a button or a link of this page
+// are that control's own. The game's keys are listened for from the moment the page opens,
+// and took them: on a computer, Enter on the Start button did nothing.
+$('intro').addEventListener('keydown', (e) => {
+  if (!audio && (e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest && e.target.closest('button, a')) e.stopPropagation();
+});
 
 $('start').addEventListener('click', start);
 // (7.1.4) Refresh and check for updates, at the top of the play page.
@@ -205,7 +260,12 @@ freshen({ stillOk: () => !audio });
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (game) game.autoPause(); }
-  else if (audio) audio.resume();
+  else {
+    if (audio) audio.resume();
+    // (8.2.12) The browser lets go of the screen's wake lock whenever the page is hidden; a
+    // run still going asks for it again, or the phone could lock itself during a long listen.
+    if (game && game.playing) game._wake(true);
+  }
 });
 
 // For the tests: the running game, when there is one.

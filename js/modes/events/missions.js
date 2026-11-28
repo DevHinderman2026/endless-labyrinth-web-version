@@ -1420,8 +1420,14 @@ export const MissionsMixin = {
     this.evLastStep = [...(this.playerFacing || [0, -1])];
     this._bOnStep();            // web 5.0.0: what the floor does, and traps and teleports (blocks.js)
     if (!this.ev) return;
+    const stage = this.ev;
     this._xOnStep();            // web 5.0.0: the 25 further missions (more.js)
-    if (!this.ev) return;
+    // (8.2.12) The step ended the run; or it finished a stage (the last square covered, the
+    // last crate home) and the next stage has begun, and the step belongs to the stage it
+    // ended. Only the first was looked for, so the step was counted again in the new stage:
+    // a step limit stage began one step short (59 of 60), and a sneak stage with the noise
+    // of a step already made.
+    if (this.ev !== stage) return;
     const m = this.ev.mission;
     if (m === 'sneak') {
       this._mSneakStep();

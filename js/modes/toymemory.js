@@ -381,8 +381,12 @@ const mixin = {
     const word = hit ? 'Wrong.' : 'Missed.';
     if (hit) tm.wrong += 1; else tm.missed += 1;
     if (tm.chaos) {
+      const warned = this.towerLowWarned;
       if (this._chaosHurt(TM_CHAOS_WRONG_HEALTH, 'toy')) return;
-      if (!this.towerLowWarned || this.towerHp > 35) this.tts.speak(word, { interrupt: true });
+      // (8.2.12) The word is left out only when this very shot brought the Health low line
+      // (which it would cut off). It used to be left out whenever health was low: from 35 health
+      // down, after that one warning, every wrong shot and every miss was met with silence.
+      if (warned || !this.towerLowWarned) this.tts.speak(word, { interrupt: true });
       return;
     }
     tm.lives -= 1;

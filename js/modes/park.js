@@ -784,7 +784,13 @@ const mixin = {
   // ---------------------------------------------------------------- the frame
   updatePark(dt) {
     const pk = this.pk;
-    if (!pk || this.isPaused) return;
+    if (!pk) return;
+    // (8.2.12) The rush down the slide is held with the ride (the page hidden mid-slide pauses
+    // the game) and carries on with it. It used to play on to its end while the ride stood
+    // still, so the rest of the ride, once resumed, was silent until the splash.
+    const rush = pk.ride ? pk.ride.rush : null;
+    if (this.isPaused) { if (rush) rush.pause(); return; }
+    if (rush) rush.resume();
     pk.clock += dt;
     // The clock: a park's own, which stops once the gate is open, or the chaos clock
     // (which waits while the exit is open: chaos.js _chaosExitOpen).
@@ -969,7 +975,17 @@ export default {
   // On the slide the world does not turn; everywhere else it does.
   turns(game) { return game.state === STATE && !(game.pk && game.pk.ride); },
   keepFacing(game) { return !!(game.pk && game.pk.ride); },
-  blockPause(game) { return !!(game.pk && game.pk.ride); },
+  // (8.2.12) Only while the run is not paused already: a ride the page itself paused (the phone
+  // locked or another app opened during the climb or the slide) could never be resumed, since
+  // the three-finger tap that resumes it was refused too, with the buzz (as island.js).
+  blockPause(game) { return !!(game.pk && game.pk.ride) && !game.isPaused; },
+  // (8.2.12) And the quit question, which a keyboard's Escape opens even on the slide, holds
+  // the rush too, and lets it go again on No (as island.js holds its elevator ride).
+  hold(game, on) {
+    const rush = game.pk && game.pk.ride ? game.pk.ride.rush : null;
+    if (!rush) return;
+    if (on) rush.pause(); else if (!game.isPaused) rush.resume();
+  },
   blockStride(game) { return !!(game.pk && (game.pk.ride || (game.pk.at && (game.pk.at.splashIn > 0 || game.pk.at.kind === 'duck')))); },
   // The hall's echo grows near the fence, as Battle's does near its edge.
   surroundings(game, pos) { return game._arenaSurroundings(pos); },

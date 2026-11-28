@@ -840,7 +840,11 @@ const mixin = {
       const here = u.place === 'world' && u.area === a;
       const d = dist2(w.pos, this.playerPos);
       const level = this._utCastLevel(a, d);
-      if (w.voice && !w.voice.busy) w.voice = null;
+      // (8.2.12) A line cut off by the sound engine being replaced (js/audio.js rebind: a
+      // one-shot is left behind in the old engine, no longer counted among the sounds that
+      // play, and never ends there) is over too. It was taken for still being said, for
+      // good: the character never spoke again in that world, and never gave the gift.
+      if (w.voice && (!w.voice.busy || !this.audio.live.has(w.voice))) w.voice = null;
       if (w.voice) this._utFollow(w.voice, w.pos, level);
       if (w.beacon) {
         if (w.state === 'done' && !(w.until > 0)) { w.beacon.stop(); u.voices.delete(w.beacon); w.beacon = null; }
@@ -1097,8 +1101,12 @@ const mixin = {
     // Spread across the areas: every dangerous area gets one before any gets two,
     // so one cartridge is never mistaken for several beeping together.
     const dangerous = w.areas.filter((a) => a.kind !== 'event');
-    const order = []; while (order.length < cartridges) order.push(...shuffle(dangerous.slice()));
-    for (let i = 0; i < cartridges; i++) this._utSpawnPickup('ammo', order[i]);
+    // (8.2.12) A world can be made of safe zones alone (every area's kind is drawn freely:
+    // about one world in fifteen thousand). It then has no dangerous area, and this loop
+    // never ended: the game stopped dead at the regeneration. Such a world has only its
+    // safe zones' own cartridges.
+    const order = []; while (dangerous.length && order.length < cartridges) order.push(...shuffle(dangerous.slice()));
+    for (let i = 0; i < cartridges && i < order.length; i++) this._utSpawnPickup('ammo', order[i]);
     for (const a of w.areas.filter((x) => x.kind === 'event')) this._utSpawnPickup('ammo', a, { safe: true });
     const credits = randint(CREDITS_AT_ONCE[0], CREDITS_AT_ONCE[1]);
     // (A chaos world stage's credits are all in glass cases: below.)
@@ -1434,7 +1442,10 @@ const mixin = {
     u.hp = Math.max(0, u.hp - dmg);
     u.worldDamage += dmg;
     u.hitCooldown = HIT_COOLDOWN;
-    this.audio.play('player_hit', { keep: true });
+    // (8.2.12) The blow that ends the run is played past the 3D world's own chain (`direct`).
+    // That chain is taken away the moment the run ends (stopAll: spatialOff, now), in this
+    // same instant, so the last hit was cut off before any of it was heard.
+    this.audio.play('player_hit', { keep: true, direct: u.hp <= 0 });
     // In a battle area the crowd reacts to the blow (the last one too).
     const crowd = !!(u.area && u.area.crowd && u.place === 'world');
     const react = HIT_REACTIONS.filter((n) => this.audio.has(n));
@@ -1553,12 +1564,20 @@ const mixin = {
 
   // ---------------------------------------------------------------- timing
   _utLater(delay, name, pos, opts = {}) {
-    const run = this.ut.run; const worldNo = this.ut.worldNo;
+    const u = this.ut; const worldNo = u.worldNo;
     const fire = () => {
       // Only in the run and the world it was meant for: a roar due as the world
       // ends is not heard in the next one.
-      if (!this.ut || this.ut.run !== run || this.ut.worldNo !== worldNo || this.state !== STATE) return;
-      if (this.isPaused || this.state === 'confirm_exit' || this.state === 'help') { setTimeout(fire, 250); return; }
+      // (8.2.12) Told by the run's own state, not its number: two chaos world stages one
+      // after the other are the same run and both world 1, so a bang or a roar due as the
+      // first ended was heard in the second.
+      if (this.ut !== u || u.worldNo !== worldNo) return;
+      // (8.2.12) Help or the quit question opened from the run holds the sound, as a pause
+      // does. The state was looked at first, so these two were never reached and a sound
+      // due then was lost: a kill's bang or the crowd's roar, with Help opened that instant.
+      const held = (this.state === 'confirm_exit' || this.state === 'help') && this.prevState === STATE;
+      if (this.state !== STATE && !held) return;
+      if (this.isPaused || held) { setTimeout(fire, 250); return; }
       this._utPlay(name, pos, opts);
     };
     setTimeout(fire, Math.max(0, delay) * 1000);
@@ -1568,6 +1587,17 @@ const mixin = {
   updateUltimateMode(dt) {
     const u = this.ut;
     if (!u || this.isPaused) return;
+    // (8.2.12) A fresh sound engine in the middle of a run (js/audio.js _renew) makes the 3D
+    // world's chain anew, open and at full level. So the compass's muffle was gone while it
+    // still held the world frozen, and a regeneration's fade-out with it. Both are put back
+    // in the first frame on the new engine.
+    if (u.engine !== this.audio.ctx) {
+      if (u.engine) {
+        if (u.compass.frozen) this.audio.setMuffle(true, 0.01);
+        if (u.phase === 'fading') this.audio.setWorldLevel(0, Math.max(0.05, u.worldTime));
+      }
+      u.engine = this.audio.ctx;
+    }
     if (u.phase === 'silence' || u.phase === 'fadein') {
       u.gap -= dt;
       if (u.phase === 'silence' && u.gap <= 0) {
@@ -2006,6 +2036,10 @@ const mixin = {
       if (!b.closed && b.t >= BUS_CLOSE_AT) { b.closed = true; door('ut_bus_doors_close'); }
       if (b.t >= BUS_GO_AT) {
         // Off we go: the idling engine gives way to the ride, heard from your seat.
+        // (8.2.12) The doors are still closing, and the ride's time starts again from
+        // nothing: the moment they began goes back with it. It did not, so their recording
+        // was never cut short after BUS_DOOR_CUT seconds, and ran on for five into the ride.
+        if (b.doorVoice) b.doorAt -= b.t;
         b.stage = 'riding'; b.t = 0;
         if (b.voice) { b.voice.fadeout(800); u.voices.delete(b.voice); b.voice = null; }
         if (this.audio.has('ut_bus_ride')) b.rideVoice = this._utPlay('ut_bus_ride', null, { loops: -1, volume: 0.9, fadeMs: 1200, send: 0 });
@@ -2140,6 +2174,12 @@ const mixin = {
     // (Island Mode: a recording far longer than a ride should be is capped and
     // eased out over its last second.)
     u.ride = { dir, t: 0, len, area: a, chimed: false, capped: len < own - 0.05, faded: false, voice: this.audio.play('elevator_ride', { direct: false, keep: true, volume: RIDE_LEVEL }) };
+    // (8.2.12) The ride's mix as it is at its first moment (_utUpdateRide, at no time gone).
+    // It was left empty until the ride's first frame, and the sounds are placed once more in
+    // the frame the ride begins: with no mix they took the island for unheard, so it fell
+    // silent as you stepped onto the lift, and stayed silent for as long as the ride's
+    // recording took to decode (it is a long one, seldom still in memory), then came back.
+    u.rideMix = dir === 'down' ? { above: 1, water: 0, height: -6 } : { above: 0, water: 1, height: 6 };
     if (dir === 'down') {
       // The seabed lies straight under the island's elevator, in the world's own
       // coordinates: its cell (0, 0) is the elevator's cell, so every position in
@@ -2226,6 +2266,11 @@ const mixin = {
       // The water is left behind (it was already down to nothing with the ride).
       if (u.seabed && u.seabed.under) { u.seabed.under.stop(); u.voices.delete(u.seabed.under); }
       if (u.seabed && u.seabed.underWide) { u.seabed.underWide.stop(); u.voices.delete(u.seabed.underWide); }
+      // (8.2.12) And the seabed's beacons with it. They are stopped as the ride up begins,
+      // but come back on its first frame, to fade with the water (_utUpdateSounds); then
+      // the seabed was let go with them still playing, unheard, until the world ended:
+      // two to five loops more, with their panners, after every dive.
+      if (u.seabed) for (const p of u.seabed.pickups) if (p.voice) { p.voice.stop(); u.voices.delete(p.voice); p.voice = null; }
       u.place = 'world';
       u.seabed = null;
       u.area = r.area;
@@ -2760,7 +2805,12 @@ const mixin = {
     if (seabed) {
       const st = DIVE_STROKES.filter((n) => this.audio.has(n));
       const now = this.audio.ctx.currentTime;
-      if (st.length && !(now - (u.strokeAt ?? -9) < DIVE_STROKE_EVERY)) { u.strokeAt = now; this.audio.play(this._utFresh(st, 'lastStroke'), { volume: DIVE_STROKE_LEVEL }); }
+      // (8.2.12) A fresh sound engine in the middle of a run (js/audio.js _renew) starts its
+      // clock again from nothing, so the last stroke's time lay minutes ahead of it and no
+      // stroke sounded until the new clock had caught up. A time behind the last one is a
+      // new clock: the stroke plays.
+      const since = now - (u.strokeAt ?? -9);
+      if (st.length && !(since >= 0 && since < DIVE_STROKE_EVERY)) { u.strokeAt = now; this.audio.play(this._utFresh(st, 'lastStroke'), { volume: DIVE_STROKE_LEVEL }); }
     }
   },
 

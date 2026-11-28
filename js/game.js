@@ -139,6 +139,9 @@ const LOUD_STATES = new Set([S.BATTLE, 'drive']);
 // (8.2.0) A fresh sound engine in the middle of any run, inside a touch, after this many seconds
 // of play (pauses not counted) on the same engine: see freshSoundDue.
 const FRESH_AFTER = 180;
+// (8.2.12) ...and, when the phone would not start the fresh engine (js/audio.js fresh), how many
+// more seconds of play before it is asked for again.
+const FRESH_RETRY = 15;
 
 // The modes in js/modes/: their methods join the game's own, their runs count as
 // play, and their help sections go after Battle's (and their demos after Battle's
@@ -1222,12 +1225,43 @@ export class Game {
   freshSoundDue() {
     // (7.5.3) A mode may ask for one in the middle of a run, at a moment of its choosing:
     // Story Mode, a run of half an hour or more, once in each chapter.
+    // (8.2.12: asked only at a tap or a key press, and what was due is noted, so that it can
+    // be due again if the phone would not start the new engine: see freshSoundMissed.)
     const md = this.mode;
-    if (this.playing && !this.isPaused && md && md.freshDue && md.freshDue(this)) return true;
-    if (this._freshMidRun()) return true;
+    if (this.playing && !this.isPaused && md && md.freshDue && md.freshDue(this)) { this._freshWas = 'mode'; return true; }
+    if (this._freshMidRun()) { this._freshWas = 'run'; return true; }
     if (!this.soundStale || this.state !== S.MENU) return false;
     this.soundStale = false;
+    this._freshWas = 'menu';
     return true;
+  }
+
+  // (8.2.12) Asked by the sound engine while a fresh engine, already started, waits to take
+  // over in the middle of a run: whether this is a quiet moment (the same test as when it was
+  // asked for, see _freshMidRun). Once the run is over there is nothing left to cut short.
+  freshSoundQuiet() {
+    const md = this.mode;
+    const a = this.audio;
+    if (!this.playing) return true;
+    if (this.isPaused) return false;
+    if (md && md.blockPause && md.blockPause(this)) return false;
+    if (this.tts && this.tts.speaking) return false;
+    // (A sound fading out, a background under the next level, is let finish too: moved to a
+    // new engine it would be cut.)
+    for (const v of a.live) if (!v.ended && !v.stopped && (!v.loop || v.fadingOut)) return false;
+    return true;
+  }
+
+  // (8.2.12) The fresh engine asked for would not start (the phone did not count the touch
+  // as a tap), or no quiet moment came: the game stayed in the engine it had, which plays
+  // on, and the fresh one is due again, on the main menu at the next tap, in a run after
+  // FRESH_RETRY more seconds of play.
+  freshSoundMissed() {
+    const was = this._freshWas;
+    this._freshWas = null;
+    if (was === 'menu') { this.soundStale = true; return; }
+    if (was === 'mode') { const md = this.mode; if (md && md.freshMissed) md.freshMissed(this); return; }
+    if (was === 'run') this.playSinceFresh = Math.max(this.playSinceFresh || 0, FRESH_AFTER - FRESH_RETRY);
   }
 
   // (Web 8.2.0, Russell, 27 November 2026: "the static still keeps coming back. It's still
@@ -1442,7 +1476,8 @@ export class Game {
     // a keyboard's H works at any time, as on the computer).
     if (g === 'help' && (this.state === S.MENU || this.playing)) {
       const md0 = this.mode;
-      if (md0 && md0.blockPause && md0.blockPause(this)) { this.audio.play('boundary'); return; }
+      // (8.2.12: never once the game is already paused; see _playInput.)
+      if (!this.isPaused && md0 && md0.blockPause && md0.blockPause(this)) { this.audio.play('boundary'); return; }
       this._openHelp();
       return;
     }
@@ -1494,12 +1529,18 @@ export class Game {
 
   // If the phone has stopped the game's sound and it has not come back by the
   // time this gesture is over, say so (once in a while), and how to bring it back.
+  // (8.2.12) Told by the sound engine's own sampled clock (`flowing`). It used to compare
+  // two readings of the clock, each reading replacing the last: a slide up to run is two
+  // gestures in one instant, so two of these checks ran back to back, the second read the
+  // very clock value the first had just noted, took the sound for stopped while it played,
+  // and the phone's own voice said so in the middle of a run (which itself dips the game's
+  // sounds on an iPhone).
   _checkSound() {
-    if (this.audio.running) return;
-    this.audio.audible;           // notes the clock now, to compare below
+    const a = this.audio;
+    if (a.flowing) return;
     setTimeout(() => {
       const now = performance.now();
-      if (this.audio.audible || now - (this.soundNoticeAt || -1e9) < 15000) return;
+      if (a.flowing || now - (this.soundNoticeAt || -1e9) < 15000) return;
       this.soundNoticeAt = now;
       this.tts.speak('The game\'s sounds were stopped by your device. Tap the screen once to bring them back.', { interrupt: false });
     }, 900);
@@ -1647,7 +1688,10 @@ export class Game {
     // A mode can refuse the pause for a moment (the desktop's elevator ride:
     // P and H only give the boundary buzz).
     const blocker = this.mode;
-    if ((g === 'pause' || g === 'help') && blocker && blocker.blockPause && blocker.blockPause(this)) {
+    // (8.2.12) Never once the game is already paused: a ride or a fall that the page itself
+    // paused (the phone locked, another app: autoPause asks no mode) could not be resumed,
+    // the three-finger tap being refused too, and the run could only be quit.
+    if ((g === 'pause' || g === 'help') && !this.isPaused && blocker && blocker.blockPause && blocker.blockPause(this)) {
       this.audio.play('boundary');
       return;
     }

@@ -55,7 +55,11 @@ export const BOARD = 'volcanic';
 // ------------------------------------------------------------------ constants
 export const VC_STEP = 6.0;                    // one stretch of cave, in the game's units: the hole's beeps count them
 // The car (units a second). Slower than the road's: a cave is tight.
-export const VC_MAX_SPEED = 11.0;
+// (8.2.12, Russell, 28 November 2026: the top speed 1.7 times faster, 18.7; it was 11 from 8.2.0.
+// "Have the acceleration the same speed, the top speed just needs to be faster." Driving's own
+// top speed is 52: a bomb is heard from 48 units off, so at that speed there would be under a
+// second to turn away from one.)
+export const VC_MAX_SPEED = 18.7;
 export const VC_ACCEL = 7.0;
 export const VC_COAST = 2.5;                   // the car slows by this while no finger is on the throttle
 export const VC_BRAKE = 5.0;                   // each brake takes this off
@@ -169,6 +173,18 @@ export const VC_ROOMS = [[3, 'lab'], [9, 'hall'], [Infinity, 'cathedral']];
 export function roomFor(depth) { return VC_ROOMS.find(([upTo]) => depth <= upTo)[1]; }
 export const VC_ECHO_MAX = 2.0;
 export const VC_ECHO_FULL_AT = 21;
+// (8.2.12, Russell, 28 November 2026: "when the user actually falls through to the next level, if
+// there's a reverberation change or if the cave gets bigger, then the transition happens
+// immediately instead of when the beeping starts".) The echo used to change only once the next
+// cave had begun, after the drop, and only for sounds that started from then on: the hole's first
+// beep was the first thing heard in the new echo, while the air, the lava and the engine, which
+// play on from cave to cave, kept the echo of the cave they had started in (level after level:
+// the air of the tenth cave still rang as the first cave's). Now the cave below is laid out the
+// moment you fall into the hole, and from that moment the room and the amount of echo are the
+// cave below's (_vcNextEcho): the landing rings in it, and where the room itself changes (a cave's
+// to a hall's at level 4, a hall's to a cathedral's at level 10) the air, the lava and the engine
+// cross over to it during the fall, over VC_ECHO_CROSS milliseconds.
+export const VC_ECHO_CROSS = 500;
 export function echoFor(depth) { return 1 + (VC_ECHO_MAX - 1) * Math.min(1, Math.max(0, (depth - 1) / (VC_ECHO_FULL_AT - 1))); }
 // Every sound of a cave rings in all three rooms (the engine's echo is otherwise a tunnel's only,
 // and the pack's own sounds had no echo of their own until 8.2.9, beyond the air and the lava).
@@ -337,7 +353,8 @@ const mixin = {
   },
 
   // A cave: a run's next level down, or a Chaos level (`holes` to reach there).
-  _vcBegin({ chaos, depth, holes = 0, adopt = null }) {
+  // (`lay`, 8.2.12: the cave as it was laid out when you fell into the hole above it.)
+  _vcBegin({ chaos, depth, holes = 0, adopt = null, lay: laid = null }) {
     const prev = this.vc;
     const keep = prev ? { air: prev.air, lava: prev.lava, lava2: prev.lava2, engine: prev.engine, band: prev.band } : null;
     if (prev) this._vcSilence(prev, false);
@@ -346,14 +363,18 @@ const mixin = {
       ...Array.from({ length: 20 }, (_, i) => `prox_${i}`), ...VC_CREDIT_PICKUPS,
       aliasRecording(this.audio, VC_JINGLE, `event_sfx_file_${VC_JINGLE}`)]);
     for (const [stem, name] of this.vcNames) if (name) this.audio.prepare(name, `volcanic:${stem}`);
-    const lay = layCave(depth);
+    const lay = laid || layCave(depth);
     // (8.2.6: the hole may lie any way from you, so the cave is no longer turned to the way you face.)
     const vc = this.vc = {
       run: this.runId, chaos, depth, holes, reached: prev && prev.chaos === chaos ? prev.reached : 0,
       bounds: lay.bounds, hole: lay.hole, start: [0.0, 0.0], startFace: this.tn ? this.tn.face : 0,
       bombs: lay.bombs.map((c) => ({ pos: c, t: rand() * VC_TICK_EVERY, tock: rand() < 0.5 })),
       credit: null,
-      speed: 0.0, throttle: !!(prev && prev.throttle), touching: false, rockT: 0,
+      // (8.2.12) A Chaos cave reached with the finger (or the up arrow) still held from the road
+      // or the cave before keeps accelerating, as Chaos's roads do (chaos.js _chaosSetupDrive):
+      // the gestures say accel_on only once, so the car stood still, the finger doing nothing,
+      // until it was lifted and slid up again.
+      speed: 0.0, throttle: prev ? !!prev.throttle : !!(chaos && this.gestures && this.gestures.accelHeld), touching: false, rockT: 0,
       beepT: 0, drop: null, boom: null, done: false,
       air: keep ? keep.air : null, lava: keep ? keep.lava : null, lava2: keep ? keep.lava2 : null,
       engine: keep ? keep.engine : null, band: keep ? keep.band : -1,
@@ -476,7 +497,9 @@ const mixin = {
     if (this._advanceTimer(dt)) return;
     if (this.state !== STATE || this.vc !== vc) return;
     this._vcDrive(dt);
-    if (this.vc !== vc || vc.drop || vc.boom) return;
+    // (8.2.12) Nor once the run is over: in Chaos a bomb can end it (no health, or no time, left)
+    // in the middle of this frame, and a bomb's tick or the hole's beep could still sound after.
+    if (this.vc !== vc || vc.drop || vc.boom || vc.done) return;
     this._vcTicks(dt);
     this._vcHoleBeacon(dt);
     this._vcCredit(dt);
@@ -587,6 +610,9 @@ const mixin = {
     const vc = this.vc;
     vc.boom = null;
     this.playerPos = [vc.start[0], vc.start[1]];
+    // (8.2.12) A flick made in the last eighth of a second before this was still sweeping, and
+    // went on from where it was, so you ended up facing its way and not the way the cave began.
+    if (this.tn.turn && this.tn.turn.quick) this.tn.turn = null;
     this._face(vc.startFace, true);
     vc.speed = 0.0;
     vc.touching = false;
@@ -616,6 +642,8 @@ const mixin = {
     this._vcEngine();
     vc.drop = { t: VC_DROP_TIME, landed: false };
     vc.reached += 1;
+    // (8.2.12) The cave below, and its echo, from this moment (not when a Chaos level ends here).
+    if (!(vc.chaos && vc.reached >= vc.holes)) this._vcNextEcho();
     // The time for reaching it (holeBonusFor). Nothing is said (8.2.4, Russell: the voice is silent
     // unless you double tap; 8.2.3 said the seconds): the double tap's clock tells it.
     const bonus = holeBonusFor(vc.depth, vc.chaos);
@@ -636,13 +664,39 @@ const mixin = {
       if (land) this.audio.play(land, { volume: 0.9, keep: true });
     }
     if (vc.drop.t > 0) return;
+    const next = vc.drop.next;
     vc.drop = null;
     if (vc.chaos && vc.reached >= vc.holes) {
       vc.done = true;
       this.nextLevel();       // (chaos.js _chaosNextLevel: ten points and ten health)
       return;
     }
-    this._vcBegin({ chaos: vc.chaos, depth: vc.depth + 1, holes: vc.holes });
+    this._vcBegin({ chaos: vc.chaos, depth: vc.depth + 1, holes: vc.holes, lay: next ? next.lay : null });
+  },
+
+  // (8.2.12) Falling into the hole: the cave below is laid out now, and its echo is the echo
+  // from here on (the mode's room and surroundings answer for it while the drop lasts). The
+  // amount of echo is set at once, not eased to. Where the room itself is another, the sounds
+  // that play on from cave to cave start again in it, each crossing over from its old copy.
+  _vcNextEcho() {
+    const vc = this.vc;
+    const depth = vc.depth + 1;
+    vc.drop.next = { depth, lay: layCave(depth) };
+    const changed = roomFor(depth) !== roomFor(vc.depth);
+    this._syncRoom();
+    const md = this.mode;
+    if (md && md.surroundings) {
+      const [gain, lean] = md.surroundings(this);
+      this.audio.setSurroundings(gain, lean, 0);
+    }
+    if (!changed) return;
+    for (const k of ['air', 'lava', 'lava2', 'engine']) {
+      const v = vc[k];
+      vc[k] = null;
+      if (v) v.fadeout(k === 'engine' ? VC_ENGINE_BLEND : VC_ECHO_CROSS);
+    }
+    this._vcBackground();
+    this._vcEngine();
   },
 
   // ---------------------------------------------------------------- the credit
@@ -757,7 +811,12 @@ export default {
     const n = game.vc ? game.vc.deepest || game.vc.depth : 1;
     return { key: BOARD, score: n, message: `Time up. You reached level ${n} of the volcanic caves. ` };
   },
-  room(game) { return game.vc ? roomFor(game.vc.depth) : VC_ROOM; },
+  // (8.2.12: during the drop, the cave below's: see _vcNextEcho.)
+  room(game) {
+    const vc = game.vc;
+    if (!vc) return VC_ROOM;
+    return roomFor(vc.drop && vc.drop.next ? vc.drop.next.depth : vc.depth);
+  },
   turns(game) { return game.state === STATE && !!game.vc && !game.vc.drop; },
   // (The drop does not turn, but keeps the way you faced: the next cave is laid out ahead of it.)
   keepFacing(game) { return game.state === STATE && !!(game.vc && game.vc.drop); },
@@ -767,14 +826,16 @@ export default {
   surroundings(game, pos) {
     const vc = game.vc;
     if (!vc) return [1.0, 0.0];
-    const p = pos || game.playerPos;
+    // (8.2.12: during the drop, the cave below's, from where you will land in it.)
+    const next = vc.drop && vc.drop.next;
+    const p = next ? [0.0, 0.0] : (pos || game.playerPos);
     const range = 18.0;
-    const b = vc.bounds;
+    const b = next ? next.lay.bounds : vc.bounds;
     const west = Math.max(0.0, 1.0 - (p[0] - b[0]) / range); const east = Math.max(0.0, 1.0 - (b[2] - p[0]) / range);
     const nearY = Math.max(0.0, 1.0 - Math.min(p[1] - b[1], b[3] - p[1]) / range);
     const nearX = Math.max(west, east);
     const near = Math.min(1.0, Math.max(nearX, nearY));
-    const gain = (0.85 + (1.2 - 0.85) * near) * echoFor(vc.depth);
+    const gain = (0.85 + (1.2 - 0.85) * near) * echoFor(next ? next.depth : vc.depth);
     return [gain, nearX > 0 ? 0.2 * (east - west) : 0.0];
   },
   status(game) {

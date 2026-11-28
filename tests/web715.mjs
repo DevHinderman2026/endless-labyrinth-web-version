@@ -114,7 +114,10 @@ check(pr.made > 0 && pr.bad === 0 && lr.every((r) => r === 'k-rate'), `Ultimate 
 await toMenu();
 
 // ------------------------------------------------------------------ a fresh engine
-const fresh = await page.evaluate((names) => { const a = window.__el.audio; const old = a.ctx; a.fresh(); return { renewed: a.ctx !== old, rates: names.map((k) => a.ctx.listener[k].automationRate) }; }, LISTENER);
+const fresh = await page.evaluate(async (names) => { const a = window.__el.audio; const old = a.ctx; a.fresh();
+  // (8.2.12: a fresh engine is made on trial, and the game moves into it once it has started.)
+  for (let i = 0; i < 80 && a.ctx === old; i++) await new Promise((r) => setTimeout(r, 25));
+  return { renewed: a.ctx !== old, rates: names.map((k) => a.ctx.listener[k].automationRate) }; }, LISTENER);
 check(fresh.renewed && fresh.rates.every((r) => r === 'k-rate'), 'a fresh engine\'s listener is k-rate too: ' + fresh.rates.join(' '));
 
 // ------------------------------------------------------------------ the same sound

@@ -298,6 +298,63 @@ check(chaos.report.length === 1 && /^Level 1 of 2\./.test(chaos.report[0]) && /h
 check(chaos.reached === 1 && chaos.depth2 === 2, 'the first hole drops you into a new cave');
 check(chaos.won >= 10, `the second wins the level (${chaos.won} points, now ${chaos.after})`);
 
+// ------------------------------------------------------------------ 8.2.12: the cave below's echo from the fall; the top speed
+// (Russell, 28 November 2026: "when the user actually falls through to the next level, if there's a
+// reverberation change or if the cave gets bigger, then the transition happens immediately instead of
+// when the beeping starts"; and the car's top speed 1.7 times faster, the acceleration as it was.)
+const echo = await page.evaluate(async () => {
+  const g = window.__el.game; const t = window.__t; const a = window.__el.audio; const V = await import('./js/modes/volcanic.js');
+  t.menu(); g.menuIndex = g.menuKeys.indexOf('drive'); g.startVolcanic();
+  t.frames(0.5);
+  const out = {};
+  const into = () => { const vc = g.vc; t.straight(); g.playerPos = [0, -44]; vc.speed = 6; g.input('accel_on'); for (let i = 0; i < 40 && !vc.drop; i++) g._f(1 / 30); g.input('accel_off'); return vc; };
+  // Level 1 to 2: the same room, a little more echo, at once; the air, lava and engine play on.
+  let vc = into();
+  out.dropped = !!vc.drop;
+  out.next12 = vc.drop && vc.drop.next ? vc.drop.next.depth : null;
+  out.room12 = [g._currentRoom(), a.room];
+  out.same12 = !!vc.air && !vc.air.fadingOut && !!vc.lava && !vc.lava.fadingOut;
+  const air1 = vc.air; const laid = vc.drop.next.lay;
+  const want = g.mode.surroundings(g)[0];
+  out.gain12 = [a.roomGain, want, V.echoFor(2)];
+  t.frames(2.0);
+  out.after12 = { depth: g.vc.depth, air: g.vc.air === air1, laid: g.vc.bounds === laid.bounds && g.vc.hole === laid.hole };
+  // Level 3 to 4: a cave's echo to a hall's, from the moment of the fall.
+  g.vc.depth = 3; t.frames(0.3);
+  out.room3 = [g._currentRoom(), a.room];
+  const before = { air: g.vc.air, lava: g.vc.lava, engine: g.vc.engine };
+  t.played.length = 0;
+  let landRoom = null; const play = a.play; a.play = (name, opts) => { if (name === 'vc_land') landRoom = a.room; return play(name, opts); };
+  vc = into();
+  out.room34 = [g._currentRoom(), a.room];
+  // (The old copy fades out; one whose long recording was still being decoded has nothing to fade and is stopped.)
+  const going = (v) => v.fadingOut === true || v.stopped === true;
+  out.crossed = { air: vc.air !== before.air && !!vc.air && vc.air.busy && going(before.air),
+    lava: vc.lava !== before.lava && !!vc.lava && vc.lava.busy && going(before.lava),
+    engine: vc.engine !== before.engine && !!vc.engine && vc.engine.busy && going(before.engine) };
+  out.gain34 = [a.roomGain, g.mode.surroundings(g)[0], V.echoFor(4)];
+  const during = { air: vc.air, lava: vc.lava };
+  t.frames(2.0);
+  a.play = play;
+  out.landRoom = landRoom;
+  out.after34 = { depth: g.vc.depth, room: [g._currentRoom(), a.room], air: g.vc.air === during.air, lava: g.vc.lava === during.lava };
+  // The top speed, and the acceleration as it was.
+  t.straight(); g.vc.bounds = [-600, -600, 600, 600]; g.vc.hole = [500, 500]; g.vc.speed = 0;
+  g.input('accel_on'); t.frames(1.0); out.s1 = g.vc.speed; t.frames(4.0); out.top = g.vc.speed; g.input('accel_off');
+  out.max = V.VC_MAX_SPEED; out.accel = V.VC_ACCEL;
+  t.menu();
+  return out;
+});
+check(echo.dropped && echo.next12 === 2 && echo.room12.join() === 'lab,lab' && echo.same12, 'falling from the first cave: the cave below is laid out at once; the same kind of echo, so the air and the lava play on');
+check(Math.abs(echo.gain12[0] - echo.gain12[1]) < 1e-6 && echo.gain12[1] >= 0.85 * echo.gain12[2] - 1e-6 && echo.gain12[2] > 1, `and the amount of echo is the cave below's from that moment, not eased to (${echo.gain12[0].toFixed(3)}, level 2's ${echo.gain12[1].toFixed(3)})`);
+check(echo.after12.depth === 2 && echo.after12.air && echo.after12.laid, 'you land in the very cave that was laid out, the air still the same sound');
+check(echo.room3.join() === 'lab,lab' && echo.room34.join() === 'hall,hall', `falling from the third cave: the echo is a hall's from the moment of the fall (${echo.room3[0]} -> ${echo.room34[0]})`);
+check(echo.crossed.air && echo.crossed.lava && echo.crossed.engine, 'the air, the lava and the engine cross over to it during the fall: ' + JSON.stringify(echo.crossed));
+check(echo.landRoom === 'hall', `the landing rings in the cave below (${echo.landRoom})`);
+check(Math.abs(echo.gain34[0] - echo.gain34[1]) < 1e-6, `with its amount of echo (${echo.gain34[0].toFixed(3)})`);
+check(echo.after34.depth === 4 && echo.after34.room.join() === 'hall,hall' && echo.after34.air && echo.after34.lava, 'and nothing changes again when the next cave begins: no second switch at the first beep');
+check(echo.max === 18.7 && echo.accel === 7 && Math.abs(echo.top - 18.7) < 1e-6 && echo.s1 > 6.5 && echo.s1 < 7.5, `the car's top speed is 18.7 (1.7 times 11); it still gains 7 a second (${echo.s1.toFixed(1)} after one second, ${echo.top.toFixed(1)} flat out)`);
+
 check(errors.length === 0, 'no page errors: ' + errors.slice(0, 5).join(' | '));
 await browser.close();
 console.log(failures ? `${failures} FAILED` : 'ALL PASSED');

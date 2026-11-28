@@ -307,6 +307,17 @@ const mixin = {
 
   _smUpdateSay(dt) {
     const sm = this.sm; const say = sm.say;
+    // (8.2.12) A line whose sound engine was replaced under it (the phone had stopped the
+    // sound and a new engine was made: js/audio.js wake, fresh) is said again from its
+    // start, in the new one. It was left behind in the old engine, which is closed a few
+    // seconds later, and it never counted as ended: the story waited for it for good,
+    // with no task and no door.
+    if (say.voice && say.voice.busy && say.voice.ctx !== this.audio.ctx) {
+      const cut = say.line;
+      say.voice.stop();
+      say.voice = null; say.line = null;
+      if (cut) say.queue.unshift(cut);
+    }
     if (say.voice && !say.voice.busy) say.voice = null;
     if (say.until > 0) say.until -= dt;
     if (say.voice) { this._smLevelVoice(); return; }
@@ -1245,6 +1256,10 @@ export default {
     sm.freshDue = false;
     return true;
   },
+  // (8.2.12) The fresh engine this chapter asked for would not start (the phone did not count
+  // the touch as a tap; game.js freshSoundMissed): it is due again, at the next tap. Until
+  // now the chapter's one request was used up whether or not an engine came of it.
+  freshMissed(game) { if (game.sm) game.sm.freshDue = true; },
   turnInput(game, g) { if (game.sm && game.state === STATE) game.sm.holding = g !== 'turn_end'; },
   // A finger held still: the compass, in chapter 19 only.
   holdGesture(game) { return !!(game.sm && game.sm.room && game.sm.room.compass); },

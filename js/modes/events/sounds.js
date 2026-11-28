@@ -486,10 +486,24 @@ export function addMade(audio, name, arrs) {
   audio.entries.set(name, { dry: { frames: 0, made: true } });
   audio.buffers.set('dry:' + name, dry);
   audio.buffers.delete('dull:' + name);
+  kept.set('dry:' + name, dry);
+  kept.delete('dull:' + name);
   registerRules(name);
   made.set(name, { arrs, dullTried: false });
 }
 const made = new Map();       // name -> what it was made from, until its dull copy is made
+// (8.2.12) Every sound made here, held by its key ('dry:name', 'dull:name'). A sound made
+// here is in no pack, so the sound engine cannot decode it again; yet a fresh sound engine
+// at another rate (AudioEngine._rateChanged: headphones put on or taken off between two
+// runs) lets go of everything decoded, these with it. Their names were still known, so
+// they were never made again, and from then until the game was closed and opened again a
+// Real and False bell, a note of In Order, Memory or Find the Pairs and a fragment of a
+// tune played nothing; nor did the sounds the other modes make with addMade (the ticks of
+// a turn, Ultimate Mode's compass and low ammo tones, the bus's chime). Now each is put
+// back the moment it is next played (ensureCopies, which every play goes through). These
+// are the same buffers the sound engine keeps, held here by name too, so this costs no
+// memory.
+const kept = new Map();
 
 // A recording from the library under its event name, so it gets the event rooms'
 // echo and its dull copy (load_event_recording). Its pack entry is shared, so it is
@@ -517,6 +531,8 @@ export function addLazy(audio, name, maker) {
   audio.entries.set(name, { dry: { frames: 0, made: true } });
   audio.buffers.delete('dry:' + name);
   audio.buffers.delete('dull:' + name);
+  kept.delete('dry:' + name);
+  kept.delete('dull:' + name);
   registerRules(name);
   made.set(name, { arrs: null, maker, dullTried: false });
 }
@@ -524,12 +540,19 @@ export function addLazy(audio, name, maker) {
 // The dull copy of a sound made or named here, made now if it is not ready (the
 // desktop's _copies_now): before the sound first plays.
 export function ensureCopies(audio, name) {
+  // (8.2.12) A sound made here that the sound engine has let go of is put back (see kept).
+  for (const kind of ['dry', 'dull']) {
+    const key = kind + ':' + name;
+    const buf = kept.get(key);
+    if (buf && !audio.buffers.has(key)) audio.buffers.set(key, buf);
+  }
   const m = made.get(name);
   if (!m) return;
   if (m.maker && !audio.buffers.has('dry:' + name)) {
     m.arrs = m.maker();
     m.maker = null;
     audio.buffers.set('dry:' + name, toBuffer(audio, m.arrs));
+    kept.set('dry:' + name, audio.buffers.get('dry:' + name));
   }
   if (m.dullTried) { if (!m.maker) made.delete(name); return; }
   if (!behindApplies(name)) { m.dullTried = true; m.arrs = null; made.delete(name); return; }
@@ -548,6 +571,7 @@ export function ensureCopies(audio, name) {
   if (!pair) return;
   audio.entries.set(name, { ...pair, dull: { frames: 0, made: true } });
   audio.buffers.set('dull:' + name, toBuffer(audio, d));
+  kept.set('dull:' + name, audio.buffers.get('dull:' + name));
 }
 
 export function forgetMade() { made.clear(); }

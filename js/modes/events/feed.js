@@ -90,13 +90,28 @@ export class EventFeed {
     this.clockFrom = null;        // 'site' or 'device': where that time came from
     this.busy = false;
     this.fetchedAt = null;        // monotonic() of the last finished fetch
+    this.fetchedWall = null;      // (8.2.12) and the device's own clock then (see age)
     this.changed = false;         // set when a fetch finishes; the game clears it
     this.refresh();
   }
 
+  // (8.2.12) How long ago the last check finished, in seconds; null if none has. The
+  // clock that counts on from internet time (performance.now) stands still while a phone
+  // sleeps, so after a night locked with the game left open the last check still looked a
+  // few seconds old: the Events menu did not check again, said an event that had ended in
+  // the night was live with hours to go, and started it. The device's own clock does not
+  // stand still, so the check is as old as the older of the two says. (Only for when to
+  // check again: what is live is still judged by internet time alone, and a check sets
+  // that anew.)
+  age() {
+    if (this.fetchedAt === null) return null;
+    const wall = this.fetchedWall === null ? 0.0 : Date.now() / 1000 - this.fetchedWall;
+    return Math.max(monotonic() - this.fetchedAt, wall);
+  }
+
   refresh(force = true) {
     if (this.busy) return;
-    if (!force && this.fetchedAt !== null && monotonic() - this.fetchedAt < EVENTS_REFRESH) return;
+    if (!force && this.fetchedAt !== null && this.age() < EVENTS_REFRESH) return;
     this.busy = true;
     this.pending = this._run();   // awaited by the website's Events calendar
   }
@@ -192,6 +207,7 @@ export class EventFeed {
       }
       this.busy = false;
       this.fetchedAt = monotonic();
+      this.fetchedWall = Date.now() / 1000;
       this.changed = true;
     }
   }

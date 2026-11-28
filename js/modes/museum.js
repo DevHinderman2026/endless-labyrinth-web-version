@@ -491,6 +491,11 @@ const mixin = {
     const name = `mu_tune_${i}`;
     // (The same names every museum: the last museum's tunes are replaced, never kept.)
     addMade(this.audio, name, tuneSound(notes));
+    // (8.2.12) The echo the sound engine had made for the last museum's tune of this name
+    // goes with it. It was kept by the name alone (js/audio.js _loopWet), so from the
+    // second museum on a memory's tune rang with the echo of another tune, the last
+    // museum's, under it, out of step when the two were not the same length.
+    if (this.audio._releaseWets) this.audio._releaseWets(name);
     RULES.ROOMS[name] = ['hall', 'battle', 'cathedral'];
     return name;
   },
@@ -695,7 +700,10 @@ const mixin = {
       const heard = on && m === target;
       if (!heard && m.voice) { m.voice.fadeout(300); m.voice = null; }
       if (m.inCase) {
-        const [l, r, d] = this._muLevels(m.pos, CASE_GAIN, MU_TUNE_RANGE, MU_TUNE_FLOOR);
+        // (8.2.12) Heard from anywhere, as a memory's tune is (`always`, below): past
+        // MU_TUNE_RANGE a case's hum, the only guide to its memory, fell silent, which can
+        // happen with you near one corner of the museum and the case near the far one.
+        const [l, r, d] = this._muLevels(m.pos, CASE_GAIN, MU_TUNE_RANGE, MU_TUNE_FLOOR, true);
         if (heard && !m.voice && this.audio.has(CASE_SOUND)) m.voice = this._muPlay(CASE_SOUND, { loops: -1, volume: 0.0, fadeMs: 300 });
         if (m.voice) m.voice.setVolume(l, r, this._behind(m.pos));
         m.knockT = Math.max(0, m.knockT - dt);
@@ -1143,6 +1151,10 @@ const mixin = {
   // a wall at least ten steps from you, with open floor all the way.
   _muOpenDoor() {
     const mu = this.mu;
+    // (8.2.12) Only once. With the last memory found while a fiery memory's sparks were
+    // still out, the end of each of the two stories opened the door: the second time it
+    // moved to another wall while you were walking to its buzzer.
+    if (mu.door) return;
     const lim = MU_HALF - 1.5;
     let best = null; let bestD = -1;
     for (let i = 0; i < 400; i++) {
@@ -1182,6 +1194,9 @@ const mixin = {
     if (dr.voice) { dr.voice.fadeout(150); dr.voice = null; }
     this.stride = null;
     this._turnStop();
+    // (8.2.12) A shove that carried you to the door ends here: left going, it went on
+    // pushing you from the doorway toward its pool while you were walking out.
+    mu.shove = null;
     mu.freed += 1;
     if (this.audio.has(MU_DOOR_OPEN)) this._muPlay(MU_DOOR_OPEN, { at: dr.pos, keep: true });
     // Out through the wall, the way the door faces.
@@ -1434,7 +1449,10 @@ export default {
   room() { return MU_ROOM; },
   turns(game) { return game.state === STATE && !(game.mu && (game.mu.walk || game.mu.shove)); },
   keepFacing(game) { return !!(game.mu && game.mu.walk); },
-  blockPause(game) { return !!(game.mu && (game.mu.walk || game.mu.shove)); },
+  // (8.2.12) Not once the game is already paused: a walk through the door (or a shove) the
+  // page itself paused (the phone locked, another app) could never be resumed, as the
+  // three-finger tap was refused too (as Island Mode's rides: js/modes/island.js).
+  blockPause(game) { return !!(game.mu && (game.mu.walk || game.mu.shove)) && !game.isPaused; },
   blockStride(game) { return !!(game.mu && (game.mu.walk || game.mu.shove || game.mu.dead)); },
   // The hall's echo grows near the walls, as Battle's does near its edge.
   surroundings(game, pos) { return game._arenaSurroundings(pos); },
