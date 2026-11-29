@@ -1249,6 +1249,8 @@ export default {
   // engine too, at your first touch or key press once Bella has finished speaking (a
   // phone starts a new engine only inside a touch, and a recording still playing would
   // be cut off with the old engine). The room's sounds carry on in the new one.)
+  // (8.2.15: the engine made inside any tap or key press stands by, and the game moves into
+  // it by itself at the chapter's moment: js/audio.js fresh. The moment is still chosen here.)
   freshDue(game) {
     const sm = game.sm;
     if (!sm || !sm.freshDue || game.state !== STATE) return false;
@@ -1256,10 +1258,9 @@ export default {
     sm.freshDue = false;
     return true;
   },
-  // (8.2.12) The fresh engine this chapter asked for would not start (the phone did not count
-  // the touch as a tap; game.js freshSoundMissed): it is due again, at the next tap. Until
-  // now the chapter's one request was used up whether or not an engine came of it.
-  freshMissed(game) { if (game.sm) game.sm.freshDue = true; },
+  // (8.2.12 to 8.2.14: freshMissed, which made the chapter's request due again when the engine
+  // asked for would not start. 8.2.15: the request is only used up by an engine that has
+  // started, so nothing is missed.)
   turnInput(game, g) { if (game.sm && game.state === STATE) game.sm.holding = g !== 'turn_end'; },
   // A finger held still: the compass, in chapter 19 only.
   holdGesture(game) { return !!(game.sm && game.sm.room && game.sm.room.compass); },

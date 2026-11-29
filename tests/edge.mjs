@@ -222,12 +222,18 @@ const fall = await page.evaluate(() => {
   g.input('up');
   const falling = !!ed.falling; const played = t.played.slice();
   const nm = g.edNames;
-  t.frames(7.5); const stillRun = g.state;
+  // (8.2.15) The abyss's own wind fades away under the fall: only the rushing air and the scream.
+  const wind = ed.amb && ed.amb.voice; const wind0 = wind ? wind.l : -1;
+  t.frames(0.15); const windSoon = wind ? wind.l : -1;
+  t.frames(0.35); const windGone = wind ? wind.l : -1; const fallVoices = ed.falling ? ed.falling.voices.filter((v) => v.busy).length : -1;
+  t.frames(7.0); const stillRun = g.state; const windLate = wind ? wind.l : -1;
   t.frames(1.0);
-  return { falling, played, scream: nm.get('ed_scream'), fallName: nm.get('ed_fall'), stillRun, state: g.state, said: t.said.slice() };
+  return { falling, played, scream: nm.get('ed_scream'), fallName: nm.get('ed_fall'), stillRun, state: g.state, said: t.said.slice(), wind0, windSoon, windGone, windLate, fallVoices };
 });
 check(fall.falling && fall.played.includes(fall.fallName) && fall.played.includes(fall.scream) && /ed_scream$/.test(fall.scream), 'stepping off the edge, you fall, screaming (the eight-second scream, 8.1.0): ' + fall.played.join(', '));
 check(fall.stillRun === 'edge' && fall.state === 'game_over', 'the fall plays out, eight seconds, then the run is over');
+check(fall.wind0 > 0.05 && fall.windSoon > 0 && fall.windSoon < fall.wind0 && fall.windGone === 0 && fall.windLate === 0 && fall.fallVoices === 2,
+  `falling, the abyss's own wind fades away in a third of a second and stays away; the rushing air and the scream play on (8.2.15): ${[fall.wind0, fall.windSoon, fall.windGone, fall.windLate].map((x) => x.toFixed(3)).join(', ')}`);
 check(fall.said.some((s) => /You fell into the abyss\. You finished 0 crossings\./.test(s)), 'and the voice says so: ' + fall.said.join(' | '));
 
 // ------------------------------------------------------------------ a whole crossing, by the stones
@@ -324,8 +330,15 @@ const chaos = await page.evaluate(async () => {
   ed.cell = [0, -1]; g.playerPos = g._edPos(ed.cell); t.face(1); t.played.length = 0; g.input('up'); g.input('up'); g.input('up');
   r.fallingAt = ed.falling && ed.falling.at.join(); r.stoneBefore = ed.cell.join();
   r.fallPlayed = t.played.filter((n) => /ed_(scream|fall)/.test(n));
-  t.said.length = 0; t.frames(11.0); r.stillFalling = !!ed.falling && g.state === 'edge'; r.clockFalling = g.timeLeft;
-  t.played.length = 0; t.frames(0.7);
+  // (8.2.15) You land as the scream ends, at 8.3 seconds (before: 11.5); the abyss's wind is silent through the fall.
+  r.fallSeconds = E.ED_CHAOS_FALL_SECONDS; r.fallT0 = ed.falling ? ed.falling.t : -1;
+  const edWind = ed.amb && ed.amb.voice; r.fallWind0 = edWind ? edWind.l : -1; const fallVoices = ed.falling ? ed.falling.voices.slice() : [];
+  t.said.length = 0; t.frames(0.5); r.fallWindGone = edWind ? edWind.l : -1;
+  t.frames(7.6); r.stillFalling = !!ed.falling && g.state === 'edge'; r.clockFalling = g.timeLeft; r.fallBusy = fallVoices.filter((v) => v.busy && !v.fadingOut).length;
+  t.played.length = 0; t.frames(0.3);
+  r.landedBy = g.state; r.fallFading = fallVoices.filter((v) => !v.busy || v.fadingOut).length; r.fallVoices = fallVoices.length;
+  r.windSame = !!(g.ab && g.ab.amb && g.ab.amb.voice === edWind); r.windLanding = edWind ? edWind.l : -1;
+  t.frames(0.4); r.windRising = edWind ? edWind.l : -1; r.windFull = AB.AB_LAND_WIND_IN;
   r.landed = t.played.filter((n) => /ed_land$/.test(n)).length; r.thunderAtLanding = t.played.some((n) => /thunder/.test(n));
   r.hp1 = g.towerHp; r.clock2 = g.timeLeft; r.said = t.said.slice(); r.state2 = g.state;
   const ab = g.ab;
@@ -334,7 +347,7 @@ const chaos = await page.evaluate(async () => {
   r.wind = !!(ab && ab.amb && ab.amb.voice);
   // Down there the chaos clock runs.
   for (const c of ab.creatures) { c.x = 9000; c.y = 9000; }
-  t.played.length = 0; const c3 = g.timeLeft; t.frames(2.0); r.clockRuns = c3 - g.timeLeft; r.thunderSoon = t.played.some((n) => /thunder/.test(n));
+  t.played.length = 0; const c3 = g.timeLeft; t.frames(0.3); r.windBack = edWind ? edWind.l : -1; t.frames(1.7); r.clockRuns = c3 - g.timeLeft; r.thunderSoon = t.played.some((n) => /thunder/.test(n));
   // Double tap below: the cases, then health, clock, points.
   t.said.length = 0; g.input('enter'); r.reportBelow = t.said.slice();
   // A catch below: 25 health and 10 seconds.
@@ -355,7 +368,12 @@ const chaos = await page.evaluate(async () => {
   g.playerPos = [ab.lift.pos[0], ab.lift.pos[1] + 1]; t.frames(0.1);
   r.riding = !!(ab.lift && ab.lift.ride); const c4 = g.timeLeft;
   t.frames(3); r.clockRide = c4 - g.timeLeft;
-  t.said.length = 0; t.played.length = 0; let k = 0; while (g.state === 'abyss' && k < 400) { t.frames(0.1); k += 1; await new Promise((res) => setTimeout(res, 5)); }   // (yield: the ride's recording is decoded meanwhile)
+  // (8.2.15) Inside the elevator the abyss's wind is much quieter while the doors are shut, and comes back as they open.
+  const rideWind = ab.amb && ab.amb.voice; const levels = []; r.rideWindSame = rideWind === edWind;
+  t.said.length = 0; t.played.length = 0; let k = 0; while (g.state === 'abyss' && k < 400) { t.frames(0.1); k += 1; if (g.ab && g.ab.lift && g.ab.lift.ride && rideWind) levels.push([g.ab.lift.ride.t / g.ab.lift.ride.len, rideWind.l]); await new Promise((res) => setTimeout(res, 5)); }   // (yield: the ride's recording is decoded meanwhile)
+  const at = (f) => { let best = null; for (const x of levels) if (best === null || Math.abs(x[0] - f) < Math.abs(best[0] - f)) best = x; return best ? best[1] : -1; };
+  r.rideWind = { start: levels.length ? levels[0][1] : -1, closing: at(0.17), shut: at(0.34), mid: at(0.5), opening: at(0.8), open: at(0.95), least: Math.min(...levels.map((x) => x[1])), full: (await import('./js/modes/ultimate.js')).AMBIENCE_LEVEL, part: AB.AB_RIDE_WIND };
+  r.windOnEdge = ed.amb && ed.amb.voice ? ed.amb.voice.l : -1; r.windOnEdgeSame = !!(ed.amb && ed.amb.voice === edWind);
   r.rideSecs = 3 + k * 0.1;
   r.state3 = g.state; r.cell3 = ed.cell.join(); r.gain = g.timeLeft - c4; r.retSaid = t.said.slice(); r.arrive = t.played.includes('elevator_arrive_2');
   r.ab3 = g.ab; r.below3 = ed.below; r.edWind = !!(ed.amb && ed.amb.voice); r.buzz = (t.frames(1.0), !!ed.buzz.voice);
@@ -363,7 +381,7 @@ const chaos = await page.evaluate(async () => {
   t.said.length = 0; g.input('enter'); r.report = t.said.slice();
   // The next fall asks one more case.
   ed.cell = [0, -1]; g.playerPos = g._edPos(ed.cell); t.face(1); g.input('up'); g.input('up'); g.input('up');
-  t.frames(11.8); r.quota2 = g.ab && g.ab.quota; r.state4 = g.state;
+  t.frames(8.6); r.quota2 = g.ab && g.ab.quota; r.state4 = g.state;
   r.quotaLater = E.belowQuota(6);
   // Low on time below: a catch that takes the clock to nothing ends the run.
   g.timeLeft = 8; g.towerHp = 100; g.ab.grace = 0; t.said.length = 0; g._abCaught(g.ab.creatures[0]); t.frames(0.2);
@@ -375,7 +393,12 @@ check(chaos.state === 'edge' && chaos.chaos && chaos.bends === 6, 'Chaos can bri
 check(Math.abs(chaos.clock0 - chaos.clock1 - 10) < 0.2, `the chaos clock keeps running through the level (8.0.4: ${chaos.clock0.toFixed(1)} then ${chaos.clock1.toFixed(1)})`);
 check(chaos.fallingAt === '1,-1' || chaos.fallingAt === '3,-1', 'off the edge in chaos you fall too');
 check(chaos.fallPlayed.some((n) => /ed_scream_whole$/.test(n)) && chaos.fallPlayed.some((n) => /ed_fall_whole$/.test(n)), 'in chaos the whole scream and the whole rush of air play (8.1.0): ' + chaos.fallPlayed.join(', '));
-check(chaos.stillFalling && Math.abs(chaos.clockFalling - chaos.clock1) < 0.1, 'the fall lasts the whole scream, eleven and a half seconds, the clock stopped');
+check(chaos.fallSeconds === 8.3 && Math.abs(chaos.fallT0 - 8.3) < 0.01 && chaos.stillFalling && Math.abs(chaos.clockFalling - chaos.clock1) < 0.1 && chaos.landedBy === 'abyss',
+  `the fall lasts until the scream has ended, 8.3 seconds (8.2.15; before, the whole of its recording, 11.5), the clock stopped: still falling at 8.1, landed by 8.4 (${chaos.landedBy})`);
+check(chaos.fallWind0 > 0.05 && chaos.fallWindGone === 0, `in Chaos too the abyss's wind is silent under the fall (8.2.15): ${chaos.fallWind0.toFixed(3)} then ${chaos.fallWindGone}`);
+check(chaos.fallVoices === 2 && chaos.fallBusy === 2 && chaos.fallFading === 2, `the rushing air and what is left of the scream play to the landing, and fade out there (8.2.15): ${chaos.fallBusy} playing, then ${chaos.fallFading} fading`);
+check(chaos.windSame && chaos.windLanding < chaos.fallWind0 * 0.6 && chaos.windRising > chaos.windLanding && chaos.windRising < chaos.fallWind0 && Math.abs(chaos.windBack - chaos.fallWind0) < 0.001,
+  `as you land the same wind comes back, in ${chaos.windFull} seconds (8.2.15): ${chaos.windLanding.toFixed(3)}, ${chaos.windRising.toFixed(3)}, then ${chaos.windBack.toFixed(3)}`);
 check(chaos.hp1 === chaos.hp0 - 35 && Math.abs(chaos.clock1 - chaos.clock2 - 75) < 0.75, `a fall costs 35 health and 75 seconds (8.1.4: ${chaos.hp0} to ${chaos.hp1}, ${chaos.clock1.toFixed(1)} to ${chaos.clock2.toFixed(1)})`);
 check(chaos.state2 === 'abyss' && chaos.below && chaos.edKept, 'you land on the glass floor of the abyss below, the crossing waiting above');
 check(chaos.landed === 1 && !chaos.thunderAtLanding && chaos.thunderSoon, 'you land with a thud on the glass (8.1.1), and the first strike comes a moment later, not on top of it');
@@ -389,6 +412,13 @@ check(chaos.smash.every(([dt, said]) => dt === 0 && said === ''), 'cases below g
 check(chaos.lift && chaos.after.creatures === 0 && chaos.after.cases === 0 && !chaos.after.exit, 'the last case brings an elevator, not an exit, and the creatures and cases go');
 check(chaos.hum && chaos.calls >= 1 && chaos.clickAtLift, 'the elevator hums and calls with its single note; the attack only clicks');
 check(chaos.riding && chaos.clockRide < 0.01, 'walking in starts the ride up, and the clock stops for it: ' + chaos.clockRide);
+{
+  const w = chaos.rideWind; const low = w.full * w.part;
+  check(chaos.rideWindSame && w.part === 0.2 && w.closing < w.full && w.closing > low && Math.abs(w.shut - low) < 0.01 && Math.abs(w.mid - low) < 0.001 && Math.abs(w.least - low) < 0.001,
+    `in the elevator the abyss's wind falls as the doors close, to a fifth of its level, and stays there while the car climbs (8.2.15, as an island's ride): ${[w.start, w.closing, w.shut, w.mid].map((x) => x.toFixed(3)).join(', ')} of ${w.full}`);
+  check(w.opening > low + 0.01 && w.opening < w.full && Math.abs(w.open - w.full) < 0.01 && chaos.windOnEdgeSame && Math.abs(chaos.windOnEdge - w.full) < 0.001,
+    `and comes back as the doors open, at its full level on the edge above (8.2.15): ${[w.opening, w.open, chaos.windOnEdge].map((x) => x.toFixed(3)).join(', ')}`);
+}
 check(chaos.state3 === 'edge' && chaos.cell3 === chaos.stoneBefore && !chaos.ab3 && !chaos.below3, `the ride brings you back onto the stone you fell from (${chaos.cell3}, ${chaos.rideSecs.toFixed(1)} s)`);
 check(Math.abs(chaos.gain) < 0.15 && chaos.retSaid.some((s) => /^\d+ health\.$/.test(s)) && !chaos.retSaid.some((s) => /seconds/.test(s)), `climbing out gives no time (8.1.2): ${chaos.gain.toFixed(2)}, ` + chaos.retSaid.join(' | '));
 check(chaos.arrive && chaos.edWind && chaos.buzz, 'the elevator arrives with its chime, the wind plays on, and the buzzer calls again');

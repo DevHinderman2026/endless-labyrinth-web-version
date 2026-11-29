@@ -482,10 +482,17 @@ const RING_OUT = 1.2;
 const RING_BACK = 0.012;
 const RING_CROSS = 0.015;
 export const pannerStats = { made: 0, reused: 0, dropped: 0, woken: 0 };
-// (8.2.12) A fresh sound engine on trial (AudioEngine.fresh): how long it has to start, and
-// how long, once started, a quiet moment is waited for in the middle of a run (milliseconds).
+// (8.2.12) A fresh sound engine on trial (AudioEngine.fresh): how long it has to start
+// (milliseconds). (8.2.12 to 8.2.14 also waited, once it had started, for a quiet moment in
+// the middle of a run; 8.2.15 does not: see fresh.)
 const FRESH_START_MS = 700;
-const FRESH_QUIET_MS = 4000;
+// (8.2.15) A standby engine that the phone stops (the screen locked, a call) is asked to carry
+// on; one that stays stopped this long is closed, and another is made at the next tap.
+const FRESH_DEAD_MS = 20000;
+// How long the engine in use must have stood still before the standby takes over from it.
+const FRESH_RESCUE_MS = 1500;
+// An old engine is kept until the sounds of the moment left in it have ended, at most this long.
+const OLD_KEEP_MOST_MS = 30000;
 // Whether a sound engine has truly started: running, and its clock moving.
 function started(ctx) {
   return !!ctx && ctx.state === 'running' && ctx.currentTime > 0;
@@ -632,8 +639,12 @@ export class AudioEngine {
     ctx.resume().catch(() => {});
     const settle = () => {
       const spare = this._spare;
+      // (8.2.15) The engine standing by (see fresh), made at this tap or at an earlier one, is
+      // the spare when there is one.
+      const trial = this._trial;
       // A spare made by a later touch of the same moment gets its time to start.
       if (spare && performance.now() - spare.at < 300) { setTimeout(settle, 150); return; }
+      if (!spare && trial && !trial.started && performance.now() - trial.born < 300) { setTimeout(settle, 150); return; }
       this.waking = false;
       this._spare = null;
       const back = this.ctx !== ctx || ctx.currentTime - t0 > 0.2;
@@ -642,6 +653,8 @@ export class AudioEngine {
         this._renew(2000, 0, spare.ctx);
       } else if (spare) {
         try { spare.ctx.close(); } catch (e) { /* closed already */ }
+      } else if (!back && trial && this._trial === trial && trial.started && started(trial.ctx)) {
+        trial.rescue();
       }
     };
     setTimeout(settle, 400);
@@ -710,53 +723,105 @@ export class AudioEngine {
   //   asked for on the main menu at the first tap of the double tap that starts the run,
   //   and Story Mode's, which used to cut the loops over.
   // Returns whether a trial began.
-  fresh({ quiet = null, done = null, inRun = null } = {}) {
+  //
+  // (Web 8.2.15, Russell, 28 November 2026: "the sound engine is not restarting itself during
+  // gameplay", and the static was back far more often.) 8.2.12's rules were too hard to meet in
+  // play: the fresh engine was asked for only at a tap that came at an instant when no sound of
+  // the moment was playing and no line was being said, and then had four seconds to find a
+  // second such instant. In a busy mode (footsteps, knocks, creatures, thunder) there is hardly
+  // ever one; and the taps a phone counts are few in a run (it is played with swipes, and a tap
+  // of two or three fingers may not count for it). So a run kept one engine for its whole
+  // length. Now the two things an engine change needs are taken apart:
+  // - the tap: the new engine is made and started inside ANY tap at all, as soon as there is
+  //   none standing by: on the menus, at the double tap that starts a run, at a double tap for
+  //   the report. It then stands by, running and silent, for as long as it takes. An engine
+  //   that has once started needs no tap to be used later;
+  // - the moment: several times a second the game is asked whether it is time (`when`: after a
+  //   run on the main menu; after three minutes of play; Story Mode's own moments), and the
+  //   game moves into the standby engine then, whatever is sounding. No quiet moment is needed
+  //   any more: the loops cross over one by one (Voice.rebind fades each old copy out itself, in
+  //   FRESH_CROSSFADE), and the old engine's output is no longer faded, so a shot, a footstep or
+  //   a line that is sounding plays out in the old engine, which is kept until they have ended.
+  // So a run's first fresh engine needs no tap in the run at all (the standby was made at the
+  // tap that started it), and each later one needs a single tap at any time in the three
+  // minutes before it.
+  // The standby is also the spare: if the engine in use stands still for FRESH_RESCUE_MS, the
+  // game moves into the standby at once, with no tap (see wake).
+  // One that will not start within FRESH_START_MS is closed (`done(false, 'unstarted')`), and
+  // the next is tried at a later tap, each refusal doubling the wait, from three seconds to a
+  // minute. With no `when`, the game moves as soon as the engine has started.
+  // Returns whether one was made.
+  fresh({ when = null, inRun = null, done = null } = {}) {
     if (!this.canFresh()) return false;
-    // (8.2.0) One asked for in the middle of a run (game.js freshSoundDue) crosses its loops over.
-    const asked = this.nextFreshFade ? FRESH_CROSSFADE : 0;
-    this.nextFreshFade = false;
-    const tell = (ok) => { if (done) { try { done(ok); } catch (e) { console.error(e); } } };
+    this.nextFreshFade = false;       // (8.2.0 to 8.2.14; no longer used)
+    const tell = (ok, why) => { if (done) { try { done(ok, why); } catch (e) { console.error(e); } } };
+    const refused = () => { this._trialFails = (this._trialFails || 0) + 1; this._trialFailedAt = performance.now(); };
     let ctx;
-    try { ctx = newContext(); } catch (e) { this._trialFailedAt = performance.now(); tell(false); return false; }
-    const base = this.ctx;
+    try { ctx = newContext(); } catch (e) { refused(); tell(false, 'unmade'); return false; }
     const born = performance.now();
-    const trial = this._trial = { ctx };
+    const trial = this._trial = { ctx, born, started: false, seenT: 0, seenAt: born, askedAt: 0, stoodAt: 0 };
     let timer = null;
-    const end = (ok, late = 0) => {
+    trial.rescue = () => end(true, 0, 'rescue');
+    const end = (ok, late = 0, why = '') => {
       if (trial.over) return;
       trial.over = true;
       clearInterval(timer);
       if (this._trial === trial) this._trial = null;
       if (ok) {
-        this.freshened = (this.freshened || 0) + 1;
-        this._renew(8000, late, ctx);
+        if (why === 'rescue') this.recoveries += 1;
+        else this.freshened = (this.freshened || 0) + 1;
+        // (A stopped engine's sounds never end: it is not waited for.)
+        this._renew(why === 'rescue' ? 2000 : 8000, late, ctx, why !== 'rescue');
       } else {
-        this._trialFailedAt = performance.now();
+        if (why === 'unstarted') refused();
         try { ctx.close(); } catch (e) { /* closed already */ }
       }
-      tell(ok);
+      tell(ok, why);
     };
     const look = () => {
       if (trial.over) return;
-      const age = performance.now() - born;
-      if (this.ctx !== base) { end(false); return; }      // (the engine was replaced meanwhile: see wake)
-      if (!started(ctx)) { if (age > FRESH_START_MS) end(false); return; }
-      let late = asked;
-      if (!late && inRun) { try { if (inRun()) late = FRESH_CROSSFADE; } catch (e) { late = 0; } }
-      let calm = true;
-      if (late > 0 && quiet) { try { calm = !!quiet(); } catch (e) { calm = true; } }
-      if (calm) end(true, late);
-      else if (age > FRESH_QUIET_MS) end(false);
+      const now = performance.now();
+      const t = ctx.currentTime;
+      if (ctx.state === 'running' && t > trial.seenT) {
+        trial.seenT = t; trial.seenAt = now;
+        if (!trial.started) {
+          trial.started = true;
+          this._trialFails = 0;
+          clearInterval(timer);
+          timer = setInterval(look, 200);      // (standing by: looked at five times a second)
+        }
+      }
+      if (!trial.started) { if (now - born > FRESH_START_MS) end(false, 0, 'unstarted'); return; }
+      if (now - trial.seenAt > 600) {
+        // The phone has stopped it. One that has started may be asked to carry on with no tap.
+        if (now - trial.seenAt > FRESH_DEAD_MS) { end(false, 0, 'stopped'); return; }
+        if (now - trial.askedAt > 1000) { trial.askedAt = now; try { ctx.resume().catch(() => {}); } catch (e) { /* closed */ } }
+        return;
+      }
+      // The engine in use standing still: the standby takes over.
+      if (this.flowing) trial.stoodAt = 0;
+      else if (!trial.stoodAt) trial.stoodAt = now;
+      if (trial.stoodAt && now - trial.stoodAt > FRESH_RESCUE_MS) { end(true, 0, 'rescue'); return; }
+      let due = !when;
+      if (when) { try { due = !!when(); } catch (e) { due = false; } }
+      if (!due) return;
+      let late = 0;
+      if (inRun) { try { if (inRun()) late = FRESH_CROSSFADE; } catch (e) { late = 0; } }
+      end(true, late, 'fresh');
     };
     timer = setInterval(look, 25);
     try { ctx.resume().then(look, () => {}); } catch (e) { /* looked at by the timer */ }
     return true;
   }
 
-  // (8.2.12) Whether a fresh engine may be tried now: not while one is on trial, nor
-  // within three seconds of one that would not start.
+  // (8.2.12) Whether a fresh engine may be made now: not while one is standing by, nor too soon
+  // after one that would not start (8.2.15: three seconds, doubled by each refusal in a row, up
+  // to a minute, so a phone that refuses a kind of tap is not asked at every one).
   canFresh() {
-    return !this._trial && performance.now() - (this._trialFailedAt || -1e9) > 3000;
+    if (this._trial) return false;
+    const fails = this._trialFails || 0;
+    const wait = fails ? Math.min(60000, 3000 * 2 ** (fails - 1)) : 0;
+    return performance.now() - (this._trialFailedAt || -1e9) > wait;
   }
 
   // (8.2.0) How loud the master is for the mode being played: LOUD_MODE_TRIM in the modes
@@ -780,7 +845,8 @@ export class AudioEngine {
   // (`late`, 8.2.0: seconds over which the old engine's loops fade out while the new engine's
   // fade in; 0, as before, cuts them over at once.)
   // (`ready`, 8.2.12: an engine already made and started, inside a tap; see fresh and wake.)
-  _renew(keepOld, late = 0, ready = null) {
+  // (`wait`, 8.2.15: the old engine is working, and is kept until what is sounding in it has ended.)
+  _renew(keepOld, late = 0, ready = null, wait = false) {
     const old = this.ctx;
     const oldOut = this.out;
     this.recoveredAt = performance.now();
@@ -800,11 +866,12 @@ export class AudioEngine {
     // never ended at all, and whatever waited for one to be over waited for good: a
     // character's line, Bella's in Story Mode, a buzzer, the guide's call. Each is over,
     // at the latest, when its engine is closed.
-    const behind = [...this.live].filter((v) => !v.loop);
+    const behind = [...this.live].filter((v) => !v.loop || v.fadingOut);
     const over = () => { for (const v of behind) if (!v.ended && !v.stopped) v._finish(); };
     for (const v of [...this.live]) v.rebind(old, late);
-    // (8.2.0) The old engine fades out under the new one, which is fading its loops in.
-    if (late > 0 && oldOut) { try { glideTo(oldOut.gain, 0, old.currentTime, late); } catch (e) { /* closed already */ } }
+    // (8.2.0 to 8.2.14: the old engine's whole output faded out under the new one, in `late`.
+    // 8.2.15: each loop's old copy fades itself out instead, see Voice.rebind, and the old
+    // output is left alone, so whatever else is sounding there plays out.)
     // The echoes come after the voices are in the new engine: setAreaRooms points
     // every voice at its area's new bus, which must not be done to a voice whose
     // nodes still belong to the old one.
@@ -822,11 +889,18 @@ export class AudioEngine {
     }
     this._oldCtx = old;
     this._oldOver = over;
-    this._oldTimer = setTimeout(() => {
+    // (8.2.15) After a change for a fresh start (`wait`), the old engine is working and may
+    // still be playing a long sound of the moment (a ride, a thunderclap, one of Bella's
+    // lines, the main menu's first line): it is kept until they have ended, at most
+    // OLD_KEEP_MOST_MS.
+    const last = performance.now() + OLD_KEEP_MOST_MS;
+    const close = () => {
+      if (wait && performance.now() < last && behind.some((v) => !v.ended && !v.stopped)) { this._oldTimer = setTimeout(close, 1000); return; }
       if (this._oldCtx === old) { this._oldCtx = null; this._oldOver = null; }
       over();
       try { old.close(); } catch (e) { /* already closed */ }
-    }, keepOld);
+    };
+    this._oldTimer = setTimeout(close, keepOld);
     this.ctx.resume().catch(() => {});
   }
 
@@ -1921,14 +1995,17 @@ export class Voice {
   }
 
   // Carry a looping sound over to a fresh sound engine (see AudioEngine.recover).
-  // (`late`, 8.2.0: the old copy plays on for that many seconds under the old engine's fade, see
-  // AudioEngine._renew, and is left to go with the old engine; the new copy fades in over it.)
+  // (`late`, 8.2.0: the old copy plays on for that many seconds, fading out (8.2.15: by its own
+  // fade), and is left to go with the old engine; the new copy fades in over it.)
   rebind(oldCtx, late = 0) {
     if (this.stopped || this.ended) return;
     // A loop still being decoded begins in the new engine when it is ready.
     if (this.loop && !this.dry) { this.ctx = this.audio.ctx; return; }
     // One fading out was on its way out anyway.
-    if (this.fadingOut) { this.stop(); return; }
+    // (8.2.15: in the middle of a run (`late`) the old engine is working and is kept: the
+    // fade finishes there, as a one-shot plays out there, and it is just no longer tracked
+    // here. Cut dead, a background fading out under the next level's would have clicked.)
+    if (this.fadingOut) { if (late > 0) this.audio.live.delete(this); else this.stop(); return; }
     if (!this.loop || !this.dry) {
       // A one-shot plays out where it began (see recover); it is just no longer
       // tracked here. (6.3.7: one that was being held has nowhere to carry on, its
@@ -1942,6 +2019,11 @@ export class Voice {
     this._endTail(0, oldCtx.currentTime);   // (6.3.7: a ringing echo belongs to the old engine)
     if (late > 0 && !wasPaused) {
       // (8.2.0) Its nodes belong to the old engine and go when it is closed (_renew).
+      // (8.2.15) The old copy fades itself out over `late` (it used to go under the old
+      // engine's whole output, which took every other sound there with it).
+      for (const br of [this.dry, this.dull, this.wet]) {
+        if (br && br.fade) { try { glideTo(br.fade.gain, 0, oldCtx.currentTime, late); } catch (e) { /* closed already */ } }
+      }
       for (const s of this.sources) { s.onended = null; try { s.stop(oldCtx.currentTime + late); } catch (e) { /* not started */ } }
       this.sources = [];
     } else {

@@ -324,12 +324,12 @@ const before = await page.evaluate(() => {
   g.triggerGameOver();
   return { state: g.state, freshened: a.freshened || 0, recoveries: a.recoveries, stale: g.soundStale };
 });
-await page.keyboard.press('ArrowUp');          // a key at the game over screen: nothing yet
-const atOver = await page.evaluate(() => ({ same: window.__el.audio.ctx === window.firstCtx, state: window.__el.game.state }));
-await page.keyboard.press('Enter');            // back to the main menu
-const atMenu = await page.evaluate(() => ({ same: window.__el.audio.ctx === window.firstCtx, state: window.__el.game.state }));
-await page.keyboard.press('ArrowDown');        // the first key on the menu: the fresh engine
-await page.waitForTimeout(300);
+await page.keyboard.press('ArrowUp');          // a key at the game over screen: nothing yet (8.2.15: the engine it makes stands by)
+await page.waitForTimeout(450);
+const atOver = await page.evaluate(() => ({ same: window.__el.audio.ctx === window.firstCtx, state: window.__el.game.state, standby: !!window.__el.audio._trial }));
+await page.keyboard.press('Enter');            // back to the main menu: the game moves into the fresh engine (8.2.15: by itself)
+const atMenu = await page.evaluate(() => ({ state: window.__el.game.state }));
+await page.waitForTimeout(500);
 const fresh = await page.evaluate(async () => {
   const g = window.__el.game; const a = g.audio;
   const r = { changed: a.ctx !== window.firstCtx, freshened: a.freshened, recoveries: a.recoveries, state: a.ctx.state, live: a.live.size,
@@ -354,8 +354,8 @@ const second = await page.evaluate(async () => {
 await page.waitForTimeout(8500);
 const oldGone = await page.evaluate(() => window.firstCtx.state);
 check(before.state === 'game_over' && before.stale === true, 'a run ends: the next one is due a fresh sound engine');
-check(atOver.same && atMenu.same && atMenu.state === 'menu', 'not at the game over screen, where the result is still being said, nor on the way to the menu');
-check(fresh.changed && fresh.freshened === before.freshened + 1 && fresh.recoveries === before.recoveries && fresh.live === 0, `the first key on the main menu makes the fresh engine, with nothing carried into it: ${JSON.stringify(fresh)}`);
+check(atOver.same && atOver.state === 'game_over' && atOver.standby && atMenu.state === 'menu', 'not at the game over screen, where the result is still being said: the engine made at a key there stands by (8.2.15)');
+check(fresh.changed && fresh.freshened === before.freshened + 1 && fresh.recoveries === before.recoveries && fresh.live === 0, `on the main menu the game moves into the fresh engine (8.2.15: by itself when one stands by, otherwise at the first key or tap), with nothing carried into it: ${JSON.stringify(fresh)}`);
 check(second.same && second.freshened === fresh.freshened, 'only once: the next key leaves it alone');
 check(second.state === 'battle' && second.inNew && second.running, 'the next run plays in the new engine');
 check(fresh.oldState !== 'closed' && oldGone === 'closed', `the old engine is kept while anything in it finishes, then closed (${fresh.oldState}, then ${oldGone})`);

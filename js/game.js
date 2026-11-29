@@ -141,9 +141,6 @@ const LOUD_STATES = new Set([S.BATTLE, 'drive']);
 // (8.2.0) A fresh sound engine in the middle of any run, inside a touch, after this many seconds
 // of play (pauses not counted) on the same engine: see freshSoundDue.
 const FRESH_AFTER = 180;
-// (8.2.12) ...and, when the phone would not start the fresh engine (js/audio.js fresh), how many
-// more seconds of play before it is asked for again.
-const FRESH_RETRY = 15;
 
 // The modes in js/modes/: their methods join the game's own, their runs count as
 // play, and their help sections go after Battle's (and their demos after Battle's
@@ -1222,50 +1219,8 @@ export class Game {
     this.soundStale = true;
   }
 
-  // Asked by js/main.js on every touch and key press, before anything else hears it:
-  // true once, on the main menu, after a run has ended.
-  freshSoundDue() {
-    // (7.5.3) A mode may ask for one in the middle of a run, at a moment of its choosing:
-    // Story Mode, a run of half an hour or more, once in each chapter.
-    // (8.2.12: asked only at a tap or a key press, and what was due is noted, so that it can
-    // be due again if the phone would not start the new engine: see freshSoundMissed.)
-    const md = this.mode;
-    if (this.playing && !this.isPaused && md && md.freshDue && md.freshDue(this)) { this._freshWas = 'mode'; return true; }
-    if (this._freshMidRun()) { this._freshWas = 'run'; return true; }
-    if (!this.soundStale || this.state !== S.MENU) return false;
-    this.soundStale = false;
-    this._freshWas = 'menu';
-    return true;
-  }
-
-  // (8.2.12) Asked by the sound engine while a fresh engine, already started, waits to take
-  // over in the middle of a run: whether this is a quiet moment (the same test as when it was
-  // asked for, see _freshMidRun). Once the run is over there is nothing left to cut short.
-  freshSoundQuiet() {
-    const md = this.mode;
-    const a = this.audio;
-    if (!this.playing) return true;
-    if (this.isPaused) return false;
-    if (md && md.blockPause && md.blockPause(this)) return false;
-    if (this.tts && this.tts.speaking) return false;
-    // (A sound fading out, a background under the next level, is let finish too: moved to a
-    // new engine it would be cut.)
-    for (const v of a.live) if (!v.ended && !v.stopped && (!v.loop || v.fadingOut)) return false;
-    return true;
-  }
-
-  // (8.2.12) The fresh engine asked for would not start (the phone did not count the touch
-  // as a tap), or no quiet moment came: the game stayed in the engine it had, which plays
-  // on, and the fresh one is due again, on the main menu at the next tap, in a run after
-  // FRESH_RETRY more seconds of play.
-  freshSoundMissed() {
-    const was = this._freshWas;
-    this._freshWas = null;
-    if (was === 'menu') { this.soundStale = true; return; }
-    if (was === 'mode') { const md = this.mode; if (md && md.freshMissed) md.freshMissed(this); return; }
-    if (was === 'run') this.playSinceFresh = Math.max(this.playSinceFresh || 0, FRESH_AFTER - FRESH_RETRY);
-  }
-
+  // Asked by the sound engine while a fresh engine stands by (8.2.15; until then by js/main.js
+  // on every touch and key press): true once, when it is time to move into it.
   // (Web 8.2.0, Russell, 27 November 2026: "the static still keeps coming back. It's still
   // clearing when you pause it.") Nothing in the game's sound piles up over a run (measured:
   // sounds, nodes, panners and memory stay level over sixteen minutes of play), and what a pause
@@ -1277,16 +1232,28 @@ export class Game {
   // would be cut short), no line being said (Bella's or the phone's), and not while the mode
   // holds the pause back (a ride, a climb). The loops cross over to the new engine in 40
   // milliseconds (js/audio.js FRESH_CROSSFADE); everything decoded is kept.
-  _freshMidRun() {
+  // (8.2.12: asked only at a tap, with a second quiet moment needed within four seconds; a busy
+  // mode never gave one, so runs kept one engine throughout. 8.2.15: see below.)
+  freshSoundDue() {
+    // (8.2.15, Russell, 28 November 2026: the engine was no longer changed during play at all,
+    // and the static was back.) This is no longer asked at a touch: a fresh engine, made at
+    // some tap before, stands by (js/audio.js fresh), and it asks this several times a second.
+    // Whether the game should move into it now:
+    // - Story Mode's own moments (once a chapter, when Bella has finished speaking);
+    // - a run that has been played FRESH_AFTER seconds in the engine it has (8.2.0), at once,
+    //   whatever is sounding: no quiet moment is waited for any more, as nothing is cut short
+    //   by the change now (each loop crosses over by itself, and a sound of the moment plays
+    //   out in the old engine). 8.2.0 to 8.2.14 asked for an instant with no shot, footstep or
+    //   line at the very moment of a tap, which a busy mode hardly ever has;
+    // - after a run, on the main menu (6.3.7).
     const md = this.mode;
-    const a = this.audio;
-    if (!this.playing || this.isPaused || !a || !(this.playSinceFresh >= FRESH_AFTER)) return false;
-    if (md && md.freshDue) return false;                      // (Story Mode chooses its own moments)
-    if (md && md.blockPause && md.blockPause(this)) return false;
-    if (this.tts && this.tts.speaking) return false;
-    for (const v of a.live) if (!v.loop && !v.ended && !v.stopped) return false;
-    this.playSinceFresh = 0;
-    a.nextFreshFade = true;
+    if (this.playing && !this.isPaused) {
+      if (md && md.freshDue) return !!md.freshDue(this);        // (Story Mode chooses its own moments)
+      if (this.playSinceFresh >= FRESH_AFTER) { this.playSinceFresh = 0; return true; }
+      return false;
+    }
+    if (!this.soundStale || this.state !== S.MENU) return false;
+    this.soundStale = false;
     return true;
   }
 

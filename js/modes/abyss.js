@@ -243,6 +243,18 @@ export const AB_LIFT_RANGE = [15.0, 30.0];      // units from you that the eleva
 export const AB_LIFT_REACH = 3.0;
 export const AB_LIFT_DING = 1.6;                // seconds between its calls, as an island's
 export const AB_RIDE = [8.0, 15.0];             // the ride: as long as its recording, within these
+// (8.2.15, Russell, 28 November 2026: riding the elevator back up to the edge in Chaos, "the abyss
+// wind doesn't fade out when the elevator doors are closed. The wind should be much quieter, and
+// then when the elevator doors open, the wind obviously should be a bit stronger. Think of island
+// mode.") As an island's ride (island.js: the doors of the ride's recording are shut by a third
+// of the way through it, begin to open at two thirds and are wide open at 0.93): the wind falls
+// to AB_RIDE_WIND of its level as the doors close, stays there while the car climbs, and comes
+// back up as they open, on the edge above.
+export const AB_RIDE_WIND = 0.2;
+export const AB_RIDE_DOORS = [0.34, 0.67, 0.93];
+// (8.2.15) Landing on the abyss's floor after a fall from the edge (Chaos): the wind, silent
+// through the fall (edge.js ED_FALL_WIND_OUT), comes back over this many seconds.
+export const AB_LAND_WIND_IN = 0.6;
 // Sounds.
 export const AB_BACKGROUND = 'evt_amb_howling_wind';   // the abyss's air (no thunder of its own in it)
 // Three real thunderclaps (Pixabay, web-only, in the abyss pack), one at random each
@@ -356,6 +368,9 @@ const mixin = {
       amb: null, exit: null, done: false,
     };
     this._abBackground(adopt);
+    // (8.2.15) Below the Edge the wind was silent through the fall: it comes back from nothing.
+    ab.wind = below ? 0.0 : 1.0; ab.windIn = below ? 1 : 0;
+    if (below) this._abDuck();
     this._abFillCases();
     this._abFillCreatures();
     // In chaos, lightning strikes the moment you arrive, so you know at once where you
@@ -751,7 +766,8 @@ const mixin = {
 
   _abDuck() {
     const ab = this.ab;
-    if (ab.amb && ab.amb.voice) ab.amb.voice.setVolume(AMBIENCE_LEVEL * this._abDuckFactor());
+    // (8.2.15: and by how much of the wind is heard, ab.wind: inside the elevator, or as you land.)
+    if (ab.amb && ab.amb.voice) ab.amb.voice.setVolume(AMBIENCE_LEVEL * this._abDuckFactor() * (ab.wind === undefined ? 1 : ab.wind));
   },
 
   // ---------------------------------------------------------------- the cases
@@ -958,6 +974,16 @@ const mixin = {
     // (The ride's recording is long: its clock waits until it is playing.)
     if (r.voice && r.voice.busy && !r.voice.dry) return;
     r.t += dt;
+    // (8.2.15) The wind, heard through the elevator's doors: quiet once they are shut, back
+    // as they open.
+    {
+      const L = r.len; const [shutBy, openFrom, wideBy] = AB_RIDE_DOORS;
+      const stage = (a, b) => Math.min(1.0, Math.max(0.0, (r.t - a * L) / ((b - a) * L)));
+      const shut = stage(0.0, shutBy); const wide = stage(openFrom, wideBy);
+      ab.wind = 1.0 - (1.0 - AB_RIDE_WIND) * shut * (1.0 - wide);
+      ab.windIn = 0;
+      this._abDuck();
+    }
     if (!r.chimed && r.t >= r.len - 0.8) { r.chimed = true; this.audio.play('elevator_arrive_2'); }
     if (r.capped && !r.faded && r.t >= r.len - 1.0) { r.faded = true; if (r.voice) r.voice.fadeout(1000); }
     if (r.t < r.len) return;
@@ -981,6 +1007,8 @@ const mixin = {
     // landed, the wind stayed at about a third of its level all the way to the exit or
     // through the ride up.
     if (ab.duck > 0) { ab.duck = Math.max(0, ab.duck - dt); this._abDuck(); }
+    // (8.2.15) Landed from the edge: the wind comes back.
+    if (ab.windIn > 0) { ab.wind = Math.min(1.0, ab.wind + dt / AB_LAND_WIND_IN); if (ab.wind >= 1.0) ab.windIn = 0; this._abDuck(); }
     // (8.1.0) Riding the elevator up from below the Edge: the chaos clock waits.
     if (ab.lift && ab.lift.ride) { this._abUpdateRide(dt); return; }
     // The clock: a run's own, or the chaos clock (it waits while the exit is open).

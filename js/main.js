@@ -180,13 +180,19 @@ function begin() {
 // TAP_MS without any of them moving more than TAP_PX. Only then is a new engine made (a
 // fresh one for the run, or a spare if the old one has stopped: js/audio.js fresh and
 // wake); after any other touch the engine there is only asked to carry on.
-const TAP_PX = 10;
+// (8.2.15: as the game's own taps, js/gestures.js TAP_MOVE, a little more time allowed. What the
+// phone itself counts as a tap is its own affair: an engine made at a touch it does not count
+// simply does not start, and is closed; js/audio.js fresh.)
+const TAP_PX = 22;
 const TAP_MS = 600;
 const fingers = new Map();    // finger -> where and when it came down
 let touchMoved = false;       // some finger of this touch has moved, or stayed down too long
+let touchMost = 0;            // the most fingers down at once in this touch
+let manyRefused = false;      // (8.2.15) this phone would not start an engine at a tap of several fingers
 const passive = { capture: true, passive: true };
 document.addEventListener('touchstart', (e) => {
-  if (e.touches.length === e.changedTouches.length) { fingers.clear(); touchMoved = false; }   // the first fingers of a new touch
+  if (e.touches.length === e.changedTouches.length) { fingers.clear(); touchMoved = false; touchMost = 0; }   // the first fingers of a new touch
+  touchMost = Math.max(touchMost, e.touches.length);
   for (const t of e.changedTouches) fingers.set(t.identifier, [t.clientX, t.clientY, performance.now()]);
 }, passive);
 document.addEventListener('touchmove', (e) => {
@@ -216,10 +222,18 @@ for (const type of ['touchend', 'pointerup', 'click', 'keydown']) {
     try { tap = isTap(e); } catch (err) { tap = false; }
     // (6.3.7) After a run, the first touch on the main menu makes a fresh sound engine
     // for the next one: here, inside the touch, the only place a phone lets one start.
-    // (8.2.12: inside a tap, and on trial; if it will not start, the game asks again later.)
+    // (8.2.12: inside a tap, and on trial.)
+    // (8.2.15, Russell, 28 November 2026: during play the engine was no longer being changed,
+    // and the static was back.) Any tap at all now makes the next engine, whenever none stands
+    // by: it starts here, inside the tap, and then waits, silent, until the game says it is
+    // time (game.freshSoundDue, asked by the engine itself). So the tap no longer has to come
+    // at the right moment, only at some moment. A tap of several fingers that this phone will
+    // not start an engine for is not tried again.
     try {
-      if (tap && game && game.freshSoundDue && audio.canFresh() && game.freshSoundDue()) {
-        audio.fresh({ quiet: () => game.freshSoundQuiet(), inRun: () => !!(game.playing && !game.isPaused), done: (ok) => { if (!ok) game.freshSoundMissed(); } });
+      const many = e.type === 'touchend' && touchMost > 1;
+      if (tap && game && game.freshSoundDue && !(many && manyRefused) && audio.canFresh()) {
+        audio.fresh({ when: () => game.freshSoundDue(), inRun: () => !!(game.playing && !game.isPaused),
+          done: (ok, why) => { if (!ok && why === 'unstarted' && many) manyRefused = true; } });
       }
     } catch (err) { console.error(err); }
     audio.wake(tap);

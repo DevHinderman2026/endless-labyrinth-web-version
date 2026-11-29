@@ -90,7 +90,22 @@ export const ED_DROP_LEVEL = 0.18;              // how loud that is: far below
 // (8.1.0: the new scream, Russell, 26 November 2026.) In The Edge: its first eight seconds,
 // fading away as you fall, then the run ends. In Chaos: all of it, landing included.
 export const ED_FALL_TIME = 8.0;                // seconds of falling (the scream) before the run ends (8.0.0 to 8.0.4: 2.6)
-export const ED_CHAOS_FALL_SECONDS = 11.5;      // in Chaos: seconds of falling before you land on the glass below
+// (8.2.15, Russell, 28 November 2026: in Chaos the landing came "about three seconds too late.
+// The sound of the player landing needs to happen about right when the falling scream ends".)
+// The fall lasted the whole of the scream's recording, eleven and a half seconds; but the scream
+// itself has faded away long before its recording ends (measured: 12 decibels down at 7.5
+// seconds, 20 down at 8.25, 30 down at 9), so the last three seconds were only the rushing air.
+// You now land at 8.3 seconds: the landing's own thud comes a quarter of a second into its
+// recording, as the last of the scream goes. The rushing air and what is left of the scream fade
+// out as you land (ED_FALL_END).
+export const ED_CHAOS_FALL_SECONDS = 8.3;       // in Chaos: seconds of falling before you land on the glass below (8.1.0 to 8.2.14: 11.5)
+export const ED_FALL_END = 250;                 // milliseconds: the falling sounds fade out as you land
+// (8.2.15, Russell: falling in The Edge, "the actual abyss sound is still playing; that needs to
+// cut off when the player's falling in, because all it needs to be is just a blizzard wind".) The
+// abyss's own wind fades away as the fall begins, in ED_FALL_WIND_OUT seconds, so the fall is the
+// blizzard wind and the scream alone; in The Edge and in Chaos. In Chaos it comes back as you
+// land on the abyss's floor (abyss.js AB_LAND_WIND_IN).
+export const ED_FALL_WIND_OUT = 0.3;
 export const ED_NEXT_HOLD = 1.6;                // seconds after the buzzer before the next crossing
 // (8.0.4, Russell, 25 November 2026: with the path always leading toward the buzzer the
 // mode had become much easier.) A clock: four minutes for the whole run, never added to;
@@ -138,7 +153,7 @@ export const ED_GLASS_BELOW = 'ed_glass_below'; // and breaking, far below
 export const ED_KICK = 'ed_kick';               // a loose stone kicked off the edge, tumbling away
 export const ED_FALL = 'ed_fall';               // you, falling (8.1.0: "Blizzard Wind", eight seconds)
 export const ED_SCREAM = 'ed_scream';           // a man's scream as you fall, fading away (eight seconds)
-export const ED_FALL_WHOLE = 'ed_fall_whole';   // in Chaos: the same, the whole way down (eleven and a half)
+export const ED_FALL_WHOLE = 'ed_fall_whole';   // in Chaos: the same, the whole way down (a recording of eleven and a half; 8.2.15: you land at 8.3)
 export const ED_SCREAM_WHOLE = 'ed_scream_whole';
 // (8.1.1, Russell, 26 November 2026: the scream has no impact at its end.) In Chaos, as the
 // fall ends: you land on the glass floor below, a heavy body fall with broken glass crunching.
@@ -473,12 +488,13 @@ const mixin = {
     this.stride = null;
     this._turnStop();
     this.playerPos = this._edPos(at);
-    ed.falling = { t: ed.chaos ? ED_CHAOS_FALL_SECONDS : ED_FALL_TIME, at };
+    ed.falling = { t: ed.chaos ? ED_CHAOS_FALL_SECONDS : ED_FALL_TIME, at, wind: 1.0, voices: [] };
     ed.drops = [];
     this._edStopCredit();
     for (const n of ed.chaos ? [ED_FALL_WHOLE, ED_SCREAM_WHOLE] : [ED_FALL, ED_SCREAM]) {
       const name = this._edName(n);
-      if (name) this.audio.play(name, { volume: 1.0, keep: true });
+      const v = name ? this.audio.play(name, { volume: 1.0, keep: true }) : null;
+      if (v) ed.falling.voices.push(v);
     }
     if (ed.buzz.voice) { ed.buzz.voice.fadeout(300); ed.buzz.voice = null; }
   },
@@ -486,8 +502,15 @@ const mixin = {
   _edUpdateFall(dt) {
     const ed = this.ed; const fl = ed.falling;
     fl.t -= dt;
+    // (8.2.15) The abyss's own wind fades away under the fall.
+    if (fl.wind > 0) {
+      fl.wind = Math.max(0, fl.wind - dt / ED_FALL_WIND_OUT);
+      if (ed.amb && ed.amb.voice) ed.amb.voice.setVolume(AMBIENCE_LEVEL * fl.wind);
+    }
     if (fl.t > 0) return;
     ed.falling = null;
+    // (8.2.15) In Chaos you land before the falling sounds' recordings have run out: they fade.
+    if (ed.chaos) for (const v of fl.voices || []) if (v && v.busy) v.fadeout(ED_FALL_END);
     if (!ed.chaos) {
       ed.dead = true;
       this.triggerGameOver();

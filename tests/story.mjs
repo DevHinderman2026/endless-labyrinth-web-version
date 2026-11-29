@@ -120,16 +120,19 @@ const basics = await page.evaluate(async () => {
   out.bellQuiet = !g.sm.room.bell.voice && !!g.sm.bg;
   t.face(g.sm.room.bell.pos); await t.frames(1.0); out.early = g.sm.phase;
   // (7.5.3) No fresh sound engine while Bella speaks...
+  // (8.2.15: the engine made at a key press or a tap stands by, and the game moves into it by
+  // itself once she has finished.)
   const key = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }));
+  const real = (ms) => new Promise((res) => setTimeout(res, ms));
   const f0 = window.__el.audio.freshened || 0;
-  key(); out.noFreshTalking = (window.__el.audio.freshened || 0) === f0;
+  const ctx0 = window.__el.audio.ctx;
+  key(); await real(400); out.noFreshTalking = (window.__el.audio.freshened || 0) === f0 && window.__el.audio.ctx === ctx0 && !!window.__el.audio._trial;
   out.task1 = await t.toTask();
   out.bellOn = !!(g.sm.room.bell.voice && g.sm.room.bell.voice.busy);
-  // ... then one at the first touch or key once she has finished, the bell carrying on.
-  const ctx0 = window.__el.audio.ctx;
-  key(); await t.frames(0.3);
+  // ... then one once she has finished, the bell carrying on.
+  await real(450); await t.frames(0.3);
   out.fresh = (window.__el.audio.freshened || 0) === f0 + 1 && window.__el.audio.ctx !== ctx0;
-  key(); out.onlyOnce = (window.__el.audio.freshened || 0) === f0 + 1;
+  key(); await real(450); out.onlyOnce = (window.__el.audio.freshened || 0) === f0 + 1;
   out.bellCarries = !!(g.sm.room.bell.voice && g.sm.room.bell.voice.busy && g.sm.room.bell.voice.ctx === window.__el.audio.ctx);
   g._turnStop(); g._face(g.tn.face + Math.PI / 2, true); await t.frames(1.0); out.off = g.sm.phase;
   t.face(g.sm.room.bell.pos); await t.frames(0.8);
@@ -215,7 +218,7 @@ const basics = await page.evaluate(async () => {
   return out;
 });
 check(basics.start[0] === 'story' && basics.start[1] === 1 && basics.start[2] === 'story.1.story' && basics.start[3], 'the old story walked does not count (7.4.0): Story Mode begins at chapter 1, with Bella\'s recording');
-check(basics.noFreshTalking && basics.fresh && basics.onlyOnce && basics.bellCarries, 'each chapter gets a fresh sound engine, once, at the first key or touch after Bella has finished speaking; the room\'s sounds carry on in it (7.5.3)');
+check(basics.noFreshTalking && basics.fresh && basics.onlyOnce && basics.bellCarries, `each chapter gets a fresh sound engine, once, after Bella has finished speaking (8.2.15: the one made at a key or a tap stands by until then); the room's sounds carry on in it (7.5.3): ${[basics.noFreshTalking, basics.fresh, basics.onlyOnce, basics.bellCarries].join(' ')}`);
 check(basics.bellQuiet && basics.early === 'story' && basics.task1 === 'task' && basics.bellOn, 'chapter 1: only the background while Bella speaks; the bell starts, and counts, once she has given the task');
 check(basics.off === 'task' && basics.c1 === 'done' && basics.chime && !basics.doorBefore && basics.to2, 'chapter 1: the bell centred is the task done; the door opens after her done line');
 check(basics.notNorth && basics.north && basics.part2, 'chapter 2: you begin facing away from north; flicking to the higher tick of north is the first part, and Bella gives the second');
