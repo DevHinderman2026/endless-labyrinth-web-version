@@ -65,7 +65,18 @@ export const AB_LIVES = 3;
 // A case's time: always 10 (8.0.2; 6.3.4 to 8.0.1: 10 mostly, sometimes 20).
 // (8.2.11, Russell, 27 November 2026: too much time; he got the clock up to 90 seconds.) A case
 // starts at 5 seconds, still growing by one every six cases (caseReward): 10 at case 30, 15 at 60.
-export const AB_REWARDS = [[5, 1.0]];
+// (8.2.13, Russell, 28 November 2026: at 5 seconds the clock was very tight, "you're not getting
+// enough time to actually go to the next case".) A case starts at 7 seconds, still growing by one
+// every six cases: 12 at case 30, 17 at case 60. The reckoning, with this file's own rules for
+// where cases appear: the nearest of the three is about 9 steps off at first, 12.5 by case 10, 16
+// by case 25. Walked a swipe a step, with about three seconds to line it up, a case costs about
+// 7.7 seconds at first and 9.5 by case 13, so at 5 seconds every case cost 2.5 to 3 seconds more
+// than it gave, and a walked run ended before case 14. The growth already keeps pace with the
+// longer walk (a step further every three cases is about a second more every seven), so only the
+// starting amount changes: at 7 a walker's clock drifts from 45 down to about 27 by case 30 and
+// holds there. (He had asked about one second more every three cases instead: that still sank to
+// about 24 early on, then climbed without end, to about two minutes by case 45.)
+export const AB_REWARDS = [[7, 1.0]];
 // (8.1.4, Russell, 26 November 2026: as the cases appear further off, ten seconds no longer
 // paid for the walk to one.) In The Abyss itself the time grows gently: one second more for
 // every six cases smashed (15 at case 30, 20 at case 60). The voice still does not say it.
