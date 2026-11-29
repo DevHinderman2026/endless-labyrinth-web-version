@@ -26,7 +26,7 @@ const keyboard = keyboardDevice();
 // Windows (web 3.0.0): the Braille keyboard translator and the Braille display's
 // view of the game (js/braille.js); on every other device it does nothing.
 const braille = new Braille({ field: $('console'), store, enabled: windowsOnly(), emit: (g) => onGesture(g), speak: (t) => speech.speak(t) });
-const speech = new Speech({ hush: isApple(kind), show: (t) => { shown.textContent = t; braille.show(t); }, rateLevel: store.settings.speechRate, words: keyboard ? keyWords : null, muted: () => braille.speechMuted,
+const speech = new Speech({ show: (t) => { shown.textContent = t; braille.show(t); }, rateLevel: store.settings.speechRate, words: keyboard ? keyWords : null, muted: () => braille.speechMuted,
   // During a run the game speaks with Bella's recordings (js/voice.js, web 6.1.0), set up once the sound starts.
   inRun: () => !!(game && game.playing && !game.isPaused) });
 let audio = null;

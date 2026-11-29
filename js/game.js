@@ -5,6 +5,7 @@
 import { HELP as BASE_HELP } from './help-data.js';
 import { MODES } from './modes/index.js';
 import { RATES } from './speech.js';
+import { without } from './trial.js';
 import { keyboardDevice, windowsOnly } from './device.js';
 import { HIT_REACTIONS, HIT_REACT_LEVEL, HIT_REACT_AFTER } from './modes/ultimate.js';
 import { BATTLE_CROWD, BATTLE_BEACON_BOOST, AMBIENCE_LEVEL, BACKGROUND_SEND, ROARS, ROAR_AFTER,
@@ -246,12 +247,6 @@ const LOUD_STATES = new Set([S.BATTLE, 'drive']);
 // there the change simply comes every two minutes.
 const FRESH_AFTER = 120;
 const FRESH_AFTER_TOUCH = 60;
-// (8.2.17, a trial: see js/speech.js HUSH_WORD.) On an iPhone or iPad, during a run, the device's
-// own voice says a moment of nothing once it has said nothing for this many seconds, and after
-// every report (the double tap), never more often than VOICE_HUSH_APART, and never while a line
-// is being said.
-const VOICE_HUSH_EVERY = 60;
-const VOICE_HUSH_APART = 5;
 
 // The modes in js/modes/: their methods join the game's own, their runs count as
 // play, and their help sections go after Battle's (and their demos after Battle's
@@ -1351,21 +1346,6 @@ export class Game {
     this.soundStale = true;
   }
 
-  // (8.2.17, a trial: js/speech.js HUSH_WORD.) During a run, not paused, once no line is being
-  // said: the device's voice says a moment of nothing if it has said nothing for VOICE_HUSH_EVERY
-  // seconds, or if a report has just been asked for (`_hushAsked`, set at the double tap, so it
-  // comes straight after the report). A pause needs none: its own line is the device's voice.
-  _voiceHush() {
-    const sp = this.tts;
-    if (!sp || !sp.hushOn || !this.playing || this.isPaused) { this._hushAsked = false; return; }
-    if (sp.speaking) return;
-    const now = performance.now();
-    if (now - sp.hushedAt < VOICE_HUSH_APART * 1000) { this._hushAsked = false; return; }
-    if (!this._hushAsked && now - sp.deviceAt < VOICE_HUSH_EVERY * 1000) return;
-    this._hushAsked = false;
-    sp.hush();
-  }
-
   // Asked by js/main.js at every tap and key press, before anything else hears it: whether the
   // game wants a fresh sound engine now. If it does, one is made inside that tap, and the game
   // moves into it the moment it has started (freshSoundDue, asked by the engine then).
@@ -1399,6 +1379,7 @@ export class Game {
     const old = !!(this.audio && this.audio.age >= (touch ? FRESH_AFTER_TOUCH : FRESH_AFTER));
     if (this.playing) {
       if (this.isPaused) return false;
+      if (without('renewal')) return false;   // (8.2.18, a trial: js/trial.js)
       if (md && md.freshDue) return !!(md.freshWanted && md.freshWanted(this));   // (Story Mode chooses its own moments)
       return old || !!this.soundStale;
     }
@@ -1838,9 +1819,6 @@ export class Game {
       return;
     }
     if (this.isPaused) return;
-    // (8.2.17, a trial) A report: once it has been said, the device's voice says a moment of
-    // nothing (_voiceHush).
-    if (g === 'enter') this._hushAsked = true;
     const md = this.mode;
     if (md && md.input) { md.input(this, g); return; }
     if (g === 'clock') {
@@ -2315,7 +2293,6 @@ export class Game {
     const au = this.audio;
     const lead = (this.state === S.HELP || this.state === S.CONFIRM_EXIT) ? this.prevState : this.state;
     if (au && au.setLoud) au.setLoud(LOUD_STATES.has(lead));
-    this._voiceHush();
     // (8.2.9, Russell, 27 November 2026: in Volcanic Caves the sound sometimes stopped until he tapped.
     // There a finger may stay on the throttle for a long time, and only a lift (a tap) used to ask the
     // phone for the sound back: AudioEngine.wake.) During a run, sound whose clock has stopped for

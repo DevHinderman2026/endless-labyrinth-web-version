@@ -17,30 +17,20 @@
 // own: the Speech Rate setting is the device voice's only.
 
 // (Web 8.2.17, Russell, 29 November 2026: on 8.2.16 "when double tapping, the static does not
-// clear within a second at all. It only clears when pausing"; the game's voice had more of it than
-// the other sounds; it came at about level five of Standard, under three minutes in.) So a fresh
-// sound engine, which a double tap makes once the one in use is a minute old, does not clear the
-// static, and a pause does. What a pause does that nothing else in a run does: the line "Game
-// paused" is said by the DEVICE's voice (the run is paused, so it is not Bella's), where every
-// other line of a run is one of Bella's recordings, played through the game's own sound engine.
-// And the static was first heard the day after 6.1.0, the version in which a run's lines stopped
-// being said by the device's voice. So, as a trial, on an iPhone and an iPad the device's voice
-// now says a moment of nothing during a run (hush: one short word at no volume at all), by
-// itself whenever it has been silent for a minute, and after every report (js/game.js
-// _voiceHush). Whether a silent line does what a spoken one does is not known: only Russell's
-// ears on his phone can tell. Nothing is heard of it, unless the phone turns the game's sounds
-// down for that instant, as it does under the device's voice.
-export const HUSH_WORD = 'a';
+// clear within a second at all. It only clears when pausing".) 8.2.17 tried having the device's
+// voice say one silent word during a run on an iPhone, once a minute and after every report,
+// because "Game paused" is the one line of a run the device's voice says. (8.2.18, Russell, the
+// same day, after playing it: "It did absolutely nothing. The only time it stopped was when it
+// was paused"; and an iPhone turns the game's sounds down under its own voice, WebKit bug
+// 278598.) Taken out again. For the hunt that follows, see js/trial.js: with
+// play.html?without=recordings every line of a run is the device's voice, as before 6.1.0.
+import { without } from './trial.js';
 
 export const RATES = [0.7, 0.85, 1.0, 1.15, 1.3, 1.5, 1.7, 2.0];
 export const DEFAULT_RATE = 3;   // 1-based: 1.0, the voice's own speed
 
 export class Speech {
-  constructor({ show = () => {}, rateLevel = DEFAULT_RATE, words = null, muted = () => false, bella = null, inRun = () => false, hush = false } = {}) {
-    this.hushOn = !!hush;                  // (8.2.17) an iPhone or iPad: see hush
-    this.hushes = 0;                       // silent lines said (for the tests)
-    this.hushedAt = -1e9;                  // when the last one was
-    this.deviceAt = performance.now();     // when the device's voice last began anything, silent or not
+  constructor({ show = () => {}, rateLevel = DEFAULT_RATE, words = null, muted = () => false, bella = null, inRun = () => false } = {}) {
     this.words = words;   // on a computer: gestures turned into keys (keywords.js)
     this.muted = muted;   // Windows, Braille only: the voice is silent, the text still shows (js/braille.js)
     this.bella = bella;   // the voice of a run (js/voice.js GameVoice), or null
@@ -105,7 +95,7 @@ export class Speech {
 
   // Whether this line is Bella's to say (web 6.0.0).
   _forBella(item) {
-    if (item.device || !this.bella) return false;
+    if (item.device || !this.bella || without('recordings')) return false;
     let run = false;
     try { run = !!this.inRun(); } catch (e) { run = false; }
     return run && this.bella.canSay(item.text);
@@ -162,27 +152,9 @@ export class Speech {
       u.onerror = go;
       // Some phones never report the end of an utterance; never wait forever.
       const guard = setTimeout(go, 1500 + parts[i - 1].length * 140 / this.rate);
-      this.deviceAt = performance.now();
       this.synth.speak(u);
     };
     // Safari can drop a line spoken in the same moment as a cancel; a breath first.
     if (now) sayPart(); else setTimeout(sayPart, 30);
-  }
-
-  // (8.2.17) The device's voice says a moment of nothing: see HUSH_WORD. Only on an iPhone or
-  // an iPad, and never while it is saying, or about to say, anything else. Returns whether it
-  // was asked to.
-  hush() {
-    if (!this.hushOn || !this.synth || typeof SpeechSynthesisUtterance === 'undefined') return false;
-    try {
-      if (this.synth.speaking || this.synth.pending) return false;
-      const u = new SpeechSynthesisUtterance(HUSH_WORD);
-      u.volume = 0;
-      if (this.voice) u.voice = this.voice;
-      this.synth.speak(u);
-    } catch (e) { return false; }
-    this.hushes += 1;
-    this.hushedAt = this.deviceAt = performance.now();
-    return true;
   }
 }
