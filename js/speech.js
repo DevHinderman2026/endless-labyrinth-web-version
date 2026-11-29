@@ -47,6 +47,15 @@ export class Speech {
     this.completed = '';
     this.queue = [];
     this.speaking = false;
+    // (Web 8.2.22) Whether the device's voice has been given something to say that it may still
+    // be saying. Until now every line that interrupts, Bella's included, told the device's voice
+    // to stop (cancel) whether or not it was saying anything: the device's speech was prodded at
+    // every "Level 2." of a run. (Russell, 29 November 2026: the static is "when the voice is
+    // speaking"; and 8.2.17's trial showed that the device's voice, set going during a run for
+    // nothing, brought the static within seconds on his iPhone.) Now it is told to stop only when
+    // it has something to stop, so a run's recorded lines never touch it.
+    this.deviceBusy = false;
+    this.deviceCancels = 0;         // times the device's voice was told to stop (for the tests)
     if (this.synth) {
       const pick = () => {
         const voices = this.synth.getVoices() || [];
@@ -77,7 +86,7 @@ export class Speech {
     if (interrupt) {
       this.gen += 1;
       this.queue = [];
-      if (this.synth) this.synth.cancel();
+      this._cancelDevice();
       if (this.bella) this.bella.stop();
       this.speaking = false;
     }
@@ -89,9 +98,21 @@ export class Speech {
   stop() {
     this.gen += 1;
     this.queue = [];
-    if (this.synth) this.synth.cancel();
+    this._cancelDevice();
     if (this.bella) this.bella.stop();
     this.speaking = false;
+  }
+
+  // (8.2.22) The device's voice is told to stop only when it has, or may have, something to
+  // stop: a line of its own under way or waiting. (If the browser will not say, it is told.)
+  _cancelDevice() {
+    if (!this.synth) return;
+    let busy = this.deviceBusy;
+    try { busy = busy || !!this.synth.speaking || !!this.synth.pending; } catch (e) { busy = true; }
+    this.deviceBusy = false;
+    if (!busy) return;
+    this.deviceCancels += 1;
+    this.synth.cancel();
   }
 
   // Whether this line is Bella's to say (web 6.0.0).
@@ -140,9 +161,10 @@ export class Speech {
     if (!this.synth) { setTimeout(done, 50); return; }
     const parts = Speech.sentences(text);
     let i = 0;
+    this.deviceBusy = true;       // (8.2.22: until its last part has ended, or it is cancelled)
     const sayPart = () => {
       if (item.gen !== this.gen) return;
-      if (i >= parts.length) { done(); return; }
+      if (i >= parts.length) { this.deviceBusy = false; done(); return; }
       const u = new SpeechSynthesisUtterance(parts[i]);
       i += 1;
       u.rate = this.rate;

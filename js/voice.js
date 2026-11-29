@@ -35,6 +35,27 @@ export const KEEP_BYTES = 24e6;                    // decoded recordings kept (a
 export const KEEP_FRESH_MS = 3000;                 // ... but never let go within this long of being used
 export const GUIDE_READY = 6;                      // the guide's calls kept decoded, ready to play
 
+// (Web 8.2.22, Russell, 29 November 2026: "the static keeps coming back and I think I know what
+// the cause is: it's when the voice is speaking ... After the voice is done speaking, the game
+// voice, the voice part needs to reset after it's done speaking. So for example, when it says
+// level one or level two, if it has any voice line, once that voice line is done, that voice
+// engine must reset.") Until now Bella left things plugged into the game's sound between her
+// lines: each line's two gains for four seconds after it, the played-out recordings behind them,
+// and her echo for good, one echo for each of the last three rooms she had spoken in, every one
+// wired into the master whether she was speaking or not. Now nothing of hers stays:
+// - a line's own nodes (its recordings, its gain, its echo send) are unplugged VOICE_CLEAR
+//   seconds after the line ends or is cut off;
+// - once she is saying nothing, and the echo of her last word has rung out (the room's own
+//   length and VOICE_TAIL_PAD more, VOICE_TAIL_MOST at the most), her echo is unplugged and
+//   forgotten too (reset()). Her next line builds everything anew.
+// Lines that follow one another without a gap, the sentences of one line among them, share the
+// echo while she speaks; the reset comes when she falls silent. The decoded recordings are kept:
+// they are memory, not part of the sound that is playing. Unheard on an iPhone when built: his
+// reading of the static, carried out; whether it is the cause only his ears can say.
+export const VOICE_CLEAR = 0.1;
+export const VOICE_TAIL_PAD = 0.25;
+export const VOICE_TAIL_MOST = 6.0;
+
 const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 
 // ------------------------------------------------------------------ the recordings
@@ -139,7 +160,11 @@ export class GameVoice {
     this.library = library || new VoiceLibrary(audio);
     this.playing = new Set();       // sources sounding now
     this.gen = 0;                   // bumped by stop(): a line being said stops
-    this.convs = new Map();         // room -> ConvolverNode (her own echo)
+    this.echo = null;               // her echo while she speaks: { ctx, key, ir, node }; none between lines (8.2.22)
+    this.lines = new Set();         // each line's own nodes still plugged in: { srcs, dry, wet }
+    this.resetTimer = null;         // the reset that follows her falling silent
+    this.resets = 0;                // how many times she has been reset (for the tests)
+    this.echoesMade = 0;            // echoes built (for the tests)
     this.plans = new Map();         // text -> plan (or null), the last few hundred
     this.missing = new Set();       // lines said by the device voice instead (for the tests)
     this.guide = new GuideVoice({ library: this.library });
@@ -229,22 +254,63 @@ export class GameVoice {
     return a && a.out ? a.out : (a && a.ctx ? a.ctx.destination : null);
   }
 
+  // Her echo for this line: the one she is already speaking in, if it is this room's and this
+  // sound engine's; otherwise a new one, the old one unplugged once its tail has rung out.
+  // (8.2.22: there is one while she speaks and none between her lines: see reset().)
   _conv(ctx, room) {
-    const k = room.key;
-    const have = this.convs.get(k);
+    const have = this.echo;
     if (have && have.ctx === ctx && have.ir === room.ir) return have.node;
-    if (have) { try { have.node.disconnect(); } catch (e) { /* gone */ } }
+    if (have) this._retire(have);
     const node = ctx.createConvolver();
     node.normalize = false;
     node.buffer = room.ir;
     node.connect(this._out());
-    this.convs.set(k, { ctx, ir: room.ir, node });
-    if (this.convs.size > 3) {
-      const [oldK, old] = this.convs.entries().next().value;
-      this.convs.delete(oldK);
-      setTimeout(() => { try { old.node.disconnect(); } catch (e) { /* gone */ } }, 6000);
-    }
+    this.echo = { ctx, key: room.key, ir: room.ir, node };
+    this.echoesMade += 1;
     return node;
+  }
+
+  // How long an echo rings after its last word, in milliseconds.
+  _tailMs(echo) {
+    const d = echo && echo.ir && echo.ir.duration > 0 ? echo.ir.duration : 0;
+    return Math.round((Math.min(VOICE_TAIL_MOST, d) + VOICE_TAIL_PAD) * 1000);
+  }
+
+  // An echo she no longer speaks in (another room, another sound engine): unplugged when its
+  // tail is over.
+  _retire(echo) {
+    setTimeout(() => { try { echo.node.disconnect(); } catch (e) { /* gone */ } }, this._tailMs(echo));
+  }
+
+  // A line's own nodes, unplugged.
+  _clearLine(line) {
+    if (!this.lines.delete(line)) return;
+    for (const s of line.srcs) {
+      try { s.onended = null; } catch (e) { /* gone */ }
+      try { s.stop(); } catch (e) { /* ended, or never started */ }
+      try { s.disconnect(); } catch (e) { /* gone */ }
+    }
+    try { line.dry.disconnect(); } catch (e) { /* gone */ }
+    if (line.wet) { try { line.wet.disconnect(); } catch (e) { /* gone */ } }
+  }
+
+  // A line has ended: if she is saying nothing now, the reset follows once her echo has rung out.
+  _idle() {
+    if (this.playing.size) return;
+    clearTimeout(this.resetTimer);
+    this.resetTimer = setTimeout(() => { this.resetTimer = null; this.reset(); }, this.echo ? this._tailMs(this.echo) : Math.round(VOICE_CLEAR * 1000) + 50);
+  }
+
+  // (8.2.22) The reset: nothing of hers is left in the game's sound. Never while she is speaking.
+  reset() {
+    if (this.playing.size) return false;
+    clearTimeout(this.resetTimer);
+    this.resetTimer = null;
+    for (const line of [...this.lines]) this._clearLine(line);
+    if (this.echo) { try { this.echo.node.disconnect(); } catch (e) { /* gone */ } }
+    this.echo = null;
+    this.resets += 1;
+    return true;
   }
 
   // Play one sentence's recordings one after another, each starting exactly where
@@ -256,6 +322,9 @@ export class GameVoice {
     const out = this._out();
     if (!ctx || !out) return Promise.resolve(false);
     try { if (a.wake) a.wake(); } catch (e) { /* the sound wakes on the next touch */ }
+    // (8.2.22) She is speaking again: no reset until she has fallen silent.
+    clearTimeout(this.resetTimer);
+    this.resetTimer = null;
     return new Promise((resolve) => {
       const dry = ctx.createGain();
       dry.gain.value = this._master();
@@ -283,13 +352,19 @@ export class GameVoice {
         srcs.push(src);
       });
       const length = at - ctx.currentTime;
+      const line = { srcs, dry, wet };
+      this.lines.add(line);
       let done = false;
       const finish = (ok) => {
         if (done) return;
         done = true;
         clearTimeout(guard);
         this.playing.delete(handle);
-        setTimeout(() => { try { dry.disconnect(); if (wet) wet.disconnect(); } catch (e) { /* gone */ } }, 4000);
+        // (8.2.22: the line's own nodes are unplugged as soon as it is over, a cut-off line's
+        // after its breath of a fade; until now they stayed four seconds. Then the reset, if
+        // she is saying nothing more.)
+        setTimeout(() => this._clearLine(line), Math.round(VOICE_CLEAR * 1000));
+        this._idle();
         resolve(ok);
       };
       // A phone that has stopped the sound (locked, a call) never ends the line:

@@ -132,8 +132,8 @@ export function holeBonusFor(depth, chaos = false) {
   if (chaos) return VC_CHAOS_HOLE_BONUS;
   return Math.min(VC_HOLE_BONUS[1], VC_HOLE_BONUS[0] + Math.floor(Math.max(0, depth - 1) / 2));
 }
-export const VC_DROP_TIME = 1.35;              // seconds from the pop to the next cave (the clock waits; see VC_LAND_HEARD)
-export const VC_LAND_AT = 0.45;                // seconds into the drop: the landing below (8.2.21; it was 0.7)
+export const VC_DROP_TIME = 1.85;              // seconds from the pop to the next cave (the clock waits; see VC_LAND_HEARD)
+export const VC_LAND_AT = 0.8;                 // seconds into the drop: the landing below (8.2.22; 0.45 in 8.2.21, 0.7 before)
 // (8.2.20, Russell, 29 November 2026: "when the player enters the next hole ... the only time the
 // player can drive is when they hear the beacons or when the player fully settles into the hole".)
 // The landing recording lasts 1.5 seconds and begins 0.7 seconds into the drop, so it was still
@@ -152,7 +152,15 @@ export const VC_LAND_AT = 0.45;                // seconds into the drop: the lan
 // its very end and 0.15 more (8.2.20's VC_SETTLE). The recording itself is not cut: its tail plays
 // on under the new cave. The 8.2.20 rule stands: nothing can be driven, and no hole beeps, until
 // the next cave begins.
-export const VC_LAND_HEARD = 0.9;
+// (8.2.22, Russell, the same evening, after playing 8.2.21: "the delay is good where it is; however,
+// add about a half second of more delay, so when the user drops into the next level, you hear the
+// clunk sound, and then there's another bang sound. The bang sound should be slightly after when
+// you fall into the hole, so push it a little bit forward and then push the beacon a teeny teeny
+// tiny bit backward.") The clunk is the pop and the bang is the landing. The landing now begins
+// 0.8 seconds into the drop (0.35 later, so the two are heard as two sounds), and the next cave
+// and its beacon begin 1.05 seconds after the landing begins (0.15 later): 1.85 seconds from the
+// pop in all, half a second more than 8.2.21's 1.35.
+export const VC_LAND_HEARD = 1.05;
 // The edge.
 export const VC_ROCK_GAIN = 0.9;
 export const VC_GLANCE_GAIN = 0.35;

@@ -238,7 +238,11 @@ check(hole.said.length === 0, 'no voice says anything as you drop into the next 
 // (Russell, 29 November 2026: "the only time the player can drive is when they hear the beacons or
 // when the player fully settles into the hole". And, the same day, for 8.2.21: "there's too long of
 // a delay before the beacon starts when the user enters the next level. So trim a second off of
-// that delay": from the pop to the next cave was 2.37 seconds, and is 1.35.)
+// that delay": from the pop to the next cave was 2.37 seconds, and was 1.35 in 8.2.21. And for
+// 8.2.22, after playing that: "add about a half second of more delay ... The bang sound should be
+// slightly after when you fall into the hole, so push it a little bit forward and then push the
+// beacon a teeny teeny tiny bit backward": the landing 0.8 seconds into the drop, the next cave
+// 1.05 seconds after the landing begins, 1.85 in all.)
 const settle = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const V = await import('./js/modes/volcanic.js');
   t.straight(); t.frames(0.3);
@@ -251,9 +255,9 @@ const settle = await page.evaluate(async () => {
   // The finger stays on the throttle all the way down.
   t.placed.length = 0; t.played.length = 0;
   const clock0 = g.timeLeft;
-  t.frames(0.3);
-  const early = { landed: t.played.includes('vc_land') };   // (the pop is still sounding: no landing yet)
-  t.frames(0.7);                                            // (a second after the pop; the landing's thud is sounding)
+  t.frames(0.6);
+  const early = { landed: t.played.includes('vc_land') };   // (0.6 seconds after the pop: no landing yet)
+  t.frames(0.7);                                            // (1.3 seconds after the pop; the landing is sounding)
   const mid = { dropping: g.vc === vc && !!vc.drop, landed: t.played.includes('vc_land'), speed: vc.speed, still: g.playerPos.join() === pos0,
     beeps: t.placed.filter(([n]) => /^prox_/.test(n)).length, clock: g.timeLeft === clock0 };
   // A flick and a brake while still falling do nothing either.
@@ -261,7 +265,7 @@ const settle = await page.evaluate(async () => {
   mid.turned = g.tn.face !== face0 || !!g.tn.turn;
   let frames = 0;
   while (g.vc === vc && frames < 60) { g._f(1 / 30); frames += 1; }
-  const took = 1.1 + frames / 30;
+  const took = 1.4 + frames / 30;
   const v2 = g.vc;
   g._f(1 / 30);                                             // (the new cave's first frame)
   const first = { deeper: v2.depth - depth0, beeps: t.placed.filter(([n]) => /^prox_/.test(n)).length, y: g.playerPos[1], speed: v2.speed, throttle: v2.throttle };
@@ -273,12 +277,12 @@ const settle = await page.evaluate(async () => {
   return { lasts, whole, early, mid, took, first, later, landAt: V.VC_LAND_AT, heard: V.VC_LAND_HEARD, dropTime: V.VC_DROP_TIME };
 });
 check(settle.lasts > 1.4 && settle.lasts < 1.6 && settle.heard > 0.8 && settle.heard < settle.lasts, `the landing recording lasts ${settle.lasts.toFixed(2)} s, and the next cave waits for the first ${settle.heard} s of it, its thud`);
-check(Math.abs(settle.whole - 1.35) < 0.001 && Math.abs(settle.dropTime - settle.whole) < 0.001 && Math.abs(2.37 - settle.whole - 1.0) < 0.03, `8.2.21: from the pop to the next cave is ${settle.whole.toFixed(2)} s, a second less than 8.2.20's 2.37`);
-check(settle.early.landed === false && settle.landAt >= 0.4, `the landing does not begin until the pop has died away (${settle.landAt} s into the drop)`);
+check(Math.abs(settle.whole - 1.85) < 0.001 && Math.abs(settle.dropTime - settle.whole) < 0.001, `8.2.22: from the pop to the next cave is ${settle.whole.toFixed(2)} s, half a second more than 8.2.21's 1.35 (8.2.20's was 2.37)`);
+check(settle.early.landed === false && Math.abs(settle.landAt - 0.8) < 0.001 && Math.abs(settle.heard - 1.05) < 0.001, `8.2.22: the landing comes ${settle.landAt} s after the pop, a sound of its own, and the next cave ${settle.heard} s after the landing begins`);
 check(settle.mid.dropping && settle.mid.landed && settle.mid.beeps === 0 && settle.mid.speed === 0 && settle.mid.still && settle.mid.clock,
-  `a second after the pop, the landing sounding: still falling, no beep from any hole, the car not moving though the finger is down, the clock waiting (${JSON.stringify(settle.mid)})`);
+  `1.3 seconds after the pop, the landing sounding: still falling, no beep from any hole, the car not moving though the finger is down, the clock waiting (${JSON.stringify(settle.mid)})`);
 check(settle.mid.turned === false, 'a flick and a brake while falling do nothing');
-check(Math.abs(settle.took - settle.whole) < 0.15 && settle.took > 1.25 && settle.took < 1.5, `the next cave begins ${settle.took.toFixed(2)} s after the pop, when the landing's thud has been heard (${settle.whole.toFixed(2)} s)`);
+check(Math.abs(settle.took - settle.whole) < 0.15 && settle.took > 1.75 && settle.took < 2.0, `the next cave begins ${settle.took.toFixed(2)} s after the pop, when the landing's thud has been heard (${settle.whole.toFixed(2)} s)`);
 check(settle.first.deeper === 1 && settle.first.beeps >= 1 && settle.first.throttle === true, `and in that same moment the hole's first beep sounds (${settle.first.beeps}) and the finger still down counts`);
 check(settle.later.speed > settle.first.speed && (settle.later.y !== settle.first.y || settle.later.speed > 1), `from then on the car drives (speed ${settle.later.speed.toFixed(1)}, at ${settle.later.x.toFixed(1)}, ${settle.later.y.toFixed(1)})`);
 
