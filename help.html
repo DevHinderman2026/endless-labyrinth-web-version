@@ -9,7 +9,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0c0f14">
-  <link rel="stylesheet" href="css/site.css?v=8.2.16">
+  <link rel="stylesheet" href="css/site.css?v=8.2.17">
 </head>
 <body>
   <header class="site">
@@ -64,7 +64,7 @@
       <p>Everything in the game is in the sound: where things are, how far away they are, and whether they are in front of you or behind you. Left and right are the whole point. A phone's own speaker, or a laptop's, mixes left and right together, so you cannot tell which way to turn. Any headphones or earbuds will do, wired or Bluetooth, as long as the left one is in your left ear.</p>
 
       <h3 id="faq-static">I hear static or crackling. What should I do?</h3>
-      <p>It can happen, mostly on an iPhone or iPad after a while of play: a slight static or crackle on the edges of the sounds. To clear it, pause the game and resume it: tap with three fingers, or press the P key on a keyboard, then do the same again. The static goes away. If it comes back later, pause and resume again. It does no harm to the game or your scores. Two causes have been found and fixed. In version 7.0.0: the game's sound was being converted to the rate your device plays at, all the time you played, and now it is made at that rate. In version 7.1.5: while you turned or walked, every sound placed around you had its direction worked out far more often than it needed, which a pause stopped at once; now it is worked out only as often as it is used, and what you hear is the same. And in version 7.5.3, Story Mode, a run of half an hour or more, gets a fresh sound engine in every chapter, as every other run gets one when it starts. And since version 8.2.16 every run gets a fresh sound engine as it goes on: on a phone or tablet at the first tap once the engine is a minute old, which in a run played with swipes is most surely the double tap for your report, and on a keyboard at the first key press once it is two minutes old. So a double tap is worth trying first. If you still hear static, pausing and resuming still clears it, and please tell me, at the address on the home page.</p>
+      <p>It can happen, mostly on an iPhone or iPad after a while of play: a slight static or crackle on the edges of the sounds. To clear it, pause the game and resume it: tap with three fingers, or press the P key on a keyboard, then do the same again. The static goes away. If it comes back later, pause and resume again. It does no harm to the game or your scores. Two causes have been found and fixed. In version 7.0.0: the game's sound was being converted to the rate your device plays at, all the time you played, and now it is made at that rate. In version 7.1.5: while you turned or walked, every sound placed around you had its direction worked out far more often than it needed, which a pause stopped at once; now it is worked out only as often as it is used, and what you hear is the same. And in version 7.5.3, Story Mode, a run of half an hour or more, gets a fresh sound engine in every chapter, as every other run gets one when it starts. Since version 8.2.16 every run also gets a fresh sound engine as it goes on, which has not been enough by itself. What clears the static at a pause seems to be the phone's own voice speaking, so since version 8.2.17, on an iPhone or iPad, the phone's voice says a moment of nothing, unheard, once a minute during a run and after each report. This is still being tried, and a double tap for your report is worth trying first. If you still hear static, pausing and resuming still clears it, and please tell me, at the address on the home page.</p>
 
       <h3 id="faq-voice">Why does the voice change when a run begins?</h3>
       <p>During a run the game speaks with its own voice, Bella: a natural American voice made by Kokoro, an open speech model, and heard with the echo of the room you are in, so it sounds as if it is there with you. The menus, the help, Game Over and your final score keep your device's own voice, at the speech rate you chose. Bella always speaks at one steady speed. Every line she says is a recording, made once for the game and downloaded with its sounds, so she is ready the moment a run begins and sounds the same on every device; a score, a time or a direction is said by joining the recordings of its words and numbers. Only words typed into an event made after this version have no recording, and your device's own voice says those, by itself. There is nothing to set. The guide in Find the Voice and the characters in Ultimate Mode's safe zones are recorded the same way, each with a voice of their own.</p>
@@ -90,72 +90,72 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/accessibility.js": "./js/accessibility.js?v=8.2.16",
-      "./js/audio.js": "./js/audio.js?v=8.2.16",
-      "./js/backup.js": "./js/backup.js?v=8.2.16",
-      "./js/backups-page.js": "./js/backups-page.js?v=8.2.16",
-      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.2.16",
-      "./js/bella-words.js": "./js/bella-words.js?v=8.2.16",
-      "./js/braille.js": "./js/braille.js?v=8.2.16",
-      "./js/calendar.js": "./js/calendar.js?v=8.2.16",
-      "./js/device.js": "./js/device.js?v=8.2.16",
-      "./js/display.js": "./js/display.js?v=8.2.16",
-      "./js/game.js": "./js/game.js?v=8.2.16",
-      "./js/gestures.js": "./js/gestures.js?v=8.2.16",
-      "./js/help-data.js": "./js/help-data.js?v=8.2.16",
-      "./js/help-page.js": "./js/help-page.js?v=8.2.16",
-      "./js/keywords.js": "./js/keywords.js?v=8.2.16",
-      "./js/main.js": "./js/main.js?v=8.2.16",
-      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.2.16",
-      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.2.16",
-      "./js/modes/driving.js": "./js/modes/driving.js?v=8.2.16",
-      "./js/modes/edge.js": "./js/modes/edge.js?v=8.2.16",
-      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.2.16",
-      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.2.16",
-      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.2.16",
-      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.2.16",
-      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.2.16",
-      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.2.16",
-      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.2.16",
-      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.2.16",
-      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.2.16",
-      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.2.16",
-      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.2.16",
-      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.2.16",
-      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.2.16",
-      "./js/modes/events.js": "./js/modes/events.js?v=8.2.16",
-      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.2.16",
-      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.2.16",
-      "./js/modes/index.js": "./js/modes/index.js?v=8.2.16",
-      "./js/modes/island.js": "./js/modes/island.js?v=8.2.16",
-      "./js/modes/museum.js": "./js/modes/museum.js?v=8.2.16",
-      "./js/modes/park.js": "./js/modes/park.js?v=8.2.16",
-      "./js/modes/story.js": "./js/modes/story.js?v=8.2.16",
-      "./js/modes/tower.js": "./js/modes/tower.js?v=8.2.16",
-      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.2.16",
-      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.2.16",
-      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.2.16",
-      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.2.16",
-      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.2.16",
-      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.2.16",
-      "./js/packs.js": "./js/packs.js?v=8.2.16",
-      "./js/site.js": "./js/site.js?v=8.2.16",
-      "./js/sound-rules.js": "./js/sound-rules.js?v=8.2.16",
-      "./js/speech.js": "./js/speech.js?v=8.2.16",
-      "./js/stats.js": "./js/stats.js?v=8.2.16",
-      "./js/storage.js": "./js/storage.js?v=8.2.16",
-      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.2.16",
-      "./js/turning.js": "./js/turning.js?v=8.2.16",
-      "./js/update-alert.js": "./js/update-alert.js?v=8.2.16",
-      "./js/version.js": "./js/version.js?v=8.2.16",
-      "./js/voice-text.js": "./js/voice-text.js?v=8.2.16",
-      "./js/voice.js": "./js/voice.js?v=8.2.16",
-      "./js/wetworker.js": "./js/wetworker.js?v=8.2.16"
+      "./js/accessibility.js": "./js/accessibility.js?v=8.2.17",
+      "./js/audio.js": "./js/audio.js?v=8.2.17",
+      "./js/backup.js": "./js/backup.js?v=8.2.17",
+      "./js/backups-page.js": "./js/backups-page.js?v=8.2.17",
+      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.2.17",
+      "./js/bella-words.js": "./js/bella-words.js?v=8.2.17",
+      "./js/braille.js": "./js/braille.js?v=8.2.17",
+      "./js/calendar.js": "./js/calendar.js?v=8.2.17",
+      "./js/device.js": "./js/device.js?v=8.2.17",
+      "./js/display.js": "./js/display.js?v=8.2.17",
+      "./js/game.js": "./js/game.js?v=8.2.17",
+      "./js/gestures.js": "./js/gestures.js?v=8.2.17",
+      "./js/help-data.js": "./js/help-data.js?v=8.2.17",
+      "./js/help-page.js": "./js/help-page.js?v=8.2.17",
+      "./js/keywords.js": "./js/keywords.js?v=8.2.17",
+      "./js/main.js": "./js/main.js?v=8.2.17",
+      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.2.17",
+      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.2.17",
+      "./js/modes/driving.js": "./js/modes/driving.js?v=8.2.17",
+      "./js/modes/edge.js": "./js/modes/edge.js?v=8.2.17",
+      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.2.17",
+      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.2.17",
+      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.2.17",
+      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.2.17",
+      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.2.17",
+      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.2.17",
+      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.2.17",
+      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.2.17",
+      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.2.17",
+      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.2.17",
+      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.2.17",
+      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.2.17",
+      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.2.17",
+      "./js/modes/events.js": "./js/modes/events.js?v=8.2.17",
+      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.2.17",
+      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.2.17",
+      "./js/modes/index.js": "./js/modes/index.js?v=8.2.17",
+      "./js/modes/island.js": "./js/modes/island.js?v=8.2.17",
+      "./js/modes/museum.js": "./js/modes/museum.js?v=8.2.17",
+      "./js/modes/park.js": "./js/modes/park.js?v=8.2.17",
+      "./js/modes/story.js": "./js/modes/story.js?v=8.2.17",
+      "./js/modes/tower.js": "./js/modes/tower.js?v=8.2.17",
+      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.2.17",
+      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.2.17",
+      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.2.17",
+      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.2.17",
+      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.2.17",
+      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.2.17",
+      "./js/packs.js": "./js/packs.js?v=8.2.17",
+      "./js/site.js": "./js/site.js?v=8.2.17",
+      "./js/sound-rules.js": "./js/sound-rules.js?v=8.2.17",
+      "./js/speech.js": "./js/speech.js?v=8.2.17",
+      "./js/stats.js": "./js/stats.js?v=8.2.17",
+      "./js/storage.js": "./js/storage.js?v=8.2.17",
+      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.2.17",
+      "./js/turning.js": "./js/turning.js?v=8.2.17",
+      "./js/update-alert.js": "./js/update-alert.js?v=8.2.17",
+      "./js/version.js": "./js/version.js?v=8.2.17",
+      "./js/voice-text.js": "./js/voice-text.js?v=8.2.17",
+      "./js/voice.js": "./js/voice.js?v=8.2.17",
+      "./js/wetworker.js": "./js/wetworker.js?v=8.2.17"
     }
   }
   </script>
   <!-- end of versions -->
-  <script type="module" src="js/site.js?v=8.2.16"></script>
-  <script type="module" src="js/help-page.js?v=8.2.16"></script>
+  <script type="module" src="js/site.js?v=8.2.17"></script>
+  <script type="module" src="js/help-page.js?v=8.2.17"></script>
 </body>
 </html>

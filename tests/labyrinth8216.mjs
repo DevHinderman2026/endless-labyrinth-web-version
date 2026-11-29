@@ -7,9 +7,11 @@
 // Checked, over hundreds of labyrinths made by the game itself at levels 1, 5, 10, 20 and 30:
 // - the size by level is as it always was;
 // - you begin on an open square that is not always the middle (hardly ever);
-// - the exit is near (5 to 9 steps on foot), middling (10 to 17, more in a big labyrinth) or far
-//   (to 2.6 of the half width), each about a third of the time at every level, and within its
-//   band; it can always be walked to, square to square; never the square you begin on;
+// - the exit is near (6 to 10 steps on foot; 8.2.16: 5 to 9), middling (11 to 18, more in a big
+//   labyrinth) or far (to 2.7 of the half width), each about a third of the time at every level,
+//   and within its band; it can always be walked to, square to square; never the square you
+//   begin on. (8.2.17, Russell: "make it slightly harder, but not too much harder": every
+//   distance a step more, and two more squares in a hundred are walls at the low levels.)
 // - the walls' share is drawn between the level's two limits, and differs from labyrinth to
 //   labyrinth; never over a quarter is asked for;
 // - on average the exit is far further than before at levels 1 to 10 (over 11 steps at level 1,
@@ -46,9 +48,9 @@ const nums = await page.evaluate(async () => {
   };
 });
 check(JSON.stringify(nums.sizes) === JSON.stringify([8, 8, 9, 10, 12, 12, 13, 17, 22]), 'the labyrinth\'s size by level is as it always was (half widths ' + nums.sizes.join(', ') + ')');
-check(JSON.stringify(nums.walls) === JSON.stringify([[0.08, 0.142], [0.12, 0.19], [0.17, 0.25], [0.22, 0.25], [0.22, 0.25]]), 'the walls\' share is drawn between two limits that rise with the level, never over a quarter: ' + JSON.stringify(nums.walls));
-check(JSON.stringify(nums.bands) === JSON.stringify([[[5, 9], [10, 17], [18, 21]], [[5, 9], [10, 17], [18, 26]], [[5, 9], [10, 17], [18, 31]], [[5, 9], [10, 22], [23, 44]], [[5, 9], [10, 29], [30, 57]]]),
-  'the exit\'s distance: near 5 to 9 steps, middling 10 to 17, far 18 and more, middling and far reaching further in a bigger labyrinth: ' + JSON.stringify(nums.bands));
+check(JSON.stringify(nums.walls) === JSON.stringify([[0.1, 0.162], [0.14, 0.21], [0.19, 0.25], [0.22, 0.25], [0.22, 0.25]]), 'the walls\' share is drawn between two limits that rise with the level, never over a quarter (8.2.17: two in a hundred more at the low levels): ' + JSON.stringify(nums.walls));
+check(JSON.stringify(nums.bands) === JSON.stringify([[[6, 10], [11, 18], [19, 22]], [[6, 10], [11, 18], [19, 27]], [[6, 10], [11, 18], [19, 32]], [[6, 10], [11, 22], [23, 46]], [[6, 10], [11, 29], [30, 59]]]),
+  'the exit\'s distance (8.2.17: a step more): near 6 to 10 steps, middling 11 to 18, far 19 and more, middling and far reaching further in a bigger labyrinth: ' + JSON.stringify(nums.bands));
 
 // ------------------------------------------------------------------ hundreds of labyrinths
 const made = await page.evaluate(async () => {
@@ -108,13 +110,13 @@ for (const o of made) {
     `level ${o.L}: ${o.n} labyrinths made, every one with a beginning and an exit on open squares inside it, the exit able to be walked to square to square (${(o.ms).toFixed(1)} ms each)`);
   check(o.middle <= o.n * 0.05 && o.starts > o.n * 0.5, `level ${o.L}: you begin on any open square, not always the middle (the middle ${o.middle} times of ${o.n}; ${o.starts} different squares)`);
   check(o.bands.every((b) => b > third * 0.7 && b < third * 1.3) && o.offBand === 0, `level ${o.L}: the exit near, middling or far, each about a third of the time (${o.bands.join(', ')}), always within what was drawn`);
-  check(o.footMin >= 4.2 && o.footMean > was[o.L] * 1.05, `level ${o.L}: the exit is ${o.footMean.toFixed(1)} steps off on foot on average (it was ${was[o.L]}), from ${o.footMin.toFixed(1)} to ${o.footMax.toFixed(1)}`);
+  check(o.footMin >= 5.2 && o.footMean > was[o.L] * 1.05, `level ${o.L}: the exit is ${o.footMean.toFixed(1)} steps off on foot on average (it was ${was[o.L]}), from ${o.footMin.toFixed(1)} to ${o.footMax.toFixed(1)}`);
   check(o.densMax - o.densMin > 0.05, `level ${o.L}: the walls differ from one labyrinth to the next: ${(o.densMin * 100).toFixed(0)} to ${(o.densMax * 100).toFixed(0)} squares in a hundred (${(o.densMean * 100).toFixed(0)} on average)`);
   check(o.credits > o.n * 0.2 && o.credits < o.n * 0.5 && o.creditFar === 0, `level ${o.L}: a time credit in about a third of them (${o.credits}), always a short walk from where you begin`);
 }
 const l1 = made.find((o) => o.L === 1); const l10 = made.find((o) => o.L === 10);
-check(l1.footMean > 11 && l10.footMean > 13, `levels 1 to 10 are no longer a few steps: ${l1.footMean.toFixed(1)} steps on average at level 1 and ${l10.footMean.toFixed(1)} at level 10 (7.7 and 11.3 before)`);
-check(l1.densMean > 0.09 && l1.densMean < 0.13 && l10.densMean > 0.19 && l10.densMean < 0.23, `and more of their squares are walls: ${(l1.densMean * 100).toFixed(0)} in a hundred at level 1 (it was 5), ${(l10.densMean * 100).toFixed(0)} at level 10 (it was 14)`);
+check(l1.footMean > 12 && l10.footMean > 14, `levels 1 to 10 are no longer a few steps: ${l1.footMean.toFixed(1)} steps on average at level 1 and ${l10.footMean.toFixed(1)} at level 10 (7.7 and 11.3 before 8.2.16)`);
+check(l1.densMean > 0.11 && l1.densMean < 0.15 && l10.densMean > 0.20 && l10.densMean < 0.24, `and more of their squares are walls: ${(l1.densMean * 100).toFixed(0)} in a hundred at level 1 (it was 5 before 8.2.16), ${(l10.densMean * 100).toFixed(0)} at level 10 (it was 14)`);
 
 // ------------------------------------------------------------------ walking it, by the game's own steps
 const walked = await page.evaluate(async () => {

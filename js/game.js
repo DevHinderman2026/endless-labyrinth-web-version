@@ -91,7 +91,8 @@ const LAB_DENSITY_CAP = 0.25;            // the most of a labyrinth's cells that
 // about seven and a half steps off at level 1 and eleven at level 10; and the walls, scattered
 // squares placed at random, were a fixed share of the squares that grew with the level, 5 in a
 // hundred at level 1 and 14 at level 10, so few that the way to the exit was nearly always clear
-// (measured: a wall met once in five levels at level 1). Now, as a cave of Volcanic Caves:
+// (measured: a wall met once in five levels at level 1). Now, as a cave of Volcanic Caves (the
+// numbers here are 8.2.16's; 8.2.17 made them a little harder, see below):
 // - you begin on any open square of the labyrinth, not always its middle;
 // - the exit is near, middling or far, each as likely as the others at every level (labExitBands),
 //   and anywhere within that, measured in steps ON FOOT, the shortest way round the walls (a step
@@ -108,9 +109,17 @@ const LAB_DENSITY_CAP = 0.25;            // the most of a labyrinth's cells that
 // steps and 0.2), level 10 about 40 percent longer (3 walls met, where it was 1.4), level 20
 // about 15 percent longer, and a level can be anything from a few steps to a long way across.
 // The clock is unchanged: 60 seconds, 7 more a level, and the credits.
-export const LAB_EXIT_NEAR = [5, 9];             // steps on foot
-export const LAB_EXIT_MIDDLING = [10, 17, 1.3];  // from, to at least, or this many half widths if that is more
-export const LAB_EXIT_FAR = [3, 2.6];            // at least this many steps of range past middling, to this many half widths
+// (8.2.17, Russell, 29 November 2026, after playing 8.2.16: "for the labyrinths, make it slightly
+// harder, but not too much harder".) Every distance a step more, far reaching to 2.7 half widths,
+// and two more squares in a hundred are walls at the low levels: near 6 to 10 steps (8.2.16: 5 to
+// 9), middling 11 to 18 (10 to 17), far 19 and more (18), to 22 at level 1, 32 at level 10 and 46
+// at level 20 (21, 31, 44); walls 10 to 16 in a hundred at level 1 (8 to 14), 14 to 21 at level 5
+// (12 to 19), 19 to 25 at level 10 (17 to 25), 22 to 25 from level 13 (from level 15). Measured
+// with the same careful player: a level takes 7 to 10 percent longer than in 8.2.16 (level 1:
+// 7.6 seconds where it was 6.8; level 10: 10.3 where it was 9.6; level 20: 12.4 where it was 11.4).
+export const LAB_EXIT_NEAR = [6, 10];            // steps on foot
+export const LAB_EXIT_MIDDLING = [11, 18, 1.3];  // from, to at least, or this many half widths if that is more
+export const LAB_EXIT_FAR = [3, 2.7];            // at least this many steps of range past middling, to this many half widths
 export const LAB_EXIT_SLACK = 0.75;              // steps: how near the distance drawn an exit square must be
 export function labSize(level) {
   // (Its half width: the labyrinth is twice this and one more squares across.) Past level 10
@@ -118,7 +127,7 @@ export function labSize(level) {
   return level <= 10 ? 8 + Math.floor(level * 0.4) : 12 + Math.floor((level - 10) / 2);
 }
 export function labWalls(level) {
-  return [Math.min(0.22, 0.07 + 0.01 * level), Math.min(LAB_DENSITY_CAP, 0.13 + 0.012 * level)];
+  return [Math.min(0.22, 0.09 + 0.01 * level), Math.min(LAB_DENSITY_CAP, 0.15 + 0.012 * level)];     // (8.2.16: 0.07 and 0.13)
 }
 export function labExitBands(gridSize) {
   const mid = Math.max(LAB_EXIT_MIDDLING[1], Math.round(LAB_EXIT_MIDDLING[2] * gridSize));
@@ -237,6 +246,12 @@ const LOUD_STATES = new Set([S.BATTLE, 'drive']);
 // there the change simply comes every two minutes.
 const FRESH_AFTER = 120;
 const FRESH_AFTER_TOUCH = 60;
+// (8.2.17, a trial: see js/speech.js HUSH_WORD.) On an iPhone or iPad, during a run, the device's
+// own voice says a moment of nothing once it has said nothing for this many seconds, and after
+// every report (the double tap), never more often than VOICE_HUSH_APART, and never while a line
+// is being said.
+const VOICE_HUSH_EVERY = 60;
+const VOICE_HUSH_APART = 5;
 
 // The modes in js/modes/: their methods join the game's own, their runs count as
 // play, and their help sections go after Battle's (and their demos after Battle's
@@ -1336,6 +1351,21 @@ export class Game {
     this.soundStale = true;
   }
 
+  // (8.2.17, a trial: js/speech.js HUSH_WORD.) During a run, not paused, once no line is being
+  // said: the device's voice says a moment of nothing if it has said nothing for VOICE_HUSH_EVERY
+  // seconds, or if a report has just been asked for (`_hushAsked`, set at the double tap, so it
+  // comes straight after the report). A pause needs none: its own line is the device's voice.
+  _voiceHush() {
+    const sp = this.tts;
+    if (!sp || !sp.hushOn || !this.playing || this.isPaused) { this._hushAsked = false; return; }
+    if (sp.speaking) return;
+    const now = performance.now();
+    if (now - sp.hushedAt < VOICE_HUSH_APART * 1000) { this._hushAsked = false; return; }
+    if (!this._hushAsked && now - sp.deviceAt < VOICE_HUSH_EVERY * 1000) return;
+    this._hushAsked = false;
+    sp.hush();
+  }
+
   // Asked by js/main.js at every tap and key press, before anything else hears it: whether the
   // game wants a fresh sound engine now. If it does, one is made inside that tap, and the game
   // moves into it the moment it has started (freshSoundDue, asked by the engine then).
@@ -1808,6 +1838,9 @@ export class Game {
       return;
     }
     if (this.isPaused) return;
+    // (8.2.17, a trial) A report: once it has been said, the device's voice says a moment of
+    // nothing (_voiceHush).
+    if (g === 'enter') this._hushAsked = true;
     const md = this.mode;
     if (md && md.input) { md.input(this, g); return; }
     if (g === 'clock') {
@@ -2282,6 +2315,7 @@ export class Game {
     const au = this.audio;
     const lead = (this.state === S.HELP || this.state === S.CONFIRM_EXIT) ? this.prevState : this.state;
     if (au && au.setLoud) au.setLoud(LOUD_STATES.has(lead));
+    this._voiceHush();
     // (8.2.9, Russell, 27 November 2026: in Volcanic Caves the sound sometimes stopped until he tapped.
     // There a finger may stay on the throttle for a long time, and only a lift (a tap) used to ask the
     // phone for the sound back: AudioEngine.wake.) During a run, sound whose clock has stopped for
