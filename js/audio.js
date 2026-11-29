@@ -1066,6 +1066,13 @@ export class AudioEngine {
 
   has(name) { return this.entries.has(name); }
 
+  // (8.2.20) How long a recording lasts, in seconds, by its pack's own count of it (0 when that
+  // is not known). For a wait that must outlast a sound (js/modes/volcanic.js VC_SETTLE).
+  lasts(name) {
+    const e = (this.entries.get(name) || {}).dry;
+    return e && e.frames > 0 ? e.frames / SRC_RATE : 0;
+  }
+
   async _decodeEntry(e) {
     const bytes = await e.pack.read(e);
     const decoded = await new Promise((resolve, reject) => {

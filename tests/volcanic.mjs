@@ -234,6 +234,48 @@ check(hole.gained > 4.5 && hole.bonusSaid.length === 0, `leaving the first cave 
 check(hole.depth === 2 && hole.pos === '0,0', 'and you are at the start of the next cave down, level 2');
 check(hole.said.length === 0, 'no voice says anything as you drop into the next cave: ' + JSON.stringify(hole.said));
 
+// ------------------------------------------------------------------ nothing is driven until you have landed (8.2.20)
+// (Russell, 29 November 2026: "the only time the player can drive is when they hear the beacons or
+// when the player fully settles into the hole".)
+const settle = await page.evaluate(async () => {
+  const g = window.__el.game; const t = window.__t; const V = await import('./js/modes/volcanic.js');
+  t.straight(); t.frames(0.3);
+  const vc = g.vc; const depth0 = vc.depth;
+  g.playerPos = [0, -44]; vc.speed = 6; g.input('accel_on');
+  for (let i = 0; i < 40 && !vc.drop; i++) g._f(1 / 30);
+  const pos0 = g.playerPos.join();
+  const lasts = g.audio.lasts('vc_land');
+  const whole = V.VC_LAND_AT + lasts + V.VC_SETTLE;         // from the pop to the next cave
+  // The finger stays on the throttle all the way down.
+  t.placed.length = 0; t.played.length = 0;
+  const clock0 = g.timeLeft;
+  t.frames(1.8);                                            // (the old 1.6 seconds are over; the landing is still sounding)
+  const mid = { dropping: g.vc === vc && !!vc.drop, landed: t.played.includes('vc_land'), speed: vc.speed, still: g.playerPos.join() === pos0,
+    beeps: t.placed.filter(([n]) => /^prox_/.test(n)).length, clock: g.timeLeft === clock0 };
+  // A flick and a brake while still falling do nothing either.
+  const face0 = g.tn.face; g.input('right'); g.input('down'); t.frames(0.1);
+  mid.turned = g.tn.face !== face0 || !!g.tn.turn;
+  let frames = 0;
+  while (g.vc === vc && frames < 60) { g._f(1 / 30); frames += 1; }
+  const took = 1.9 + frames / 30;
+  const v2 = g.vc;
+  g._f(1 / 30);                                             // (the new cave's first frame)
+  const first = { deeper: v2.depth - depth0, beeps: t.placed.filter(([n]) => /^prox_/.test(n)).length, y: g.playerPos[1], speed: v2.speed, throttle: v2.throttle };
+  t.frames(0.5);
+  const later = { x: g.playerPos[0], y: g.playerPos[1], speed: v2.speed, beeps: t.placed.filter(([n]) => /^prox_/.test(n)).length };
+  g.input('accel_off');
+  // (The sections that follow count the caves from where this one began.)
+  g.vc.depth -= 1; g.vc.deepest -= 1;
+  return { lasts, whole, mid, took, first, later, settle: V.VC_SETTLE };
+});
+check(settle.lasts > 1.4 && settle.lasts < 1.6 && settle.settle > 0, `the landing recording lasts ${settle.lasts.toFixed(2)} s, and the next cave waits for its end and ${settle.settle} s more`);
+check(settle.mid.dropping && settle.mid.landed && settle.mid.beeps === 0 && settle.mid.speed === 0 && settle.mid.still && settle.mid.clock,
+  `1.8 seconds after the pop, the landing still sounding: still falling, no beep from any hole, the car not moving though the finger is down, the clock waiting (${JSON.stringify(settle.mid)})`);
+check(settle.mid.turned === false, 'a flick and a brake while falling do nothing');
+check(Math.abs(settle.took - settle.whole) < 0.15 && settle.took > 2.2, `the next cave begins ${settle.took.toFixed(2)} s after the pop, when the landing has been heard out (${settle.whole.toFixed(2)} s)`);
+check(settle.first.deeper === 1 && settle.first.beeps >= 1 && settle.first.throttle === true, `and in that same moment the hole's first beep sounds (${settle.first.beeps}) and the finger still down counts`);
+check(settle.later.speed > settle.first.speed && (settle.later.y !== settle.first.y || settle.later.speed > 1), `from then on the car drives (speed ${settle.later.speed.toFixed(1)}, at ${settle.later.x.toFixed(1)}, ${settle.later.y.toFixed(1)})`);
+
 // ------------------------------------------------------------------ the facing kept through the drop
 const bend = await page.evaluate(() => {
   const g = window.__el.game; const t = window.__t; const vc = g.vc;
@@ -317,7 +359,7 @@ const echo = await page.evaluate(async () => {
   const air1 = vc.air; const laid = vc.drop.next.lay;
   const want = g.mode.surroundings(g)[0];
   out.gain12 = [a.roomGain, want, V.echoFor(2)];
-  t.frames(2.0);
+  t.frames(2.8);
   out.after12 = { depth: g.vc.depth, air: g.vc.air === air1, laid: g.vc.bounds === laid.bounds && g.vc.hole === laid.hole };
   // Level 3 to 4: a cave's echo to a hall's, from the moment of the fall.
   g.vc.depth = 3; t.frames(0.3);
@@ -334,7 +376,7 @@ const echo = await page.evaluate(async () => {
     engine: vc.engine !== before.engine && !!vc.engine && vc.engine.busy && going(before.engine) };
   out.gain34 = [a.roomGain, g.mode.surroundings(g)[0], V.echoFor(4)];
   const during = { air: vc.air, lava: vc.lava };
-  t.frames(2.0);
+  t.frames(2.8);
   a.play = play;
   out.landRoom = landRoom;
   out.after34 = { depth: g.vc.depth, room: [g._currentRoom(), a.room], air: g.vc.air === during.air, lava: g.vc.lava === during.lava };
