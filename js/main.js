@@ -224,14 +224,18 @@ for (const type of ['touchend', 'pointerup', 'click', 'keydown']) {
     // for the next one: here, inside the touch, the only place a phone lets one start.
     // (8.2.12: inside a tap, and on trial.)
     // (8.2.15, Russell, 28 November 2026: during play the engine was no longer being changed,
-    // and the static was back.) Any tap at all now makes the next engine, whenever none stands
-    // by: it starts here, inside the tap, and then waits, silent, until the game says it is
-    // time (game.freshSoundDue, asked by the engine itself). So the tap no longer has to come
-    // at the right moment, only at some moment. A tap of several fingers that this phone will
-    // not start an engine for is not tried again.
+    // and the static was back.) No quiet moment is asked for any more: nothing is cut short by
+    // the change.
+    // (8.2.16, Russell, the same day: the static was still there in Chaos.) 8.2.15 made the
+    // next engine at any tap and kept it standing by, so it was no longer fresh when the game
+    // moved into it. Now one is made only when the game wants one (game.freshSoundWanted: the
+    // engine in use is old enough, or a run has ended), here, inside the tap, and the game
+    // moves into it the moment it has started. (Old enough: two minutes at a key press, one
+    // minute at a touch, as a phone counts few of a player's touches as taps.) A tap of several
+    // fingers that this phone will not start an engine for is not tried again.
     try {
       const many = e.type === 'touchend' && touchMost > 1;
-      if (tap && game && game.freshSoundDue && !(many && manyRefused) && audio.canFresh()) {
+      if (tap && game && game.freshSoundWanted && !(many && manyRefused) && audio.canFresh() && game.freshSoundWanted(e.type !== 'keydown')) {
         audio.fresh({ when: () => game.freshSoundDue(), inRun: () => !!(game.playing && !game.isPaused),
           done: (ok, why) => { if (!ok && why === 'unstarted' && many) manyRefused = true; } });
       }

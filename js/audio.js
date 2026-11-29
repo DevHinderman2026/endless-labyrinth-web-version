@@ -323,6 +323,67 @@ export function twoSidedCopy(ctx, buf) {
   return out;
 }
 
+// (Web 8.2.16, Russell, 28 November 2026: in the Water Park "the carnival music starts out
+// extremely loud for about two seconds and it blasts throughout the whole park ... there's also
+// about five seconds of pause when the music is done".) Both are in the recording itself
+// (wp_organ, the whole of "Carousel Organ" as one loop, 33.7 seconds): after the tune's last
+// chord has died away, at 1.4 seconds, come six seconds of the organ's machinery ticking over
+// with no music (measured: 30 to 36 decibels down); then the tune's opening, three and a third
+// seconds of full organ about 8 decibels louder than everything after it (-11.8 against -19.5);
+// then the tune. Heard from across the park, the opening was as loud as the rest is from beside
+// the stand. So, as with a one-sided or a two-sided recording, a copy is made when it is decoded,
+// and the file itself is not changed:
+// - `parts`: the stretches of the recording that are kept, in the order they are played, in
+//   seconds of the recording. Here the opening and the tune (7.47 to the end), then the last
+//   chord dying away (0 to 1.4): the six seconds without music are left out, so the opening
+//   follows the last chord at once, and the loop begins with the opening.
+// - `level`: a stretch played at another level: the opening at 0.42 of its own (7.5 decibels
+//   down, the level of the tune), coming back up over the breath between it and the tune.
+// Where two parts that do not follow on in the recording meet (here only where the loop comes
+// round: the chord's end, the opening's start, both near silence), each is faded over `join`.
+export const LOOP_CUTS = {
+  wp_organ: { parts: [[7.47, 33.697], [0.0, 1.40]], level: { from: 7.47, to: 10.85, gain: 0.42, back: 11.25 }, join: 0.03 },
+};
+export function loopCutCopy(ctx, buf, cut) {
+  if (!buf || !cut || !cut.parts || !cut.parts.length) return buf;
+  const sr = buf.sampleRate; const total = buf.length;
+  const at = (sec) => Math.max(0, Math.min(total, Math.round(sec * sr)));
+  const parts = cut.parts.map(([a, b]) => [at(a), at(b)]).filter(([a, b]) => b > a);
+  const n = parts.reduce((sum, [a, b]) => sum + (b - a), 0);
+  if (!n) return buf;
+  const lv = cut.level || null;
+  const l0 = lv ? at(lv.from) : 0; const l1 = lv ? at(lv.to) : 0; const l2 = lv ? Math.max(l1 + 1, at(lv.back)) : 0;
+  const gainAt = (i) => {
+    if (!lv || i < l0 || i >= l2) return 1;
+    if (i < l1) return lv.gain;
+    return lv.gain + (1 - lv.gain) * (i - l1) / (l2 - l1);
+  };
+  const fade = Math.max(1, Math.round((cut.join || 0.03) * sr));
+  // Whether one part follows on from the one before it in the recording (a loop's end is
+  // followed by its own beginning).
+  const follows = (p, q) => q[0] === p[1] || (p[1] >= total && q[0] === 0);
+  const out = ctx.createBuffer(buf.numberOfChannels, n, sr);
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const x = buf.getChannelData(c);
+    const y = new Float32Array(n);
+    let o = 0;
+    for (let k = 0; k < parts.length; k++) {
+      const [a, b] = parts[k];
+      const prev = parts[(k + parts.length - 1) % parts.length]; const next = parts[(k + 1) % parts.length];
+      const fin = !follows(prev, parts[k]); const fout = !follows(parts[k], next);
+      const len = b - a; const f = Math.min(fade, Math.floor(len / 2));
+      for (let i = 0; i < len; i++) {
+        let g = gainAt(a + i);
+        if (fin && i < f) g *= i / f;
+        if (fout && i >= len - f) g *= (len - 1 - i) / f;
+        y[o++] = x[a + i] * g;
+      }
+    }
+    out.copyToChannel(y, c);
+  }
+  return out;
+}
+
 function sameSides(buf, frames) {
   if (buf.numberOfChannels < 2) return true;
   const l = buf.getChannelData(0); const r = buf.getChannelData(1);
@@ -484,13 +545,13 @@ const RING_CROSS = 0.015;
 export const pannerStats = { made: 0, reused: 0, dropped: 0, woken: 0 };
 // (8.2.12) A fresh sound engine on trial (AudioEngine.fresh): how long it has to start
 // (milliseconds). (8.2.12 to 8.2.14 also waited, once it had started, for a quiet moment in
-// the middle of a run; 8.2.15 does not: see fresh.)
+// the middle of a run; 8.2.15 and later do not: see fresh.)
 const FRESH_START_MS = 700;
-// (8.2.15) A standby engine that the phone stops (the screen locked, a call) is asked to carry
-// on; one that stays stopped this long is closed, and another is made at the next tap.
-const FRESH_DEAD_MS = 20000;
-// How long the engine in use must have stood still before the standby takes over from it.
-const FRESH_RESCUE_MS = 1500;
+// (8.2.16) Once started, the game moves into it at once. Should the game no longer want it by
+// then (the run ended in that instant), it waits no longer than this, and is closed: an engine
+// is never left standing by (8.2.15 did, for minutes, and so the game moved into engines that
+// were no longer fresh).
+const FRESH_WAIT_MS = 1500;
 // An old engine is kept until the sounds of the moment left in it have ended, at most this long.
 const OLD_KEEP_MOST_MS = 30000;
 // Whether a sound engine has truly started: running, and its clock moving.
@@ -510,6 +571,7 @@ export class AudioEngine {
     ({ out: this.out, lim: this.limiter } = outChain(this.ctx, MASTER_LEVEL));
     this.mix = this._mixInto(this.out);     // (8.2.0: the game's sounds, before the master)
     this.recoveries = 0;
+    this.madeAt = performance.now();        // (8.2.16) when the engine in use was made: see age
     this.entries = new Map();     // name -> {dry, dull} pack entries
     this.irEntries = new Map();   // room key -> [entry per take]
     this.buffers = new Map();     // 'dry:name' / 'dull:name' -> AudioBuffer
@@ -639,8 +701,8 @@ export class AudioEngine {
     ctx.resume().catch(() => {});
     const settle = () => {
       const spare = this._spare;
-      // (8.2.15) The engine standing by (see fresh), made at this tap or at an earlier one, is
-      // the spare when there is one.
+      // (8.2.15) A fresh engine on trial (see fresh), made at this same tap, is the spare when
+      // there is one.
       const trial = this._trial;
       // A spare made by a later touch of the same moment gets its time to start.
       if (spare && performance.now() - spare.at < 300) { setTimeout(settle, 150); return; }
@@ -728,28 +790,30 @@ export class AudioEngine {
   // gameplay", and the static was back far more often.) 8.2.12's rules were too hard to meet in
   // play: the fresh engine was asked for only at a tap that came at an instant when no sound of
   // the moment was playing and no line was being said, and then had four seconds to find a
-  // second such instant. In a busy mode (footsteps, knocks, creatures, thunder) there is hardly
-  // ever one; and the taps a phone counts are few in a run (it is played with swipes, and a tap
-  // of two or three fingers may not count for it). So a run kept one engine for its whole
-  // length. Now the two things an engine change needs are taken apart:
-  // - the tap: the new engine is made and started inside ANY tap at all, as soon as there is
-  //   none standing by: on the menus, at the double tap that starts a run, at a double tap for
-  //   the report. It then stands by, running and silent, for as long as it takes. An engine
-  //   that has once started needs no tap to be used later;
-  // - the moment: several times a second the game is asked whether it is time (`when`: after a
-  //   run on the main menu; after three minutes of play; Story Mode's own moments), and the
-  //   game moves into the standby engine then, whatever is sounding. No quiet moment is needed
-  //   any more: the loops cross over one by one (Voice.rebind fades each old copy out itself, in
-  //   FRESH_CROSSFADE), and the old engine's output is no longer faded, so a shot, a footstep or
-  //   a line that is sounding plays out in the old engine, which is kept until they have ended.
-  // So a run's first fresh engine needs no tap in the run at all (the standby was made at the
-  // tap that started it), and each later one needs a single tap at any time in the three
-  // minutes before it.
-  // The standby is also the spare: if the engine in use stands still for FRESH_RESCUE_MS, the
-  // game moves into the standby at once, with no tap (see wake).
-  // One that will not start within FRESH_START_MS is closed (`done(false, 'unstarted')`), and
-  // the next is tried at a later tap, each refusal doubling the wait, from three seconds to a
-  // minute. With no `when`, the game moves as soon as the engine has started.
+  // second such instant. In a busy mode there is hardly ever one, so a run kept one engine for
+  // its whole length. 8.2.15 took the quiet moment away: the loops cross over one by one
+  // (Voice.rebind fades each old copy out itself, in FRESH_CROSSFADE), the old engine's output
+  // is no longer faded, and a shot, a footstep or a line that is sounding plays out in the old
+  // engine, which is kept until they have ended. That part stays.
+  //
+  // (Web 8.2.16, Russell, 28 November 2026: "the static came back again in chaos mode ... after
+  // about the third level of play".) 8.2.15 also made the new engine at ANY tap and left it
+  // standing by, running and silent, until the game wanted it, three minutes of play later. So
+  // the engine a run moved into was never a fresh one: it had been running for as long as the
+  // one it replaced, and whatever builds up in an engine over a few minutes on an iPhone had
+  // built up in it too. Since 8.2.0, what kept the static away was an engine made at the very
+  // moment it was moved into. So again:
+  // - the new engine is made only when the game wants one (js/main.js asks game.freshSoundWanted
+  //   at every tap and key press: the engine in use is old enough, or a run has ended), inside
+  //   that tap;
+  // - the game moves into it the moment it has started, a few hundredths of a second later
+  //   (`when` is asked then, and says yes unless the game stopped wanting it in that instant;
+  //   it is asked for at most FRESH_WAIT_MS, and an engine not taken by then is closed);
+  // - one that will not start within FRESH_START_MS is closed (`done(false, 'unstarted')`), the
+  //   game stays in the engine it has, and the next is tried at a later tap, each refusal
+  //   doubling the wait, from three seconds to a minute.
+  // So a change needs one tap or key press after the engine has grown old: a double tap for the
+  // report, a two finger tap to shoot. With no `when`, the game moves as soon as it has started.
   // Returns whether one was made.
   fresh({ when = null, inRun = null, done = null } = {}) {
     if (!this.canFresh()) return false;
@@ -759,9 +823,8 @@ export class AudioEngine {
     let ctx;
     try { ctx = newContext(); } catch (e) { refused(); tell(false, 'unmade'); return false; }
     const born = performance.now();
-    const trial = this._trial = { ctx, born, started: false, seenT: 0, seenAt: born, askedAt: 0, stoodAt: 0 };
+    const trial = this._trial = { ctx, born, started: false, startedAt: 0 };
     let timer = null;
-    trial.rescue = () => end(true, 0, 'rescue');
     const end = (ok, late = 0, why = '') => {
       if (trial.over) return;
       trial.over = true;
@@ -778,33 +841,18 @@ export class AudioEngine {
       }
       tell(ok, why);
     };
+    // (The engine in use standing still at this same tap: this one takes over. See wake.)
+    trial.rescue = () => end(true, 0, 'rescue');
     const look = () => {
       if (trial.over) return;
       const now = performance.now();
-      const t = ctx.currentTime;
-      if (ctx.state === 'running' && t > trial.seenT) {
-        trial.seenT = t; trial.seenAt = now;
-        if (!trial.started) {
-          trial.started = true;
-          this._trialFails = 0;
-          clearInterval(timer);
-          timer = setInterval(look, 200);      // (standing by: looked at five times a second)
-        }
+      if (!trial.started) {
+        if (started(ctx)) { trial.started = true; trial.startedAt = now; this._trialFails = 0; }
+        else { if (now - born > FRESH_START_MS) end(false, 0, 'unstarted'); return; }
       }
-      if (!trial.started) { if (now - born > FRESH_START_MS) end(false, 0, 'unstarted'); return; }
-      if (now - trial.seenAt > 600) {
-        // The phone has stopped it. One that has started may be asked to carry on with no tap.
-        if (now - trial.seenAt > FRESH_DEAD_MS) { end(false, 0, 'stopped'); return; }
-        if (now - trial.askedAt > 1000) { trial.askedAt = now; try { ctx.resume().catch(() => {}); } catch (e) { /* closed */ } }
-        return;
-      }
-      // The engine in use standing still: the standby takes over.
-      if (this.flowing) trial.stoodAt = 0;
-      else if (!trial.stoodAt) trial.stoodAt = now;
-      if (trial.stoodAt && now - trial.stoodAt > FRESH_RESCUE_MS) { end(true, 0, 'rescue'); return; }
       let due = !when;
       if (when) { try { due = !!when(); } catch (e) { due = false; } }
-      if (!due) return;
+      if (!due) { if (now - trial.startedAt > FRESH_WAIT_MS) end(false, 0, 'unwanted'); return; }
       let late = 0;
       if (inRun) { try { if (inRun()) late = FRESH_CROSSFADE; } catch (e) { late = 0; } }
       end(true, late, 'fresh');
@@ -814,7 +862,7 @@ export class AudioEngine {
     return true;
   }
 
-  // (8.2.12) Whether a fresh engine may be made now: not while one is standing by, nor too soon
+  // (8.2.12) Whether a fresh engine may be made now: not while one is on trial, nor too soon
   // after one that would not start (8.2.15: three seconds, doubled by each refusal in a row, up
   // to a minute, so a phone that refuses a kind of tap is not asked at every one).
   canFresh() {
@@ -823,6 +871,10 @@ export class AudioEngine {
     const wait = fails ? Math.min(60000, 3000 * 2 ** (fails - 1)) : 0;
     return performance.now() - (this._trialFailedAt || -1e9) > wait;
   }
+
+  // (8.2.16) How long the engine in use has been running, in seconds, by the wall clock: the
+  // game asks for a fresh one once this is over its limit (game.js FRESH_AFTER).
+  get age() { return (performance.now() - (this.madeAt || 0)) / 1000; }
 
   // (8.2.0) How loud the master is for the mode being played: LOUD_MODE_TRIM in the modes
   // that overloaded (`loud`), 1 everywhere else. Asked for every frame by the game; only a
@@ -850,6 +902,7 @@ export class AudioEngine {
     const old = this.ctx;
     const oldOut = this.out;
     this.recoveredAt = performance.now();
+    this.madeAt = this.recoveredAt;
     this.ctx = ready || newContext();
     ({ out: this.out, lim: this.limiter } = outChain(this.ctx, this.spatial ? MASTER_LEVEL_3D : MASTER_LEVEL));
     this.mix = this._mixInto(this.out);     // (8.2.0, at the mode's trim)
@@ -1045,6 +1098,8 @@ export class AudioEngine {
       const bare = key.slice(key.indexOf(':') + 1);
       let buf = centred(bare) ? monoCopy(this.ctx, buf0) : buf0;
       if (TWO_SIDED.has(bare.replace(/_muffled$/, ''))) buf = twoSidedCopy(this.ctx, buf);
+      // (8.2.16) A loop played from a cut of its recording: the duck stand's organ.
+      if (LOOP_CUTS[bare]) buf = loopCutCopy(this.ctx, buf, LOOP_CUTS[bare]);
       this.buffers.set(key, buf);
       this.pending.delete(key);
       if (e.frames > BIG_FRAMES) this._noteBig(key);

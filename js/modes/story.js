@@ -1249,13 +1249,16 @@ export default {
   // engine too, at your first touch or key press once Bella has finished speaking (a
   // phone starts a new engine only inside a touch, and a recording still playing would
   // be cut off with the old engine). The room's sounds carry on in the new one.)
-  // (8.2.15: the engine made inside any tap or key press stands by, and the game moves into
-  // it by itself at the chapter's moment: js/audio.js fresh. The moment is still chosen here.)
-  freshDue(game) {
+  // (8.2.16: made when wanted, at a tap or key press at the chapter's moment, and moved into at
+  // once: freshWanted says whether this is the moment, freshDue takes it.)
+  freshWanted(game) {
     const sm = game.sm;
     if (!sm || !sm.freshDue || game.state !== STATE) return false;
-    if (!(sm.phase === 'task' || sm.phase === 'done') || sm.waitFor || game._smTalking()) return false;
-    sm.freshDue = false;
+    return (sm.phase === 'task' || sm.phase === 'done') && !sm.waitFor && !game._smTalking();
+  },
+  freshDue(game) {
+    if (!this.freshWanted(game)) return false;
+    game.sm.freshDue = false;
     return true;
   },
   // (8.2.12 to 8.2.14: freshMissed, which made the chapter's request due again when the engine

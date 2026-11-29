@@ -82,6 +82,94 @@ const BATTLE_CROWD_LEVEL = ARENA_CROWD_LEVEL * AMBIENCE_LEVEL;   // (8.2.0: 20 p
 // other's full crowd. (The recording itself is never changed.)
 const BATTLE_CROWD_COPY = Math.SQRT1_2;
 const LAB_DENSITY_CAP = 0.25;            // the most of a labyrinth's cells that may be walls (2.0.0; was 0.35)
+// (Web 8.2.16, Russell, 28 November 2026: in Standard Mode and Chaos's labyrinths "levels one to
+// 10 can be cleared insanely easily. That's not supposed to happen. In fact each level, like the
+// volcano caves, should have a random distance from the player to the exit, not just based on
+// size; then also the walls should have random placement as well".) How a labyrinth was laid out
+// until now: you always began in its very middle; the exit was any square at least half the
+// labyrinth's half width away in a straight line (four squares at level 1, six at level 10), so
+// about seven and a half steps off at level 1 and eleven at level 10; and the walls, scattered
+// squares placed at random, were a fixed share of the squares that grew with the level, 5 in a
+// hundred at level 1 and 14 at level 10, so few that the way to the exit was nearly always clear
+// (measured: a wall met once in five levels at level 1). Now, as a cave of Volcanic Caves:
+// - you begin on any open square of the labyrinth, not always its middle;
+// - the exit is near, middling or far, each as likely as the others at every level (labExitBands),
+//   and anywhere within that, measured in steps ON FOOT, the shortest way round the walls (a step
+//   at a slant counts as one and four tenths): near 5 to 9, middling 10 to 17, far 18 and more.
+//   Middling and far reach further in a bigger labyrinth: middling to 1.3 of its half width where
+//   that is over 17, far to 2.6 of it (21 steps at level 1, 31 at level 10, 44 at level 20);
+// - how many walls a level has is drawn at random too, between two limits that rise with the
+//   level (labWalls): 8 to 14 squares in a hundred at level 1, 12 to 19 at level 5, 17 to 25 at
+//   level 10, 22 to 25 from level 15, never over a quarter (LAB_DENSITY_CAP, 2.0.0). Where each
+//   wall stands is at random, as it always was.
+// The labyrinth's size by level is as it was (labSize). Measured with a careful player (one who
+// heads for the exit by the shortest way it knows, and learns a wall by walking into it): level 1
+// takes about 60 percent longer than before (13 steps and 1.3 walls met, where it was under 8
+// steps and 0.2), level 10 about 40 percent longer (3 walls met, where it was 1.4), level 20
+// about 15 percent longer, and a level can be anything from a few steps to a long way across.
+// The clock is unchanged: 60 seconds, 7 more a level, and the credits.
+export const LAB_EXIT_NEAR = [5, 9];             // steps on foot
+export const LAB_EXIT_MIDDLING = [10, 17, 1.3];  // from, to at least, or this many half widths if that is more
+export const LAB_EXIT_FAR = [3, 2.6];            // at least this many steps of range past middling, to this many half widths
+export const LAB_EXIT_SLACK = 0.75;              // steps: how near the distance drawn an exit square must be
+export function labSize(level) {
+  // (Its half width: the labyrinth is twice this and one more squares across.) Past level 10
+  // it keeps growing, but gently (2.0.0, Russell's choice): one square every two levels.
+  return level <= 10 ? 8 + Math.floor(level * 0.4) : 12 + Math.floor((level - 10) / 2);
+}
+export function labWalls(level) {
+  return [Math.min(0.22, 0.07 + 0.01 * level), Math.min(LAB_DENSITY_CAP, 0.13 + 0.012 * level)];
+}
+export function labExitBands(gridSize) {
+  const mid = Math.max(LAB_EXIT_MIDDLING[1], Math.round(LAB_EXIT_MIDDLING[2] * gridSize));
+  return [LAB_EXIT_NEAR, [LAB_EXIT_MIDDLING[0], mid], [mid + 1, Math.max(mid + LAB_EXIT_FAR[0], Math.round(LAB_EXIT_FAR[1] * gridSize))]];
+}
+// How far every square that can be reached is from `from`, on foot: square to square is a step,
+// at a slant a step and four tenths. (Not through the gap between two walls that touch only at
+// their corners, though you can walk through one, 6.3.0: so every square counted can be reached
+// square to square, as an exit always could, and no exit is ever one that only such a gap leads
+// to.) `walls` is a set of 'x,y'; the labyrinth is `size` squares each way from its middle.
+// Returns a Map of 'x,y' to steps.
+export function labFootSteps(walls, size, from) {
+  const far = new Map([[from[0] + ',' + from[1], 0]]);
+  const heap = [[0, from[0], from[1]]];
+  const push = (e) => {
+    heap.push(e);
+    for (let i = heap.length - 1; i > 0;) { const up = (i - 1) >> 1; if (heap[up][0] <= heap[i][0]) break; [heap[up], heap[i]] = [heap[i], heap[up]]; i = up; }
+  };
+  const pop = () => {
+    const top = heap[0]; const last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      for (let i = 0; ;) {
+        const l = 2 * i + 1; const r = l + 1; let m = i;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]]; i = m;
+      }
+    }
+    return top;
+  };
+  while (heap.length) {
+    const [d, cx, cy] = pop();
+    if (d > far.get(cx + ',' + cy) + 1e-9) continue;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        if (!dx && !dy) continue;
+        const nx = cx + dx; const ny = cy + dy;
+        if (nx < -size || nx > size || ny < -size || ny > size) continue;
+        const k = nx + ',' + ny;
+        if (walls.has(k)) continue;
+        if (dx && dy && walls.has(nx + ',' + cy) && walls.has(cx + ',' + ny)) continue;
+        const nd = d + (dx && dy ? Math.SQRT2 : 1);
+        const was = far.get(k);
+        if (was === undefined || nd < was - 1e-9) { far.set(k, nd); push([nd, nx, ny]); }
+      }
+    }
+  }
+  return far;
+}
 const STANDARD_CREDIT_VALUES = [20, 30, 40];   // 5.0.0 (were 15, 20, 30)
 const STANDARD_CREDIT_WEIGHTS = [70, 22, 8];
 const STANDARD_CREDIT_CHANCE = 0.35;
@@ -138,9 +226,17 @@ const PLAYING = [S.STANDARD, S.BATTLE];
 // 3 decibels quieter in them (js/audio.js LOUD_MODE_TRIM), and so in the help and the quit
 // question opened from them; every other mode, and the menus, as before.
 const LOUD_STATES = new Set([S.BATTLE, 'drive']);
-// (8.2.0) A fresh sound engine in the middle of any run, inside a touch, after this many seconds
-// of play (pauses not counted) on the same engine: see freshSoundDue.
-const FRESH_AFTER = 180;
+// (8.2.0) A fresh sound engine in the middle of any run, inside a touch, once the engine in use is
+// this many seconds old: see freshSoundWanted.
+// (8.2.16: 120 seconds since the engine was made, by the clock on the wall, menus and pauses
+// counted. 8.2.0 to 8.2.15: 180 seconds of play, pauses and menus not counted. Russell heard the
+// static come in "after about the third level" of a Chaos run, so the change comes sooner.)
+// On a touch screen, 60 seconds (FRESH_AFTER_TOUCH): a phone starts a new engine only inside a
+// tap of one finger, and a game played with swipes has few of those (a double tap for the
+// report), so each one that comes is used sooner. A keyboard's every key press counts, so
+// there the change simply comes every two minutes.
+const FRESH_AFTER = 120;
+const FRESH_AFTER_TOUCH = 60;
 
 // The modes in js/modes/: their methods join the game's own, their runs count as
 // play, and their help sections go after Battle's (and their demos after Battle's
@@ -654,35 +750,52 @@ export class Game {
     this.grid.clear();
     this.playerPos = [0.0, 0.0];
     const diff = this._difficultyLevel();
-    let gridSize; let density;
-    if (diff <= 10) {
-      gridSize = 8 + Math.floor(diff * 0.4);
-      density = 0.04 + diff * 0.01;
-    } else {
-      // Past level 10 the labyrinth keeps growing, but gently (2.0.0, Russell's
-      // choice): one cell every two levels and one density point a level, never
-      // over a quarter walls. The old curve (a cell and two points a level, up to
-      // 35%) made level 20 a 36-step maze nobody could cross by ear in the time.
-      gridSize = 12 + Math.floor((diff - 10) / 2);
-      density = 0.14 + (diff - 10) * 0.01;
-    }
-    density = Math.min(LAB_DENSITY_CAP, density);
+    // (8.2.16: see LAB_EXIT_NEAR. The size by the level, as always; the walls' share and the
+    // exit's distance drawn at random; you begin on any open square.)
+    const gridSize = labSize(diff);
+    const [wallsLo, wallsHi] = labWalls(diff);
     this.gridSize = gridSize;
-    const minExitDist = Math.max(3.0, gridSize / 2.0);
-    let validExits = [];
-    let reachable = [];
-    let walk = new Map();
-    for (let attempt = 0; attempt < 60; attempt++) {
-      this.grid.clear();
+    const bands = labExitBands(gridSize);
+    const band = bands[Math.min(bands.length - 1, Math.floor(rand() * bands.length))];
+    const want = band[0] + rand() * (band[1] - band[0]);
+    // A labyrinth is made, and a square to begin on tried, until an exit lies as far from it
+    // on foot as was drawn (within LAB_EXIT_SLACK). (Measured over thousands of labyrinths at
+    // levels 1 to 40: always found, in a few thousandths of a second. Should it ever not be,
+    // the nearest to it that was met is taken.)
+    let laid = null;
+    for (let attempt = 0; attempt < 80 && !(laid && laid.off === 0); attempt++) {
+      const density = wallsLo + rand() * (wallsHi - wallsLo);
+      const walls = new Set(); const free = [];
       for (let x = -gridSize; x <= gridSize; x++) {
         for (let y = -gridSize; y <= gridSize; y++) {
-          if (x === 0 && y === 0) continue;
-          if (rand() < density) this.grid.add(key(x, y));
+          if (rand() < density) walls.add(key(x, y)); else free.push([x, y]);
         }
       }
-      reachable = [];
-      walk = new Map([[key(0, 0), 0]]);
-      const queue = [[0, 0]];
+      for (let s = 0; s < 6 && free.length && !(laid && laid.off === 0); s++) {
+        const start = choice(free);
+        const far = labFootSteps(walls, gridSize, start);
+        if (far.size < 4 * gridSize) continue;       // (walled into a corner of it: not there)
+        let pick = null; let off = Infinity; let n = 0;
+        for (const [k, d] of far) {
+          const o = Math.abs(d - want);
+          if (o <= LAB_EXIT_SLACK) { n += 1; if (rand() * n < 1) { pick = k; off = 0; } }     // (any of the squares that far, each as likely)
+          else if (n === 0 && o < off) { off = o; pick = k; }
+        }
+        if (pick && (!laid || off < laid.off)) laid = { walls, start, exit: pick.split(',').map(Number), off, density };
+      }
+    }
+    let start = [0, 0];
+    let reachable = [];
+    let walk = new Map();
+    this.grid.clear();
+    if (laid) {
+      for (const k of laid.walls) this.grid.add(k);
+      start = laid.start;
+      this.exitPos = laid.exit;
+      // Every square that can be walked to, and how many steps off square to square (the
+      // time credit is placed by these).
+      walk = new Map([[key(start[0], start[1]), 0]]);
+      const queue = [start];
       let head = 0;
       while (head < queue.length) {
         const [cx, cy] = queue[head++];
@@ -698,23 +811,27 @@ export class Game {
           }
         }
       }
-      validExits = reachable.filter((p) => Math.hypot(p[0], p[1]) >= minExitDist);
-      if (validExits.length && reachable.length >= 4 * gridSize) break;
-    }
-    if (!validExits.length) {
+    } else {
+      // (Never met in any measurement: the old way out, a clear path from the middle to a corner.)
+      for (let x = -gridSize; x <= gridSize; x++) {
+        for (let y = -gridSize; y <= gridSize; y++) {
+          if (x === 0 && y === 0) continue;
+          if (rand() < wallsLo) this.grid.add(key(x, y));
+        }
+      }
       for (let i = 1; i <= gridSize; i++) { this.grid.delete(key(i, 0)); this.grid.delete(key(gridSize, i)); }
-      validExits = [[gridSize, gridSize]];
-      reachable = [];
+      this.exitPos = [gridSize, gridSize];
       for (let i = 0; i <= gridSize; i++) reachable.push([i, 0]);
       for (let i = 1; i <= gridSize; i++) reachable.push([gridSize, i]);
       walk = new Map(reachable.map((p) => [key(p[0], p[1]), Math.abs(p[0]) + Math.abs(p[1])]));
     }
-    this.exitPos = choice(validExits);
+    this.playerPos = [start[0], start[1]];
+    this.labLaid = laid ? { band: bands.indexOf(band), want, walls: laid.density, start: [...start] } : null;   // (what was drawn, for the tests)
     const exitK = key(this.exitPos[0], this.exitPos[1]);
     const creditSpots = (lo, hi, slack, openSides) => reachable.filter((p) => {
       const w = walk.get(key(p[0], p[1]));
       if (w === undefined || w < lo || w > hi || key(p[0], p[1]) === exitK) return false;
-      if (w > Math.abs(p[0]) + Math.abs(p[1]) + slack) return false;
+      if (w > Math.abs(p[0] - start[0]) + Math.abs(p[1] - start[1]) + slack) return false;     // (8.2.16: from where you begin, no longer always the middle)
       const around = [[0, 1], [1, 0], [0, -1], [-1, 0]].filter(([dx, dy]) => this.grid.has(key(p[0] + dx, p[1] + dy))).length;
       return around <= 4 - openSides;
     });
@@ -1215,44 +1332,55 @@ export class Game {
     this.isPaused = false;
     for (const m of MODES) if (m.stopAll) m.stopAll(this);
     // (6.3.7) A run has ended: the next one starts on a fresh sound engine, made at
-    // the first touch on the main menu (see freshSoundDue and AudioEngine.fresh).
+    // the first tap on the main menu (see freshSoundWanted and AudioEngine.fresh).
     this.soundStale = true;
   }
 
-  // Asked by the sound engine while a fresh engine stands by (8.2.15; until then by js/main.js
-  // on every touch and key press): true once, when it is time to move into it.
+  // Asked by js/main.js at every tap and key press, before anything else hears it: whether the
+  // game wants a fresh sound engine now. If it does, one is made inside that tap, and the game
+  // moves into it the moment it has started (freshSoundDue, asked by the engine then).
   // (Web 8.2.0, Russell, 27 November 2026: "the static still keeps coming back. It's still
   // clearing when you pause it.") Nothing in the game's sound piles up over a run (measured:
   // sounds, nodes, panners and memory stay level over sixteen minutes of play), and what a pause
   // does that nothing else in a run does is have the phone's own voice speak, which restarts the
   // phone's sound output (7.0.0's finding). So, as Story Mode does in each chapter (7.5.3), every
-  // run now gets a fresh sound engine of its own after FRESH_AFTER seconds of play on the old one,
-  // at the next touch or key press (a phone starts a new engine only inside a touch), and only
-  // at a quiet moment: not paused, nothing but loops playing (no footstep, shot or chime that
-  // would be cut short), no line being said (Bella's or the phone's), and not while the mode
-  // holds the pause back (a ride, a climb). The loops cross over to the new engine in 40
-  // milliseconds (js/audio.js FRESH_CROSSFADE); everything decoded is kept.
-  // (8.2.12: asked only at a tap, with a second quiet moment needed within four seconds; a busy
-  // mode never gave one, so runs kept one engine throughout. 8.2.15: see below.)
-  freshSoundDue() {
-    // (8.2.15, Russell, 28 November 2026: the engine was no longer changed during play at all,
-    // and the static was back.) This is no longer asked at a touch: a fresh engine, made at
-    // some tap before, stands by (js/audio.js fresh), and it asks this several times a second.
-    // Whether the game should move into it now:
-    // - Story Mode's own moments (once a chapter, when Bella has finished speaking);
-    // - a run that has been played FRESH_AFTER seconds in the engine it has (8.2.0), at once,
-    //   whatever is sounding: no quiet moment is waited for any more, as nothing is cut short
-    //   by the change now (each loop crosses over by itself, and a sound of the moment plays
-    //   out in the old engine). 8.2.0 to 8.2.14 asked for an instant with no shot, footstep or
-    //   line at the very moment of a tap, which a busy mode hardly ever has;
-    // - after a run, on the main menu (6.3.7).
+  // run gets a fresh sound engine of its own once the one it has is FRESH_AFTER seconds old, at
+  // the next tap or key press (a phone starts a new engine only inside a tap). The loops cross
+  // over to the new engine in 40 milliseconds (js/audio.js FRESH_CROSSFADE); everything decoded
+  // is kept.
+  // (8.2.0 to 8.2.14 also asked for a quiet moment: no shot, footstep, chime or line sounding, at
+  // the very instant of the tap. A busy mode hardly ever has one, and from 8.2.12, when only a
+  // tap could ask, runs kept one engine throughout. Nothing is cut short by the change now, so
+  // no quiet moment is asked for: each loop crosses over by itself and a sound of the moment
+  // plays out in the old engine.)
+  // (8.2.15 made the engine at any tap and kept it standing by until wanted, so the game moved
+  // into an engine as old as the one it left, and the static stayed. 8.2.16: the engine is made
+  // when it is wanted and moved into at once, as from 8.2.0 to 8.2.11.)
+  // Wanted:
+  // - in Story Mode, at its own moments (once a chapter, when Bella has finished speaking);
+  // - in any other run, not paused: once the engine in use is FRESH_AFTER seconds old (at a
+  //   touch, `touch`: FRESH_AFTER_TOUCH), or if the run began in the last run's engine (the
+  //   menu's change below did not happen);
+  // - on the main menu: after a run has ended (6.3.7), or once the engine is that old (8.2.16:
+  //   so a run begun after a long while in the menus and the help starts fresh).
+  freshSoundWanted(touch = false) {
     const md = this.mode;
-    if (this.playing && !this.isPaused) {
-      if (md && md.freshDue) return !!md.freshDue(this);        // (Story Mode chooses its own moments)
-      if (this.playSinceFresh >= FRESH_AFTER) { this.playSinceFresh = 0; return true; }
-      return false;
+    this._freshByTouch = !!touch;
+    const old = !!(this.audio && this.audio.age >= (touch ? FRESH_AFTER_TOUCH : FRESH_AFTER));
+    if (this.playing) {
+      if (this.isPaused) return false;
+      if (md && md.freshDue) return !!(md.freshWanted && md.freshWanted(this));   // (Story Mode chooses its own moments)
+      return old || !!this.soundStale;
     }
-    if (!this.soundStale || this.state !== S.MENU) return false;
+    return this.state === S.MENU && (old || !!this.soundStale);
+  }
+
+  // Asked by the sound engine when the fresh engine it made has started: true once, and the
+  // game moves into it.
+  freshSoundDue() {
+    if (!this.freshSoundWanted(this._freshByTouch)) return false;
+    const md = this.mode;
+    if (this.playing && md && md.freshDue) return !!md.freshDue(this);
     this.soundStale = false;
     return true;
   }
@@ -2148,13 +2276,12 @@ export class Game {
   // -------------------------------------------------------------- one frame
   frame(dt) {
     this._countStats(dt);
-    // (8.2.0) The level of the game's sounds for the mode being played (LOUD_STATES), and the play on this
-    // sound engine so far (freshSoundDue).
+    // (8.2.0) The level of the game's sounds for the mode being played (LOUD_STATES).
+    // (8.2.0 to 8.2.15 also counted the play on this sound engine here; 8.2.16 goes by the
+    // engine's own age: freshSoundWanted.)
     const au = this.audio;
     const lead = (this.state === S.HELP || this.state === S.CONFIRM_EXIT) ? this.prevState : this.state;
     if (au && au.setLoud) au.setLoud(LOUD_STATES.has(lead));
-    if (au && this._freshCtx !== au.ctx) { this._freshCtx = au.ctx; this.playSinceFresh = 0; }
-    if (this.playing && !this.isPaused) this.playSinceFresh = (this.playSinceFresh || 0) + dt;
     // (8.2.9, Russell, 27 November 2026: in Volcanic Caves the sound sometimes stopped until he tapped.
     // There a finger may stay on the throttle for a long time, and only a lift (a tap) used to ask the
     // phone for the sound back: AudioEngine.wake.) During a run, sound whose clock has stopped for

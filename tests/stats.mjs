@@ -44,7 +44,8 @@ await page.goto(base + '/index.html');
     return { FORMAT, kept, beforeTime: before.stats.time.tower, beforeRuns: before.stats.runs.tower, afterTime: after.stats.time.tower, afterFormat: after.format, merged: merged.stats, m };
   });
   check(r.FORMAT === 2, 'the save format is 2');
-  check(r.kept.scores.standard === 4 && r.kept.scores.battle === 22 && r.kept.rate === 2 && r.kept.time === 0 && r.kept.runs === 0, `a format 1 save keeps its scores and settings, with no stats yet: ${JSON.stringify(r.kept)}`);
+  // (8.2.16: Standard's board has a reset of its own now; a save from before it, as this one, keeps every other score.)
+  check(r.kept.scores.standard === 0 && r.kept.scores.battle === 22 && r.kept.rate === 2 && r.kept.time === 0 && r.kept.runs === 0, `a format 1 save keeps its scores and settings (but for Standard's, reset in 8.2.16), with no stats yet: ${JSON.stringify(r.kept)}`);
   check(r.beforeRuns === 1 && r.beforeTime === 0, `a run is written when it starts; play time waits for the flush: runs ${r.beforeRuns}, time ${r.beforeTime}`);
   check(Math.abs(r.afterTime - 15.5) < 1e-6 && r.afterFormat === 2, `15 seconds of play are written as format 2: ${r.afterTime}`);
   check(r.merged.time.tower === 100 && r.merged.runs.tower === 1 && r.merged.runs.chaos === 3, `the larger total wins when two copies disagree: ${JSON.stringify(r.merged)}`);

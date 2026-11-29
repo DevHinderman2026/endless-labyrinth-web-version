@@ -56,7 +56,9 @@ const evs = { total: 120, events: { 'pumpkin-hunt-2026': { name: 'Pumpkin Hunt',
   const r = await page.evaluate(async () => {
     const b = await import('./js/backup.js');
     const oldBackup = { game: { scores: { standard: 30 }, settings: {}, resetAt: 0 }, events: { total: 5, events: {} } };
-    const mine = { game: { scores: { standard: 3 }, settings: {}, resetAt: Date.UTC(2026, 10, 21, 19, 0, 0) }, events: { total: 0, events: {} } };
+    // (8.2.16: Standard's board has a reset of its own too; this save is from after it, as its marks say.)
+    const S = await import('./js/storage.js');
+    const mine = { game: { scores: { standard: 3 }, settings: {}, resetAt: Date.UTC(2026, 10, 21, 19, 0, 0), boardResets: { ...S.BOARD_RESETS } }, events: { total: 0, events: {} } };
     return { combined: b.combine(mine, oldBackup).game.scores.standard, replaced: b.replacement(oldBackup).game.scores.standard || 0 };
   });
   check(r.combined === 3 && r.replaced === 0, 'restoring a backup from before the reset keeps the old boards away: ' + JSON.stringify(r));

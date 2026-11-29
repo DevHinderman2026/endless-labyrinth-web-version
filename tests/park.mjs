@@ -358,6 +358,9 @@ const duck = await page.evaluate(async () => {
   const out = {};
   await t.frames(0.3);
   out.organ = at.voice && at.voice.name;
+  // (8.2.16) What it plays: the cut of the recording (see below). (Its recording is a long one: it begins once decoded.)
+  for (let i = 0; i < 60 && !(at.voice && at.voice.sources && at.voice.sources.length); i++) await new Promise((res) => setTimeout(res, 50));
+  { const src = at.voice && at.voice.sources && at.voice.sources[0]; out.organSecs = src && src.buffer ? src.buffer.duration : null; out.organLoops = !!(src && src.loop); }
   await t.walkTo(at.pos, 0.5);
   const s = pk.at;
   out.at = s && s.kind; out.total = s && s.total; out.ding = t.played.includes('wp_ding');
@@ -411,6 +414,37 @@ const duck = await page.evaluate(async () => {
   return out;
 });
 check(duck.organ === 'wp_organ', '7.1.0: the duck stand is heard by its carnival organ');
+// (8.2.16, Russell: the organ "starts out extremely loud for about two seconds" and there were
+// "about five seconds of pause when the music is done".) Both were in the recording; the game now
+// plays a cut of it: no stretch without music, the opening at the level of the tune.
+{
+  const organ = await page.evaluate(async () => {
+    const a = window.__el.audio;
+    const A = await import('./js/audio.js');
+    const e = a.entries.get('wp_organ').dry;
+    const cut = await a.prepare('wp_organ');
+    const whole = await a._decodeEntry(e);
+    const look = (buf) => {
+      const sr = buf.sampleRate; const n = buf.length; const ch = buf.numberOfChannels;
+      const w = Math.round(sr / 2); const levels = []; let all = 0; let peak = 0;
+      for (let i = 0; i + w <= n; i += w) {
+        let sq = 0;
+        for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let k = i; k < i + w; k++) { sq += d[k] * d[k]; const v = Math.abs(d[k]); if (v > peak) peak = v; } }
+        all += sq; levels.push(10 * Math.log10(sq / (w * ch) + 1e-12));
+      }
+      const mean = 10 * Math.log10(all / (levels.length * w * ch) + 1e-12);
+      return { secs: n / sr, mean, loudest: Math.max(...levels) - mean, quietest: Math.min(...levels) - mean, first: levels[0] - mean, peak, ends: [Math.abs(buf.getChannelData(0)[0]), Math.abs(buf.getChannelData(0)[n - 1])] };
+    };
+    return { cut: look(cut), whole: look(whole), packSecs: e.frames / 44100, spec: A.LOOP_CUTS.wp_organ };
+  });
+  const c = organ.cut; const w = organ.whole;
+  check(Math.abs(w.secs - 33.697) < 0.02 && Math.abs(organ.packSecs - 33.697) < 0.01 && w.loudest > 6 && w.quietest < -10,
+    `the organ's recording itself is unchanged (${w.secs.toFixed(1)} s): its loudest half second is ${w.loudest.toFixed(1)} dB over its average (the opening) and its quietest ${(-w.quietest).toFixed(1)} dB under (the seconds with no music)`);
+  check(Math.abs(c.secs - 27.627) < 0.03, `8.2.16: the game plays a cut of it, ${c.secs.toFixed(2)} s long: the six seconds with no music are left out`);
+  check(c.loudest < 3 && c.quietest > -7 && c.first > -3, `8.2.16: no half second of the cut is much louder than the rest (loudest ${c.loudest.toFixed(1)} dB over the average), none is without music (quietest ${(-c.quietest).toFixed(1)} dB under), and it begins with music (${c.first.toFixed(1)} dB)`);
+  check(c.ends[0] < 0.001 && c.ends[1] < 0.001 && c.peak <= w.peak, `8.2.16: the loop comes round through silence, with no click (${c.ends.map((v) => v.toFixed(5)).join(', ')}), and nothing in it is louder than in the recording (peak ${c.peak.toFixed(2)} of ${w.peak.toFixed(2)})`);
+  check(duck.organSecs !== null && Math.abs(duck.organSecs - c.secs) < 0.01, `8.2.16: the duck stand plays that cut (${duck.organSecs && duck.organSecs.toFixed(2)} s)`);
+}
 check(duck.at === 'duck' && duck.total === 4 && duck.ding && duck.organAtCounter, `7.1.0: at its counter, the ding says start, the organ plays on, four ducks in park 1 (${duck.total})`);
 check(duck.stayed && duck.early, '7.1.0: at the counter a step goes nowhere, and before the start the rifle only clicks');
 check(duck.inAir === 2 && duck.quack, `7.1.0: two ducks in the air at once, quacking (${duck.inAir})`);

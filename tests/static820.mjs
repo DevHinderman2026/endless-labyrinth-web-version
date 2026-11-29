@@ -14,11 +14,13 @@
 //   (the game's mix at 0.708); Standard, The Abyss, Ultimate Mode and the menus as before (1); the
 //   help opened from a battle keeps the battle's level; the master itself, where Bella plays, stays
 //   at 0.85 everywhere, so her loudness never changes.
-// - A fresh sound engine in the middle of a run: not before 180 seconds of play, not while paused.
-//   (8.2.15) The engine made inside a touch stands by; after 180 seconds of play the game moves
-//   into it by itself, whatever is sounding (a shot plays out in the old engine); every loop
-//   carries on in the new one (same count, same names, playing), crossing over in 40 ms, the new
-//   engine keeps the mode's level, and the old engine is closed eight seconds later.
+// - A fresh sound engine in the middle of a run: not before the engine in use is a minute old at
+//   a touch, two minutes at a key press (8.2.16; 180 seconds of play until then), not while
+//   paused, and none made ahead of time.
+//   Then, at a touch, the engine is made and the game moves into it at once, whatever is sounding
+//   (8.2.15: a shot plays out in the old engine); every loop carries on in the new one (same
+//   count, same names, playing), crossing over in 40 ms, the new engine keeps the mode's level,
+//   and the old engine is closed eight seconds later.
 // - No page errors.
 
 import { chromium } from 'playwright';
@@ -105,23 +107,29 @@ const quiet = () => page.evaluate(async () => {
   }
   return false;
 });
-// Not yet: under 180 seconds of play on this engine. (8.2.15) The engine made inside the touch
-// stands by, started and silent, until it is time; the game stays where it is.
-await page.evaluate(() => { window.__ctx0 = window.__el.audio.ctx; });
+// Not yet: the engine in use is under a minute old (8.2.16: by the engine's own age, on the
+// wall clock: a minute at a touch, two at a key press; until then, 180 seconds of play). A
+// touch makes no engine at all.
+await page.evaluate(() => { const a = window.__el.audio; window.__ctx0 = a.ctx; a.madeAt = performance.now() - 40000; });   // (40 seconds old)
 await quiet(); await touch();
-await page.waitForTimeout(450);
-let r = await page.evaluate(() => { const a = window.__el.audio; return { same: a.ctx === window.__ctx0, since: window.__el.game.playSinceFresh, standby: !!(a._trial && a._trial.started), state: a._trial ? a._trial.ctx.state : 'none' }; });
-check(r.same && r.since < 180, `no fresh engine before 180 seconds of play (${r.since.toFixed(1)} s)`);
-check(r.standby && r.state === 'running', `the engine made inside the touch stands by, started, for when it is time (8.2.15): ${r.state}`);
+await page.waitForTimeout(300);
+let r = await page.evaluate(() => { const a = window.__el.audio; const g = window.__el.game; return { same: a.ctx === window.__ctx0, age: a.age, trial: !!a._trial, wanted: g.freshSoundWanted(true) || g.freshSoundWanted(false) }; });
+check(r.same && r.age < 60 && !r.wanted, `no fresh engine while the one in use is under a minute old (${r.age.toFixed(1)} s)`);
+// (8.2.16) Between one and two minutes old: at a touch, yes; at a key press, not yet.
+r = await page.evaluate(() => { const a = window.__el.audio; const g = window.__el.game; a.madeAt = performance.now() - 90000; const out = { touch: g.freshSoundWanted(true), key: g.freshSoundWanted(false) }; a.madeAt = performance.now() - 150000; out.key2 = g.freshSoundWanted(false); a.madeAt = performance.now() - 40000; return out; });
+check(r.touch && !r.key && r.key2, 'an engine a minute old is renewed at a touch (a phone counts few touches as taps); at a key press, once it is two minutes old (8.2.16)');
+r = await page.evaluate(() => { const a = window.__el.audio; return { same: a.ctx === window.__ctx0, trial: !!a._trial }; });
+check(!r.trial, 'and none is made ahead to stand by (8.2.16; 8.2.15 kept one standing by, which was no longer fresh when the game moved into it)');
 // Not while paused.
-await page.evaluate(() => { const g = window.__el.game; g.playSinceFresh = 200; g.input('pause'); });
+await page.evaluate(() => { const g = window.__el.game; const a = window.__el.audio; a.madeAt = performance.now() - 200000; g.input('pause'); });
 await touch();
 await page.waitForTimeout(500);
-r = await page.evaluate(() => ({ same: window.__el.audio.ctx === window.__ctx0 }));
-check(r.same, 'no fresh engine while paused');
+r = await page.evaluate(() => ({ same: window.__el.audio.ctx === window.__ctx0, trial: !!window.__el.audio._trial }));
+check(r.same && !r.trial, 'no fresh engine while paused');
 // (8.2.15, Russell: "the sound engine is not restarting itself during gameplay".) Play goes on,
-// 200 seconds counted: the game moves into the standby engine with no further touch, and whatever
-// is sounding (a shot here), which up to 8.2.14 put the change off, plays out in the old engine.
+// the engine 200 seconds old: at a touch the fresh engine is made and the game moves into it at
+// once, and whatever is sounding (a shot here), which up to 8.2.14 put the change off, plays out
+// in the old engine.
 const before = await page.evaluate(() => {
   const g = window.__el.game; const a = window.__el.audio;
   g.tts.stop();
@@ -134,9 +142,10 @@ const before = await page.evaluate(() => {
   const some = [...a.live].find((v) => v.loop && v.dry);
   window.__fading = some ? a.play(some.name, { loops: -1, volume: 0.05 }) : null;
   if (window.__fading) window.__fading.fadeout(1500);
-  return { loops, fresh, shot: !!window.__shot, due: g.playSinceFresh >= 180 };
+  return { loops, fresh, shot: !!window.__shot, due: g.freshSoundWanted(), age: a.age };
 });
 const ok = before.shot && before.due;
+await touch();
 await page.waitForTimeout(120);
 const mid = await page.evaluate(() => ({ shotLive: !!window.__shot && !window.__shot.stopped && !window.__shot.ended }));
 await page.waitForTimeout(400);
@@ -144,7 +153,7 @@ const after = await page.evaluate(() => {
   const a = window.__el.audio; const g = window.__el.game;
   const loops = [...a.live].filter((v) => v.loop);
   return {
-    changed: a.ctx !== window.__ctx0, fresh: a.freshened || 0, since: g.playSinceFresh,
+    changed: a.ctx !== window.__ctx0, fresh: a.freshened || 0, since: a.age, wanted: g.freshSoundWanted(), newTime: a.ctx.currentTime,
     loops: loops.map((v) => v.name).sort(),
     playing: loops.filter((v) => v.dry && v.ctx === a.ctx && (v.sources.length > 0 || v.paused)).length,
     faded: loops.filter((v) => v.fadeMs === 40).length,
@@ -155,14 +164,15 @@ const after = await page.evaluate(() => {
 });
 await page.waitForTimeout(1300);
 const faded = await page.evaluate(() => !!(window.__fading && window.__fading.stopped));
-check(ok && after.changed && after.fresh === before.fresh + 1 && !after.standby, `after 180 s of play the game moves into the standby engine by itself, with no touch at that moment and a shot sounding (8.2.15; made ${before.fresh} -> ${after.fresh})`);
+check(ok && after.changed && after.fresh === before.fresh + 1 && !after.standby, `at a touch once the engine is old enough (${before.age.toFixed(0)} s), a fresh sound engine, with a shot sounding (made ${before.fresh} -> ${after.fresh})`);
+check(after.newTime < 2 && after.since < 2 && !after.wanted, `the engine the game moves into is newly made (8.2.16): its own clock at ${after.newTime.toFixed(2)} s, its age ${after.since.toFixed(2)} s`);
 check(mid.shotLive && !after.shotCut && after.shotOld && near(after.oldOut, after.oldOutWas), `the shot is not cut: it plays out in the old engine, whose output is left as it was (8.2.15: ${after.oldOut.toFixed(3)})`);
 check(after.fading && !after.fading.cut && after.fading.old && !after.fading.tracked && faded, `a background that was fading out finishes its fade in the old engine, and is not cut (8.2.15): ${JSON.stringify(after.fading)}, then stopped ${faded}`);
 check(after.loops.length === before.loops.length && after.loops.join() === before.loops.join() && after.loops.length > 0, `every loop carried on: ${before.loops.length} before, ${after.loops.length} after (${after.loops.join(', ')})`);
 check(after.playing === after.loops.length, `each one playing in the new engine (${after.playing} of ${after.loops.length})`);
 check(after.faded === after.loops.length && !after.pending, `each one crossing over in 40 ms (${after.faded} of ${after.loops.length})`);
 check(near(after.master, LOUD) && near(after.bellaMaster, 0.85) && near(after.attack, 0.003, 1e-4), `the new engine keeps Battle's level (${after.master.toFixed(3)}, master ${after.bellaMaster.toFixed(3)}) and the gentler limiter`);
-check(after.oldState !== 'closed' && after.since < 5, `the old engine still open a moment (${after.oldState}); the play count started again (${after.since.toFixed(1)} s)`);
+check(after.oldState !== 'closed' && after.since < 5, `the old engine still open a moment (${after.oldState}); the new one's age counts from nothing (${after.since.toFixed(1)} s)`);
 await page.waitForTimeout(8500);
 const closed = await page.evaluate(() => window.__ctx0.state);
 check(closed === 'closed', `the old engine closed eight seconds later (${closed})`);

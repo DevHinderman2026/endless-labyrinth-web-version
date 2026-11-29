@@ -701,7 +701,12 @@ const mixin = {
   },
 
   // Enter's report. In chaos mode every report ends with the run's points.
+  // (8.2.16, Russell, 28 November 2026: on a Chaos road the report said the shots, the cars, the
+  // metres, the clock and the points, but not the health, the only kind of Chaos level that left
+  // it out: a road has a report of its own, and Chaos's one health bar (6.3.0) was added to the
+  // other levels' shared one, game.js _report. Now it comes after the metres, as there.)
   _driveReport(text) {
+    if (this.chaosMode) text = text.trimEnd() + ` ${this.towerHp} health.`;
     text = text.trimEnd() + this._clockTail();   // phones have no T: the clock rides on the report
     if (this.chaosMode) text = text.trimEnd() + ` ${this.chaosPoints + this.islandPoints} points total.`;
     this.tts.speak(text);

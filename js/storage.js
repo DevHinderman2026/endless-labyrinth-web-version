@@ -37,7 +37,14 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 // seconds at first, not 5; its mark is 7 PM Eastern. The Edge's is left as it was.)
 // (8.2.14, the same evening: and again, with the creatures made more dangerous and a case giving
 // 10 seconds; its mark is 8 PM Eastern. The Edge's is still as it was.)
-export const BOARD_RESETS = { abyss: Date.UTC(2026, 10, 29, 1, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0) };   // edge: 26 November 2026, 8 PM Eastern
+// (8.2.16, Russell, 28 November 2026: "for Web players chaos scores, and standard mode scores must
+// be reset", as Standard's labyrinths and Chaos's are laid out anew and take longer to cross.
+// Their marks are midnight Eastern, 29 November 2026. He asked for the scores: these two boards'
+// play time and runs on the Game Stats page are kept, BOARD_RESETS_SCORE_ONLY, as the reset of
+// every board in 6.3.5 kept them.)
+export const BOARD_RESETS = { abyss: Date.UTC(2026, 10, 29, 1, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0),
+  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 10, 29, 5, 0, 0) };   // edge: 26 November 2026, 8 PM Eastern
+export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos']);
 
 // The boards that a save's own marks say are from before their reset.
 export function staleBoards(data) {
@@ -46,10 +53,11 @@ export function staleBoards(data) {
 }
 
 // Those boards set back to 0 in a set of scores and stats (changed in place).
+// (8.2.16: a board in BOARD_RESETS_SCORE_ONLY keeps its stats.)
 export function clearBoards(scores, stats, keys) {
   for (const k of keys) {
     if (scores && k in scores) scores[k] = 0;
-    if (stats) { if (stats.time) stats.time[k] = 0; if (stats.runs) stats.runs[k] = 0; }
+    if (stats && !BOARD_RESETS_SCORE_ONLY.has(k)) { if (stats.time) stats.time[k] = 0; if (stats.runs) stats.runs[k] = 0; }
   }
 }
 

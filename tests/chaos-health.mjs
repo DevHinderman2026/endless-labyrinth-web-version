@@ -183,9 +183,38 @@ const crash = await page.evaluate(() => {
   t.start(['drive', 'drive']);
   const hp0 = g.towerHp; const t0 = g.timeLeft;
   g._driveCrash();
-  return [hp0 - g.towerHp, Math.round(t0 - g.timeLeft), g.state];
+  const out = [hp0 - g.towerHp, Math.round(t0 - g.timeLeft), g.state];
+  // (8.2.16, Russell: a Chaos road's double tap left the health out.)
+  t.said.length = 0; g.input('enter'); out.push(t.said[t.said.length - 1], g.towerHp);
+  const bella = window.__el.speech.bella;
+  out.push(!!(bella && bella.canSay(out[3])));
+  return out;
 });
-check(crash[0] === 20 && crash[1] === 30 && crash[2] === 'drive', 'a crash on a chaos road costs 20 health and 30 seconds: ' + JSON.stringify(crash));
+check(crash[0] === 20 && crash[1] === 30 && crash[2] === 'drive', 'a crash on a chaos road costs 20 health and 30 seconds: ' + JSON.stringify(crash.slice(0, 3)));
+check(new RegExp(`^\\d+ shots?\\. \\d+ cars? down\\. \\d+ metres\\. ${crash[4]} health\\. Clock \\d+ seconds?\\. \\d+ points total\\.$`).test(crash[3]) && crash[5],
+  `a chaos road's double tap gives the run's health too, after the metres (8.2.16), in the recorded voice: ${crash[3]}`);
+
+// ------------------------------------------------------------------ a cave's double tap
+const cave = await page.evaluate(() => {
+  const g = window.__el.game; const t = window.__t;
+  t.start(['volcanic', 'volcanic']);
+  g.towerHp = 65;
+  t.said.length = 0; g.input('enter');
+  return { state: g.state, report: t.said[t.said.length - 1] };
+});
+check(cave.state === 'volcanic' && /^Level \d+ of \d+\. 65 health\. Clock \d+ seconds?\. \d+ points total\./.test(cave.report), `a chaos cave's double tap gives the run's health: ${cave.report}`);
+
+// Driving Mode itself has no health, and its report is as it was.
+const road = await page.evaluate(() => {
+  const g = window.__el.game; const t = window.__t;
+  g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g.chaosMode = false; g._refreshMenu();
+  g.menuIndex = g.menuKeys.indexOf('drive'); g.input('enter'); g.input('enter'); g.frame(1 / 30);
+  t.said.length = 0; g.input('enter');
+  const out = { state: g.state, chaos: !!g.chaosMode, report: t.said[t.said.length - 1] };
+  g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu();
+  return out;
+});
+check(road.state === 'drive' && !road.chaos && /^\d+ shots?\. \d+ cars? down\. \d+ metres\. Clock \d+ seconds?\.$/.test(road.report), `Driving Mode's own report is unchanged, with no health: ${road.report}`);
 
 // ------------------------------------------------------------------ tower potions, the warning
 const tower = await page.evaluate(() => {
