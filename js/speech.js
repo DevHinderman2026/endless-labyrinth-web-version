@@ -22,9 +22,10 @@
 // because "Game paused" is the one line of a run the device's voice says. (8.2.18, Russell, the
 // same day, after playing it: "It did absolutely nothing. The only time it stopped was when it
 // was paused"; and an iPhone turns the game's sounds down under its own voice, WebKit bug
-// 278598.) Taken out again. For the hunt that follows, see js/trial.js: with
-// play.html?without=recordings every line of a run is the device's voice, as before 6.1.0.
-import { without } from './trial.js';
+// 278598.) Taken out again. (8.2.19, Russell, the same day, on 8.2.18 opened the usual way: "I
+// played standard mode for about four levels. There is absolutely no static right now." So the
+// static that came within seconds on 8.2.17 was most likely the silent word's own doing. Do not
+// have the device's voice speak during a run on an iPhone for the sake of the sound.)
 
 export const RATES = [0.7, 0.85, 1.0, 1.15, 1.3, 1.5, 1.7, 2.0];
 export const DEFAULT_RATE = 3;   // 1-based: 1.0, the voice's own speed
@@ -95,7 +96,7 @@ export class Speech {
 
   // Whether this line is Bella's to say (web 6.0.0).
   _forBella(item) {
-    if (item.device || !this.bella || without('recordings')) return false;
+    if (item.device || !this.bella) return false;
     let run = false;
     try { run = !!this.inRun(); } catch (e) { run = false; }
     return run && this.bella.canSay(item.text);

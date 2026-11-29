@@ -10,7 +10,6 @@
 // desktop's own room impulse responses.
 
 import { RULES } from './sound-rules.js';
-import { without, trialEngine } from './trial.js';
 import { loadPacks } from './packs.js';
 import { reverbIsLoop } from './modes/events/sounds.js';
 
@@ -424,9 +423,7 @@ function newContext() {
     // at the device's own rate and nothing is converted on the way out; each recording is
     // converted once, when it is decoded (see SRC_RATE).
     // (7.1.5: the listener's place and facing worked out once a slice, see PANNER_PARAMS.)
-    // (8.2.18, a trial: js/trial.js) play.html?without=lowdelay asks for the longest slices
-    // the phone will give ('playback'): more delay, more time for each slice.
-    return listenerPerSlice(new AC({ latencyHint: without('lowdelay') ? 'playback' : 'balanced' }));
+    return listenerPerSlice(new AC({ latencyHint: 'balanced' }));
   } catch (e) {
     return listenerPerSlice(new AC());
   }
@@ -434,7 +431,7 @@ function newContext() {
 
 function listenerPerSlice(ctx) {
   try { perSlice(ctx.listener, LISTENER_PARAMS); } catch (e) { /* as before */ }
-  return trialEngine(ctx);   // (8.2.18: parts left out for a trial, js/trial.js; nothing otherwise)
+  return ctx;
 }
 
 // The end of the chain: the master gain, then the limiter, then the speakers.
@@ -442,16 +439,6 @@ export function outChain(ctx, level) {
   const out = ctx.createGain();
   out.gain.value = level;
   fixedStereo(out);
-  // (8.2.18, a trial: js/trial.js) play.html?without=limiter: no limiter, and everything at half
-  // level (6 dB down) so that nothing can clip in its place.
-  if (without('limiter')) {
-    const half = ctx.createGain();
-    half.gain.value = 0.5;
-    fixedStereo(half);
-    out.connect(half);
-    half.connect(ctx.destination);
-    return { out, lim: null };
-  }
   let lim = null;
   try {
     lim = ctx.createDynamicsCompressor();
@@ -667,8 +654,7 @@ export class AudioEngine {
     // 'ambient', which mixes with the game's own speech. ('playback' does not mix:
     // on an iPhone the speech then stopped the game's sound altogether.) Ambient
     // sound is muted by an iPhone's silent mode, so the game asks for that off.
-    // (8.2.18, a trial: js/trial.js; play.html?without=ambient leaves the choice to the phone.)
-    try { if (navigator.audioSession && !without('ambient')) navigator.audioSession.type = 'ambient'; } catch (e) { /* older Safari */ }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* older Safari */ }
     try { await this.ctx.resume(); } catch (e) { /* tried again on the next touch */ }
     // A moment of silence through the context, which some phones need before the
     // first real sound plays.

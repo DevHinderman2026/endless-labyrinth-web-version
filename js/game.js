@@ -5,7 +5,6 @@
 import { HELP as BASE_HELP } from './help-data.js';
 import { MODES } from './modes/index.js';
 import { RATES } from './speech.js';
-import { without } from './trial.js';
 import { keyboardDevice, windowsOnly } from './device.js';
 import { HIT_REACTIONS, HIT_REACT_LEVEL, HIT_REACT_AFTER } from './modes/ultimate.js';
 import { BATTLE_CROWD, BATTLE_BEACON_BOOST, AMBIENCE_LEVEL, BACKGROUND_SEND, ROARS, ROAR_AFTER,
@@ -1379,7 +1378,6 @@ export class Game {
     const old = !!(this.audio && this.audio.age >= (touch ? FRESH_AFTER_TOUCH : FRESH_AFTER));
     if (this.playing) {
       if (this.isPaused) return false;
-      if (without('renewal')) return false;   // (8.2.18, a trial: js/trial.js)
       if (md && md.freshDue) return !!(md.freshWanted && md.freshWanted(this));   // (Story Mode chooses its own moments)
       return old || !!this.soundStale;
     }
