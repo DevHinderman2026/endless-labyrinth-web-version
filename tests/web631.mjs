@@ -67,7 +67,7 @@ const sides = await page.evaluate(async () => {
   }
   return out;
 });
-check(Object.keys(sides).length === 4 && Object.values(sides).every((x) => x.ch === 2 && !x.same), 'the four backgrounds recorded with both sides alike are given a second side: ' + JSON.stringify(sides));
+check(Object.keys(sides).length === 5 && Object.values(sides).every((x) => x.ch === 2 && !x.same), 'the backgrounds recorded with both sides alike, or one side only, are given a second side (four, and since 8.2.14 Toy Memory\'s fountain): ' + JSON.stringify(sides));
 
 const modes = await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio; const t = window.__t;

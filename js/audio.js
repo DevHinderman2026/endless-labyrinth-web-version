@@ -303,7 +303,11 @@ export function centred(name) {
 // longer alike and it turns like the rest. (Each is a loop, so starting its second
 // side partway through leaves no seam; the files themselves are not changed. The
 // Windows game does the same: TWO_SIDED there.)
-export const TWO_SIDED = new Set(['lab_01_cavewind', 'lab_08_waterflow_2', 'lab_09_waterflow_1', 'island_06_wind_and_waves']);
+// (8.2.14, Russell, 28 November 2026: "with the battle toy memory, the ambience does not turn with
+// you when you turn".) Toy Memory's fountain (tm_ambience) is a recording with one side only: set
+// to turn with you like every background, it had nothing to turn. It is given its second side here
+// like the four above.
+export const TWO_SIDED = new Set(['lab_01_cavewind', 'lab_08_waterflow_2', 'lab_09_waterflow_1', 'island_06_wind_and_waves', 'tm_ambience']);
 export const TWO_SIDED_SHIFT = 0.37;    // of the recording's length: how far on its second side starts
 export function twoSidedCopy(ctx, buf) {
   if (!buf || buf.numberOfChannels !== 1) return buf;

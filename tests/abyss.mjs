@@ -161,6 +161,9 @@ const storm = await page.evaluate(async () => {
   const [a, b, c] = ab.creatures;
   t.put(a, 0, 20); t.put(b, 30, 0); t.put(c, -300, 0);
   t.at.length = 0;
+  // (8.2.14: a strike draws only the creatures within 25 steps of it, so this one is put where
+  // a and b are near it and c is not: 19 steps from you.)
+  g._abStrikeSpot = () => [35, 45];
   ab.nextStrike = 0; g.updateAbyss(1 / 30);
   const out = { cover: ab.cover, strike: ab.strike, d: Math.hypot(ab.strike[0], ab.strike[1]) };
   out.thunder = t.at.filter(([n]) => /thunder/.test(n)).map(([, p]) => p);
@@ -176,6 +179,7 @@ const storm = await page.evaluate(async () => {
   const da = Math.hypot(a.x - ab.strike[0], a.y - ab.strike[1]);
   t.frames(1.0);
   out.toward = Math.hypot(a.x - ab.strike[0], a.y - ab.strike[1]) < da;
+  delete g._abStrikeSpot;
   // Your steps under the cover are not heard.
   const bm = b.move; g.input('up'); out.coveredStep = b.move === bm || b.storm > 0;
   t.frames(4.5); out.coverAfter = ab.cover;
@@ -236,7 +240,9 @@ const cases = await page.evaluate(async () => {
   // A lightning case: a strike instead of a charge.
   const e = ab.cases.find((x) => !x.smashed); e.value = 10; e.lightning = true; e.life = false;
   ab.cover = 0; t.put(a, e.x + 20, e.y); t.lineUp(e);
+  g._abStrikeSpot = () => [e.x + 50, e.y];       // (8.2.14: within 25 steps of that creature)
   t.played.length = 0; ab.grace = 1; g.input('space');
+  delete g._abStrikeSpot;
   out.lightningCase = t.played.some((n) => /thunder/.test(n)) && a.charge === 0 && a.storm > 0;
   // Nothing in reach: a click.
   ab.cover = 0; g.playerPos = [5000, 5000]; g.updateAbyss(1 / 30);
@@ -253,14 +259,14 @@ const cases = await page.evaluate(async () => {
 });
 check(cases.hum && cases.knock >= 1, 'a case hums where it stands, and knocks as you close in');
 check(cases.bell === 1, 'beside it and facing it, the bell rings once');
-check(cases.smash && cases.time === 7 && !cases.said.some((s) => /more seconds/.test(s)), 'the attack smashes it: its time is yours (seven for the first case, 8.2.13; five in 8.2.11), and the voice does not say how much (8.0.4): ' + JSON.stringify([cases.time, cases.said]));
+check(cases.smash && cases.time === 10 && !cases.said.some((s) => /more seconds/.test(s)), 'the attack smashes it: its time is yours (ten for the first case, 8.2.14), and the voice does not say how much (8.0.4): ' + JSON.stringify([cases.time, cases.said]));
 check(cases.charge[0] === 3 && cases.charge[1] === 0 && cases.closer && cases.chargeOver, 'the smash brings every creature in hearing charging for three seconds: ' + JSON.stringify(cases.charge));
 check(cases.refilled === 3, 'a new case appears in its place, so three are always around');
 check(cases.coveredSmash, 'a smash under the lightning\'s cover brings no charge');
 check(cases.lightningCase, 'a lightning case sends a strike, and the creatures run to it instead of you');
 check(cases.click, 'with nothing in reach, the attack clicks');
 const o = cases.odds; const sh = (k) => o[k] / 40000;
-check(o[7] === 40000 && o[5] === 0 && o[10] === 0 && o[20] === 0 && o[30] === 0 && o[60] === 0, 'every case starts at 7 seconds (8.2.13; 5 in 8.2.11, 10 from 8.0.2), never 20, 30 or 60: ' + JSON.stringify(o));
+check(o[10] === 40000 && o[5] === 0 && o[7] === 0 && o[20] === 0 && o[30] === 0 && o[60] === 0, 'every case starts at 10 seconds (8.2.14; 7 in 8.2.13, 5 in 8.2.11), never 20, 30 or 60: ' + JSON.stringify(o));
 { const oc = cases.chaosOdds; const sc = (k) => oc[k] / 40000;
   check(oc[10] === 40000, 'in Chaos every case gives 10 seconds (8.1.5: Chaos gave too much time): ' + JSON.stringify(oc)); }
 check(JSON.stringify(cases.creaturesFor) === JSON.stringify([3, 3, 4, 5, 6, 7, 10]), 'one more creature every three cases, at most ten (8.1.0; seven until then): ' + JSON.stringify(cases.creaturesFor));
@@ -270,7 +276,7 @@ check(JSON.stringify(cases.creaturesFor) === JSON.stringify([3, 3, 4, 5, 6, 7, 1
   const M = await import('../js/modes/abyss.js');
   check(M.creaturesFor(21) === 10 && M.creaturesFor(18) === 9 && M.creaturesFor(300) === 10, 'ten creatures from case 21 on');
   check(M.creaturesFor(30, true) === 10 && M.creaturesFor(6, true) === 5, 'in Chaos\'s Abyss stages too, at most ten (8.1.4)');
-  check(JSON.stringify([1, 5, 6, 12, 30, 60].map((k) => M.caseReward(k))) === JSON.stringify([7, 7, 8, 9, 12, 17]), 'a case\'s time starts at 7 seconds (8.2.13; 5 in 8.2.11 and 8.2.12) and grows gently: one second more every six cases (8.1.4)');
+  check(JSON.stringify([1, 5, 6, 12, 30, 60].map((k) => M.caseReward(k))) === JSON.stringify([10, 10, 11, 12, 15, 20]), 'a case\'s time starts at 10 seconds (8.2.14; 7 in 8.2.13, 5 in 8.2.11 and 8.2.12) and grows gently: one second more every six cases (8.1.4)');
   check(JSON.stringify(M.strikeGap(30, true)) === JSON.stringify([16, 25]) && JSON.stringify(M.strikeGap(6, true)) === JSON.stringify([8, 14]), 'in Chaos too, lightning up to 25 seconds apart (8.1.4)');
   check(M.AB_LIGHTNING_CASE === 0.3 && M.lightningCaseOdds(false) === 0.3 && M.lightningCaseOdds(true) === 0.3, 'lightning in three cases in ten, in Chaos too (8.1.4)');
   const ring = [0, 3, 30, 60].map((k) => M.caseRing(k));
@@ -534,6 +540,55 @@ check(grow.tooNear === 0 && grow.keep >= 9 - 0.6, 'keeping apart never eases a c
   });
   check(!wk.caught && wk.heard <= 3 && wk.apart > 10, `walking away from a creature two steps behind: it hears only your first steps and falls behind, ${wk.apart.toFixed(1)} steps after twelve (8.1.6)`);
   check(wk.ratio < 0.45 && Math.abs(wk.q6 - 0.5) < 0.01 && Math.abs(wk.q12 - 0.25) < 0.01 && wk.far > 0.05, `and you hear it fall behind: its breathing half as loud by six steps, a quarter by twelve, still faint at twenty (${wk.ratio.toFixed(2)} of its first level)`);
+}
+
+// ------------------------------------------------------------------ 8.2.14: prowling, the strike's reach, no growl under lightning
+{
+  const pr = await page.evaluate(async () => {
+    const g = window.__el.game; const t = window.__t; const M = await import('./js/modes/abyss.js');
+    t.start('abyss'); const ab = g.ab; t.calm(); g.playerPos = [0, 0];
+    const orig = g._abCaught.bind(g); let caught = 0; g._abCaught = () => { caught += 1; ab.grace = 99; };
+    const out = { pull: M.AB_STRIKE_PULL, keep: M.AB_PROWL_KEEP, after: M.AB_PROWL_AFTER };
+    const [a, b, c] = ab.creatures; const dOf = (o) => Math.hypot(o.x - g.playerPos[0], o.y - g.playerPos[1]);
+    // Before the first case: an idle creature never comes nearer.
+    t.put(a, 0, -60); t.put(b, 60, 0); t.put(c, -60, 0);
+    t.frames(10);
+    out.before = Math.min(dOf(a), dOf(b), dOf(c)) >= 59.9;
+    // From the first case on: it prowls toward you, slowly, and stops ten steps off.
+    ab.smashed = 1; t.put(a, 0, -60); t.put(b, 60, 0); t.put(c, -60, 0);
+    const d0 = dOf(a); t.frames(4.0); const d1 = dOf(a);
+    out.pace = (d0 - d1) / 4.0;                       // units a second: the wandering pace, 1.5
+    out.quiet = a.wandering === true && a.creeping === false && !/hunt/.test(a.note || '');
+    t.frames(40.0);
+    out.stops = [dOf(a), dOf(b), dOf(c)];
+    out.never = caught === 0;
+    // Under the lightning's cover it does not prowl, and one the strike does not draw cannot catch you.
+    t.put(a, 0, -60); t.put(b, 0, 1.0); t.put(c, -200, 0);
+    g._abStrikeSpot = () => [0, -100];                 // a: 40 from it (drawn); b: 101 (not); c: far
+    ab.nextStrike = 0; ab.grace = 0; g.updateAbyss(1 / 30); delete g._abStrikeSpot; ab.nextStrike = 1e9;
+    out.drawn = [a.storm > 0, b.storm > 0, c.storm > 0];
+    const notes = new Set(); const cb = dOf(c); let nearer = false;
+    for (let f = 0; f < 120; f++) { ab.grace = 0; g.updateAbyss(1 / 30); if (a.note) notes.add(a.note.replace(/^.*ab_/, 'ab_')); if (dOf(c) < cb - 0.05) nearer = true; }
+    out.stormSound = [...notes];
+    out.coverCatch = caught; out.cNotNearer = !nearer; out.coverLeft = ab.cover;
+    // The cover over: beside you and not hunting, it has you (as ever).
+    t.put(b, 0, 1.0); ab.cover = 0; ab.grace = 0; g.updateAbyss(1 / 30); out.afterCover = caught;
+    // A growl still means it has heard you: a running step in hearing.
+    ab.grace = 99; t.put(a, 0, 30); t.put(b, 400, 0); t.put(c, -400, 0);
+    g._face(0, true); g.strideStepping = 'up'; g.input('up'); g.strideStepping = null; t.frames(0.2);
+    out.huntSound = (a.note || '').replace(/^.*ab_/, 'ab_');
+    g._abCaught = orig; t.menu();
+    return out;
+  });
+  check(pr.pull === 75 && pr.keep === 30 && pr.after === 1, '8.2.14: a strike draws the creatures within 25 steps of it; an idle creature prowls to ten steps from you, from the first case on');
+  check(pr.before, 'before the first case, no creature comes any nearer to you by itself');
+  check(pr.pace > 1.3 && pr.pace < 1.7 && pr.quiet, `from the first case on, one that is not hunting prowls toward you at the wandering pace, breathing, its steps faint (${pr.pace.toFixed(2)} units a second)`);
+  check(pr.stops.every((d) => d >= 20.9 && d <= 31) && pr.never, 'it stops ten steps off and wanders there, never nearer by prowling, and never has you by itself: ' + pr.stops.map((d) => d.toFixed(1)).join(', '));
+  check(pr.drawn[0] && !pr.drawn[1] && !pr.drawn[2], 'a strike draws only the creatures within 25 steps of where it lands: ' + JSON.stringify(pr.drawn));
+  check(pr.stormSound.length > 0 && !pr.stormSound.some((n) => /hunt/.test(n)), 'one running to the lightning does not growl: its breathing and footsteps only (' + pr.stormSound.join(', ') + ')');
+  check(pr.coverCatch === 0 && pr.cNotNearer, 'while the cover lasts, one the strike did not draw cannot catch you, even beside you, and does not prowl');
+  check(pr.afterCover === 1, 'the cover over, a creature you are standing on has you, as ever');
+  check(pr.huntSound === 'ab_creature_hunt', 'a growl still means a creature has heard you: a running step in hearing (' + pr.huntSound + ')');
 }
 
 check(!errors.length, 'no page errors ' + errors.join(' | '));

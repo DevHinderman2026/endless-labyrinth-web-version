@@ -7,8 +7,8 @@ import { MODES } from './modes/index.js';
 import { RATES } from './speech.js';
 import { keyboardDevice, windowsOnly } from './device.js';
 import { HIT_REACTIONS, HIT_REACT_LEVEL, HIT_REACT_AFTER } from './modes/ultimate.js';
-import { BATTLE_CROWD, BATTLE_BEACON_BOOST, CROWD_LEVEL, AMBIENCE_LEVEL, BACKGROUND_SEND, ROARS, ROAR_LEVEL, ROAR_AFTER,
-  crowdSend } from './modes/ultimate.js';
+import { BATTLE_CROWD, BATTLE_BEACON_BOOST, AMBIENCE_LEVEL, BACKGROUND_SEND, ROARS, ROAR_AFTER,
+  CROWD_QUIETER, ARENA_ROAR_LEVEL, ARENA_CROWD_LEVEL, crowdSend } from './modes/ultimate.js';
 import { aliasRecording } from './modes/events/sounds.js';
 
 // ------------------------------------------------------------------ constants
@@ -51,8 +51,10 @@ const BATTLE_AMMO_GAIN = 0.55 * BATTLE_BEACON_BOOST;
 // cheers and its loop, about 20 percent quieter again in Battle Mode and Chaos's battles
 // (BATTLE_CROWD_QUIETER); Ultimate Mode's crowd is unchanged. Only how loud it is played
 // changes; the recordings are never touched.
-const BATTLE_CROWD_QUIETER = 0.8;
-const BATTLE_ROAR_LEVEL = ROAR_LEVEL * 0.8 * BATTLE_CROWD_QUIETER;
+// (8.2.14, Russell: both adjustments now hold in Ultimate Mode's battle areas and Chaos's worlds
+// too, so the numbers live with the crowd itself, in modes/ultimate.js.)
+const BATTLE_CROWD_QUIETER = CROWD_QUIETER;
+const BATTLE_ROAR_LEVEL = ARENA_ROAR_LEVEL;
 // The crowd goes wild when a wave begins, with the war horn: three of its roars
 // at once, a little apart, and its own loop swelling to WAVE_SURGE times its level
 // for a few seconds and easing back. (6.1.0, Russell: the roars as loud as a kill's
@@ -71,7 +73,7 @@ const BATTLE_BREAK_COUNTDOWN = 5;
 // Ultimate's). (6.1.0: no groan or gasp when one reaches you; see below.)
 // No announcer. Its level against the drone is Ultimate's (there the drone is
 // AMBIENCE_LEVEL and the crowd CROWD_LEVEL of that; here the drone is 0.8).
-const BATTLE_CROWD_LEVEL = CROWD_LEVEL * AMBIENCE_LEVEL * BATTLE_CROWD_QUIETER;   // (8.2.0: 20 percent quieter)
+const BATTLE_CROWD_LEVEL = ARENA_CROWD_LEVEL * AMBIENCE_LEVEL;   // (8.2.0: 20 percent quieter)
 // (6.1.0, Russell: the stadium crowd must be heard everywhere, never silent.) Its
 // recording has a long lull, about eleven seconds where it falls to a third of its
 // loudness, and under the drums that was heard as no crowd at all. So the crowd is

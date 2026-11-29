@@ -69,7 +69,7 @@ const r = await page.evaluate(async ({ OLD, EVENTS }) => {
   return JSON.parse(JSON.stringify(out));
 }, { OLD, EVENTS });
 
-check(r.mark === Date.UTC(2026, 10, 29, 0, 0, 0), 'The Abyss has a reset of its own (8.1.4: 26 November 2026, 8 PM Eastern, with The Edge; 8.2.13: 28 November 2026, 7 PM Eastern, The Abyss alone)');
+check(r.mark === Date.UTC(2026, 10, 29, 1, 0, 0), 'The Abyss has a reset of its own (8.1.4: 26 November 2026, 8 PM Eastern, with The Edge; 8.2.13 and 8.2.14: 28 November 2026, 7 PM and then 8 PM Eastern, The Abyss alone)');
 check(r.page[0] === 0 && r.page[1] === 0 && r.page[2] === 0 && r.page[3] === 410 && r.page[4] === 900, 'the Game Stats page shows no Abyss score or stats from before the reset, even before the game is opened: ' + JSON.stringify(r.page));
 const L = r.load;
 check(L.scores.abyss === 0 && L.abyssTime === 0 && L.abyssRuns === 0 && L.saved === 0 && L.mark === r.mark, 'opened on 8.1.0, The Abyss\'s score, play time and runs go to zero, and the save is marked: ' + JSON.stringify(L));

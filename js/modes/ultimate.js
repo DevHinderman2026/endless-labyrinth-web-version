@@ -261,6 +261,17 @@ export const CROWD_LEVEL = 0.55;                // against the drone's 1 and the
 export const ROARS = ['ut_crowd_roar_1', 'ut_crowd_roar_2', 'ut_crowd_roar_3', 'ut_crowd_roar_4', 'ut_crowd_roar_5', 'ut_crowd_roar_6', 'ut_crowd_roar_7'];   // the crowd erupting when a chaser goes down (web-only recordings, the ultimate pack; seven, never the same twice running: Russell, 8 Nov, two were repetitive)
 export const ROAR_LEVEL = 0.6;
 export const ROAR_AFTER = 0.35;                 // seconds after the bang
+// (8.2.14, Russell, 28 November 2026: "have every volume adjustment for the crowd be applied to
+// ultimate mode and the chaos worlds".) Battle Mode and Chaos's battles had two that Ultimate
+// Mode's battle areas never got: the cheer for a kill a little quieter (6.1.0: 0.8 of ROAR_LEVEL)
+// and the whole crowd, cheers and loop, 20 percent quieter again (8.2.0). Both now hold wherever
+// the arena crowd is heard: Battle Mode, Chaos's battles, Ultimate Mode's battle areas and Chaos's
+// worlds. So a cheer plays at 0.384 (was 0.6 in Ultimate) and the crowd's loop at 0.44 of the
+// drone (was 0.55). The reactions to a hit were never changed in Battle, so they are as they
+// were. Only how loud the recordings are played changes.
+export const CROWD_QUIETER = 0.8;               // (8.2.0) the whole crowd
+export const ARENA_ROAR_LEVEL = ROAR_LEVEL * 0.8 * CROWD_QUIETER;   // a kill's cheer (6.1.0: 0.8)
+export const ARENA_CROWD_LEVEL = CROWD_LEVEL * CROWD_QUIETER;       // the crowd's loop, against the drone's 1
 // When a chaser strikes you in a battle area the crowd reacts (Russell, 8 Nov):
 // a groan or a gasp, all round you, in the arena's room. Universfield's "Crowd
 // Disappointment Reaction" and "Crowd Shocked Reaction" (Pixabay).
@@ -1411,7 +1422,7 @@ const mixin = {
     // Nov): all round you, in the area's room.
     if (e.area && e.area.crowd && e.area === u.area) {
       const roar = ROARS.filter((n) => this.audio.has(n));
-      if (roar.length) { const name = this._utFresh(roar, 'lastRoar'); this._utLater(bang + ROAR_AFTER, name, null, { volume: ROAR_LEVEL, send: crowdSend(name) }); }
+      if (roar.length) { const name = this._utFresh(roar, 'lastRoar'); this._utLater(bang + ROAR_AFTER, name, null, { volume: ARENA_ROAR_LEVEL, send: crowdSend(name) }); }
     }
     if (e.kind === 'thrower') {
       // Its throws in the air go with it.
@@ -2503,7 +2514,7 @@ const mixin = {
         };
         pair(s.amb, s.ambIn, a.kind === 'island' ? ISLAND_AIR_TRIM : 1);
         pair(s.drums, s.drumsIn, 0.85);
-        pair(s.crowd, s.crowdIn, CROWD_LEVEL);
+        pair(s.crowd, s.crowdIn, ARENA_CROWD_LEVEL);   // (8.2.14: as Battle Mode's)
       }
       if (s.hum) {
         const lp = posOf(a.elevator[0], a.elevator[1]);

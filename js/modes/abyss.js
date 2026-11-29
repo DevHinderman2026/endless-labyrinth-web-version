@@ -76,7 +76,12 @@ export const AB_LIVES = 3;
 // starting amount changes: at 7 a walker's clock drifts from 45 down to about 27 by case 30 and
 // holds there. (He had asked about one second more every three cases instead: that still sank to
 // about 24 early on, then climbed without end, to about two minutes by case 45.)
-export const AB_REWARDS = [[7, 1.0]];
+// (8.2.14, Russell, 28 November 2026, with the creatures made more dangerous below: asked whether
+// the cases should then give more, he chose 10 seconds, still growing by one every six cases, 15
+// at case 30 and 20 at case 60: "playing by ear is harder than you think". Claude had suggested
+// 8, for going round the creatures and moving off after a smash. Ten is what a case gave before
+// 8.2.11, when a clock of 90 seconds was too much; the creatures then never came near.)
+export const AB_REWARDS = [[10, 1.0]];
 // (8.1.4, Russell, 26 November 2026: as the cases appear further off, ten seconds no longer
 // paid for the walk to one.) In The Abyss itself the time grows gently: one second more for
 // every six cases smashed (15 at case 30, 20 at case 60). The voice still does not say it.
@@ -114,7 +119,21 @@ export const AB_COVER = 5.0;                    // seconds after a strike that y
 // awake hears it and runs, each to a spot of its own around it, and the creatures
 // keep three steps apart from one another wherever they go.
 export const AB_STRIKE_DIST = [45.0, 75.0];     // units from you that it lands (15 to 25 steps)
-export const AB_STRIKE_PULL = 170.0;            // creatures this near the strike run to it (every one about)
+// (8.2.14, Russell, 28 November 2026: "the creatures are so far away that they can't catch up to
+// you when there's lightning"; in the early stages they could not catch up until there were about
+// seven.) Measured with a scripted player over 30 runs: a walking player had a creature within ten
+// steps 0 to 3 percent of the time at every stage, ten creatures included, and was almost never
+// caught; a running one was hardly troubled before seven creatures. Three rules added up to that:
+// every strike drew every creature in the abyss (within 170 units) to a spot 15 to 25 steps from
+// you, and at first it strikes every 6 to 10 seconds; after it they only wandered, never toward
+// you; and a walking step is heard only within four steps. Two changes, his choice of four:
+// - a strike draws only the creatures within AB_STRIKE_PULL of where it lands, now 75 units
+//   (25 steps); the others stay where they are (and still cannot hear you while its cover lasts);
+// - once the first case is smashed, a creature that is not hunting prowls slowly back toward you
+//   and stops AB_PROWL_KEEP from you (see AB_PROWL_KEEP, _abWander).
+// With both, the same walking player had a creature within ten steps about 10 percent of the time
+// over the first six cases, rising to about 40 percent with ten creatures.
+export const AB_STRIKE_PULL = 75.0;             // creatures this near the strike run to it (25 steps; until 8.2.13: 170, every one about)
 export const AB_STRIKE_SPREAD = [6.0, 18.0];    // units from the strike that each creature makes for
 export const AB_APART = 9.0;                    // units (three steps): how close two creatures may come
 export const AB_SMASH_CHARGE = 3.0;             // seconds every creature charges you after a smash
@@ -157,6 +176,16 @@ export const AB_RUN_MOVE = 0.3;                 // seconds it charges after each
 // Wandering (6.2.0, Russell, 20 November 2026): a creature that is not hunting drifts
 // very slowly in a direction of its own, changing it now and then, never toward you,
 // and turns away before it comes within three steps of you.
+// (8.2.14) Prowling: from the first case smashed (AB_PROWL_AFTER), a creature that is not
+// hunting you, nor running to the lightning, comes slowly back toward you at its wandering
+// pace, and stops ten steps from you, where it wanders as before: never toward you, never
+// nearer than three steps. It makes the wandering creature's faint footsteps and quieter
+// breathing as it comes. Ten steps: your walking is heard within four, a smash within ten and
+// your running within twenty, so a prowling creature never has you by itself; it is near
+// enough to hear what you do. (Until 8.2.13, and still before the first case: an idle creature
+// never moved toward you at all; Russell's rule of 21 November 2026, which this changes.)
+export const AB_PROWL_KEEP = 30.0;              // units (ten steps): no nearer than this by prowling
+export const AB_PROWL_AFTER = 1;                // cases smashed before any creature prowls
 export const AB_WANDER_SPM = 30;
 export const AB_WANDER_TURN = [3.0, 6.0];       // seconds between changes of direction
 export const AB_WANDER_KEEP = 9.0;              // units (three steps): it never wanders nearer to you than this
@@ -428,7 +457,14 @@ const mixin = {
   _abCreatureSound(c) {
     // (8.1.4) It growls only while it charges, runs to the lightning or hunts a running step;
     // creeping to a walking step it keeps its quieter breathing.
-    const growl = c.moving && !c.creeping;
+    // (8.2.14, Russell, 28 November 2026: "the growling is still the same intensity even when the
+    // player is walking". The game did tell his walking from his running, and a creature that
+    // heard a walking step only breathed; what he heard was every creature in hearing growling on
+    // its way to each strike, exactly as one that hunts him does. Measured: all of the growling a
+    // walking player heard came from the lightning.) A creature running to the lightning no
+    // longer growls: its footsteps on the glass and its breathing only. A growl now always means
+    // one has heard you: a running step, or a case smashed.
+    const growl = c.moving && !c.creeping && !c.storming;
     const [l, r, d] = this._abLevels([c.x, c.y], growl ? AB_CREATURE_GAIN : AB_IDLE_GAIN, AB_CREATURE_RANGE, !growl);
     if (d > AB_CREATURE_RANGE) {
       if (c.voice) { c.voice.fadeout(300); c.voice = null; c.note = null; }
@@ -461,7 +497,19 @@ const mixin = {
 
   // A wandering creature's next little move: along its own heading, turned now and
   // then; never toward you, and never nearer to you than AB_WANDER_KEEP.
+  // (8.2.14) Further off than AB_PROWL_KEEP, once the first case is smashed, it prowls instead:
+  // straight toward you at the same slow pace, as far as AB_PROWL_KEEP from you and no nearer.
   _abWander(c, dt) {
+    const ab = this.ab;
+    const far = Math.hypot(this.playerPos[0] - c.x, this.playerPos[1] - c.y);
+    // (Never while the lightning's cover lasts: under the lightning no creature comes any
+    // nearer to you, 8.1.4; it wanders as before until the cover is over.)
+    if (ab && ab.smashed >= AB_PROWL_AFTER && ab.cover <= 0 && far > AB_PROWL_KEEP) {
+      const step = Math.min(far - AB_PROWL_KEEP, stepsPerSecond(AB_WANDER_SPM) * dt);
+      c.x += (this.playerPos[0] - c.x) / far * step; c.y += (this.playerPos[1] - c.y) / far * step;
+      c.heading = Math.atan2(this.playerPos[0] - c.x, -(this.playerPos[1] - c.y));
+      return step;
+    }
     c.turnIn -= dt;
     if (c.turnIn <= 0) { c.heading = uniform(0, Math.PI * 2); c.turnIn = uniform(...AB_WANDER_TURN); }
     const px = this.playerPos[0]; const py = this.playerPos[1];
@@ -488,10 +536,12 @@ const mixin = {
     const ab = this.ab;
     for (const c of ab.creatures) {
       let target = null; let speed = 0; let creeping = false;
+      let storming = false;
       if (c.charge > 0) { c.charge -= dt; target = this.playerPos; speed = stepsPerSecond(AB_CHARGE_SPM); }
-      else if (c.storm > 0) { c.storm -= dt; target = c.stormSpot || ab.strike; speed = stepsPerSecond(AB_CHARGE_SPM); }
+      else if (c.storm > 0) { c.storm -= dt; target = c.stormSpot || ab.strike; speed = stepsPerSecond(AB_CHARGE_SPM); storming = true; }
       else if (c.move > 0) { c.move -= dt; target = c.target; speed = c.moveSpeed; creeping = !!c.creep; }
       c.creeping = creeping;
+      c.storming = storming;       // (8.2.14) running to the lightning: no growl (_abCreatureSound)
       let moved = 0;
       if (target) {
         const dx = target[0] - c.x; const dy = target[1] - c.y;
@@ -525,6 +575,10 @@ const mixin = {
     if (ab.grace > 0) return;
     for (const c of ab.creatures) {
       if (c.storm > 0) continue;
+      // (8.2.14) Nor can one that the strike did not draw, while the lightning's cover lasts
+      // and it is not hunting you: it stands where it was, perhaps right beside you, and for
+      // those five seconds you may run past it, or through it, as past the ones that ran.
+      if (ab.cover > 0 && !(c.charge > 0 || c.move > 0)) continue;
       let near = dist2([c.x, c.y], this.playerPos);
       for (const [a, b] of ab.steps) near = Math.min(near, pointToSegment(c.x, c.y, a, b));
       if (near < AB_CATCH) { this._abCaught(c); return; }
@@ -588,7 +642,8 @@ const mixin = {
           const now = dist2([c.x, c.y], this.playerPos);
           const then = dist2([c.x + sx, c.y + sy], this.playerPos);
           // (8.1.4) One running from the lightning is never eased any nearer to you at all.
-          if (c.storm > 0) return then < now;
+          // (8.2.14: nor any creature that is not hunting you, while the lightning's cover lasts.)
+          if (c.storm > 0 || this.ab.cover > 0) return then < now;
           return then < AB_WANDER_KEEP && then < now;
         };
         let pa = gap / 2; let pb = gap / 2;
@@ -675,8 +730,11 @@ const mixin = {
     this._abDuck();
     const drawn = [];
     for (const c of ab.creatures) {
+      // (8.2.14) Every creature stops hunting at the strike, as each did when every one ran to
+      // it: the lightning covers you from them all. Only the ones near it run to it now.
+      c.charge = 0; c.move = 0;
       if (dist2([c.x, c.y], p) > AB_STRIKE_PULL) continue;
-      c.storm = AB_COVER; c.charge = 0; c.move = 0;
+      c.storm = AB_COVER;
       drawn.push(c);
     }
     this._abStormSpots(p, drawn);
@@ -1018,9 +1076,9 @@ const mixin = {
 const HELP_SECTIONS = [
   ['The Abyss', [
     { title: 'The Abyss', sound: null, desc: 'The Abyss is a mode of its own, new in 6.2.0, inspired by Papa Sangre, the horror game made only of sound, where you creep through the dark past monsters you can only hear. You are in a huge, endless abyss, with no walls and no edge, and the whole floor is broken glass: every step you take can be heard. Creatures live all through it. Your goal is to smash as many glass cases as you can before the clock runs out. You turn and walk as in every walking mode (see General Turning). Double tap for the cases you have smashed, your lives, the seconds left and the way you are facing. Since 8.0.0, choosing The Abyss on the main menu opens a small menu: The Abyss, or its sub mode The Edge, where you cross the abyss on a narrow ledge (see The Edge).' },
-    { title: 'The Abyss The Creatures', sound: null, desc: 'The creatures are blind, just like you, and they hunt by sound, so they come for you only while you move. Walk, and your steps on the glass are soft: only a creature within about four steps hears them, and it creeps a little toward the sound, quietly, breathing rather than growling, so if you keep walking you leave it behind. Run, and your steps are loud: the ones within about twenty steps hear them and charge you, growling, a little slower than you can run. Stop, and they stop hunting you: each one goes back to wandering the abyss very slowly, in no particular direction, never toward you, and it always turns away before it comes within three steps of you, so a creature that has not heard you can never stumble into you. Standing still never gets you away from them; it only holds them off, while the clock runs on. A wandering or creeping creature makes a quieter sound and faint footsteps, and it fades quickly as you leave it behind: half as loud about six steps away, a quarter by twelve, and only just heard further off. One charging you, or running to the lightning, growls, with a footstep on the glass for every step it takes, and carries much further. The creatures always keep about three steps apart from one another, and a creature that wakes does so fifteen to twenty-five steps from you, never right beside another. You cannot shoot them. If one catches you, you lose a life, and it is thrown far away.' },
-    { title: 'The Abyss Lightning', sound: null, desc: 'Lightning is your cover. Every few seconds it strikes somewhere in the abyss, really loud: a thunderclap from where it strikes, while the wind and the hum of the cases dip under it. It lands fifteen to twenty-five steps from you, and every creature in the abyss runs toward it, each to its own spot around the strike, so they spread out instead of crowding into one pack. None of them ever comes nearer to you on the way: one on the far side of you from the strike runs off away from you instead. For five seconds after a strike your steps are not heard, so that is the moment to move, and a creature running to the lightning cannot catch you, even if it runs right past you. At first it strikes every six to ten seconds; as you smash more cases it comes less often, but never more than twenty-five seconds apart.' },
-    { title: 'The Abyss Glass Cases', sound: null, desc: 'A glass case hums where it stands. Three stand around you at a time, and new ones appear further away the more you smash, a step further for every three cases, with no end, so on a long run you walk further for each one; their hum carries further to match, but only one knocks: the nearest, from about fifteen steps away, faster and louder as you close in, so you can turn until the knocking is centred between your ears. The others only hum, more softly, and the knocking moves to another case only when you smash this one or come two steps nearer to another. When you are beside a case and facing it, a bell rings: tap with two fingers to smash it, or press the spacebar. Smashing glass is loud: every creature within about ten steps charges you for about three seconds, unless the five seconds after a lightning strike have not yet run out, so a case is best smashed just after the lightning. Each case gives you time: five seconds at first, and one second more for every six cases you smash, so ten at case thirty and fifteen at case sixty, to pay for the longer walks; the voice does not say it. About three cases in ten also hold lightning: as it breaks, lightning strikes somewhere in the abyss and the creatures run to it instead of to you. And about one case in twenty also holds an extra life: you hear the heart, and the voice says it with your lives, such as Extra life, 4 lives. There is no limit to how many lives you can have. (Not in Chaos Mode, where the run has its one health bar.)' },
+    { title: 'The Abyss The Creatures', sound: null, desc: 'The creatures are blind, just like you, and they hunt by sound, so they come for you only while you move. Walk, and your steps on the glass are soft: only a creature within about four steps hears them, and it creeps a little toward the sound, quietly, breathing rather than growling, so if you keep walking you leave it behind. Run, and your steps are loud: the ones within about twenty steps hear them and charge you, growling, a little slower than you can run. Stop, and they stop hunting you. Until you smash your first case, a creature that has not heard you only wanders the abyss very slowly, in no particular direction, never toward you. From your first case on, it prowls slowly back toward you instead, and stops about ten steps away; there it wanders, and it always turns away before it comes within three steps of you, so a creature that has not heard you can never stumble into you. Ten steps is near enough to hear a case smashed, or your running, but not your walking. Standing still never gets you away from them; it only holds them off, while the clock runs on. A wandering or creeping creature makes a quieter sound and faint footsteps, and it fades quickly as you leave it behind: half as loud about six steps away, a quarter by twelve, and only just heard further off. One charging you growls, with a footstep on the glass for every step it takes, and carries much further. One running to the lightning does not growl: you hear its footsteps and its breathing only. So a growl always means a creature has heard you. The creatures always keep about three steps apart from one another, and a creature that wakes does so fifteen to twenty-five steps from you, never right beside another. You cannot shoot them. If one catches you, you lose a life, and it is thrown far away.' },
+    { title: 'The Abyss Lightning', sound: null, desc: 'Lightning is your cover. Every few seconds it strikes somewhere in the abyss, really loud: a thunderclap from where it strikes, while the wind and the hum of the cases dip under it. It lands fifteen to twenty-five steps from you, and every creature within about twenty-five steps of where it lands runs toward it, each to its own spot around the strike, so they spread out instead of crowding into one pack. A creature further from the strike than that stays where it is. None of them ever comes nearer to you on the way: one on the far side of you from the strike runs off away from you instead. For five seconds after a strike your steps are not heard, so that is the moment to move, and a creature running to the lightning cannot catch you, even if it runs right past you. At first it strikes every six to ten seconds; as you smash more cases it comes less often, but never more than twenty-five seconds apart.' },
+    { title: 'The Abyss Glass Cases', sound: null, desc: 'A glass case hums where it stands. Three stand around you at a time, and new ones appear further away the more you smash, a step further for every three cases, with no end, so on a long run you walk further for each one; their hum carries further to match, but only one knocks: the nearest, from about fifteen steps away, faster and louder as you close in, so you can turn until the knocking is centred between your ears. The others only hum, more softly, and the knocking moves to another case only when you smash this one or come two steps nearer to another. When you are beside a case and facing it, a bell rings: tap with two fingers to smash it, or press the spacebar. Smashing glass is loud: every creature within about ten steps charges you for about three seconds, unless the five seconds after a lightning strike have not yet run out, so a case is best smashed just after the lightning. Each case gives you time: ten seconds at first, and one second more for every six cases you smash, so fifteen at case thirty and twenty at case sixty, to pay for the longer walks; the voice does not say it. About three cases in ten also hold lightning: as it breaks, lightning strikes somewhere in the abyss and the creatures run to it instead of to you. And about one case in twenty also holds an extra life: you hear the heart, and the voice says it with your lives, such as Extra life, 4 lives. There is no limit to how many lives you can have. (Not in Chaos Mode, where the run has its one health bar.)' },
     { title: 'The Abyss Clock, Lives and Score', sound: null, desc: 'The clock starts at forty-five seconds, and only glass cases add to it, a little more for each case as the run goes on. You start with three lives, and a rare case gives you another, with no limit: when the clock runs out, or a creature catches you when you have one life left, the run is over. Every three cases you smash, one more creature wakes in the abyss, up to ten, the lightning comes a little less often, never more than twenty-five seconds apart, and new cases appear a step further away, with no end. Your score is the number of cases you smash, and The Abyss has its own high score board.' },
     { title: 'The Abyss in Chaos Mode', sound: null, desc: 'Chaos Mode has Abyss levels too. You know you are in one at once: lightning strikes the moment you arrive, so move. There you must smash a set number of cases: three or four the first time in a run, and one more each time after, at most eight. Each case adds ten seconds to the chaos clock. When you have smashed enough, the creatures, the cases and the lightning all go, and over the wind of the abyss, which plays on, an exit is heard, the battle exit\'s Morse signal; the chaos clock waits until you walk through it. There a catch costs 25 health from the one health bar of the chaos run (see Chaos Health) instead of a life. There, double tap for the cases smashed, then your health, the clock and the points. Since 8.1.4 these levels follow The Abyss\'s own rules for the creatures, the lightning and the cases, as described above, but keep their own rewards. A fall from the edge of an abyss in Chaos Mode also lands you on an abyss\'s floor, with cases to smash and an elevator back up instead of an exit (see The Edge in Chaos Mode).' },
   ]],

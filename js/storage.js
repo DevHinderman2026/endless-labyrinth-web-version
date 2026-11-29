@@ -35,7 +35,9 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 // car's top speed is 1.7 times what it was, so its runs go deeper; its mark is 1 PM Eastern.)
 // (8.2.13, Russell, 28 November 2026: The Abyss's board reset again, as a glass case now gives 7
 // seconds at first, not 5; its mark is 7 PM Eastern. The Edge's is left as it was.)
-export const BOARD_RESETS = { abyss: Date.UTC(2026, 10, 29, 0, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0) };   // edge: 26 November 2026, 8 PM Eastern
+// (8.2.14, the same evening: and again, with the creatures made more dangerous and a case giving
+// 10 seconds; its mark is 8 PM Eastern. The Edge's is still as it was.)
+export const BOARD_RESETS = { abyss: Date.UTC(2026, 10, 29, 1, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0) };   // edge: 26 November 2026, 8 PM Eastern
 
 // The boards that a save's own marks say are from before their reset.
 export function staleBoards(data) {

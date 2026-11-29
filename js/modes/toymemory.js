@@ -4,7 +4,7 @@
 // or Toy Memory (the Battle menu, below; Battle itself lives in js/game.js). Gentle
 // and relaxing, not meant to be hard: no clock, no crowd, nothing ever hurts you.
 //
-// A relaxing ambience plays (a zen fountain). A box waits somewhere near you, marked by
+// A relaxing ambience plays (a zen fountain). A box waits somewhere on the floor (8.2.14: near or far), marked by
 // a soft music box placed where it stands. You turn and walk to it as in Battle, and
 // walking into it opens it: the box opens, and a toy inside plays the sound of ONE of
 // Battle's enemies, ONCE ONLY. It is never played again: remembering it is the point.
@@ -53,7 +53,12 @@ export const TM_ENEMIES_MAX = 6;
 // The box: this many steps from you (exactly, along one of the quick turn's thirty degree
 // steps, so a flick or two lines you up with it and walking straight on reaches it), and
 // always this far inside the edge of the floor.
-export const TM_BOX_STEPS = [4, 7];
+// (8.2.14, Russell, 28 November 2026: "the memory boxes should appear in random distances between
+// you and wherever".) Anywhere on the floor now: from three steps to twenty-four, as far as the
+// floor allows from where you stand (about eleven steps from its middle, over twenty from an
+// edge). Until 8.2.13: always four to seven steps away. The music box is heard from anywhere
+// on the floor (TM_BEACON_FLOOR), and there is no clock, so a far box only makes a longer walk.
+export const TM_BOX_STEPS = [3, 24];
 export const TM_BOX_EDGE = 34.0;
 export const TM_BOX_REACH = 3.0;                // units: this near, you have walked into it (as Battle's pickups)
 // The music box: heard from anywhere on the floor, never quieter than the floor level.
@@ -216,7 +221,9 @@ const mixin = {
     const tm = this.tm;
     const name = this._tmName(TM_AMBIENCE);
     let voice = null;
-    if (adopt && adopt.busy && adopt.name === name) { voice = adopt; voice.setVolume(AMBIENCE_LEVEL); }
+    // (8.2.14: one brought in by Chaos's elevator is kept only if it turns with you; one that
+    // began while nothing turned, during a ride, would stay fixed between your ears.)
+    if (adopt && adopt.busy && adopt.name === name && adopt.wide) { voice = adopt; voice.setVolume(AMBIENCE_LEVEL); }
     else {
       if (adopt) adopt.fadeout(400);
       voice = name ? this.audio.play(name, { loops: -1, volume: AMBIENCE_LEVEL, fadeMs: 400, send: BACKGROUND_SEND }) : null;
@@ -470,7 +477,7 @@ const mixin = {
 // ------------------------------------------------------------------ help
 const HELP_SECTIONS = [
   ['Toy Memory', [
-    { title: 'Toy Memory', sound: null, desc: 'Toy Memory is a gentle mode of its own inside Battle, new in 8.2.0, on the website only: choose Battle Mode on the main menu, then Toy Memory. It is a memory game, meant to be relaxing, not hard. There is no clock, no crowd, and nothing can hurt you. A calm fountain plays all the while. Somewhere near you is a box, playing a soft music box tune from where it stands. Turn toward it and walk into it, as you turn and walk in Battle (see General Turning): it is always a whole number of steps away along one of the quick turn\'s steps, so flick until the music box is straight ahead and walk straight on. Walking into the box opens it, and a toy inside plays the sound of one of Battle\'s enemies, once only. It is never played again, so listen carefully and remember it: that is the whole game. Double tap for your lives and the boxes you have solved.' },
+    { title: 'Toy Memory', sound: null, desc: 'Toy Memory is a gentle mode of its own inside Battle, new in 8.2.0, on the website only: choose Battle Mode on the main menu, then Toy Memory. It is a memory game, meant to be relaxing, not hard. There is no clock, no crowd, and nothing can hurt you. A calm fountain plays all the while, and turns with you as you turn. Somewhere on the floor is a box, near you or far across it, anything from three steps away to more than twenty, playing a soft music box tune from where it stands, heard from anywhere on the floor. Turn toward it and walk into it, as you turn and walk in Battle (see General Turning): it is always a whole number of steps away along one of the quick turn\'s steps, so flick until the music box is straight ahead and walk straight on. Walking into the box opens it, and a toy inside plays the sound of one of Battle\'s enemies, once only. It is never played again, so listen carefully and remember it: that is the whole game. Double tap for your lives and the boxes you have solved.' },
     { title: 'Toy Memory The Enemies', sound: null, desc: 'A moment after the toy, enemies appear around you, five steps away. They never move, never chase you and never hit you. They sound one at a time, each from where it stands, always in the same order, going round you clockwise, with a short pause after the last one before the round starts again, and it goes on repeating until you shoot. Each enemy has a different one of Battle\'s enemy sounds, and exactly one of them is the sound the toy played. Turn to face that one and tap with two fingers to fire. There are two enemies for your first three boxes, then one more every three boxes, up to six. While the enemies are out you stand where you are: a step only buzzes, so just turn and listen.' },
     { title: 'Toy Memory The Laser', sound: null, desc: 'In Toy Memory the laser is much narrower than in Battle: it hits only an enemy almost straight ahead of you, within about twelve degrees, and never one behind you. The enemies always stand on the quick turn\'s steps, every thirty degrees round you, and never two side by side, so a flick lines you up exactly with an enemy, and a well aimed shot can only ever hit one. The ticks for north, east, south and west help you count your flicks. An enemy straight ahead of you sounds in the middle, between your ears.' },
     { title: 'Toy Memory Lives and Score', sound: null, desc: 'You have three lives. Shoot an enemy that is not the toy\'s, and you hear a soft buzz from where it stands and lose a life; shoot and hit nothing, and you hear the buzz in front of you and lose a life too. Either way the round goes on: the enemies stay and keep taking their turns until you hit the right one, or run out of lives. Lose your last life and the run is over. Hit the right one and it is shot down, the others vanish with a twinkle, and a moment later the next box plays its music box somewhere near you. Your score is the number of boxes you solve, and Toy Memory has its own high score board, right after Battle\'s.' },

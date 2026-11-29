@@ -107,7 +107,7 @@ check(menu.st4 === 'toymemory' && menu.said4.includes('Toy Memory started.'), 'T
 check(!menu.tmKey, 'Toy Memory has no main menu entry of its own');
 
 // ------------------------------------------------------------------ the start and the box
-const start = await page.evaluate(() => {
+const start = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t;
   t.start(); t.played.length = 0; t.log.length = 0;
   const tm = g.tm; const clock0 = g.timeLeft;
@@ -115,14 +115,19 @@ const start = await page.evaluate(() => {
   const box = tm.box.pos; const dx = box[0] - g.playerPos[0]; const dy = box[1] - g.playerPos[1];
   const d = Math.hypot(dx, dy); const deg = ((Math.atan2(dx, -dy) * 180 / Math.PI) + 360) % 360;
   // Many boxes: always a whole number of steps along a thirty degree step, inside the floor.
-  let allOk = true;
+  let allOk = true; const far = []; let turnsDiffer = null; let wide = null;
   for (let i = 0; i < 300; i++) {
     g.playerPos = [Math.random() * 70 - 35, Math.random() * 70 - 35];
     g._tmNewBox(); const b = g.tm.box.pos; const ddx = b[0] - g.playerPos[0]; const ddy = b[1] - g.playerPos[1];
     const dd = Math.hypot(ddx, ddy); const a = ((Math.atan2(ddx, -ddy) * 180 / Math.PI) + 360) % 360;
-    if (Math.abs(dd / 3 - Math.round(dd / 3)) > 1e-6 || dd < 11.9 || dd > 21.1 || Math.abs(a / 30 - Math.round(a / 30)) > 1e-6 || Math.abs(b[0]) > 34.01 || Math.abs(b[1]) > 34.01) allOk = false;
+    if (Math.abs(dd / 3 - Math.round(dd / 3)) > 1e-6 || dd < 8.9 || dd > 72.1 || Math.abs(a / 30 - Math.round(a / 30)) > 1e-6 || Math.abs(b[0]) > 34.01 || Math.abs(b[1]) > 34.01) allOk = false;
+    far.push(Math.round(dd / 3));
   }
-  return { state: g.state, lives: tm.lives, phase: tm.phase, d, deg, allOk, turns: g._turnsNow(), room: g._currentRoom(), clock0, clock1: g.timeLeft,
+  // (8.2.14) The fountain: a recording with one side, given a second so that it turns with you.
+  for (let i = 0; i < 80 && !(tm.amb && tm.amb.voice && tm.amb.voice.dry && tm.amb.voice.dry.buffer); i++) await new Promise((r) => setTimeout(r, 100));   // (a long recording, decoded when first played)
+  { const v = tm.amb && tm.amb.voice; const buf = v && v.dry && v.dry.buffer; wide = !!(v && v.wide);
+    if (buf && buf.numberOfChannels === 2) { const L = buf.getChannelData(0); const R = buf.getChannelData(1); let df = 0; let sm = 0; for (let i = 0; i < L.length; i += 11) { df += (L[i] - R[i]) ** 2; sm += L[i] ** 2 + R[i] ** 2; } turnsDiffer = Math.sqrt(df / (sm || 1)); } }
+  return { state: g.state, lives: tm.lives, phase: tm.phase, d, deg, allOk, far: [Math.min(...far), Math.max(...far), far.filter((n) => n > 7).length], wide, turnsDiffer, turns: g._turnsNow(), room: g._currentRoom(), clock0, clock1: g.timeLeft,
     amb: tm.amb && tm.amb.voice && tm.amb.voice.name, beacon: tm.beacon && tm.beacon.name, beaconBusy: !!(tm.beacon && tm.beacon.busy),
     crowd: !!g.battleCrowdChannel, drums: !!g.beatChannel, enemies: tm.enemies.length, statsKey: g._statsKey(), status: g._statusLine() };
 });
@@ -131,7 +136,9 @@ check(start.amb === 'tm_ambience' && start.beacon === 'tm_beacon' && start.beaco
 check(!start.crowd && !start.drums, 'no crowd, no drums');
 check(start.clock0 === start.clock1, 'no clock: nothing counts down');
 check(start.turns && start.room === 'battle', 'it turns with you, in Battle\'s arena echo');
-check(start.allOk, 'a box is always four to seven whole steps away along one of the thirty degree steps, inside the floor');
+check(start.allOk, 'a box is always a whole number of steps away along one of the thirty degree steps, inside the floor');
+check(start.far[0] >= 3 && start.far[0] <= 4 && start.far[1] >= 16 && start.far[1] <= 24 && start.far[2] > 60, `8.2.14: at any distance, from three steps to as far as the floor allows (${start.far[0]} to ${start.far[1]} steps over 300 boxes; ${start.far[2]} of them further than the old seven)`);
+check(start.wide && start.turnsDiffer !== null && start.turnsDiffer > 0.5, `8.2.14: the fountain turns with you: its two sides are no longer the same (${start.turnsDiffer === null ? 'one side only' : start.turnsDiffer.toFixed(2)})`);
 check(start.statsKey === 'toymemory' && /^Toy Memory\. 0 boxes solved\. 3 lives\.$/.test(start.status), `its play time counts under Toy Memory, and the screen says so: ${start.status}`);
 
 // Walking in, as in Battle: face it and walk straight on.
