@@ -104,6 +104,10 @@ const built = [
   'Compass ready in 1 second.', '45 more seconds in this world.', '1,240 points total.', 'It was 7.',
   ...['north', 'north-north-east', 'north-east', 'east-north-east', 'east', 'east-south-east', 'south-east', 'south-south-east',
     'south', 'south-south-west', 'south-west', 'west-south-west', 'west', 'west-north-west', 'north-west', 'north-north-west'].map((w) => `Facing ${w}.`),
+  // (8.2.21) Tower Mode's clock: each floor's time said with the floor, the calls as it runs down, the report.
+  ...Array.from({ length: 16 }, (_, i) => 45 + 5 * i).map((n) => `Floor ${1 + (n % 10)} of 10. ${n === 120 ? '2 minutes' : n + ' seconds'}.`),
+  '90 seconds left.', '1 minute left.', '30 seconds left.', '53 seconds remaining.', '0 seconds remaining.',
+  'Floor 3 of 7, 100 health, 4 items, 2 to go. Clock 115 seconds. Facing north-east.', 'Floor 1 of 3, 25 health, 1 item. Clock 1 second. Facing south.',
 ];
 const notBuilt = built.filter((l) => !plan(l, index));
 check(!notBuilt.length, `lines the game builds itself can all be said ${JSON.stringify(notBuilt)}`);

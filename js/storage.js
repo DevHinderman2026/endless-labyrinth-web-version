@@ -42,9 +42,13 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 // Their marks are midnight Eastern, 29 November 2026. He asked for the scores: these two boards'
 // play time and runs on the Game Stats page are kept, BOARD_RESETS_SCORE_ONLY, as the reset of
 // every board in 6.3.5 kept them.)
+// (8.2.21, Russell, 29 November 2026: Tower Mode's board reset for every player, as every floor
+// now has a clock and a climb no longer goes on for as long as its player can bear: he had reached
+// floor 40, which "should not happen". Its mark is 6 PM Eastern. The score only, as he was asked
+// and chose: its play time and runs are kept.)
 export const BOARD_RESETS = { abyss: Date.UTC(2026, 10, 29, 1, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0),
-  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 10, 29, 5, 0, 0) };   // edge: 26 November 2026, 8 PM Eastern
-export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos']);
+  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 10, 29, 5, 0, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0) };   // edge: 26 November 2026, 8 PM Eastern
+export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos', 'tower']);
 
 // The boards that a save's own marks say are from before their reset.
 export function staleBoards(data) {

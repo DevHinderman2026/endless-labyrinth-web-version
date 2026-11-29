@@ -71,7 +71,7 @@ const setup = await page.evaluate(async () => {
 check(setup.menu.indexOf('Tower Mode') === setup.menu.indexOf('Driving Mode') + 1 || (setup.menu.indexOf('Tower Mode') === 2 && !setup.menu.includes('Driving Mode')), 'main menu: ' + setup.menu.join(', '));
 check(setup.names.includes('Tower Mode') && setup.names.indexOf('Tower Mode') > setup.names.indexOf('Battle Mode')
   && setup.names.indexOf('Demos, Tower Mode') > setup.names.indexOf('Demos, Battle Mode'), 'help sections: ' + setup.names.join(' | '));
-check(setup.sectionLen === 16, `Tower Mode help has the desktop's 16 topics (${setup.sectionLen})`);
+check(setup.sectionLen === 17, `Tower Mode help has the desktop's 16 topics and, since 8.2.21, The Clock (${setup.sectionLen})`);
 check(setup.demoSounds.length === 14, `tower demos: ${setup.demoSounds.length} sounds, the desktop's 14 (its tower drones are in Demos, Ambience, as on the desktop)`);
 check(setup.missing.length === 0, 'every tower sound is in the packs' + (setup.missing.length ? ': missing ' + setup.missing.join(', ') : ''));
 check(setup.irs.length === 0, 'the tower room and its 11 drone variations are in the packs' + (setup.irs.length ? ': missing ' + setup.irs.join(', ') : ''));
@@ -102,7 +102,7 @@ check(JSON.stringify(start.tags) === '["ambience","item","rival"]', 'the floor l
 check(start.rivalAt >= 10 && start.rivalAt <= 35 * 1.5, `the rival starts ${start.rivalAt.toFixed(1)} units away; needs ${start.hits} hits; difficulty ${start.diff}, damage ${start.dmg}`);
 await page.waitForTimeout(50);
 const report = await page.evaluate(() => { window.__el.game.input('enter'); return document.getElementById('said').textContent; });
-check(new RegExp(`^Floor 1 of ${start.height}, 100 health, 2 items, ${start.hits} to go\\. Facing north\\.$`).test(report), 'double tap reports: ' + report);
+check(new RegExp(`^Floor 1 of ${start.height}, 100 health, 2 items, ${start.hits} to go\\. Clock \\d+ seconds\\. Facing north\\.$`).test(report), 'double tap reports, the floor\'s clock included (8.2.21): ' + report);
 
 // The arena edge buzzes and does not move you.
 const edge = await page.evaluate(() => {
@@ -179,6 +179,10 @@ const run = await page.evaluate(() => {
     g.frame(1 / 30);
     out.frames = i;
     if (g.state !== 'tower') break;
+    // (8.2.21: every floor has a clock. This bot plays at the desktop's pace and waits on floor
+    // two to be hit, so the clock is kept from running out on it until it has climbed two floors;
+    // the clock itself is tested in tests/tower-rebalance.mjs.)
+    if (g.level < 2) g.timeLeft = Math.max(g.timeLeft, 40);
     // Floor two: stand still until the rival lands one, so carried health can be
     // checked; then climb again. After two floors, stand still to the end.
     if (g.level >= 2) phase = 'still';
@@ -222,6 +226,7 @@ const run = await page.evaluate(() => {
     window.go(e.x > px ? 'right' : 'left');
   }
   out.end = g.state;
+  out.timeUp = g.timeLeft <= 0 && g.towerHp > 0;
   out.level = g.level;
   out.score = g.scores.scores.tower;
   out.liveLoops = [...a.live].filter((v) => v.loop).map((v) => v.name);
@@ -254,13 +259,13 @@ for (const [n, t] of run.transitions.entries()) {
 check(run.transitions.every((t) => t.held), 'web 5.2.0: every floor waits for the climb and its pause before it is laid out');
 check(run.transitions.some((t) => t.b.hp < 100 && t.a.hp === t.b.hp), 'reduced health is carried up the stairs');
 check(run.transitions.some((t) => t.b.items > 0 && t.a.items >= t.b.items), 'unspent items are carried up the stairs');
-check(run.said.some((s) => /^Floor 2 of \d+\.$/.test(s) || /^Floor 1 of \d+\.$/.test(s)), 'each new floor is announced');
+check(run.said.some((s) => /^Floor [12] of \d+\. (\d+ seconds|2 minutes)\.$/.test(s)), 'each new floor is announced, with its time (8.2.21)');
 check(run.end === 'game_over' && run.score === run.level && run.level >= 2, `the run ends; ${run.level} floors saved as the high score`);
 check(run.liveLoops.length === 0, 'no loops left playing after game over' + (run.liveLoops.length ? ': ' + run.liveLoops.join(', ') : ''));
 check(run.tags.length === 0 && run.refs === 0, 'the tower forgets every channel at game over');
 await page.waitForTimeout(1200);
 const over = await said();
-check(over.startsWith(`Game Over. You climbed ${run.level} floors. Your first high score for this mode: ${run.level}!`), 'game over is spoken: ' + over);
+check(over.startsWith(`${run.timeUp ? 'Time up.' : 'Game Over.'} You climbed ${run.level} floors. Your first high score for this mode: ${run.level}!`), `game over is spoken (${run.timeUp ? 'the floor\'s clock ran out' : 'out of health'}): ` + over);
 const lateLoops = await page.evaluate(() => [...window.__el.audio.live].filter((v) => v.loop).map((v) => v.name));
 check(lateLoops.length === 0, 'still no loops a second later' + (lateLoops.length ? ': ' + lateLoops.join(', ') : ''));
 const board = await page.evaluate(() => window.__el.game._scoreLines().find((l) => l.startsWith('Tower')));
@@ -290,7 +295,7 @@ const top = await page.evaluate(() => {
 });
 check(top.number === 2 && top.floor === 1 && top.height >= 3 && top.height <= 10 && top.level === 1, `tower 2 begins (${top.height} floors), difficulty ${top.diff}`);
 check(top.hp === 64 && top.items === 5 + 12, `health carries into the next tower (${top.hp}), and 12 bonus items join the 5 held (${top.items})`);
-check(top.lines[0] === 'Tower 1 complete. 12 bonus items.' && /^Floor 1 of \d+\.$/.test(top.lines[1] || ''), 'said: ' + top.lines.join(' / '));
+check(top.lines[0] === 'Tower 1 complete. 12 bonus items.' && /^Floor 1 of \d+\. (\d+ seconds|2 minutes)\.$/.test(top.lines[1] || ''), 'said: ' + top.lines.join(' / '));
 // The desktop's numbers (2.0.0): each tower ends at one and a half times the last
 // (10, 15, 22, 34, 51), about 12 hits by tower five, damage capped at 25 from tower
 // three, nine degree fans. Tower one's first three floors need 1, 2 and 3 hits.

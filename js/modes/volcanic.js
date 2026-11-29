@@ -132,16 +132,27 @@ export function holeBonusFor(depth, chaos = false) {
   if (chaos) return VC_CHAOS_HOLE_BONUS;
   return Math.min(VC_HOLE_BONUS[1], VC_HOLE_BONUS[0] + Math.floor(Math.max(0, depth - 1) / 2));
 }
-export const VC_DROP_TIME = 1.6;               // seconds from the pop to the next cave at the least (the clock waits; see VC_SETTLE)
-export const VC_LAND_AT = 0.7;                 // seconds into the drop: the landing below
+export const VC_DROP_TIME = 1.35;              // seconds from the pop to the next cave (the clock waits; see VC_LAND_HEARD)
+export const VC_LAND_AT = 0.45;                // seconds into the drop: the landing below (8.2.21; it was 0.7)
 // (8.2.20, Russell, 29 November 2026: "when the player enters the next hole ... the only time the
 // player can drive is when they hear the beacons or when the player fully settles into the hole".)
 // The landing recording lasts 1.5 seconds and begins 0.7 seconds into the drop, so it was still
 // sounding for the last 0.6 of a second after the next cave had begun at 1.6: the hole was
 // already beeping and the car could already be driven before you had landed. Now the next cave
-// begins, its beacon with it, only once the landing has been heard to its end and this much
+// begins, its beacon with it, only once the landing has been heard to its end and 0.15 seconds
 // longer. Nothing can be driven until then. The clock waits through all of it, as before.
-export const VC_SETTLE = 0.15;
+// (8.2.21, Russell, 29 November 2026: "there's too long of a delay before the beacon starts when
+// the user enters the next level. So trim a second off of that delay", in Volcanic Caves and
+// Chaos's caves.) From the pop to the next cave and its beacon was 0.7 + 1.52 + 0.15 = 2.37
+// seconds; it is 1.35 now. Measured, the recordings leave the room for it without either being
+// cut short to the ear: the pop has fallen 23 dB from its loudest by 0.4 seconds, so the landing
+// now begins 0.45 seconds into the drop, not 0.7; and the landing is its thud for its first 0.6
+// seconds and has fallen 27 dB by 0.9, the rest of its 1.52 seconds being a tail too quiet to hear
+// under the cave, so the next cave begins once VC_LAND_HEARD seconds of it have been heard, not at
+// its very end and 0.15 more (8.2.20's VC_SETTLE). The recording itself is not cut: its tail plays
+// on under the new cave. The 8.2.20 rule stands: nothing can be driven, and no hole beeps, until
+// the next cave begins.
+export const VC_LAND_HEARD = 0.9;
 // The edge.
 export const VC_ROCK_GAIN = 0.9;
 export const VC_GLANCE_GAIN = 0.35;
@@ -670,9 +681,10 @@ const mixin = {
       vc.drop.landed = true;
       const land = this._vcName(VC_LAND);
       if (land) this.audio.play(land, { volume: 0.9, keep: true });
-      // (8.2.20) Not before the landing has been heard out: see VC_SETTLE.
+      // (8.2.20) Not before the landing has been heard; (8.2.21) its thud, not its whole tail:
+      // see VC_LAND_HEARD. (A shorter stand-in recording is heard to its end.)
       const lasts = land && this.audio.lasts ? this.audio.lasts(land) : 0;
-      if (lasts > 0) vc.drop.t = Math.max(vc.drop.t, lasts + VC_SETTLE);
+      if (lasts > 0) vc.drop.t = Math.max(vc.drop.t, Math.min(lasts, VC_LAND_HEARD));
     }
     if (vc.drop.t > 0) return;
     const next = vc.drop.next;
