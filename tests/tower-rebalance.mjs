@@ -1,7 +1,7 @@
 // The Tower rebalance (web 5.1.0, retuned in 5.1.1: Russell, 12 November 2026), for Tower Mode and
 // Chaos's tower floors, and that Ultimate Mode's tower-area rivals are untouched.
 // And web 8.2.21 (Russell, 29 November 2026): the rival's race speed a true cap, the same for the whole
-// climb (6.5 then; 6.0, a steady walk, since 8.2.24: "the enemy speed needs to go down slightly
+// climb (6.5 then; 6.0 in 8.2.24; 5.5 since 8.2.25, "keep it that way at 5.5"; of 8.2.24: "the enemy speed needs to go down slightly
 // more"); the head start never under a second; Tower Mode's clock, a random time for every floor.
 //   node tests/tower-rebalance.mjs http://localhost:8771
 import { chromium } from 'playwright';
@@ -71,11 +71,11 @@ const r = await page.evaluate(async () => {
 });
 
 const near = (a, b, tol = 0.02) => Math.abs(a - b) <= tol;
-check(near(r.t1.race, 6.0) && near(r.t1.throwSpeed, 5.0) && near(r.t1.every, 7.0) && near(r.t1.windup, 1.5) && !r.t1.guard && near(r.t1.notice, 1.5), `tower one: race at a steady walk (6.0, web 8.2.24; it was 6.5), throws at 5 units a second every 7 seconds, wind-up 1.5 s, no guard, 1.5 s head start: ${JSON.stringify(r.t1)}`);
-check(near(r.t2.race, 6.0) && near(r.t2.throwSpeed, 5.4) && near(r.t2.every, 6.44) && near(r.t2.windup, 1.4) && near(r.t2.notice, 1.3), `tower two: the same race speed (8.2.21), 0.2 s less head start, 8% faster and more often throws, wind-up 0.1 s shorter: ${JSON.stringify(r.t2)}`);
-check(r.t11.windup === 0.85 && r.t21.windup === 0.85 && near(r.t11.race, 6.0) && near(r.t21.race, 6.0) && r.t21.throwSpeed > r.t11.throwSpeed && r.t11.throwSpeed > r.t2.throwSpeed,
-  `8.2.21: the race speed is a cap, 6 at tower 11 (${r.t11.race}) and tower 21 (${r.t21.race}); the throws still grow without limit (${r.t11.throwSpeed}, ${r.t21.throwSpeed}), and the wind-up never drops below 0.85 s`);
-check(near(r.t1f3.race, 6.0), `nor does it rise floor by floor within a tower: ${r.t1f3.race}`);
+check(near(r.t1.race, 5.5) && near(r.t1.throwSpeed, 5.0) && near(r.t1.every, 7.0) && near(r.t1.windup, 1.5) && !r.t1.guard && near(r.t1.notice, 1.5), `tower one: race a little under a walk (5.5, web 8.2.25; 6.0 in 8.2.24, 6.5 before), throws at 5 units a second every 7 seconds, wind-up 1.5 s, no guard, 1.5 s head start: ${JSON.stringify(r.t1)}`);
+check(near(r.t2.race, 5.5) && near(r.t2.throwSpeed, 5.4) && near(r.t2.every, 6.44) && near(r.t2.windup, 1.4) && near(r.t2.notice, 1.3), `tower two: the same race speed (8.2.21), 0.2 s less head start, 8% faster and more often throws, wind-up 0.1 s shorter: ${JSON.stringify(r.t2)}`);
+check(r.t11.windup === 0.85 && r.t21.windup === 0.85 && near(r.t11.race, 5.5) && near(r.t21.race, 5.5) && r.t21.throwSpeed > r.t11.throwSpeed && r.t11.throwSpeed > r.t2.throwSpeed,
+  `8.2.21: the race speed is a cap, 5.5 at tower 11 (${r.t11.race}) and tower 21 (${r.t21.race}); the throws still grow without limit (${r.t11.throwSpeed}, ${r.t21.throwSpeed}), and the wind-up never drops below 0.85 s`);
+check(near(r.t1f3.race, 5.5), `nor does it rise floor by floor within a tower: ${r.t1f3.race}`);
 check(near(r.t11.notice, 1.0) && near(r.t21.notice, 1.0) && near(r.t4.notice, 1.0) && near(r.t3.notice, 1.1), `8.2.21: the head start is never under a second (tower 3 ${r.t3.notice}, tower 4 ${r.t4.notice}, tower 11 ${r.t11.notice}, tower 21 ${r.t21.notice})`);
 check(near(r.boost.speed, 1, 0.0001) && near(r.boost.every, Math.pow(1.03, 5), 0.001) && r.boost.times === 5, `each pickup: 3% more often throwing, five times at most, and (8.2.21) no faster on its feet: ${JSON.stringify(r.boost)}`);
 check(r.items.near >= 12 && r.items.far <= 30.01 && r.items.rival >= 12 && r.items.notice >= 1.5, `new items 12 to 30 units from you, 12 or more from the rival, each with a head start: ${JSON.stringify(r.items)}`);
@@ -138,7 +138,7 @@ const clock = await page.evaluate(async () => {
   for (let i = 0; i < 300; i++) { const secs = g._towerStartClock(); out.firstCalls.push([secs, g.nextAnnounceTime, g.thirtySecAnnounced, g.lastBeepSecond]); }
   // The calls on the way down, and the beeps of the last fifteen seconds.
   g.towerEnemy.x = 30; g.towerEnemy.y = 30; g.playerPos = [-30, -30]; g.towerEnemy.notice = 9999; g.towerEnemy.items = 0;
-  g.timeLeft = 120; g.thirtySecAnnounced = false; g.nextAnnounceTime = 90; g.lastBeepSecond = -1;
+  g.timeLeft = 60; g.thirtySecAnnounced = false; g.nextAnnounceTime = 30; g.lastBeepSecond = -1;
   said.length = 0;
   const a = window.__el.audio; const origPlay = a.play.bind(a); let beeps = 0;
   a.play = (name, o) => { if (name === 'countdown') beeps += 1; return origPlay(name, o); };
@@ -176,30 +176,29 @@ const clock = await page.evaluate(async () => {
   out.board.after = [sc.tower, sc.battle, sc.island, st.time.tower, st.runs.tower, st.time.battle];
   return out;
 });
-check(JSON.stringify(clock.range) === '[45,120,5]' && clock.seen.length === 16 && clock.seen[0] === 45 && clock.seen[15] === 120 && clock.seen.every((v) => v % 5 === 0) && clock.ends.join() === '45,120',
-  `a floor's time is drawn from 45 seconds to 2 minutes, in steps of 5: ${clock.seen.join(', ')}`);
+check(JSON.stringify(clock.range) === '[45,60,5]' && clock.seen.join() === '45,50,55,60' && clock.ends.join() === '45,60',
+  `8.2.25: a floor's time is drawn from 45 to 60 seconds, in steps of 5 (it was up to 2 minutes): ${clock.seen.join(', ')}`);
 check(clock.words.join(' / ') === '2 minutes / 60 seconds / 75 seconds / 45 seconds', `and said as: ${clock.words.join(' / ')}`);
-check(clock.first.opener === 'Tower Mode.' && clock.first.said !== null && clock.first.said === clock.first.clock && clock.first.said >= 45 && clock.first.said <= 120,
+check(clock.first.opener === 'Tower Mode.' && clock.first.said !== null && clock.first.said === clock.first.clock && clock.first.said >= 45 && clock.first.said <= 60,
   `the first floor is announced with its time, and that is the clock: "${clock.first.line}" (${clock.first.clock} s)`);
 check(near(clock.runs, 2.0, 0.05), `the clock runs while the rival stands (${clock.runs} s in 2)`);
 check(new RegExp(`^Floor 1 of \\d+, 100 health, 2 items, 1 to go\\. Clock ${clock.reportClock} seconds?\\. Facing `).test(clock.report) && /^\d+ seconds? remaining\.$/.test(clock.t), `the double tap and T say it: "${clock.report}" / "${clock.t}"`);
 check(clock.pausedHeld, 'it waits while the game is paused');
 check(clock.stairs.active && clock.stairs.held, `it stops when the rival is destroyed and the stairs appear (${clock.stairs.left.toFixed(1)} s left, three seconds on)`);
-check(clock.times.every((t) => t.said !== null && t.said === t.clock && t.said >= 45 && t.said <= 120 && t.waited),
+check(clock.times.every((t) => t.said !== null && t.said === t.clock && t.said >= 45 && t.said <= 60 && t.waited),
   `every floor after it is announced with a time of its own, which is the clock, and the clock waits during the climb: ${clock.times.map((t) => t.said).join(', ')}`);
-check(new Set(clock.times.map((t) => t.said)).size >= 4 && clock.times.filter((t) => t.left === 3).every((t) => t.clock >= 45) && clock.times.filter((t) => t.left === 119).some((t) => t.clock < 119),
+check(new Set(clock.times.map((t) => t.said)).size >= 2 && clock.times.filter((t) => t.left === 3).every((t) => t.clock >= 45) && clock.times.filter((t) => t.left === 119).every((t) => t.clock <= 60),
   'the time is random, and what was left of the floor below is dropped, much or little');
-check(clock.firstCalls.every(([secs, next, thirty, beep]) => next % 30 === 0 && next <= secs - 10 && next > secs - 40 && thirty === false && beep === -1)
-  && clock.firstCalls.some(([secs, next]) => secs === 95 && next === 60) && clock.firstCalls.some(([secs, next]) => secs === 120 && next === 90),
-  'a floor\'s first call is at least ten seconds after its announcement (95 seconds: "1 minute left" is the first; 2 minutes: "90 seconds left")');
-check(clock.calls.join(' / ') === '90 seconds left. / 1 minute left. / 30 seconds left.' && clock.beeps === 15, `on a floor of two minutes the voice calls ${clock.calls.join(' / ')} and the last fifteen seconds beep (${clock.beeps})`);
+check(clock.firstCalls.every(([secs, next, thirty, beep]) => secs >= 45 && secs <= 60 && next === 30 && thirty === false && beep === -1),
+  '8.2.25: on a floor of 45 to 60 seconds the only call is "30 seconds left" (none within ten seconds of the floor\'s announcement)');
+check(clock.calls.join(' / ') === '30 seconds left.' && clock.beeps === 15, `on a floor of 60 seconds the voice calls ${clock.calls.join(' / ')} and the last fifteen seconds beep (${clock.beeps})`);
 check(clock.over.state === 'game_over' && clock.over.hp > 0 && clock.over.time <= 0 && clock.over.level === clock.over.level0 && /^Time up\. You climbed \d+ floors?\. /.test(clock.over.text) && clock.over.loops.length === 0,
   `when the clock runs out with the rival standing the climb is over: "${clock.over.text.slice(0, 60)}"; nothing left looping (${clock.over.loops.join(', ')})`);
 check(clock.dead.state === 'game_over' && clock.dead.time && /^Game Over\. You climbed 0 floors\. /.test(clock.dead.text), `out of health with time left is Game Over, not Time up: "${clock.dead.text.slice(0, 50)}"`);
-check(clock.chaos.time === 222 && clock.chaos.said.length === 0 && clock.chaos.runs === false && near(clock.chaos.race, 6.0) && near(clock.chaos.notice, 1.5),
+check(clock.chaos.time === 222 && clock.chaos.said.length === 0 && clock.chaos.runs === false && near(clock.chaos.race, 5.5) && near(clock.chaos.notice, 1.5),
   `a Chaos tower floor has no clock of its own and says nothing; its rival is the same (${JSON.stringify(clock.chaos)})`);
-check(near(clock.chaosDeep.race, 6.0) && near(clock.chaosDeep.notice, 1.0) && near(clock.chaosDeep.boosted, 1, 0.0001) && clock.chaosDeep.time === 222,
-  `deep in Chaos's climb: the rival still races at 6 after five items taken, behind a head start of a second (${JSON.stringify(clock.chaosDeep)})`);
+check(near(clock.chaosDeep.race, 5.5) && near(clock.chaosDeep.notice, 1.0) && near(clock.chaosDeep.boosted, 1, 0.0001) && clock.chaosDeep.time === 222,
+  `deep in Chaos's climb: the rival still races at 5.5 after five items taken, behind a head start of a second (${JSON.stringify(clock.chaosDeep)})`);
 check(clock.board.mark === Date.UTC(2026, 10, 29, 23, 0, 0) && clock.board.scoreOnly && clock.board.stale.join() === 'tower' && clock.board.after.join() === '0,9,300,900,5,100',
   `the Tower board is reset for every player: its score to 0, its play time and runs and every other board kept (${clock.board.after.join(', ')})`);
 
