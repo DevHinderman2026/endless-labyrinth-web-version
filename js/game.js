@@ -1378,6 +1378,14 @@ export class Game {
     const old = !!(this.audio && this.audio.age >= (touch ? FRESH_AFTER_TOUCH : FRESH_AFTER));
     if (this.playing) {
       if (this.isPaused) return false;
+      // (8.2.29, Russell, 29 November 2026, an iPhone, on 8.2.28's stop and start of the sound
+      // after a voice line: "the gap happened and the static showed up immediately.") On an iPhone
+      // and an iPad a run keeps the engine it began in, Story Mode's chapters too: a sound engine
+      // started in the middle of a run is what brings the static there (js/audio.js resume). The
+      // main menu's change after a run stays (below): the phone's own voice speaks in the menus,
+      // and every run so far has begun clear. An engine that has truly stopped is still replaced
+      // (AudioEngine.wake), on every device.
+      if (this.audio && this.audio.keepsEngine) return false;
       if (md && md.freshDue) return !!(md.freshWanted && md.freshWanted(this));   // (Story Mode chooses its own moments)
       return old || !!this.soundStale;
     }
@@ -2282,24 +2290,6 @@ export class Game {
     if (!this.isPaused && this._statsMode) this.scores.addPlayTime(this._statsMode, dt);
   }
 
-  // (Web 8.2.28, Russell, 29 November 2026: "the static is still back and I believe it's still
-  // triggered by the voice ... there needs to be another fix for this static.") On an iPhone and
-  // an iPad, once Bella has said a line of a run and been reset (js/voice.js reset(), counted in
-  // `resets`), the game's sound output is stopped and started again (js/audio.js restartOutput,
-  // which says why). It waits for a moment when nothing is being said and the run is not paused,
-  // and for the engine's own limit (at most once in OUTPUT_RESTART_EVERY seconds): a line that
-  // comes sooner is answered when the limit is over. Bella's own code is not touched.
-  _restartOutputAfterVoice(au) {
-    const bella = this.tts && this.tts.bella;
-    if (!au || !au.restartsOutput || !bella) return;
-    if (this._voiceResetsSeen === undefined) this._voiceResetsSeen = bella.resets;
-    if (bella.resets !== this._voiceResetsSeen) { this._voiceResetsSeen = bella.resets; this._outputRestartDue = true; }
-    if (!this.playing) { this._outputRestartDue = false; return; }     // (the menus' voice is the phone's own)
-    if (!this._outputRestartDue || this.isPaused) return;
-    if (this.tts.speaking || bella.playing.size) return;
-    if (au.restartOutput()) this._outputRestartDue = false;
-  }
-
   // -------------------------------------------------------------- one frame
   frame(dt) {
     this._countStats(dt);
@@ -2314,7 +2304,7 @@ export class Game {
     // phone for the sound back: AudioEngine.wake.) During a run, sound whose clock has stopped for
     // more than a second is asked to resume at once, at most every two seconds, with no tap needed.
     // (A phone that refuses without a touch is asked again at the next tap, as before.)
-    if (au && this.playing && !this.isPaused && au.ctx && !au.flowing && !au.restarting) {
+    if (au && this.playing && !this.isPaused && au.ctx && !au.flowing) {
       const now = performance.now();
       this._silentSince = this._silentSince || now;
       if (now - this._silentSince > 1000 && now - (this._resumeAskedAt || 0) > 2000) {
@@ -2322,7 +2312,6 @@ export class Game {
         try { au.ctx.resume().catch(() => {}); } catch (e) { /* asked again at the next tap */ }
       }
     } else this._silentSince = 0;
-    this._restartOutputAfterVoice(au);
     const md = this.mode;
     const gm = md && md.gestureMode ? md.gestureMode(this) : null;
     this.gestures.setMode(this.playing && !this.isPaused ? (gm || 'run') : this.state === S.PRACTICE ? 'practice' : 'menu');

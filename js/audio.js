@@ -98,12 +98,6 @@ const MASTER_LEVEL_3D = 0.85;                     // (was 1.0)
 // comes out under 0.98 of full scale (0.94 at 2 ms).)
 const LIMITER = { threshold: -3, knee: 3, ratio: 20, attack: 0.003, release: 0.25 };   // (8.2.0: was attack 0.002, release 0.15)
 const LIMITER_TRIM = 1 / 1.1475;                  // undoes the compressor's own makeup gain
-// (8.2.28) The sound output's stop and start (AudioEngine.restartOutput): never sooner than
-// OUTPUT_RESTART_EVERY seconds after the last one; everything fades out and in over OUTPUT_FADE
-// seconds, and the output stays stopped for OUTPUT_GAP_MS milliseconds in between.
-export const OUTPUT_RESTART_EVERY = 30;
-export const OUTPUT_FADE = 0.03;
-export const OUTPUT_GAP_MS = 300;
 // (8.2.0) Battle Mode, Driving, and their Chaos levels play about 3 decibels quieter: every
 // sound of the game passes through one more gain, the mix (AudioEngine.mix), on its way to the
 // master, and that gain is LOUD_MODE_TRIM in those modes (every sound alike, so nothing changes
@@ -459,11 +453,10 @@ export function outChain(ctx, level) {
     fixedStereo(trim);
     lim.connect(trim);
     trim.connect(ctx.destination);
-    return { out, lim, trim };      // (8.2.28: the trim is also where the output is faded for a restart)
   } catch (e) {
     out.connect(ctx.destination);   // (a browser without one: as before)
   }
-  return { out, lim, trim: null };
+  return { out, lim };
 }
 
 // (6.3.1) A mix always two channels, whatever is plugged into it at the moment, so
@@ -575,14 +568,12 @@ function unitDir(x, y, z) {
 export class AudioEngine {
   constructor() {
     this.ctx = newContext();
-    ({ out: this.out, lim: this.limiter, trim: this.trim } = outChain(this.ctx, MASTER_LEVEL));
+    ({ out: this.out, lim: this.limiter } = outChain(this.ctx, MASTER_LEVEL));
     this.mix = this._mixInto(this.out);     // (8.2.0: the game's sounds, before the master)
     this.recoveries = 0;
-    // (8.2.28) Whether the sound output is stopped and started after the game's voice has spoken
-    // (restartOutput): set by the page, on an iPhone and an iPad only (js/main.js).
-    this.restartsOutput = false;
-    this.restarting = false;
-    this.outputRestarts = 0;                // how many times it has been done (for the tests)
+    // (8.2.29) An iPhone and an iPad (set by the page, js/main.js): no fresh engine is made during
+    // a run (game.js freshSoundWanted), because starting one there brings the static: see resume.
+    this.keepsEngine = false;
     this.madeAt = performance.now();        // (8.2.16) when the engine in use was made: see age
     this.entries = new Map();     // name -> {dry, dull} pack entries
     this.irEntries = new Map();   // room key -> [entry per take]
@@ -678,82 +669,22 @@ export class AudioEngine {
   get running() { return this.ctx.state === 'running'; }
 
   resume() {
-    if (this.restarting) return;            // (8.2.28: stopped on purpose for a moment, see restartOutput)
     if (!this.flowing) this.ctx.resume().catch(() => {});
   }
 
-  // (Web 8.2.28, Russell, 29 November 2026, on 8.2.27, an iPhone: "the static is still back and I
-  // believe it's still triggered by the voice ... when the game is paused, the voice should be
-  // resetting ... That's why the iOS voice kicks in so there needs to be another fix for this
-  // static.") What is known (project notes, 8.2.16 to 8.2.22): only an iPhone and an iPad have the
-  // static; once it starts every sound has it, Bella most; a pause clears it at once, and at a
-  // pause the phone's own voice speaks, which stops and starts the phone's sound output for the
-  // page; a new sound engine crossed over with no silence does not clear it (8.2.16); from 8.2.0
-  // to 8.2.11, when the page fell fully silent before a new engine started, he called it fixed;
-  // and Bella leaving nothing plugged in between her lines (8.2.22) did not cure it. So what goes
-  // bad is not in the game's own sound but in the phone's output for the page, and what clears it
-  // is that output stopping and starting. Here the game does that itself: the same engine is
-  // stopped and started again ("suspend", then "resume"), which an iPhone allows without a tap
-  // once the engine has been started by one. Everything fades out in OUTPUT_FADE seconds, the
-  // output stays stopped for OUTPUT_GAP_MS milliseconds, and everything fades back in: every
-  // sound carries on from where it was. The game asks for it once Bella has finished a line and
-  // been reset (game.js frame), and it is done at most once in OUTPUT_RESTART_EVERY seconds.
-  // Never while a second engine is alive (a fresh one on trial, a spare, or the last one still
-  // playing its sounds out): one engine stopping would not stop the page's output then.
-  // A TRIAL: it cannot be heard here, and whether it clears the static is for his ears.
-  // True when it has begun.
-  restartOutput() {
-    if (!this.restartsOutput || this.restarting) return false;
-    const now = performance.now();
-    if (now - (this.restartedAt || -1e9) < OUTPUT_RESTART_EVERY * 1000) return false;
-    if (this._trial || this._spare || this._oldCtx || this.waking) return false;
-    const ctx = this.ctx;
-    if (ctx.state !== 'running' || !this.flowing || typeof ctx.suspend !== 'function') return false;
-    const trim = this.trim;
-    this.restarting = true;
-    this.restartedAt = now;
-    this.outputRestarts += 1;
-    const level = (v, secs) => {
-      if (!trim) return;
-      try {
-        const t = ctx.currentTime;
-        trim.gain.cancelScheduledValues(t);
-        trim.gain.setValueAtTime(trim.gain.value, t);
-        trim.gain.linearRampToValueAtTime(v, t + secs);
-      } catch (e) { /* as it was */ }
-    };
-    let ended = false;
-    // The start again. The fade back in is laid on the engine's own clock, which stands still
-    // while it is stopped, so it is heard from the first instant the sound returns, whenever
-    // that is; and a phone that will not start it again now is asked again by the game after a
-    // second (game.js frame) and at the next tap (wake), as for any other stop.
-    const start = () => {
-      if (ended) return;
-      ended = true;
-      level(LIMITER_TRIM, OUTPUT_FADE);
-      try { ctx.resume().catch(() => {}); } catch (e) { /* asked again by the game */ }
-      // Over once the sound is seen to be coming out again (or the game has moved to another
-      // engine), and after 1.2 seconds whatever the phone has done: from then on a sound that
-      // has not come back is the game's and the next tap's to bring back, as ever.
-      const asked = performance.now();
-      const settle = () => {
-        if (this.ctx !== ctx || this.flowing || performance.now() - asked > 1200) this.restarting = false;
-        else setTimeout(settle, 100);
-      };
-      setTimeout(settle, 100);
-    };
-    level(0, OUTPUT_FADE);
-    setTimeout(() => {
-      // (The game has moved to another engine in the meantime: this one is left running.)
-      if (this.ctx !== ctx) { start(); return; }
-      let stopped;
-      try { stopped = ctx.suspend(); } catch (e) { start(); return; }
-      Promise.resolve(stopped).catch(() => {}).then(() => setTimeout(start, OUTPUT_GAP_MS));
-      // (A phone that never answers the stop is not waited for.)
-      setTimeout(start, OUTPUT_GAP_MS + 400);
-    }, Math.round(OUTPUT_FADE * 1000) + 20);
-    return true;
-  }
+  // (Web 8.2.28 and 8.2.29, Russell, 29 November 2026. 8.2.28 tried, on an iPhone and an iPad,
+  // stopping this engine and starting it again a third of a second later ("suspend", then
+  // "resume") once Bella had finished a line: a pause had always cleared the static, and a pause
+  // makes the phone's own voice speak, which stops and starts the phone's sound output for the
+  // page. He played Tower Mode on it: "the first line that occurred, right when the voice was
+  // done, the gap happened and the static showed up immediately." So a stop and start of the
+  // sound in the middle of a run does not clear the static: it BRINGS it. Taken out in 8.2.29.
+  // What follows from it: on an iPhone, do not stop, start or make a sound engine during a run
+  // unless the sound has truly stopped. That is `keepsEngine` below, and it fits what 8.2.17's
+  // silent word did (static within seconds: the phone's voice starting also stops and starts the
+  // output) and why the static seemed to come with the voice (until 8.2.22 every recorded line
+  // prodded the phone's voice; since 8.2.16 the double tap that asks for the report also made a
+  // fresh engine). Do not try a stop and start again.)
 
   // Called on every touch, tap and key press, which are the moments a phone
   // allows sound to be started. If the phone has stopped the game's sound (a
@@ -775,7 +706,6 @@ export class AudioEngine {
   // into it only if the old engine has not come back and the spare has truly started.
   // After a swipe the old engine is only asked to carry on, which needs no tap.
   wake(tap = false) {
-    if (this.restarting) return;            // (8.2.28: stopped on purpose for a moment, see restartOutput)
     if (this.flowing) return;
     // (Inside the tap itself the engine there is asked to carry on too, whatever was asked
     // of it a moment ago: the lift of a finger reaches the page twice, and only the second
@@ -953,7 +883,7 @@ export class AudioEngine {
   // after one that would not start (8.2.15: three seconds, doubled by each refusal in a row, up
   // to a minute, so a phone that refuses a kind of tap is not asked at every one).
   canFresh() {
-    if (this._trial || this.restarting) return false;     // (8.2.28: nor in the moment of restartOutput)
+    if (this._trial) return false;
     const fails = this._trialFails || 0;
     const wait = fails ? Math.min(60000, 3000 * 2 ** (fails - 1)) : 0;
     return performance.now() - (this._trialFailedAt || -1e9) > wait;
@@ -991,7 +921,7 @@ export class AudioEngine {
     this.recoveredAt = performance.now();
     this.madeAt = this.recoveredAt;
     this.ctx = ready || newContext();
-    ({ out: this.out, lim: this.limiter, trim: this.trim } = outChain(this.ctx, this.spatial ? MASTER_LEVEL_3D : MASTER_LEVEL));
+    ({ out: this.out, lim: this.limiter } = outChain(this.ctx, this.spatial ? MASTER_LEVEL_3D : MASTER_LEVEL));
     this.mix = this._mixInto(this.out);     // (8.2.0, at the mode's trim)
     this.convolvers = new Map();
     // The world chain and the area echoes belong to the old engine; made again

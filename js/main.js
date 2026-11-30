@@ -94,9 +94,9 @@ async function start() {
   // to begin only straight from a touch.
   speech.speak('Endless Labyrinth. Loading sounds.', { now: true });
   audio = new AudioEngine();
-  // (8.2.28) An iPhone and an iPad: the sound output is stopped and started again after the
-  // game's voice has spoken in a run, against the static only they have (audio.js restartOutput).
-  audio.restartsOutput = isApple(kind);
+  // (8.2.29) An iPhone and an iPad: the sound engine is never renewed during a run, because a
+  // sound engine started in the middle of a run brings the static only they have (audio.js resume).
+  audio.keepsEngine = isApple(kind);
   await audio.unlock();
   // The game's voices are recordings in the sound packs (web 6.1.0): known once the
   // packs have loaded. Until then, the device's voice speaks.
