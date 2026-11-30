@@ -1,6 +1,6 @@
-// Story Mode (web 7.3.0): Bella's recorded lines, the ten chapters and their tasks, the
-// doors, the twist after chapter 5 (all three practice areas), the end of the story,
-// and the chapter list after it.
+// Story Mode (web 7.3.0; twenty-six chapters since 8.2.27): Bella's recorded lines, the chapters
+// and their tasks, the doors, the twist after chapter 13 (all three practice areas), the end of
+// the story, and the chapter list after it.
 // Run: serve the site folder, then
 //   node --import ./tests/github-stub.mjs tests/story.mjs http://localhost:8765
 // It cannot hear: it checks what plays, where, and what the game does. Bella's lines are
@@ -30,12 +30,15 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
     `every one of Story Mode's ${ids.length} lines has its recording in the story-voice pack, and no more`);
   check(head.entries.every((e) => e.kind === 'voice' && buf.slice(12 + n + e.offset, 12 + n + e.offset + 4).toString() === 'OggS'), 'all of them Ogg recordings of kind voice');
   const want = [];
-  for (let c = 1; c <= 22; c++) want.push(`story.${c}.story`, `story.${c}.task`, `story.${c}.done`);
-  want.push('story.2.task2', 'story.5.task2');
-  want.push('story.23.story', 'story.23.end', 'story.twist.twist', 'story.twist.back');
+  for (let c = 1; c <= 25; c++) want.push(`story.${c}.story`, `story.${c}.task`, `story.${c}.done`);
+  want.push('story.2.task2', 'story.5.task2', 'story.11.task2');
+  want.push('story.26.story', 'story.26.end', 'story.twist.twist', 'story.twist.back');
   for (const k of ['battle', 'guardian', 'abyss']) want.push(`story.twist.${k}`, `story.twist.${k}.done`);
-  for (let c = 1; c <= 5; c++) want.push(`story.14.call.${c}`);
-  check(want.every((id) => STORY_LINES[id]) && want.length === ids.length, `the lines (7.5.0): a story, a task and a done line for chapters 1 to 22, second tasks for chapters 2 and 5, chapter 23's story and end, the twist, its three areas, and Bella's five calls: ${ids.length}`);
+  for (let c = 1; c <= 5; c++) want.push(`story.16.call.${c}`);
+  check(want.every((id) => STORY_LINES[id]) && want.length === ids.length, `the lines (8.2.27: twenty-six chapters): a story, a task and a done line for chapters 1 to 25, second tasks for chapters 2, 5 and 11, chapter 26's story and end, the twist, its three areas, and Bella's five calls: ${ids.length}`);
+  check(/over twenty-six chapters/.test(STORY_LINES['story.1.story']) && /^Toy Memory is /.test(STORY_LINES['story.11.story']) && /^Volcanic Caves is /.test(STORY_LINES['story.13.story']) && /^The Edge is /.test(STORY_LINES['story.18.story'])
+    && /forty-five to sixty seconds/.test(STORY_LINES['story.14.story']) && /the edge of an abyss,.* a volcanic cave, a toy memory floor/.test(STORY_LINES['story.24.story']),
+    '8.2.27: chapter 1 says twenty-six chapters; Toy Memory is chapter 11, Volcanic Caves 13, The Edge 18; the Tower chapter names its floor clock, and the Chaos chapter the three new kinds of level');
   check(/headphones/.test(STORY_LINES['story.1.story']) && !/Gemini|Claude/.test(Object.values(STORY_LINES).join(' ')), 'the story is how the game works, not how it was made: chapter 1 is about headphones, and no line names Gemini or Claude');
 }
 
@@ -226,7 +229,7 @@ check(basics.louder && basics.c4 === 'done' && basics.to5, 'chapter 4: the fount
 check(basics.bellOn5 && basics.stepsNot && basics.ran && basics.backed && basics.c5 === 'done' && basics.to6, 'chapter 5: single steps are not running; a held slide up runs toward the bell, and a held slide down walks backwards, still facing it');
 check(basics.knock && basics.c6c === 'done' && basics.to7c, 'chapter 6: a wall knocks and stops you; the corridor walked to its chime is the task done');
 check(basics.small === 'lab' && basics.hall === 'cathedral' && basics.c7e === 'done' && basics.to8, 'chapter 7: a small room\'s echo, then a cathedral\'s');
-check(basics.wait7 === 'task' && /Chapter 8 of 23, The report/.test(basics.report || '') && basics.during === 'task' && basics.c8r === 'done' && basics.to9, 'chapter 8: a double tap gives the report, and once it has been heard the task is done: ' + basics.report);
+check(basics.wait7 === 'task' && /Chapter 8 of 26, The report/.test(basics.report || '') && basics.during === 'task' && basics.c8r === 'done' && basics.to9, 'chapter 8: a double tap gives the report, and once it has been heard the task is done: ' + basics.report);
 
 // ------------------------------------------------------------------ the modes, 8 to 10
 const modes = await page.evaluate(async () => {
@@ -252,7 +255,50 @@ const modes = await page.evaluate(async () => {
   out.explodedThere = tg.every((s) => t.placed.some((p) => p[0] === 'explosion' && Math.hypot(p[1][0] - s.pos[0], p[1][1] - s.pos[1]) < 0.01));
   out.c10b = g.sm.phase;
   out.to11 = await t.through() && t.ch() === 11;
-  // 11. Driving: your engine from the moment you arrive (7.5.1); north ahead, lanes;
+  // 11. Toy Memory (8.2.27): the fountain while Bella talks; the music box; the toy, once; two
+  // enemies in turn; the narrow laser.
+  await t.frames(0.3);
+  const tr = g.sm.room;
+  out.toyQuiet = g.sm.phase === 'story' && !!g.sm.bg && g.sm.bg.name === g._tmName('tm_ambience') && !tr.box.voice;
+  await t.toTask();
+  out.boxOn = !!(tr.box.voice && tr.box.voice.busy) && tr.box.name === g._tmName('tm_beacon');
+  const boxBearing = (Math.atan2(tr.boxPos[0], -tr.boxPos[1]) * 180 / Math.PI + 360) % 360;
+  out.boxPlace = [Math.round(Math.hypot(tr.boxPos[0], tr.boxPos[1]) / 3), Math.round(boxBearing)];
+  t.played.length = 0; g.input('space'); out.noShotYet = t.played.includes('empty_click') && !t.played.includes('laser');
+  await t.walkTo(tr.boxPos, 2.5); await t.frames(0.2);
+  out.opened = !tr.box && t.played.includes(g._tmName('tm_box_open')) && g.sm.phase === 'task';
+  for (let i = 0; i < 40 && !tr.toyPlays; i++) await t.frames(0.1);
+  for (let i = 0; i < 60 && tr.step === 0; i++) await t.frames(0.1);
+  out.toyOnce = tr.toyPlays === 1 && t.played.filter((n) => n === tr.toy).length === 1 && tr.step === 1;
+  out.noEnemiesYet = tr.enemies.length === 0;
+  await t.frames(0.2);
+  out.task2 = t.lines.some((l) => l[0] === 'story.11.task2') && tr.enemies.length === 0;
+  await t.skip(); await t.frames(0.6);
+  const en = tr.enemies;
+  const slotOf = (e) => Math.round(((Math.atan2(e.pos[0] - g.playerPos[0], -(e.pos[1] - g.playerPos[1])) * 180 / Math.PI + 360) % 360) / 30) % 12;
+  const gap = en.length === 2 ? Math.min((slotOf(en[1]) - slotOf(en[0]) + 12) % 12, (slotOf(en[0]) - slotOf(en[1]) + 12) % 12) : 0;
+  out.two = en.length === 2 && en.every((e) => Math.abs(Math.hypot(e.pos[0] - g.playerPos[0], e.pos[1] - g.playerPos[1]) - 15) < 0.01) && gap >= 4
+    && en.filter((e) => e.match).length === 1 && en.find((e) => e.match).sound === tr.toy && en.find((e) => !e.match).sound !== tr.toy;
+  const at0 = g.playerPos.join(); t.played.length = 0; g.input('up');
+  out.stand = g.playerPos.join() === at0 && t.played.includes('boundary');
+  t.placed.length = 0; await t.frames(7.0);
+  const turns = t.placed.filter((pl) => en.some((e) => e.sound === pl[0])).map((pl) => pl[0]);
+  out.inTurn = turns.length >= 3 && turns.every((n, i) => i === 0 || n !== turns[i - 1]) && turns.includes(en[0].sound) && turns.includes(en[1].sound)
+    && t.placed.filter((pl) => pl[0] === en[0].sound).every((pl) => Math.hypot(pl[1][0] - en[0].pos[0], pl[1][1] - en[0].pos[1]) < 0.01);
+  const wrong = en.find((e) => !e.match); const right = en.find((e) => e.match);
+  t.face(wrong.pos); t.played.length = 0; g.input('space'); await t.frames(0.1);
+  out.wrongBuzz = t.played.includes('laser') && t.played.includes(g._tmName('tm_wrong')) && g.sm.phase === 'task' && tr.enemies.length === 2;
+  await t.frames(0.7);
+  g._turnStop(); g._face(Math.atan2(right.pos[0] - g.playerPos[0], -(right.pos[1] - g.playerPos[1])) + 20 * Math.PI / 180, true);
+  t.played.length = 0; g.input('space'); await t.frames(0.1);
+  out.narrow = t.played.includes(g._tmName('tm_wrong')) && g.sm.phase === 'task';      // twenty degrees off: a miss
+  await t.frames(0.7);
+  t.face(right.pos); t.played.length = 0; t.placed.length = 0; g.input('space'); await t.frames(0.6);
+  out.rightShot = t.placed.some((pl) => pl[0] === 'explosion' && Math.hypot(pl[1][0] - right.pos[0], pl[1][1] - right.pos[1]) < 0.01) && t.played.includes(g._tmName('tm_vanish'));
+  out.c11t = g.sm.phase;
+  await t.skip(); const at1 = g.playerPos.join(); g._turnStop(); g._face(0, true); g.input('up'); out.walksAgain = g.playerPos.join() !== at1;
+  out.to12d = await t.through() && t.ch() === 12;
+  // 12. Driving: your engine from the moment you arrive (7.5.1); north ahead, lanes;
   // the car waits in your lane until you move.
   await t.frames(0.3);
   out.engineAtOnce = g.sm.phase === 'story' && t.played.includes('engine_8') && !!(g.sm.room.engine && g.sm.room.engine.busy);
@@ -268,12 +314,59 @@ const modes = await page.evaluate(async () => {
   await t.frames(2.0);
   out.c10 = g.sm.phase;
   await t.skip(); out.walkAgain = g._turnsNow();
+  out.to13v = await t.through() && t.ch() === 13;
+  // 13. Volcanic Caves (8.2.27): the cave's air, the lava and your engine from the moment you
+  // arrive; the throttle held; a bomb that cannot go off; the hole.
+  await t.frames(0.3);
+  const cv = g.sm.room;
+  out.caveAtOnce = g.sm.phase === 'story' && !!(cv.engine && cv.engine.busy) && /^engine_/.test(cv.engine.name) && !!g.sm.bg && g.sm.bg.name === g._vcName('vc_air')
+    && g.sm.extra.some((v) => v && v.name === g._vcName('vc_lava'));
+  out.driveGestures = g.mode.gestureMode(g) === 'drive' && g._turnsNow();
+  g.input('accel_on'); await t.frames(0.5); out.notYet = g.playerPos.join() === '0,0'; g.input('accel_off');
+  t.placed.length = 0;
+  await t.toTask(); await t.frames(1.3);
+  out.ticks = t.placed.filter((pl) => /^vc_t[io]ck$/.test(pl[0]) && Math.hypot(pl[1][0] - cv.bomb.pos[0], pl[1][1] - cv.bomb.pos[1]) < 0.01).length;
+  out.tickTock = t.placed.some((pl) => pl[0] === 'vc_tick') && t.placed.some((pl) => pl[0] === 'vc_tock');
+  out.holeBeeps = t.placed.filter((pl) => /^prox_/.test(pl[0]) && Math.hypot(pl[1][0] - cv.hole[0], pl[1][1] - cv.hole[1]) < 0.01).length;
+  const holeBearing = Math.round(((Math.atan2(cv.hole[0], -cv.hole[1]) * 180 / Math.PI + 360) % 360) / 30);
+  out.holePlace = [Math.round(Math.hypot(cv.hole[0], cv.hole[1])), holeBearing];
+  g.input('up'); out.noStep = g.playerPos.join() === '0,0';
+  // The bomb cannot go off: driven onto, nothing happens.
+  g.playerPos = [...cv.bomb.pos]; await t.frames(0.3); out.bombHarmless = g.sm.phase === 'task' && g.sm.chapter === 13;
+  // The cave's edge: a thud of rock, and the car stops.
+  g.playerPos = [28.0, 0]; g._turnStop(); g._face(Math.PI / 2, true); t.played.length = 0;
+  g.input('accel_on'); await t.frames(1.5); g.input('accel_off');
+  out.rock = t.played.includes(g._vcName('vc_rock')) && g.playerPos[0] <= 29.01 && cv.speed === 0;
+  // Turned to the hole, the throttle held: the car gathers speed, the engine rises, and it drops in.
+  g.playerPos = [0, 0]; t.face(cv.hole); const band0 = cv.band; t.played.length = 0;
+  g.input('accel_on'); await t.frames(1.0);
+  out.drives = cv.speed > 4 && Math.hypot(g.playerPos[0], g.playerPos[1]) > 2 && cv.band > band0;
+  g.input('accel_off'); const sp = cv.speed; await t.frames(0.4); out.coasts = cv.speed < sp && cv.speed > 0;
+  g.input('accel_on'); await t.frames(0.3); g.input('down'); out.brake = cv.speed === 0 && !cv.throttle;
+  g.input('accel_on');
+  for (let i = 0; i < 100 && !cv.drop && g.sm.phase === 'task'; i++) await t.frames(0.1);
+  out.pop = t.played.includes(g._vcName('vc_pop')) && cv.speed === 0;
+  out.stillTask = g.sm.phase === 'task';
+  for (let i = 0; i < 40 && g.sm.phase === 'task'; i++) await t.frames(0.1);
+  out.land = t.played.includes(g._vcName('vc_land')); out.c13v = g.sm.phase;
+  await t.skip();
+  out.onFoot = !cv.cave && g.mode.gestureMode(g) === null && !(cv.engine && cv.engine.busy);
   return out;
 });
 check(modes.beeps >= 2 && modes.higher && modes.c8 === 'done' && modes.to10, `chapter 9: the exit beeps from where it is, higher as you close in; reached, the task is done (${modes.beeps} beeps)`);
 check(modes.three && modes.hits === 3 && modes.explodedThere && modes.c10b === 'done' && modes.to11, 'chapter 10: (7.5.1) each one goes down with Battle Mode\'s explosion, from where it stood; three enemies standing still, shot down');
-check(modes.engineAtOnce && modes.carQuiet, 'chapter 11: your engine runs from the moment you arrive, while Bella talks; the car comes only after (7.5.1)');
-check(modes.noTurn && modes.engine && modes.waits && modes.lane && modes.edge && modes.c10 === 'done' && modes.walkAgain, 'chapter 11: north ahead and your engine; the car waits in your lane; a change of lane lets it pass (and the road has edges); then on foot again');
+check(modes.toyQuiet && modes.boxOn && modes.boxPlace[0] === 4 && modes.boxPlace[1] % 30 === 0 && ![0, 30, 150, 180, 210, 330].includes(modes.boxPlace[1]) && modes.noShotYet,
+  `chapter 11, Toy Memory (8.2.27): the fountain while Bella talks; then the music box, four steps away on a quick turn's step, never ahead or behind (${modes.boxPlace[1]} degrees); no laser before the enemies`);
+check(modes.opened && modes.toyOnce && modes.task2 && modes.noEnemiesYet, 'chapter 11: walked into, the box opens and the toy plays once; then Bella\'s second line, and no enemy before it');
+check(modes.two && modes.stand && modes.inTurn, 'chapter 11: two enemies five steps away, a third of a circle apart or more, one with the toy\'s sound; they sound in turn, and a step only buzzes');
+check(modes.wrongBuzz && modes.narrow && modes.rightShot && modes.c11t === 'done' && modes.walksAgain && modes.to12d, 'chapter 11: the wrong one, or a shot twenty degrees off, only buzzes; the right one goes down, the other vanishes, and the door opens');
+check(modes.engineAtOnce && modes.carQuiet, 'chapter 12: your engine runs from the moment you arrive, while Bella talks; the car comes only after (7.5.1)');
+check(modes.to13v && modes.caveAtOnce && modes.driveGestures && modes.notYet, 'chapter 13, Volcanic Caves (8.2.27): the cave\'s air, the lava and your engine from the moment you arrive; the cave is driven, and turns with you; nothing moves before the task');
+check(modes.ticks >= 2 && modes.tickTock && modes.holeBeeps >= 1 && modes.holePlace[0] === 24 && modes.holePlace[1] >= 2 && modes.holePlace[1] <= 10 && modes.noStep && modes.bombHarmless,
+  `chapter 13: a bomb ticks like a clock and cannot go off; the hole beeps from where it is, never straight ahead (${modes.holePlace[1] * 30} degrees); a swipe up is not a step`);
+check(modes.rock && modes.drives && modes.coasts && modes.brake, 'chapter 13: the throttle held gathers speed and the engine rises; lifted, the car coasts; a swipe down brakes; the cave\'s edge stops it with a thud of rock');
+check(modes.pop && modes.stillTask && modes.land && modes.c13v === 'done' && modes.onFoot, 'chapter 13: into the hole: the pop, then the landing, then the task is done, and you are on foot for the door');
+check(modes.noTurn && modes.engine && modes.waits && modes.lane && modes.edge && modes.c10 === 'done' && modes.walkAgain, 'chapter 12: north ahead and your engine; the car waits in your lane; a change of lane lets it pass (and the road has edges); then on foot again');
 
 // ------------------------------------------------------------------ the twist
 const tw = await page.evaluate(async () => {
@@ -317,37 +410,63 @@ const tw = await page.evaluate(async () => {
   out.back = t.ch(); out.noTwist = !g.sm.twist;
   return out;
 });
-check(tw.through && tw.line === 'story.twist.twist' && !tw.thunderFirst && tw.thunder && tw.areaWaits && tw.areaLine && tw.targetsQuiet, `after chapter 11's door (Driving), the twist (${tw.twist}): Bella's line first, then the thunder, then the area, its targets sounding only after her line`);
+check(tw.through && tw.line === 'story.twist.twist' && !tw.thunderFirst && tw.thunder && tw.areaWaits && tw.areaLine && tw.targetsQuiet, `after chapter 13's door (Volcanic Caves), the twist (${tw.twist}): Bella's line first, then the thunder, then the area, its targets sounding only after her line`);
 check(tw.battle.targets === 3 && tw.battle.hits === 3 && tw.battle.done === 'done', 'the battle area: three enemies standing still, shot down');
 check(tw.guardian.targets === 1 && tw.guardian.hits === 2 && tw.guardian.down && tw.guardian.done === 'done', 'the island guardian: three centred shots');
 check(tw.abyss.farClick && tw.abyss.glass && tw.abyss.smash && tw.abyss.done === 'done', 'the abyss: glass underfoot, the case smashed only within reach');
-check(tw.back === 12 && tw.noTwist, 'then back into the story: chapter 12');
+check(tw.back === 14 && tw.noTwist, 'then back into the story: chapter 14');
 
 // ------------------------------------------------------------------ chapters 11 to 20
 const late = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const out = {};
   const goal = async (pos, near) => { await t.toTask(); await t.walkTo(pos(), near); await t.frames(0.2); return g.sm.phase; };
   out.c11 = await goal(() => g.sm.room.goal, 1.0); out.stairs = t.played.includes('stairs_beacon');
-  out.to12 = await t.through() && t.ch() === 13;
+  out.to12 = await t.through() && t.ch() === 15;
   await t.toTask(); await t.frames(2.0); out.ding = t.placed.some((p) => p[0] === 'elevator_ding');
   await t.walkTo(g.sm.room.goal, 1.0); await t.frames(0.2); out.c12 = g.sm.phase; out.sand = t.played.some((n) => /step_sand/.test(n));
-  out.to13 = await t.through() && t.ch() === 14;
+  out.to13 = await t.through() && t.ch() === 16;
   await t.toTask(); await t.frames(3.5);
   const bella = g.sm.room.bella;
-  const calls = t.lines.filter((l) => /story\.14\.call/.test(l[0]));
+  const calls = t.lines.filter((l) => /story\.16\.call/.test(l[0]));
   out.calls = calls.length > 0 && calls.every((l) => l[1] && Math.hypot(l[1][0] - bella[0], l[1][1] - bella[1]) < 0.01);
   g.sm.say.queue = []; if (g.sm.say.voice) g.sm.say.voice.stop(); g.sm.say.until = 0;
   await t.walkTo(bella, 4.0); await t.frames(0.1); out.c13 = g.sm.phase;
-  out.to14 = await t.through() && t.ch() === 15;
+  out.to14 = await t.through() && t.ch() === 17;
   out.door14Quiet = !!(g.sm.door && !g.sm.door.voice);
   await t.toTask(); await t.frames(0.1); out.door14On = !!(g.sm.door && g.sm.door.voice);
   await t.walkTo(g.sm.door.pos, 1.0); await t.frames(0.1); out.c14 = g.sm.phase;
-  await t.skip(); await t.frames(0.2); out.to15 = t.ch() === 16;
+  await t.skip(); await t.frames(0.2); out.toEdge = t.ch() === 18;
+  // 18. The Edge (8.2.27): the wind while Bella talks; the buzzer; glass that clinks or falls away;
+  // steps square to the path; nobody falls.
+  // (The lines heard out above ran on into this chapter's: it is begun again, to hear its start.)
+  g._smChapter(18); await t.frames(0.3);
+  const er = g.sm.room;
+  out.edgeQuiet = g.sm.phase === 'story' && !!g.sm.bg && !er.buzz.voice && !t.played.includes('mu_buzzer');
+  t.played.length = 0; g.input('space'); out.noGlassYet = t.played.length === 0;
+  await t.toTask(); await t.frames(1.0);
+  out.buzzer = t.played.includes('mu_buzzer') && !!(er.buzz.voice && er.buzz.voice.busy);
+  g._turnStop(); g._face(0, true); t.played.length = 0; g.input('space');
+  out.clink = t.played.includes(g._edName('ed_glass_stone')) && !t.played.includes(g._edName('ed_glass_whoosh'));
+  // A step goes in the main direction nearest the way you face: thirty degrees off north is north.
+  g._face(Math.PI / 6, true); g.input('up'); out.square = g.playerPos.join() === '0,-3'; out.gravel = t.played.some((n) => /^ed_step_/.test(n));
+  await t.path([[0, -12]]);
+  g._turnStop(); g._face(0, true); await t.frames(0.4); t.played.length = 0; g.input('space');
+  out.whoosh = t.played.includes(g._edName('ed_glass_whoosh')) && er.drops.length === 1;
+  g.input('up'); out.noFall = g.playerPos.join() === '0,-12' && t.played.includes(g._edName('ed_kick')) && g.sm.phase === 'task' && g.state === 'story';
+  await t.frames(2.6); out.below = t.played.includes(g._edName('ed_glass_below'));
+  g._face(-Math.PI / 2, true); g.input('up'); out.noFallWest = g.playerPos.join() === '0,-12';
+  await t.path([[6, -12], [6, -24]]); out.notYet = g.sm.phase === 'task';
+  await t.path([[6, -27]]); await t.frames(0.2);
+  out.c18e = g.sm.phase; out.buzzOff = !er.buzz;
+  await t.skip();
+  out.edgeDoor = !!g.sm.door && g.sm.door.pos.join() === '6,-39';
+  t.played.length = 0; g._turnStop(); g._face(Math.PI / 2, true); await t.frames(0.4); g.input('space'); out.glassAfter = t.played.includes(g._edName('ed_glass_stone'));
+  out.to15 = await t.through() && t.ch() === 19;
   await t.toTask(); await t.frames(2.0); out.board = t.placed.some((p) => p[0] === 'wp_board');
   t.played.length = 0;
   await t.walkTo(g.sm.room.board, 4.0); await t.frames(0.1); out.c15 = g.sm.phase;
   out.dryFeet = t.played.some((n) => /^step_stone_/.test(n)) && !t.played.some((n) => /water_step/.test(n));
-  out.to16 = await t.through() && t.ch() === 17;
+  out.to16 = await t.through() && t.ch() === 20;
   await t.toTask();
   await t.walkTo(g.sm.room.memory, 3.0); await t.frames(0.1); out.tune = g.sm.phase;
   await t.frames(3.5);
@@ -355,7 +474,7 @@ const late = await page.evaluate(async () => {
   out.case = !!c && g.sm.phase === 'task';
   await t.walkTo(c.pos, 3.0); t.face(c.pos); await t.frames(0.1); g.input('space');
   out.smash = t.played.includes('ut_glass_smash'); out.c16 = g.sm.phase;
-  out.to17 = await t.through() && t.ch() === 18;
+  out.to17 = await t.through() && t.ch() === 21;
   await t.toTask();
   const r = g.sm.room;
   out.aOnly = r.vb && r.vb.r < 0.01 && r.va.r > 0.1;
@@ -363,7 +482,7 @@ const late = await page.evaluate(async () => {
   for (let i = 0; i < 8 && g.sm.phase === 'task'; i++) { g.input('up'); await t.frames(0.1); }
   out.bNow = r.vb && r.vb.r > r.va.r;
   out.c17 = g.sm.phase;
-  out.toCompass = await t.through() && t.ch() === 19;
+  out.toCompass = await t.through() && t.ch() === 22;
   // 19. The compass: the safe zone is silent; the compass on (a held finger), its beep
   // from the goal, higher facing it; followed there.
   await t.toTask();
@@ -380,7 +499,7 @@ const late = await page.evaluate(async () => {
   await t.walkTo(cr.goal, 1.0); await t.frames(3.0);
   out.arrived = t.said.some((x) => /You are in the safe zone\. Compass off\./.test(x));
   out.c19 = g.sm.phase;
-  out.toHazel = await t.through() && t.ch() === 20;
+  out.toHazel = await t.through() && t.ch() === 23;
   // 20. Mother Hazel: she greets from where she stands; met, her story, her gift.
   await t.toTask(); await t.frames(4.0);
   const hz = g.sm.room.hazel;
@@ -393,11 +512,11 @@ const late = await page.evaluate(async () => {
   out.hazelLines = t.lines.map((l) => l[0]).filter((x) => /^witch\.(story|gift)/.test(x)).join();
   out.gift = t.played.includes('potion_drink');
   out.c20 = g.sm.phase;
-  out.to21 = await t.through() && t.ch() === 21;
+  out.to21 = await t.through() && t.ch() === 24;
   out.chaosExit = !!g.sm.room.exit && !g.sm.door;
   out.c18 = await goal(() => g.sm.room.exit, 1.0);
   out.exitQuiet = !g.sm.room.exitSound;
-  out.to19 = await t.through() && t.ch() === 22;
+  out.to19 = await t.through() && t.ch() === 25;
   // 22. Events: north ahead; each swipe a step that way.
   await t.toTask();
   out.noTurn19 = !g._turnsNow();
@@ -415,12 +534,12 @@ const late = await page.evaluate(async () => {
   out.picked = t.played.filter((n) => n === 'event_pickup_bell').length;
   out.c19e = g.sm.phase;
   await t.skip();
-  for (let i = 0; i < 40 && t.ch() === 22; i++) {
+  for (let i = 0; i < 40 && t.ch() === 25; i++) {
     const d = g.sm.door.pos; const dx = d[0] - g.playerPos[0]; const dy = d[1] - g.playerPos[1];
     g.input(Math.abs(dx) > 1.6 ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
     await t.frames(0.1);
   }
-  out.to20 = t.ch() === 23;
+  out.to20 = t.ch() === 26;
   out.before = !!(g.sm.door && g.sm.door.open);
   await t.skip();
   out.lines20 = t.lines.slice(-2).map((l) => l[0]).join();
@@ -429,19 +548,22 @@ const late = await page.evaluate(async () => {
   out.finished = t.said.some((x) => /Story Mode finished/.test(x));
   return out;
 });
-check(late.c11 === 'done' && late.stairs && late.to12, 'chapter 12: the stairs beacon, walked to');
-check(late.ding && late.c12 === 'done' && late.sand && late.to13, 'chapter 13: the elevator\'s hum and chime, on sand, walked to');
-check(late.calls && late.c13 === 'done' && late.to14, 'chapter 14: Bella calls from where she stands; reaching her is the task');
-check(late.door14Quiet && late.door14On && late.c14 === 'done' && late.to15, 'chapter 15: the door, the goal, sounds only once Bella has given the task');
-check(late.dryFeet, 'chapter 16: the park\'s ordinary footsteps, not wading (7.5.1)');
-check(late.board && late.c15 === 'done' && late.to16, 'chapter 16: the diving board among the park\'s sounds');
-check(late.tune === 'tune' && late.case && late.smash && late.c16 === 'done' && late.to17, 'chapter 17: the memory\'s tune, then a glass case to smash');
-check(late.aOnly && late.bNow && late.c17 === 'done' && late.toCompass, 'chapter 18: one place\'s background gives way to the next across the border');
-check(late.silent && late.on && late.pitch && late.arrived && late.c19 === 'done' && late.toHazel, 'chapter 19: the safe zone is silent; a held finger turns the compass on, it names the goal and how far, beeps higher facing it, and says when you arrive');
-check(late.greets && late.herVoice && late.hazelLines === 'witch.story.001,witch.gift.001' && late.gift && late.c20 === 'done' && late.to21, 'chapter 20: Mother Hazel greets from where she stands, in her own recorded voice; beside her, her story and her gift');
-check(late.chaosExit && late.c18 === 'done' && late.exitQuiet && late.to19, 'chapter 21: the exit\'s Morse signal, reached; it falls silent, and the door opens elsewhere (7.5.1)');
-check(late.noTurn19 && late.east && late.picked === 3 && late.c19e === 'done' && late.to20, 'chapter 22: north ahead, a step each way, three chimes collected');
-check(!late.before && late.lines20 === 'story.23.story,story.23.end' && late.menu === 'menu' && late.done2 && late.finished, 'chapter 23: no task; the last door leads back to the menu, the story marked as walked');
+check(late.c11 === 'done' && late.stairs && late.to12, 'chapter 14: the stairs beacon, walked to');
+check(late.ding && late.c12 === 'done' && late.sand && late.to13, 'chapter 15: the elevator\'s hum and chime, on sand, walked to');
+check(late.calls && late.c13 === 'done' && late.to14, 'chapter 16: Bella calls from where she stands; reaching her is the task');
+check(late.door14Quiet && late.door14On && late.c14 === 'done' && late.to15, 'chapter 17: the door, the goal, sounds only once Bella has given the task');
+check(late.toEdge && late.edgeQuiet && late.noGlassYet && late.buzzer && late.clink && late.square && late.gravel, 'chapter 18, The Edge (8.2.27): only the wind while Bella talks, and the buzzer once she has given the task; glass thrown onto the path clinks; a step goes square to the path, on gravel');
+check(late.whoosh && late.noFall && late.below && late.noFallWest, 'chapter 18: at the edge the glass whooshes away and breaks far below; a step off the path is not taken, a loose stone goes over instead, and nobody falls');
+check(late.notYet && late.c18e === 'done' && late.buzzOff && late.edgeDoor && late.glassAfter && late.to15, 'chapter 18: the path walked to the buzzer is the task done; the door is at the far side\'s end, and glass can still be thrown on the way to it');
+check(late.dryFeet, 'chapter 19: the park\'s ordinary footsteps, not wading (7.5.1)');
+check(late.board && late.c15 === 'done' && late.to16, 'chapter 19: the diving board among the park\'s sounds');
+check(late.tune === 'tune' && late.case && late.smash && late.c16 === 'done' && late.to17, 'chapter 20: the memory\'s tune, then a glass case to smash');
+check(late.aOnly && late.bNow && late.c17 === 'done' && late.toCompass, 'chapter 21: one place\'s background gives way to the next across the border');
+check(late.silent && late.on && late.pitch && late.arrived && late.c19 === 'done' && late.toHazel, 'chapter 22: the safe zone is silent; a held finger turns the compass on, it names the goal and how far, beeps higher facing it, and says when you arrive');
+check(late.greets && late.herVoice && late.hazelLines === 'witch.story.001,witch.gift.001' && late.gift && late.c20 === 'done' && late.to21, 'chapter 23: Mother Hazel greets from where she stands, in her own recorded voice; beside her, her story and her gift');
+check(late.chaosExit && late.c18 === 'done' && late.exitQuiet && late.to19, 'chapter 24: the exit\'s Morse signal, reached; it falls silent, and the door opens elsewhere (7.5.1)');
+check(late.noTurn19 && late.east && late.picked === 3 && late.c19e === 'done' && late.to20, 'chapter 25: north ahead, a step each way, three chimes collected');
+check(!late.before && late.lines20 === 'story.26.story,story.26.end' && late.menu === 'menu' && late.done2 && late.finished, 'chapter 26: no task; the last door leads back to the menu, the story marked as walked');
 
 // ------------------------------------------------------------------ the chapter list
 const list = await page.evaluate(async () => {
@@ -465,7 +587,7 @@ const list = await page.evaluate(async () => {
   g._stopRunSounds(); g.runId += 1; g._toMenu();
   // (7.5.2) With the Speech setting Off, Mother Hazel is found by a beacon where she stands.
   const muted = g.tts.muted; g.tts.muted = () => true;
-  g.startStory(20);
+  g.startStory(23);
   for (let i = 0; i < 10 && g.sm.phase === 'story'; i++) await t.skip();
   await t.frames(1.5);
   const hz = g.sm.room.hazel; const bc = g.sm.room.beacon;
@@ -476,13 +598,13 @@ const list = await page.evaluate(async () => {
 });
 check(list.hazelBeacon, 'with the Speech setting Off, a beacon sounds where Mother Hazel stands (7.5.2)');
 const aways = await page.evaluate(() => window.__t.doorAways);
-const near = aways.filter(([n, d]) => n !== 15 && d !== null && d < 11.9);
-check(aways.length >= 20 && near.length === 0, `every door opens at least four steps from where you stand (7.5.1), but the Abyss's, which is the goal: ${near.map(([n, d]) => `chapter ${n} ${d.toFixed(1)}`).join(', ') || 'none nearer'}`);
-check(list.state === 'story_menu' && /Choose a chapter\. Chapter 1, Welcome/.test(list.first) && list.back === 'Back to the main menu' && list.twenty === 'Chapter 23, Help and settings', 'once walked, Story Mode opens with the list of twenty-three chapters: ' + list.first);
-check(list.fourteen === 'Chapter 17, The Museum' && list.started === 'story' && list.chapter === 17 && list.twistDone, 'a chapter chosen from the list begins there (past chapter 11, no twist)');
-check(/Chapter 17 of 23, The Museum/.test(list.report || ''), 'double tap: the chapter: ' + list.report);
+const near = aways.filter(([n, d]) => n !== 17 && d !== null && d < 11.9);
+check(aways.length >= 23 && near.length === 0, `every door opens at least four steps from where you stand (7.5.1), but the Abyss's, which is the goal: ${near.map(([n, d]) => `chapter ${n} ${d.toFixed(1)}`).join(', ') || 'none nearer'}`);
+check(list.state === 'story_menu' && /Choose a chapter\. Chapter 1, Welcome/.test(list.first) && list.back === 'Back to the main menu' && list.twenty === 'Chapter 26, Help and settings', 'once walked, Story Mode opens with the list of twenty-six chapters: ' + list.first);
+check(list.fourteen === 'Chapter 20, The Museum' && list.started === 'story' && list.chapter === 20 && list.twistDone, 'a chapter chosen from the list begins there (past chapter 13, no twist)');
+check(/Chapter 20 of 26, The Museum/.test(list.report || ''), 'double tap: the chapter: ' + list.report);
 check(list.quit === 'confirm_exit' && list.menu === 'menu', 'Escape asks before leaving, as in every mode');
-check(list.nine === 9 && list.nineTwist, 'from chapter 9, the twist still comes after chapter 11');
+check(list.nine === 9 && list.nineTwist, 'from chapter 9, the twist still comes after chapter 13');
 
 check(errors.length === 0, 'no errors: ' + errors.slice(0, 5).join(' | '));
 await browser.close();

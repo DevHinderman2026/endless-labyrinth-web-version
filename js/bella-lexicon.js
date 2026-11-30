@@ -23,6 +23,8 @@
 // said by the device's own voice instead: never silence and never a guess. The
 // tests (tests/bella.mjs) list every word of the game that is not here.
 // Written by hand for web 6.0.0 (19 November 2026); not yet checked by ear.
+// (8.2.27: fifteen words for Story Mode's three new chapters: bends, buzzer, cavern, clink, clocks,
+// crossings, deepest, earth, gravel, hole, lava, narrow, solve, volcanic, whooshes.)
 
 export const LEXICON = Object.freeze({
   "a": "ə", "abandoning": "əbˈændənɪŋ", "about": "əbˈWt", "above": "əbˈʌv",
@@ -655,8 +657,8 @@ export const LEXICON = Object.freeze({
   "chapters": "ʧˈæptəɹz", "speaker": "spˈikəɹ", "centring": "sˈɛntəɹɪŋ", "opened": "ˈOpənd",
   "dullness": "dˈʌlnəs", "tiny": "tˈIni", "you'd": "jˈud", "inspired": "ɪnspˈIəɹd",
   "attractions": "ətɹˈækʃənz", "attraction": "ətɹˈækʃən", "token": "tˈOkən", "beware": "bəwˈɛɹ",
-  "bottomless": "bˈɑɾəmləs", "pools": "pˈulz", "grounds": "ɡɹˈWndz", "bar": "bˈɑɹ", "tour": "tˈʊɹ",
-  "greeting": "ɡɹˈiɾɪŋ",
+  "bottomless": "bˈɑɾəmləs", "pools": "pˈulz", "grounds": "ɡɹˈWndz", "bar": "bˈɑɹ", "bends": "bˈɛndz", "buzzer": "bˈʌzəɹ", "cavern": "kˈævəɹn", "clink": "klˈɪŋk", "clocks": "klˈɑks", "crossings": "kɹˈɔsɪŋz", "deepest": "dˈipəst", "earth": "ˈɜɹθ", "gravel": "ɡɹˈævᵊl", "tour": "tˈʊɹ",
+  "greeting": "ɡɹˈiɾɪŋ", "hole": "hˈOl", "lava": "lˈɑvə", "narrow": "nˈæɹO", "solve": "sˈɑlv", "volcanic": "vɑlkˈænɪk", "whooshes": "wˈuʃᵻz",
 });
 
 // Words said differently by what comes next (see bella-words.js): "the" and "to"

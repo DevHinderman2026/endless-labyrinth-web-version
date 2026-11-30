@@ -10,6 +10,9 @@ const SENTENCES = [
   // Web 5.0.0: the walking modes turn with you (General Gestures, General Turning
   // and the modes' own help). On a computer an arrow can be held, to turn or to run.
   [/In a menu, swipe up and down to move through it\./g, 'In a menu, use the up and down arrows to move through it.'],
+  // (8.2.27) Story Mode's help: the Volcanic Caves and The Edge chapters.
+  [/In the Volcanic Caves chapter you drive as in that mode: slide a finger up and hold it, or hold the up arrow, to accelerate, lift it and flick left or right to turn, and swipe down to brake\. In The Edge's chapter a tap with two fingers, or the spacebar, throws glass,/g,
+    "In the Volcanic Caves chapter you drive as in that mode: hold the up arrow to accelerate, let it go and press the left or right arrow to turn, and press the down arrow to brake. In The Edge's chapter the spacebar throws glass,"],
   [/flick left or right for a quick turn of 30 degrees, and swipe up to take one step the way you are facing, or down to take one step straight back\./g,
     'press the left or right arrow for a quick turn of 30 degrees, and the up arrow to take one step the way you are facing, or the down arrow to take one step straight back.'],
   [/Slide a finger left or right and keep it on the screen, and you keep turning for as long as it stays there, moving or resting, and stop the moment you lift it\. What tells a flick from a slide is only how soon the finger lifts\./g,

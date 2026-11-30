@@ -10,7 +10,7 @@
 // When the task is done a door opens: find it by ear and walk through it. Nothing can
 // hurt you, there is no clock, and no task can be failed.
 //
-// Midway, once, after chapter 11, Driving (Russell: "but not everything is so easy"), you are
+// Midway, once, after chapter 13, Volcanic Caves (until 8.2.27: Driving) (Russell: "but not everything is so easy"), you are
 // dropped into one practice area at random: a battle whose three enemies stand still, an
 // island's guardian that never moves, or the abyss with a glass case to smash. Bella says
 // what it is, you finish its one task, and you are pulled back into the story.
@@ -30,6 +30,11 @@ import { CASE_SOUND, CASE_CHIME, CASE_SMASH, CASE_REACH, AMBIENCE_LEVEL, BACKGRO
 import { AB_IDLE, AB_BACKGROUND, AB_STEPS_GLASS, AB_THUNDERS } from './abyss.js';
 import { tuneSound } from './museum.js';
 import { makeSounds as makeUltimateSounds, compassName, COMPASS_BEEP_EVERY, COMPASS_BEEP_TURNING, GUIDE_LEVEL } from './ultimate.js';
+import { TM_AMBIENCE, TM_BEACON, TM_OPEN, TM_WRONG, TM_VANISH, TM_AIM_DEG, TM_ENEMY_DIST, TM_TURN_GAP, TM_ROUND_PAUSE, TM_BOX_REACH, TM_ENEMY_SOUNDS, slotPos } from './toymemory.js';
+import { VC_AIR, VC_LAVA, VC_TICK, VC_TOCK, VC_ROCK, VC_POP, VC_LAND, VC_ACCEL, VC_COAST, VC_ENGINE_BANDS, VC_ENGINE_BLEND, VC_ENGINE_LEVEL, VC_TICK_EVERY, VC_LAND_AT, VC_AIR_LEVEL, lavaLevel } from './volcanic.js';
+import { ED_STEPS, ED_GLASS_STONE, ED_GLASS_WHOOSH, ED_GLASS_BELOW, ED_KICK, ED_DROP_DELAY, ED_DROP_LEVEL, ED_THROW_GAP, ED_BACKGROUND, ED_BUZZ_GAIN, ED_BUZZ_RANGE, ED_BUZZ_FLOOR, mainOf } from './edge.js';
+import { MU_BUZZER, MU_BUZZ_GAP, MU_BUZZ_LEN } from './museum.js';
+import { COMPASS_DIRS } from '../turning.js';
 import { STORY_LINES } from '../storymode-lines.js';
 import { RULES } from '../sound-rules.js';
 
@@ -105,6 +110,25 @@ export const SM_ENEMIES = 3;
 export const SM_AIM = 0.3;                      // a shot hits what is centred within this share of its distance
 export const SM_GUARDIAN_HITS = 3;
 export const SM_GUARDIAN_GAIN = 1.3;
+// (8.2.27) Toy Memory's chapter: the music box four steps away, on one of the quick turn's steps
+// (never straight ahead or behind, so you turn to it); the toy a moment after the box opens; two
+// enemies, as in the mode's first rounds.
+export const SM_TOY_BOX_STEPS = 4;
+export const SM_TOY_BOX_SLOTS = [2, 3, 4, 8, 9, 10];
+export const SM_TOY_AFTER_OPEN = 0.9;           // seconds from the box opening to the toy
+export const SM_TOY_AFTER_TOY = 0.6;            // and from the toy's end to Bella's second line
+export const SM_TOY_SHOT_GAP = 0.6;
+// Volcanic Caves' chapter: the hole this far away, any way but ahead; a bomb ticking off to one
+// side of the way to it (it cannot go off here); the car gentler than the mode's own (18.7).
+export const SM_CAVE_HOLE = 24.0;
+export const SM_CAVE_BOMB = 15.0;
+export const SM_CAVE_SPEED = 10.0;
+export const SM_CAVE_REACH = 3.0;
+export const SM_CAVE_LAVA_DEPTH = 4;            // the lava as loud as in the mode's fourth cave
+export const SM_CAVE_EDGE = SM_HALF - 1.0;
+// The Edge's chapter: the stone under the buzzer, and the door beyond it at the far side's end.
+export const SM_EDGE_GOAL = [6.0, -27.0];
+export const SM_EDGE_DOOR = [6.0, -39.0];        // (four steps past the buzzer: a door never opens nearer)
 
 const RATE = 44100;
 // Chapter 20's Mother Hazel: lines she already says in Ultimate Mode (js/data/story-lines.json),
@@ -135,22 +159,28 @@ export const CHAPTERS = [
   { n: 8, title: 'The report', room: 'lab' },
   { n: 9, title: 'Standard Mode', room: 'lab' },
   { n: 10, title: 'Battle Mode', room: 'battle' },
-  { n: 11, title: 'Driving Mode', room: null },
-  { n: 12, title: 'Tower Mode', room: 'tower' },
-  { n: 13, title: 'Island Mode', room: null },
-  { n: 14, title: 'Find the Voice', room: 'battle' },
-  { n: 15, title: 'The Abyss', room: 'battle' },
-  { n: 16, title: 'Water Park', room: 'hall' },
-  { n: 17, title: 'The Museum', room: 'hall' },
-  { n: 18, title: 'Ultimate Mode', room: 'lab' },
-  { n: 19, title: 'The compass', room: 'battle' },
-  { n: 20, title: 'Safe zones and characters', room: 'lab' },
-  { n: 21, title: 'Chaos Mode', room: 'battle' },
-  { n: 22, title: 'Events', room: 'battle' },
-  { n: 23, title: 'Help and settings', room: 'lab' },
+  // (8.2.27, Russell, 29 November 2026: "for story mode, make sure you add the new modes like the
+  // volcanic cave and so on": Toy Memory, Volcanic Caves and The Edge, each after the mode it is
+  // found inside. Twenty-six chapters.)
+  { n: 11, title: 'Toy Memory', room: 'battle' },
+  { n: 12, title: 'Driving Mode', room: null },
+  { n: 13, title: 'Volcanic Caves', room: 'lab' },
+  { n: 14, title: 'Tower Mode', room: 'tower' },
+  { n: 15, title: 'Island Mode', room: null },
+  { n: 16, title: 'Find the Voice', room: 'battle' },
+  { n: 17, title: 'The Abyss', room: 'battle' },
+  { n: 18, title: 'The Edge', room: null },
+  { n: 19, title: 'Water Park', room: 'hall' },
+  { n: 20, title: 'The Museum', room: 'hall' },
+  { n: 21, title: 'Ultimate Mode', room: 'lab' },
+  { n: 22, title: 'The compass', room: 'battle' },
+  { n: 23, title: 'Safe zones and characters', room: 'lab' },
+  { n: 24, title: 'Chaos Mode', room: 'battle' },
+  { n: 25, title: 'Events', room: 'battle' },
+  { n: 26, title: 'Help and settings', room: 'lab' },
 ];
 export const SM_CHAPTERS = CHAPTERS.length;
-export const SM_TWIST_AFTER = 11;               // the twist comes after this chapter's door (Driving)
+export const SM_TWIST_AFTER = 13;               // the twist comes after this chapter's door (Volcanic Caves, midway; until 8.2.27, Driving's)
 // The setting that says the story has been walked to its end. (7.4.0: a new one, so
 // every player walks the new, longer story in order before the chapter list opens.)
 export const SM_DONE_KEY = 'storyDone2';
@@ -403,6 +433,7 @@ const mixin = {
     for (const v of sm.extra) if (v) { if (fadeMs > 0) v.fadeout(fadeMs); else v.stop(); }
     sm.extra = [];
     if (sm.room && sm.room.engine) { sm.room.engine.stop(); sm.room.engine = null; }
+    if (sm.room && sm.room.stopRoom) sm.room.stopRoom.call(this, sm.room);
     sm.door = null;
     sm.room = null;
   },
@@ -632,7 +663,10 @@ const mixin = {
   // battle and chapter 16's glass case.
   _smFire() {
     const sm = this.sm; const t = sm.twist; const room = sm.room;
+    // (8.2.27) The Edge's chapter: glass, thrown at any time once the room is live.
+    if (room && room.edge && sm.live && !t) { this._smGlass(room); return; }
     if (sm.phase !== 'task' || !room) return;
+    if (!t && room.fire === 'toy') { this._smToyShot(room); return; }
     let kind = t ? t.kind : room.fire;
     if (!kind) return;
     const list = t ? t.targets : (room.targets || []);
@@ -669,6 +703,72 @@ const mixin = {
     if (!list.some((s) => sm.sounds.includes(s))) this._smTaskDone();
   },
 
+  // ---------------------------------------------------------------- the new modes' rooms (8.2.27)
+  // Toy Memory's chapter: the narrow laser. The enemy almost straight ahead: the toy's goes down
+  // and the other vanishes; another, or none, only buzzes (no life is lost here).
+  _smToyShot(room) {
+    if (room.step !== 2 || !room.enemies.length || room.shotT > 0) { this.audio.play('empty_click'); return; }
+    room.shotT = SM_TOY_SHOT_GAP;
+    this.audio.play('laser');
+    let best = null; let bestA = Infinity;
+    for (const e of room.enemies) {
+      const [side, ahead] = this._rel(e.pos);
+      if (ahead <= 0) continue;
+      const a = Math.abs(Math.atan2(side, ahead)) * 180 / Math.PI;
+      if (a <= TM_AIM_DEG && a < bestA) { best = e; bestA = a; }
+    }
+    if (best && best.match) {
+      this._later(TM_ENEMY_DIST * 0.015, 'explosion', [...best.pos]);
+      const other = room.enemies.find((e) => e !== best);
+      const vanish = this._tmName(TM_VANISH);
+      if (other && vanish) this._smShot(vanish, other.pos, 0.8, true);
+      room.enemies = [];
+      room.stand = false;
+      this._smTaskDone();
+      return;
+    }
+    const wrong = this._tmName(TM_WRONG);
+    const f = this._forward();
+    if (wrong) this._smShot(wrong, best ? best.pos : [this.playerPos[0] + f[0] * SM_STEP, this.playerPos[1] + f[1] * SM_STEP], 0.8, true);
+  },
+
+  // Volcanic Caves' chapter: the engine's note, by the car's speed.
+  _smCaveEngine(room) {
+    const frac = Math.max(0, Math.min(1, room.speed / SM_CAVE_SPEED));
+    const last = VC_ENGINE_BANDS - 1;
+    // (Half the engine's range: the car here reaches about half the mode's top speed.)
+    const pos = frac * last * 0.55;
+    let band = room.band;
+    if (band < 0 || pos > band + 0.75 || pos < band - 0.75) band = Math.max(0, Math.min(last, Math.round(pos)));
+    const vol = VC_ENGINE_LEVEL[0] + VC_ENGINE_LEVEL[1] * frac;
+    if (band !== room.band || !(room.engine && room.engine.busy)) {
+      const old = room.engine;
+      if (old) old.fadeout(VC_ENGINE_BLEND);
+      room.band = band;
+      room.engine = this.audio.has(`engine_${band}`) ? this.audio.play(`engine_${band}`, { loops: -1, volume: vol, fadeMs: old ? 0 : 600 }) : null;
+    } else if (room.engine) room.engine.setVolume(vol);
+  },
+
+  // The Edge's chapter: a piece of glass, one step ahead in the main direction nearest the way
+  // you face, heard straight in front of you (as in The Edge, edge.js _edThrow).
+  _smGlass(room) {
+    if (room.throwT > 0) return;
+    room.throwT = ED_THROW_GAP;
+    const d = COMPASS_DIRS[mainOf(this.tn ? this.tn.face : 0)];
+    const cell = [this.playerPos[0] + d[0] * SM_STEP, this.playerPos[1] + d[1] * SM_STEP];
+    const f = this._forward();
+    const pos = [this.playerPos[0] + f[0] * SM_STEP, this.playerPos[1] + f[1] * SM_STEP];
+    room.throws = (room.throws || 0) + 1;
+    if (room.ok(cell)) {
+      const n = this._edName(ED_GLASS_STONE);
+      if (n) this.audio.play(n, { at: pos, volume: 0.9, keep: true });
+      return;
+    }
+    const w = this._edName(ED_GLASS_WHOOSH);
+    if (w) this.audio.play(w, { at: pos, volume: 0.9, keep: true });
+    room.drops.push({ t: uniform(...ED_DROP_DELAY), pos: [pos[0] + f[0] * SM_STEP * 2, pos[1] + f[1] * SM_STEP * 2] });
+  },
+
   // ---------------------------------------------------------------- the frame
   updateStory(dt) {
     const sm = this.sm;
@@ -697,7 +797,10 @@ const mixin = {
     const sm = this.sm; const room = sm && sm.room;
     if (!room || sm.phase === 'tune') return;
     let from = [...this.playerPos];
-    if (room.drive) return;
+    if (room.drive || room.cave) return;
+    // (8.2.27, Toy Memory's chapter: while the enemies are out you stand where you are, as in
+    // the mode: a step only buzzes.)
+    if (room.stand) { this.audio.play('boundary'); return; }
     if (room.events) {
       // An event's step: one step north, south, west or east, whatever the way you face.
       const dir = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[g];
@@ -707,7 +810,21 @@ const mixin = {
     } else {
       const f = this.playerFacing = this._forward();
       const dir = g === 'up' ? f : [-f[0], -f[1]];
-      if (room.ok) {
+      if (room.edge) {
+        // (8.2.27, The Edge's chapter: a step goes in the main direction nearest the way you
+        // face, as in The Edge. Off the path there is no step: a loose stone goes over, and you
+        // stay where you are. Nobody falls in Story Mode.)
+        const m = COMPASS_DIRS[mainOf(this.tn ? this.tn.face : 0)];
+        const d = g === 'up' ? m : [-m[0], -m[1]];
+        const to = [from[0] + d[0] * SM_STEP, from[1] + d[1] * SM_STEP];
+        if (!room.ok(to)) {
+          const k = this._edName(ED_KICK);
+          if (k) this.audio.play(k, { at: to, volume: 0.9, keep: true });
+          room.kicks = (room.kicks || 0) + 1;
+          return;
+        }
+        this.playerPos = to;
+      } else if (room.ok) {
         // A room with walls of its own: straight into one, its knock from where it
         // stands; at a slant, you slide along it.
         const to = [from[0] + dir[0] * SM_STEP, from[1] + dir[1] * SM_STEP];
@@ -791,7 +908,7 @@ const mixin = {
     if (room.wait > 0) return;
     room.wait = uniform(...SM_CALL_GAP);
     room.calls = (room.calls % SM_CALLS) + 1;
-    const id = `story.14.call.${room.calls}`;
+    const id = `story.16.call.${room.calls}`;
     // With the Speech setting Off, or no recording of her call, a soft shimmering
     // beacon sounds where she stands instead (as Find the Voice's guide's).
     let cv = null; try { cv = this._smVoices(); } catch (e) { /* none */ }
@@ -964,8 +1081,72 @@ const SETUP = {
     this._smEnemies(room.targets, p0);
     this._smBackground('drm_06_tribal_beat', 0.3);
   },
-  // 11. Driving Mode: the middle lane, a car coming straight at you; change lanes.
-  11(room) {
+  // 11. Toy Memory (8.2.27): the fountain; a music box to walk into; the toy, once; then two
+  // enemies sounding in turn, and the narrow laser for the one that matches.
+  11(room, p0) {
+    const amb = this._tmName(TM_AMBIENCE);
+    if (amb && this.audio.has(amb)) this.sm.bg = this.audio.play(amb, { loops: -1, volume: AMBIENCE_LEVEL, fadeMs: 800, send: BACKGROUND_SEND });
+    room.fire = 'toy';
+    room.boxPos = slotPos(p0, choice(SM_TOY_BOX_SLOTS), SM_TOY_BOX_STEPS * SM_STEP);
+    room.box = this._smPlace(this._tmName(TM_BEACON), room.boxPos, { gain: 0.7, range: 60, floor: 0.2 });
+    room.enemies = []; room.turn = 0; room.t = 0; room.shotT = 0; room.toyT = null; room.afterToy = null; room.stand = false;
+    room.check = function (r) {
+      if (r.step !== 0 || r.toyT !== null || dist2(r.boxPos, this.playerPos) > TM_BOX_REACH) return;
+      // Walked into the box: it opens, and a moment later the toy plays, once.
+      this._smUnplace(r.box, 80); r.box = null;
+      const open = this._tmName(TM_OPEN);
+      if (open) this.audio.play(open, { volume: 0.9, keep: true });
+      const pool = TM_ENEMY_SOUNDS.filter((n) => this.audio.has(n));
+      r.toy = choice(pool);
+      r.other = choice(pool.filter((n) => n !== r.toy));
+      r.toyT = SM_TOY_AFTER_OPEN;
+    };
+    room.frame = function (r, dt) {
+      r.shotT = Math.max(0, r.shotT - dt);
+      if (r.toyT !== null && r.toyT > 0) {
+        r.toyT -= dt;
+        if (r.toyT <= 0) {
+          const v = r.toy ? this.audio.play(r.toy, { volume: 1.0, keep: true }) : null;
+          r.toyPlays = (r.toyPlays || 0) + 1;
+          const e = r.toy ? this.audio.entries.get(r.toy) : null;
+          r.afterToy = (e && e.dry && e.dry.frames ? e.dry.frames / 44100 : 1.0) + SM_TOY_AFTER_TOY;
+          r.toyVoice = v;
+        }
+        return;
+      }
+      if (r.afterToy !== null && r.afterToy > 0) {
+        r.afterToy -= dt;
+        if (r.afterToy <= 0) this._smNextPart(r);
+        return;
+      }
+      if (r.step !== 2 || this.sm.phase !== 'task') return;
+      if (!r.enemies.length && !r.made) {
+        // Two enemies, five steps away, on the quick turn's steps, a third of a circle apart or
+        // more, in clockwise order; one of them has the toy's sound.
+        r.made = true;
+        const first = Math.floor(rand() * 12);
+        const slots = [first, (first + choice([4, 5, 6, 7, 8])) % 12].sort((a, b) => a - b);
+        const match = rand() < 0.5 ? 0 : 1;
+        r.enemies = slots.map((slot, i) => ({ slot, pos: slotPos(this.playerPos, slot, TM_ENEMY_DIST), sound: i === match ? r.toy : r.other, match: i === match }));
+        r.stand = true;
+        r.turn = 0; r.t = 0.3;
+      }
+      if (!r.enemies.length) return;
+      r.t -= dt;
+      if (r.t > 0) return;
+      const i = r.turn % r.enemies.length;
+      const e = r.enemies[i];
+      this.audio.play(e.sound, { at: e.pos, volume: 0.9 });
+      const pair = this.audio.entries.get(e.sound);
+      const len = pair && pair.dry && pair.dry.frames ? pair.dry.frames / 44100 : 1.0;
+      const last = i === r.enemies.length - 1;
+      r.t = len + (last ? TM_ROUND_PAUSE : TM_TURN_GAP);
+      r.turn = i + 1;
+    };
+    room.onDone = function (r) { r.stand = false; };
+  },
+  // 12. Driving Mode: the middle lane, a car coming straight at you; change lanes.
+  12(room) {
     room.drive = true;
     room.lane = 1;
     this.playerPos = [SM_LANES[1], 0];
@@ -991,16 +1172,95 @@ const SETUP = {
       this._face(0, true);
     };
   },
-  // 12. Tower Mode: the stairs.
-  12(room, p0) {
+  // 13. Volcanic Caves (8.2.27): the cave's air and lava, the engine idling, a bomb ticking off to
+  // one side (it cannot go off here), and the hole, beeping: turn to it, hold the throttle, drive in.
+  13(room, p0) {
+    room.cave = true;
+    room.steps = [];
+    room.speed = 0; room.throttle = false; room.band = -1; room.rockT = 0; room.beep = 0; room.drop = null;
+    const air = this._vcName(VC_AIR); const lava = this._vcName(VC_LAVA);
+    if (air && this.audio.has(air)) this.sm.bg = this.audio.play(air, { loops: -1, volume: VC_AIR_LEVEL, fadeMs: 800, send: BACKGROUND_SEND });
+    if (lava && this.audio.has(lava)) this.sm.extra.push(this.audio.play(lava, { loops: -1, volume: lavaLevel(SM_CAVE_LAVA_DEPTH), fadeMs: 800 }));
+    // The hole: any way but ahead (two to ten flicks round), so there is a turn to make.
+    const bearing = choice([2, 3, 4, 5, 6, 7, 8, 9, 10]) * (TAU / 12);
+    room.hole = at(p0, bearing, SM_CAVE_HOLE);
+    // The bomb: well off the line to the hole.
+    room.bomb = { pos: at(p0, bearing + choice([-1, 1]) * uniform(1.6, 2.4), SM_CAVE_BOMB), t: 0.2, tock: false };
+    // Your engine runs from the moment you arrive, while Bella talks (as on the road).
+    this._smCaveEngine(room);
+    room.frame = function (r, dt) {
+      r.rockT = Math.max(0, r.rockT - dt);
+      if (r.drop) {
+        // Into the hole: the pop, then the landing, then the chapter's chime.
+        r.drop.t -= dt;
+        if (!r.drop.landed && r.drop.t <= 0) {
+          r.drop.landed = true;
+          const land = this._vcName(VC_LAND);
+          if (land) this.audio.play(land, { volume: 0.9, keep: true });
+          r.drop.t = 0.9;
+        } else if (r.drop.landed && r.drop.t <= 0) { r.drop = null; r.cave = false; this._smTaskDone(); }
+        return;
+      }
+      if (!r.cave) return;
+      const task = this.sm.phase === 'task';
+      if (!task) r.throttle = false;
+      if (r.throttle) r.speed = Math.min(SM_CAVE_SPEED, r.speed + VC_ACCEL * dt);
+      else r.speed = Math.max(0, r.speed - VC_COAST * dt);
+      if (r.speed > 0) {
+        const f = this._forward();
+        const to = [this.playerPos[0] + f[0] * r.speed * dt, this.playerPos[1] + f[1] * r.speed * dt];
+        const cl = [Math.max(-SM_CAVE_EDGE, Math.min(SM_CAVE_EDGE, to[0])), Math.max(-SM_CAVE_EDGE, Math.min(SM_CAVE_EDGE, to[1]))];
+        if (cl[0] !== to[0] || cl[1] !== to[1]) {
+          // The cave's edge: a thud of rock, and the car stops.
+          if (r.rockT <= 0) { const rock = this._vcName(VC_ROCK); if (rock) this._smShot(rock, [to[0] + f[0] * 2, to[1] + f[1] * 2], 0.9, true); r.rockT = 0.8; }
+          r.speed = 0;
+        }
+        this.playerPos = cl;
+        this._syncRoom();
+      }
+      this._smCaveEngine(r);
+      if (!task) return;
+      // The bomb, ticking like a clock: tick, tock.
+      r.bomb.t -= dt;
+      if (r.bomb.t <= 0) {
+        r.bomb.t += VC_TICK_EVERY;
+        r.bomb.tock = !r.bomb.tock;
+        const nm = this._vcName(r.bomb.tock ? VC_TOCK : VC_TICK) || this._vcName(VC_TICK);
+        if (nm) this._smShot(nm, r.bomb.pos, 0.8);
+      }
+      // The hole's beep: faster and higher the nearer you are.
+      const d = dist2(r.hole, this.playerPos);
+      r.beep -= dt;
+      if (r.beep <= 0) {
+        const cells = d / SM_STEP;
+        r.beep = Math.max(0.15, cells * 0.05);
+        const pitch = Math.max(0, Math.min(19, 19 - Math.trunc(cells)));
+        this.audio.play('prox_' + pitch, { at: r.hole, volume: Math.max(0.2, 1 - d / 300) * 0.45 });
+      }
+      if (d <= SM_CAVE_REACH) {
+        const pop = this._vcName(VC_POP);
+        if (pop) this.audio.play(pop, { at: r.hole, volume: 1.0, keep: true });
+        r.speed = 0; r.throttle = false;
+        this._smCaveEngine(r);
+        r.drop = { t: VC_LAND_AT, landed: false };
+      }
+    };
+    room.onDone = function (r) {
+      // Out of the car: on foot again, for the door.
+      r.cave = false;
+      if (r.engine) { r.engine.fadeout(1200); r.engine = null; }
+    };
+  },
+  // 14. Tower Mode: the stairs.
+  14(room, p0) {
     room.goal = at(p0, uniform(0, TAU), 20.0);
     room.stairs = this._smPlace('stairs_beacon', room.goal, { gain: 0.9, range: 45, floor: 0.2 });
     this._smBackground('tow_01_night_castle', 0.6);
     room.check = function (r) { if (dist2(r.goal, this.playerPos) < SM_REACH) this._smTaskDone(); };
     room.onDone = function (r) { this._smUnplace(r.stairs, 800); };
   },
-  // 13. Island Mode: the elevator, its hum and its chime.
-  13(room, p0) {
+  // 15. Island Mode: the elevator, its hum and its chime.
+  15(room, p0) {
     room.goal = at(p0, uniform(0, TAU), 20.0);
     room.hum = this._smPlace('elevator_hum', room.goal, { gain: 0.8, range: 45, floor: 0.2 });
     room.chimeT = 0.5;
@@ -1014,16 +1274,16 @@ const SETUP = {
     room.check = function (r) { if (dist2(r.goal, this.playerPos) < SM_REACH) this._smTaskDone(); };
     room.onDone = function (r) { this._smUnplace(r.hum, 800); r.hum = null; };
   },
-  // 14. Find the Voice: Bella calls from where she stands.
-  14(room, p0) {
+  // 16. Find the Voice: Bella calls from where she stands.
+  16(room, p0) {
     room.bella = at(p0, uniform(0, TAU), uniform(...SM_BELLA_DIST));
     room.calls = 0; room.wait = 0.8;
     room.frame = function (r, dt) { if (this.sm.phase === 'task') this._smBellaCalls(dt); };
     room.check = function (r) { if (dist2(r.bella, this.playerPos) <= SM_BELLA_REACH) this._smTaskDone(); };
     room.onDone = function (r) { if (r.beacon) this._smUnplace(r.beacon, 300); };
   },
-  // 15. The Abyss: glass underfoot, a sleeping creature, the door the goal.
-  15(room, p0) {
+  // 17. The Abyss: glass underfoot, a sleeping creature, the door the goal.
+  17(room, p0) {
     const b = uniform(-0.7, 0.7);
     const door = at(p0, b, 27.0);
     const mid = at(p0, b, 13.5);
@@ -1035,8 +1295,51 @@ const SETUP = {
     room.doorHere = true;
     room.check = function () { const dr = this.sm.door; if (dr && dist2(dr.pos, this.playerPos) < SM_DOOR_REACH) this._smTaskDone(); };
   },
-  // 16. Water Park: the diving board among the attractions.
-  16(room, p0) {
+  // 18. The Edge (8.2.27): gravel underfoot, the wind of the abyss, the buzzer at the far side. A
+  // square of gravel five steps across; the ledge leaves the middle of its north side, runs two
+  // steps, bends east for two, north again for two, and opens out, three wide. Glass tells the
+  // way; a step off the path is not taken (nobody falls here).
+  18(room) {
+    room.edge = true;
+    room.fire = 'glass';
+    room.steps = ED_STEPS;
+    room.drops = []; room.throwT = 0;
+    room.ok = any(rect(-7.6, 7.6, -7.6, 7.6), rect(-1.6, 1.6, -13.6, -7.6), rect(-1.6, 7.6, -13.6, -10.4),
+      rect(4.4, 7.6, -19.6, -10.4), rect(1.4, 10.6, -40.6, -19.6));
+    room.goal = [...SM_EDGE_GOAL];
+    room.doorAt = [...SM_EDGE_DOOR];
+    room.buzz = { voice: null, t: 0.4 };
+    const wind = this._edName(ED_BACKGROUND);
+    if (wind && this.audio.has(wind)) this.sm.bg = this.audio.play(wind, { loops: -1, volume: AMBIENCE_LEVEL, fadeMs: 800, send: BACKGROUND_SEND });
+    room.frame = function (r, dt) {
+      r.throwT = Math.max(0, r.throwT - dt);
+      for (const dr of r.drops) {
+        dr.t -= dt;
+        if (dr.t > 0) continue;
+        const n = this._edName(ED_GLASS_BELOW);
+        if (n) this.audio.play(n, { at: dr.pos, volume: ED_DROP_LEVEL, keep: true });
+      }
+      r.drops = r.drops.filter((dr) => dr.t > 0);
+      // The buzzer, from the far side, until you reach it.
+      const bz = r.buzz;
+      if (!bz) return;
+      bz.t -= dt;
+      if (bz.voice && !bz.voice.busy) bz.voice = null;
+      if (!bz.voice && bz.t <= 0 && this.sm.phase === 'task' && this.audio.has(MU_BUZZER)) {
+        bz.voice = this.audio.play(MU_BUZZER, { volume: 0.0, keep: true });
+        bz.t = MU_BUZZ_GAP + MU_BUZZ_LEN;
+      }
+      if (bz.voice) {
+        const [l, r2] = this._smLevels(r.goal, ED_BUZZ_GAIN, ED_BUZZ_RANGE, ED_BUZZ_FLOOR);
+        bz.voice.setVolume(l, r2, this._behind(r.goal));
+      }
+    };
+    room.check = function (r) { if (dist2(r.goal, this.playerPos) < 1.0) this._smTaskDone(); };
+    room.onDone = function (r) { if (r.buzz && r.buzz.voice) r.buzz.voice.fadeout(200); r.buzz = null; };
+    room.stopRoom = function (r) { if (r.buzz && r.buzz.voice) r.buzz.voice.stop(); };
+  },
+  // 19. Water Park: the diving board among the attractions.
+  19(room, p0) {
     const b = uniform(0, TAU);
     room.board = at(p0, b, 24.0);
     room.shots = [
@@ -1050,8 +1353,8 @@ const SETUP = {
     room.frame = function (r, dt) { for (const s of r.shots) { s.t -= dt; if (s.t <= 0) { s.t += s.every; this._smShot(s.name, s.pos, s.volume); } } };
     room.check = function (r) { if (dist2(r.board, this.playerPos) <= 5.0) this._smTaskDone(); };
   },
-  // 17. The Museum: follow the memory's tune; then a glass case hums: smash it.
-  17(room, p0) {
+  // 20. The Museum: follow the memory's tune; then a glass case hums: smash it.
+  20(room, p0) {
     if (!this.audio.has('event_beacon_story_tune')) addMade(this.audio, 'event_beacon_story_tune', tuneSound([0, 2, 4, 5, 4, 2]));
     room.memory = at(p0, uniform(0, TAU), 22.0);
     room.tune = this._smPlace('event_beacon_story_tune', room.memory, { gain: 0.75, range: 60, floor: 0.25 });
@@ -1074,8 +1377,8 @@ const SETUP = {
     };
     room.onStep = function (r) { if (r.step === 1) this._smCaseChime(r.targets.find((s) => this.sm.sounds.includes(s)), r); };
   },
-  // 18. Ultimate Mode: one place's background gives way to the next across a border.
-  18(room) {
+  // 21. Ultimate Mode: one place's background gives way to the next across a border.
+  21(room) {
     this.playerPos = [0.0, SM_AREA_START];
     room.a = this._smEventName('evt_amb_forest_night', 'amb');
     room.b = this._smEventName('evt_amb_market', 'amb');
@@ -1093,8 +1396,8 @@ const SETUP = {
     room.check = function () { if (this.playerPos[1] <= SM_AREA_DONE) this._smTaskDone(); };
     room.roomAt = function () { return this.playerPos[1] > 0 ? 'lab' : 'hall'; };
   },
-  // 19. The compass: turn it on; follow its beep to a safe zone you cannot otherwise hear.
-  19(room, p0) {
+  // 22. The compass: turn it on; follow its beep to a safe zone you cannot otherwise hear.
+  22(room, p0) {
     makeUltimateSounds(this.audio);
     room.goal = at(p0, uniform(0.5, TAU - 0.5), SM_COMPASS_DIST);
     room.compass = true;
@@ -1122,9 +1425,9 @@ const SETUP = {
       r.arrived = true;
     };
   },
-  // 20. Safe zones and characters: Mother Hazel greets you from where she stands; step
+  // 23. Safe zones and characters: Mother Hazel greets you from where she stands; step
   // up beside her, and she tells you something and gives you her gift.
-  20(room, p0) {
+  23(room, p0) {
     room.hazel = at(p0, uniform(0, TAU), SM_HAZEL_DIST);
     room.greet = 0; room.wait = 0.6;
     room.steps = ['step_grass_1', 'step_grass_2', 'step_grass_3', 'step_grass_4'];
@@ -1157,8 +1460,8 @@ const SETUP = {
       });
     };
   },
-  // 21. Chaos Mode: a level's exit, the Morse signal.
-  21(room, p0) {
+  // 24. Chaos Mode: a level's exit, the Morse signal.
+  24(room, p0) {
     this._smBackground('drm_03_loop_75', 0.25);
     // The level's exit, the Morse signal, is the goal; reached, it falls silent and the
     // door opens somewhere else in the room, to walk to (7.5.1, Russell: the door never
@@ -1169,8 +1472,8 @@ const SETUP = {
     room.check = function (r) { if (dist2(r.exit, this.playerPos) < SM_DOOR_REACH) this._smTaskDone(); };
     room.onDone = function (r) { this._smUnplace(r.exitSound, 200); r.exitSound = null; };
   },
-  // 22. Events: a collecting mission, stepped north, south, west and east.
-  22(room) {
+  // 25. Events: a collecting mission, stepped north, south, west and east.
+  25(room) {
     room.events = true;
     room.items = 0;
     this._smBackground('evt_amb_campfire', AMBIENCE_LEVEL);
@@ -1193,8 +1496,8 @@ const SETUP = {
       if (r.items >= SM_ITEMS) this._smTaskDone(); else r.next.call(this, r);
     };
   },
-  // 23. Help and settings: no task.
-  23() {
+  // 26. Help and settings: no task.
+  26() {
     this._smBackground('evt_amb_fireplace', AMBIENCE_LEVEL * 0.8);
   },
 };
@@ -1202,10 +1505,10 @@ const SETUP = {
 // ------------------------------------------------------------------ help
 const HELP_SECTIONS = [
   ['Story Mode', [
-    { title: 'Story Mode', sound: null, desc: 'Story Mode, new in 7.3.0, is a walk through how Endless Labyrinth works, in twenty-three chapters, told by Bella, the game\'s own voice. The first chapters are the basics: headphones and centring a sound, turning with a flick and with a held slide, telling in front from behind, walking, running and walking backwards, walls and edges, echo, and the report. Then there is a chapter for every mode, from Standard Mode to Chaos Mode, with three for Ultimate Mode: the world, the compass, and the safe zones and their characters. Then Events, and last of all help and settings. Each chapter is a room with one small task: as you arrive, Bella tells you about it, then gives you the task. Only the room\'s background plays while she talks; everything you play with starts once she has finished. Nothing can hurt you, there is no clock, and no task can be failed: take as long as you like. You turn and walk as in every walking mode (see General Turning), except on the road in the Driving chapter and in the Events chapter, where north stays ahead, as it does in those modes. About 35 minutes from start to finish. Double tap for the chapter you are in and whether its door is open, and the way you are facing.' },
+    { title: 'Story Mode', sound: null, desc: 'Story Mode, new in 7.3.0, is a walk through how Endless Labyrinth works, in twenty-six chapters, told by Bella, the game\'s own voice. The first chapters are the basics: headphones and centring a sound, turning with a flick and with a held slide, telling in front from behind, walking, running and walking backwards, walls and edges, echo, and the report. Then there is a chapter for every mode, from Standard Mode to Chaos Mode, the modes found inside others among them, each after the mode it is inside (Toy Memory after Battle, Volcanic Caves after Driving and The Edge after The Abyss, added in 8.2.27), with three for Ultimate Mode: the world, the compass, and the safe zones and their characters. Then Events, and last of all help and settings. Each chapter is a room with one small task: as you arrive, Bella tells you about it, then gives you the task. Only the room\'s background plays while she talks; everything you play with starts once she has finished. Nothing can hurt you, there is no clock, and no task can be failed: take as long as you like. You turn and walk as in every walking mode (see General Turning), except on the road in the Driving chapter and in the Events chapter, where north stays ahead, as it does in those modes. In the Volcanic Caves chapter you drive as in that mode: slide a finger up and hold it, or hold the up arrow, to accelerate, lift it and flick left or right to turn, and swipe down to brake. In The Edge\'s chapter a tap with two fingers, or the spacebar, throws glass, and no step can take you over the edge. About 40 minutes from start to finish. Double tap for the chapter you are in and whether its door is open, and the way you are facing.' },
     { title: 'Story Mode Doors', sound: null, desc: 'When a chapter\'s task is done you hear a chime, Bella says so, and a door opens somewhere in the room: it sounds like a battle exit\'s Morse signal. Find it by ear and walk through it into the next chapter. You can stay in a room as long as you like first. Through the last door, after chapter 23, you are back at the main menu.' },
     { title: 'Story Mode The Twist', sound: null, desc: 'Once, midway through the story, not everything is so easy. You will find out when you get there. Whatever happens, nothing there can hurt you either.' },
-    { title: 'Story Mode Chapters', sound: null, desc: 'The first time, the chapters come in order. Once you have walked the story to its end, Story Mode opens with a list of the chapters: choose one and the story carries on from there to the end. (In 7.4.0 the story became a tour of how the game works, and everyone started again from chapter 1; 7.5.0 made it twenty-three chapters.) With the Speech setting turned Off, Bella\'s lines go to your Braille display.' },
+    { title: 'Story Mode Chapters', sound: null, desc: 'The first time, the chapters come in order. Once you have walked the story to its end, Story Mode opens with a list of the chapters: choose one and the story carries on from there to the end. (In 7.4.0 the story became a tour of how the game works, and everyone started again from chapter 1; 7.5.0 made it twenty-three chapters, and 8.2.27 twenty-six: if you had already walked it to its end, you keep your place, and the three new chapters are in the list.) With the Speech setting turned Off, Bella\'s lines go to your Braille display.' },
   ]],
 ];
 
@@ -1223,9 +1526,12 @@ function input(game, g) {
   if (g === 'space') { game._smFire(); return; }
   if (g === 'hold' || g === 'compass') {
     if (sm.room && sm.room.compass && sm.phase === 'task') game._smCompass();
-    else if (g === 'compass') game.tts.speak('There is no compass here. It is in Ultimate Mode, and in chapter 19.', { interrupt: true });
+    else if (g === 'compass') game.tts.speak('There is no compass here. It is in Ultimate Mode, and in chapter 22.', { interrupt: true });
     return;
   }
+  // (8.2.27, Volcanic Caves' chapter: the throttle, held; a swipe down brakes.)
+  if (g === 'accel_on' || g === 'accel_off') { if (sm.room && sm.room.cave) sm.room.throttle = g === 'accel_on'; return; }
+  if (g === 'down' && sm.room && sm.room.cave) { sm.room.speed = 0; sm.room.throttle = false; return; }
   if (g === 'left' || g === 'right') { game._smSide(g); return; }
   if (g === 'up' || g === 'down') game._smStep(g);
 }
@@ -1265,7 +1571,10 @@ export default {
   // asked for would not start. 8.2.15: the request is only used up by an engine that has
   // started, so nothing is missed.)
   turnInput(game, g) { if (game.sm && game.state === STATE) game.sm.holding = g !== 'turn_end'; },
-  // A finger held still: the compass, in chapter 19 only.
+  // (8.2.27) Volcanic Caves' chapter is driven: a finger slid up and held is the throttle there,
+  // as in the mode (js/gestures.js 'drive'). Every other room is walked.
+  gestureMode(game) { return game.sm && game.sm.room && game.sm.room.cave ? 'drive' : null; },
+  // A finger held still: the compass, in The compass's chapter only.
   holdGesture(game) { return !!(game.sm && game.sm.room && game.sm.room.compass); },
   // (Chapter 10's road and chapter 19's event do not turn: north is ahead there.)
   turns(game) { return game.state === STATE && !(game.sm && game.sm.room && (game.sm.room.drive || game.sm.room.events)); },
