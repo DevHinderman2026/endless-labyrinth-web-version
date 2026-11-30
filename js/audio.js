@@ -435,6 +435,10 @@ function listenerPerSlice(ctx) {
 }
 
 // The end of the chain: the master gain, then the limiter, then the speakers.
+// (8.2.30) On an iPhone and an iPad, how long the sound must have been seen standing still before
+// anything is done about it at a touch (AudioEngine._hiccup).
+export const STOPPED_FOR_SURE_MS = 750;
+
 export function outChain(ctx, level) {
   const out = ctx.createGain();
   out.gain.value = level;
@@ -573,7 +577,9 @@ export class AudioEngine {
     this.recoveries = 0;
     // (8.2.29) An iPhone and an iPad (set by the page, js/main.js): no fresh engine is made during
     // a run (game.js freshSoundWanted), because starting one there brings the static: see resume.
+    // (8.2.30: nor on the main menu, and a hiccup is not answered: see _hiccup.)
     this.keepsEngine = false;
+    this._stoppedAt = 0;
     this.madeAt = performance.now();        // (8.2.16) when the engine in use was made: see age
     this.entries = new Map();     // name -> {dry, dull} pack entries
     this.irEntries = new Map();   // room key -> [entry per take]
@@ -631,7 +637,37 @@ export class AudioEngine {
     setInterval(() => {
       this._clk.push([this.ctx, this.ctx.currentTime, performance.now()]);
       if (this._clk.length > 2) this._clk.shift();
+      // (8.2.30) Since when the sound has stood still, if it has (see stoppedFor).
+      if (this.flowing) this._stoppedAt = 0;
+      else if (!this._stoppedAt) this._stoppedAt = performance.now();
     }, 250);
+    try { document.addEventListener('visibilitychange', () => { this._awayAt = performance.now(); }); } catch (e) { /* no page */ }
+  }
+
+  // (8.2.30) How long the sound has been seen standing still, in milliseconds; 0 while it flows.
+  // (It is first seen a quarter second or so after it stops: the clock is sampled four times a
+  // second.)
+  get stoppedFor() {
+    return this._stoppedAt && !this.flowing ? performance.now() - this._stoppedAt : 0;
+  }
+
+  // (8.2.30, Russell, 29 November 2026, an iPhone, on 8.2.29, where a run keeps its sound engine:
+  // "the static appeared after about 5 to 10 minutes this time"; it had been two or three.) What
+  // was left that could still start something in the middle of a run: at any swipe the engine was
+  // asked to resume, and at any tap a spare engine was made and started, the moment the sound's
+  // clock was seen to have stood still for a quarter second. A hiccup that short mends itself;
+  // answering it by starting an engine is the very thing that brings the static on an iPhone. So
+  // there (keepsEngine) nothing is asked and nothing is made until the sound has stood still for
+  // STOPPED_FOR_SURE_MS: about a second of real silence. Sound a phone has truly taken away (a
+  // call, another app, the lock screen) has been stopped far longer than that by the time you
+  // touch the screen, and is brought back as before.
+  // Never a hiccup: an engine the phone itself calls stopped or interrupted, and the ten seconds
+  // after the page has been out of sight or come back (the lock screen, another app), when the
+  // clock has not been watched and the first touch must be able to bring the sound back.
+  get _hiccup() {
+    if (!this.keepsEngine || this.ctx.state !== 'running') return false;
+    if (performance.now() - (this._awayAt || -1e9) < 10000) return false;
+    return this.stoppedFor < STOPPED_FOR_SURE_MS;
   }
 
   // Whether sound is coming out right now, whatever the phone calls its state: the
@@ -669,6 +705,7 @@ export class AudioEngine {
   get running() { return this.ctx.state === 'running'; }
 
   resume() {
+    if (this._hiccup) return;               // (8.2.30: an iPhone, and not stopped for sure yet)
     if (!this.flowing) this.ctx.resume().catch(() => {});
   }
 
@@ -707,6 +744,7 @@ export class AudioEngine {
   // After a swipe the old engine is only asked to carry on, which needs no tap.
   wake(tap = false) {
     if (this.flowing) return;
+    if (this._hiccup) return;               // (8.2.30: an iPhone, and not stopped for sure yet)
     // (Inside the tap itself the engine there is asked to carry on too, whatever was asked
     // of it a moment ago: the lift of a finger reaches the page twice, and only the second
     // time as a touch that a phone counts.)

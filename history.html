@@ -8,7 +8,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0c0f14">
-  <link rel="stylesheet" href="css/site.css?v=8.2.29">
+  <link rel="stylesheet" href="css/site.css?v=8.2.30">
 </head>
 <body data-update-alert="history">
   <header class="site">
@@ -19,6 +19,16 @@
   <main class="page">
     <p>This page lists the web version. For the Windows version, see its <a href="https://github.com/DevHinderman2026/Endless-Labyrinth/blob/main/Credits%20and%20Version%20History/CHANGELOG.md">changelog</a> on GitHub.</p>
     <p>The game updates by itself: the next time you open it, you have the latest version. Only a sound pack that has changed is downloaded again, and your high scores are kept. Events are not listed here: they appear in the Events menu as they open.</p>
+
+    <h2>8.2.30 (29 November 2026), web only</h2>
+    <p>Static on an iPhone and an iPad: the rest of what could start a sound engine during play is gone.</p>
+    <ul>
+      <li>With 8.2.29 the static stayed away for five to ten minutes of play, where it had come after two or three. So keeping one sound engine for a run helped, and this version goes the rest of the way.</li>
+      <li>On an iPhone and an iPad the game now keeps one sound engine for as long as the page is open. Until now a fresh one was still made on the main menu after every run, and the old one was closed a few seconds later, often in the first seconds of the next run.</li>
+      <li>On an iPhone and an iPad the game no longer reacts to a split-second hiccup in the sound. Until now, if the sound's clock was seen to stand still for a quarter of a second, the next swipe asked the engine to start again and the next tap made a spare engine, and starting an engine in the middle of play is what brings the static. Now nothing is done until the sound has been silent for about a second. Sound the phone has really taken away, for a call, another app or the lock screen, is brought back at your first touch, as before.</li>
+      <li>There is nothing to hear of these changes themselves. If the static still comes, pausing and resuming still clears it, and please tell me how long it took and what you were doing.</li>
+      <li>Android and computers are as before.</li>
+    </ul>
 
     <h2>8.2.29 (29 November 2026), web only</h2>
     <p>The short gap in the sound that 8.2.28 added on an iPhone and an iPad is gone, and a run there now keeps one sound engine.</p>
@@ -1497,72 +1507,72 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/accessibility.js": "./js/accessibility.js?v=8.2.29",
-      "./js/audio.js": "./js/audio.js?v=8.2.29",
-      "./js/backup.js": "./js/backup.js?v=8.2.29",
-      "./js/backups-page.js": "./js/backups-page.js?v=8.2.29",
-      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.2.29",
-      "./js/bella-words.js": "./js/bella-words.js?v=8.2.29",
-      "./js/braille.js": "./js/braille.js?v=8.2.29",
-      "./js/calendar.js": "./js/calendar.js?v=8.2.29",
-      "./js/device.js": "./js/device.js?v=8.2.29",
-      "./js/display.js": "./js/display.js?v=8.2.29",
-      "./js/game.js": "./js/game.js?v=8.2.29",
-      "./js/gestures.js": "./js/gestures.js?v=8.2.29",
-      "./js/help-data.js": "./js/help-data.js?v=8.2.29",
-      "./js/help-page.js": "./js/help-page.js?v=8.2.29",
-      "./js/keywords.js": "./js/keywords.js?v=8.2.29",
-      "./js/main.js": "./js/main.js?v=8.2.29",
-      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.2.29",
-      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.2.29",
-      "./js/modes/driving.js": "./js/modes/driving.js?v=8.2.29",
-      "./js/modes/edge.js": "./js/modes/edge.js?v=8.2.29",
-      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.2.29",
-      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.2.29",
-      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.2.29",
-      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.2.29",
-      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.2.29",
-      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.2.29",
-      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.2.29",
-      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.2.29",
-      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.2.29",
-      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.2.29",
-      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.2.29",
-      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.2.29",
-      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.2.29",
-      "./js/modes/events.js": "./js/modes/events.js?v=8.2.29",
-      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.2.29",
-      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.2.29",
-      "./js/modes/index.js": "./js/modes/index.js?v=8.2.29",
-      "./js/modes/island.js": "./js/modes/island.js?v=8.2.29",
-      "./js/modes/museum.js": "./js/modes/museum.js?v=8.2.29",
-      "./js/modes/park.js": "./js/modes/park.js?v=8.2.29",
-      "./js/modes/story.js": "./js/modes/story.js?v=8.2.29",
-      "./js/modes/tower.js": "./js/modes/tower.js?v=8.2.29",
-      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.2.29",
-      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.2.29",
-      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.2.29",
-      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.2.29",
-      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.2.29",
-      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.2.29",
-      "./js/packs.js": "./js/packs.js?v=8.2.29",
-      "./js/site.js": "./js/site.js?v=8.2.29",
-      "./js/sound-rules.js": "./js/sound-rules.js?v=8.2.29",
-      "./js/speech.js": "./js/speech.js?v=8.2.29",
-      "./js/stats.js": "./js/stats.js?v=8.2.29",
-      "./js/storage.js": "./js/storage.js?v=8.2.29",
-      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.2.29",
-      "./js/turning.js": "./js/turning.js?v=8.2.29",
-      "./js/update-alert.js": "./js/update-alert.js?v=8.2.29",
-      "./js/version.js": "./js/version.js?v=8.2.29",
-      "./js/voice-text.js": "./js/voice-text.js?v=8.2.29",
-      "./js/voice.js": "./js/voice.js?v=8.2.29",
-      "./js/wetworker.js": "./js/wetworker.js?v=8.2.29"
+      "./js/accessibility.js": "./js/accessibility.js?v=8.2.30",
+      "./js/audio.js": "./js/audio.js?v=8.2.30",
+      "./js/backup.js": "./js/backup.js?v=8.2.30",
+      "./js/backups-page.js": "./js/backups-page.js?v=8.2.30",
+      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.2.30",
+      "./js/bella-words.js": "./js/bella-words.js?v=8.2.30",
+      "./js/braille.js": "./js/braille.js?v=8.2.30",
+      "./js/calendar.js": "./js/calendar.js?v=8.2.30",
+      "./js/device.js": "./js/device.js?v=8.2.30",
+      "./js/display.js": "./js/display.js?v=8.2.30",
+      "./js/game.js": "./js/game.js?v=8.2.30",
+      "./js/gestures.js": "./js/gestures.js?v=8.2.30",
+      "./js/help-data.js": "./js/help-data.js?v=8.2.30",
+      "./js/help-page.js": "./js/help-page.js?v=8.2.30",
+      "./js/keywords.js": "./js/keywords.js?v=8.2.30",
+      "./js/main.js": "./js/main.js?v=8.2.30",
+      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.2.30",
+      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.2.30",
+      "./js/modes/driving.js": "./js/modes/driving.js?v=8.2.30",
+      "./js/modes/edge.js": "./js/modes/edge.js?v=8.2.30",
+      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.2.30",
+      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.2.30",
+      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.2.30",
+      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.2.30",
+      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.2.30",
+      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.2.30",
+      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.2.30",
+      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.2.30",
+      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.2.30",
+      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.2.30",
+      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.2.30",
+      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.2.30",
+      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.2.30",
+      "./js/modes/events.js": "./js/modes/events.js?v=8.2.30",
+      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.2.30",
+      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.2.30",
+      "./js/modes/index.js": "./js/modes/index.js?v=8.2.30",
+      "./js/modes/island.js": "./js/modes/island.js?v=8.2.30",
+      "./js/modes/museum.js": "./js/modes/museum.js?v=8.2.30",
+      "./js/modes/park.js": "./js/modes/park.js?v=8.2.30",
+      "./js/modes/story.js": "./js/modes/story.js?v=8.2.30",
+      "./js/modes/tower.js": "./js/modes/tower.js?v=8.2.30",
+      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.2.30",
+      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.2.30",
+      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.2.30",
+      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.2.30",
+      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.2.30",
+      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.2.30",
+      "./js/packs.js": "./js/packs.js?v=8.2.30",
+      "./js/site.js": "./js/site.js?v=8.2.30",
+      "./js/sound-rules.js": "./js/sound-rules.js?v=8.2.30",
+      "./js/speech.js": "./js/speech.js?v=8.2.30",
+      "./js/stats.js": "./js/stats.js?v=8.2.30",
+      "./js/storage.js": "./js/storage.js?v=8.2.30",
+      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.2.30",
+      "./js/turning.js": "./js/turning.js?v=8.2.30",
+      "./js/update-alert.js": "./js/update-alert.js?v=8.2.30",
+      "./js/version.js": "./js/version.js?v=8.2.30",
+      "./js/voice-text.js": "./js/voice-text.js?v=8.2.30",
+      "./js/voice.js": "./js/voice.js?v=8.2.30",
+      "./js/wetworker.js": "./js/wetworker.js?v=8.2.30"
     }
   }
   </script>
   <!-- end of versions -->
-  <script type="module" src="js/site.js?v=8.2.29"></script>
-  <script type="module" src="js/update-alert.js?v=8.2.29"></script>
+  <script type="module" src="js/site.js?v=8.2.30"></script>
+  <script type="module" src="js/update-alert.js?v=8.2.30"></script>
 </body>
 </html>

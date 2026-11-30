@@ -1381,14 +1381,20 @@ export class Game {
       // (8.2.29, Russell, 29 November 2026, an iPhone, on 8.2.28's stop and start of the sound
       // after a voice line: "the gap happened and the static showed up immediately.") On an iPhone
       // and an iPad a run keeps the engine it began in, Story Mode's chapters too: a sound engine
-      // started in the middle of a run is what brings the static there (js/audio.js resume). The
-      // main menu's change after a run stays (below): the phone's own voice speaks in the menus,
-      // and every run so far has begun clear. An engine that has truly stopped is still replaced
-      // (AudioEngine.wake), on every device.
+      // started in the middle of a run is what brings the static there (js/audio.js resume). An
+      // engine that has truly stopped is still replaced (AudioEngine.wake), on every device.
+      // (8.2.30: on the main menu too, see below.)
       if (this.audio && this.audio.keepsEngine) return false;
       if (md && md.freshDue) return !!(md.freshWanted && md.freshWanted(this));   // (Story Mode chooses its own moments)
       return old || !!this.soundStale;
     }
+    // (8.2.30, Russell, 29 November 2026, an iPhone, on 8.2.29: "We're getting somewhere, the
+    // static appeared after about 5 to 10 minutes this time", where it had been two or three.)
+    // 8.2.29 left the main menu's fresh engine after a run (6.3.7) in place. Its old engine is
+    // closed eight seconds later, which is often in the first seconds of the next run: one more
+    // engine made, and one more closed, around a run. On an iPhone and an iPad that is gone too:
+    // one engine for as long as the page is open, replaced only if it has truly stopped.
+    if (this.audio && this.audio.keepsEngine) return false;
     return this.state === S.MENU && (old || !!this.soundStale);
   }
 
