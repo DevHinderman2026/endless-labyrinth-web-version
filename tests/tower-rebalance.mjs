@@ -138,7 +138,7 @@ const clock = await page.evaluate(async () => {
   for (let i = 0; i < 300; i++) { const secs = g._towerStartClock(); out.firstCalls.push([secs, g.nextAnnounceTime, g.thirtySecAnnounced, g.lastBeepSecond]); }
   // The calls on the way down, and the beeps of the last fifteen seconds.
   g.towerEnemy.x = 30; g.towerEnemy.y = 30; g.playerPos = [-30, -30]; g.towerEnemy.notice = 9999; g.towerEnemy.items = 0;
-  g.timeLeft = 60; g.thirtySecAnnounced = false; g.nextAnnounceTime = 30; g.lastBeepSecond = -1;
+  g.timeLeft = 55; g.thirtySecAnnounced = false; g.nextAnnounceTime = 30; g.lastBeepSecond = -1;
   said.length = 0;
   const a = window.__el.audio; const origPlay = a.play.bind(a); let beeps = 0;
   a.play = (name, o) => { if (name === 'countdown') beeps += 1; return origPlay(name, o); };
@@ -176,22 +176,22 @@ const clock = await page.evaluate(async () => {
   out.board.after = [sc.tower, sc.battle, sc.island, st.time.tower, st.runs.tower, st.time.battle];
   return out;
 });
-check(JSON.stringify(clock.range) === '[45,60,5]' && clock.seen.join() === '45,50,55,60' && clock.ends.join() === '45,60',
-  `8.2.25: a floor's time is drawn from 45 to 60 seconds, in steps of 5 (it was up to 2 minutes): ${clock.seen.join(', ')}`);
+check(JSON.stringify(clock.range) === '[40,55,5]' && clock.seen.join() === '40,45,50,55' && clock.ends.join() === '40,55',
+  `8.2.28: a floor's time is drawn from 40 to 55 seconds, in steps of 5 (it was 45 to 60, and at first up to 2 minutes): ${clock.seen.join(', ')}`);
 check(clock.words.join(' / ') === '2 minutes / 60 seconds / 75 seconds / 45 seconds', `and said as: ${clock.words.join(' / ')}`);
-check(clock.first.opener === 'Tower Mode.' && clock.first.said !== null && clock.first.said === clock.first.clock && clock.first.said >= 45 && clock.first.said <= 60,
+check(clock.first.opener === 'Tower Mode.' && clock.first.said !== null && clock.first.said === clock.first.clock && clock.first.said >= 40 && clock.first.said <= 55,
   `the first floor is announced with its time, and that is the clock: "${clock.first.line}" (${clock.first.clock} s)`);
 check(near(clock.runs, 2.0, 0.05), `the clock runs while the rival stands (${clock.runs} s in 2)`);
 check(new RegExp(`^Floor 1 of \\d+, 100 health, 2 items, 1 to go\\. Clock ${clock.reportClock} seconds?\\. Facing `).test(clock.report) && /^\d+ seconds? remaining\.$/.test(clock.t), `the double tap and T say it: "${clock.report}" / "${clock.t}"`);
 check(clock.pausedHeld, 'it waits while the game is paused');
 check(clock.stairs.active && clock.stairs.held, `it stops when the rival is destroyed and the stairs appear (${clock.stairs.left.toFixed(1)} s left, three seconds on)`);
-check(clock.times.every((t) => t.said !== null && t.said === t.clock && t.said >= 45 && t.said <= 60 && t.waited),
+check(clock.times.every((t) => t.said !== null && t.said === t.clock && t.said >= 40 && t.said <= 55 && t.waited),
   `every floor after it is announced with a time of its own, which is the clock, and the clock waits during the climb: ${clock.times.map((t) => t.said).join(', ')}`);
-check(new Set(clock.times.map((t) => t.said)).size >= 2 && clock.times.filter((t) => t.left === 3).every((t) => t.clock >= 45) && clock.times.filter((t) => t.left === 119).every((t) => t.clock <= 60),
+check(new Set(clock.times.map((t) => t.said)).size >= 2 && clock.times.filter((t) => t.left === 3).every((t) => t.clock >= 40) && clock.times.filter((t) => t.left === 119).every((t) => t.clock <= 55),
   'the time is random, and what was left of the floor below is dropped, much or little');
-check(clock.firstCalls.every(([secs, next, thirty, beep]) => secs >= 45 && secs <= 60 && next === 30 && thirty === false && beep === -1),
-  '8.2.25: on a floor of 45 to 60 seconds the only call is "30 seconds left" (none within ten seconds of the floor\'s announcement)');
-check(clock.calls.join(' / ') === '30 seconds left.' && clock.beeps === 15, `on a floor of 60 seconds the voice calls ${clock.calls.join(' / ')} and the last fifteen seconds beep (${clock.beeps})`);
+check(clock.firstCalls.every(([secs, next, thirty, beep]) => secs >= 40 && secs <= 55 && next === 30 && thirty === false && beep === -1),
+  '8.2.28: on a floor of 40 to 55 seconds the only call is "30 seconds left" (none within ten seconds of the floor\'s announcement)');
+check(clock.calls.join(' / ') === '30 seconds left.' && clock.beeps === 15, `on a floor of 55 seconds the voice calls ${clock.calls.join(' / ')} and the last fifteen seconds beep (${clock.beeps})`);
 check(clock.over.state === 'game_over' && clock.over.hp > 0 && clock.over.time <= 0 && clock.over.level === clock.over.level0 && /^Time up\. You climbed \d+ floors?\. /.test(clock.over.text) && clock.over.loops.length === 0,
   `when the clock runs out with the rival standing the climb is over: "${clock.over.text.slice(0, 60)}"; nothing left looping (${clock.over.loops.join(', ')})`);
 check(clock.dead.state === 'game_over' && clock.dead.time && /^Game Over\. You climbed 0 floors\. /.test(clock.dead.text), `out of health with time left is Game Over, not Time up: "${clock.dead.text.slice(0, 50)}"`);
