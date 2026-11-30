@@ -78,6 +78,17 @@ said.length = 0;
 await page.evaluate(() => { const g = window.__el.game; g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter'); });
 await page.waitForTimeout(300);
 check(said.filter((t) => /New in version/.test(t)).length === 0, 'the first run of Ultimate Mode says no notice: ' + said.join(' | ').slice(0, 120));
+// (8.2.23, Russell, 29 November 2026: "when choosing a mode on the computer for some reason it says
+// swipe up and down to choose press enter to start ... on computers it's supposed to say up and
+// down arrow".) The menus inside Battle, Driving and The Abyss.
+for (const key of ['battle', 'drive', 'abyss']) {
+  said.length = 0;
+  const st = await page.evaluate((k) => { const g = window.__el.game; g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); g.menuIndex = g.menuKeys.indexOf(k); g.input('enter'); return [g.menuKeys.indexOf(k), g.state]; }, key);
+  await page.waitForTimeout(200);
+  const line = said.find((t) => /to choose/.test(t)) || '';
+  check(st[0] >= 0 && /Use the up and down arrows to choose, press Enter to start\./.test(line) && !LEFTOVER.test(line) && !/swipe/i.test(line), `the menu inside ${key} (${st[1]}) names the arrows and Enter on a computer: ${line.slice(0, 90)}`);
+}
+await page.evaluate(() => { const g = window.__el.game; g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); });
 check(errors.length === 0, 'no page errors ' + errors.join(' | '));
 await browser.close();
 console.log(failures ? `${failures} FAILED` : 'ALL PASSED');

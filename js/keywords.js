@@ -131,6 +131,9 @@ const PHRASES = [
   [/\bA swipe down, taking speed off hard\b/g, 'The down arrow, taking speed off hard'],
   [/\bSwipe up, down, left or right to move one step at a time\b/g, 'Use the arrow keys to move one step at a time'],
   [/\bSwipe up and down to navigate\b/g, 'Use the up and down arrows to navigate'],
+  // (8.2.23, Russell, 29 November 2026: on a computer, choosing a mode inside Battle, Driving or The
+  // Abyss said "Swipe up and down to choose, press Enter to start": the swipe had no rule here.)
+  [/\bSwipe up and down to choose, double tap to start\b/g, 'Use the up and down arrows to choose, press Enter to start'],
   [/\bSwipe up and down to choose a section, double tap to open it, triple tap to leave\b/g,
     'Use the up and down arrows to choose a section, Enter to open it, Escape to leave'],
   [/\bSwipe up and down to move along that list, double tap a section to open it, and triple tap to come back out\b/g,
