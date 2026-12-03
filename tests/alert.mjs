@@ -77,7 +77,7 @@ const inWindow = true;
 const r301 = { tag_name: 'v4.0.0', published_at: new Date(Date.now() - 2 * day).toISOString(), html_url: 'https://github.com/DevHinderman2026/Endless-Labyrinth/releases/tag/v4.0.0' };
 const r310old = Object.assign({}, r301, { published_at: new Date(Date.now() - 16 * day).toISOString() });
 const r301real = { tag_name: 'v3.0.1', published_at: new Date(Date.now() - 6 * day).toISOString(), html_url: 'https://github.com/DevHinderman2026/Endless-Labyrinth/releases/tag/v3.0.1' };
-const WORDS = 'Windows players, please update: Endless Labyrinth 4.0.0 is the latest version for Windows, and we strongly urge every Windows player to install it. It brings true 3D sound for headphones, turning in the walking modes, the new Find the Voice mode, and many fixes. If you have version 2.0.0 or newer, the game updates itself when you ask it to: choose Check for Updates on the main menu, then press Y. Download Endless Labyrinth 4.0.0 for Windows.';
+const WORDS = 'Windows players, please update: Endless Labyrinth 4.0.0 for Windows is out now, and the Windows game is now completely up to date with the website: every mode, Bella\'s voice during play, true 3D sound for headphones, turning in the walking modes, and every fix. We strongly urge every Windows player to install it. Every mode\'s high score board starts fresh in 4.0.0; your Event High Scores and settings are kept. If you have version 2.0.0 or newer, the game updates itself when you ask it to: choose Check for Updates on the main menu, then press Y. Download Endless Labyrinth 4.0.0 for Windows.';
 async function openLive(release, { github = true } = {}) {
   const page = await browser.newPage();
   const errors = [];

@@ -105,13 +105,16 @@ export function buildAlert(release) {
 // afterwards either. A newer release brings the ordinary alert back.
 // (Web 6.0.0: now for Windows 4.0.0. Windows 3.1.0 was never released; its fixes went
 // into 4.0.0. Version 2.0.0 and newer update themselves from the game's main menu.)
+// (Web 8.2.31, Russell, 3 December 2026: its words say that 4.0.0 is out and that the
+// Windows game is now completely up to date with the website.)
 export const RELEASE_ALERT = {
   version: '4.0.0',
   days: 15,                                   // from the day GitHub says 4.0.0 was published
   heading: 'Windows players, please update: ',
-  text: 'Endless Labyrinth 4.0.0 is the latest version for Windows, and we strongly urge every Windows player to '
-    + 'install it. It brings true 3D sound for headphones, turning in the walking modes, the new Find the Voice '
-    + 'mode, and many fixes. If you have version 2.0.0 or '
+  text: 'Endless Labyrinth 4.0.0 for Windows is out now, and the Windows game is now completely up to date with the '
+    + 'website: every mode, Bella\'s voice during play, true 3D sound for headphones, turning in the walking modes, and '
+    + 'every fix. We strongly urge every Windows player to install it. Every mode\'s high score board starts fresh in '
+    + '4.0.0; your Event High Scores and settings are kept. If you have version 2.0.0 or '
     + 'newer, the game updates itself when you ask it to: choose Check for Updates on the main menu, then press Y. ',
 };
 

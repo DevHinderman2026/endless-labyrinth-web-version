@@ -220,7 +220,7 @@ const rNew = { tag_name: 'v4.0.0', published_at: new Date(Date.now() - day).toIS
 for (const [r, label] of [[rOld, 'GitHub still on 3.0.1'], [rNew, 'GitHub on 4.0.0']]) {
   const { a, errs } = await home(r);
   if (r === rNew) {
-    check(a && /^Windows players, please update: Endless Labyrinth 4\.0\.0 is the latest version/.test(a) && /version 2\.0\.0 or newer, the game updates itself/.test(a) && /Check for Updates/.test(a),
+    check(a && /^Windows players, please update: Endless Labyrinth 4\.0\.0 for Windows is out now/.test(a) && /version 2\.0\.0 or newer, the game updates itself/.test(a) && /Check for Updates/.test(a),
       `${label}: the Alert asks for 4.0.0 and mentions Check for Updates: ${a}`);
   } else check(!a, `${label}: no alert announces a version not yet out: ${a}`);
   check(errs.length === 0, `${label}: no page errors ${errs}`);
