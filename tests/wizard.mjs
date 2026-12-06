@@ -66,18 +66,18 @@ const round = await page.evaluate(async () => {
   for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 10)); }
   const f = cp.fight; f.distractIn = 1e9;
   // (8.4.8) His incantation begins the moment he appears.
-  await t.frames(0.1); out.castAtOnce = !f.starting && !!f.cast;
+  await t.frames(0.1); out.castAtOnce = !f.starting && !f.cast && f.castIn > 2.5;     // (8.4.9: three quiet seconds first, as before 8.4.8)
   t.said.length = 0; g._cpReport(); out.report = t.said[t.said.length - 1] || '';
   for (let k = 0; k < 5; k++) {
     for (let i = 0; i < 30 && f.hidden > 0; i++) await t.frames(0.1);
-    if (k === 1) { await t.frames(0.1); out.castOnReturn = !!f.cast; }     // (8.4.8: and the moment he reappears)
+    if (k === 1) { await t.frames(0.1); out.castOnReturn = !f.cast; }     // (8.4.9: and not at once when he reappears)
     t.face(f.pos); t.played.length = 0; g.input('space');
   }
   out.down = f.down && cp.score === 1 && t.played.some((n) => /ed_scream|cp_scream/.test(n));
   // (8.4.1) Every hit a thunderclap close to you, toward him.
   out.thunderNear = t.placed.some((p) => /^ab_thunder_/.test(p[0]) && Math.hypot(p[1][0] - g.playerPos[0], p[1][1] - g.playerPos[1]) <= 5.01);
   await t.frames(3.0);
-  out.brk = !!cp.brk && cp.brk.t > 23 && cp.carts.length === 1 && cp.brk.cartsLeft >= 2 && cp.brk.cartsLeft <= 3 && !cp.incant;     // (8.4.1: a quiet break, no incantation)
+  out.brk = !!cp.brk && cp.brk.t > 28 && cp.brk.t <= 30 && cp.carts.length === 1 && cp.brk.cartsLeft >= 2 && cp.brk.cartsLeft <= 3 && !cp.incant;     // (8.4.1: a quiet break, no incantation)
   t.said.length = 0; g._cpReport(); out.brkReport = t.said[t.said.length - 1] || '';
   // (8.4.6) Near the fence, a break's cartridge lies on the open side of you, three to seven steps
   // away, never against the fence.
@@ -92,7 +92,7 @@ const round = await page.evaluate(async () => {
   }
   // (8.4.3) The break never runs out of cartridges: take eight, and there is still one.
   { let took = 0; for (let i = 0; i < 8 && cp.brk && cp.carts.length === 1; i++) { g.playerPos = [...cp.carts[0].pos]; await t.frames(0.05); took += 1; } out.endless = took === 8 && cp.brk && cp.carts.length === 1; g.playerPos = [0, 0]; }
-  await t.frames(25.5);
+  await t.frames(30.5);
   out.next = cp.level === 2 && !!cp.fight && cp.fight.need === 7 && cp.fight.speed === 3.5;
   await t.frames(0.1);
   out.returnLine = /^wizard\.duel\.return\./.test(cp.speaker ? cp.speaker.ln.id : '');
@@ -110,15 +110,15 @@ const round = await page.evaluate(async () => {
   return out;
 });
 check(/^Round 1\. 5 hits to go\. 40 lives\. 40 shots\. 0 rounds won\./.test(round.report), 'a double tap: the round, the hits he still needs, lives, shots, rounds won: ' + round.report);
-check(round.castAtOnce && round.castOnReturn, '(8.4.8) his incantation begins the moment he appears, and again the moment he reappears after a hit');
+check(round.castAtOnce && round.castOnReturn, '(8.4.9) three quiet seconds before his incantation when he appears and when he reappears, as before 8.4.8');
 check(round.down && round.thunderNear, 'five hits, each with a thunderclap close to you: his scream, and the round is won');
 check(round.cartOpen, '(8.4.6) near the fence, a break\'s cartridge lies on the open side, three to seven steps away');
 check(round.endless, '(8.4.3) the break gives cartridges one at a time for as long as it lasts');
-check(round.brk && /^Round 1\. Break, \d+ seconds\./.test(round.brkReport), 'then a quiet break of twenty-five seconds, three or four cartridges one at a time, no incantation: ' + round.brkReport);
+check(round.brk && /^Round 1\. Break, \d+ seconds\./.test(round.brkReport), 'then a quiet break of thirty seconds (8.4.9), three or four cartridges one at a time, no incantation: ' + round.brkReport);
 check(round.next && round.returnLine, 'round 2: seven hits, a little faster, and his return line');
 check(round.life && round.noFeat, 'a one in four chance of a life for each round won, and no feats');
 check(round.grow === '5/3,7/3.5,9/4,10/4.25,11/4.5,13/5,19/5.25', `he grows as in his Cursed Park fights, then one hit and a quarter faster each round, up to 5.25: ${round.grow}`);
-check(round.distract === '10-20,7.5-17.5,5-15,4.5-13.5,3.5-10.5,3-7.5', `(8.4.8) his distractions twice as often, from every 10 to 20 seconds down to every 3 to 7.5: ${round.distract}`);
+check(round.distract === '15-30,11.25-26.25,7.5-22.5,6.75-20.25,5.25-15.75,4.5-11.25', `(8.4.9) his distractions a third more often than in The Cursed Park, from every 15 to 30 seconds down to every 4.5 to 11.25: ${round.distract}`);
 check(round.over && round.board, 'the last life lost ends the run, with the rounds won, on its board');
 
 // ------------------------------------------------------------------ the voice
