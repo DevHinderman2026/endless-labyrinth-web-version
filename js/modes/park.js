@@ -590,8 +590,7 @@ const mixin = {
       at.next = waveEveryFor(pk.park) * (w.easy ? 2 : 1);
       const [along] = this._pkWaveLocal(w);
       const from = this._pkWaveWorld(w, Math.min(at.long, along + 6.0), 0);
-      w.wave = { t: 0, hit: false };
-      if (this.audio.has(PK_WAVE)) this._pkPlay(PK_WAVE, { at: from, volume: 1.0, keep: true });
+      w.wave = { t: 0, hit: false, voice: this.audio.has(PK_WAVE) ? this._pkPlay(PK_WAVE, { at: from, volume: 1.0, keep: true }) : null };
     }
     if (w.wave) {
       w.wave.t += dt;
@@ -600,6 +599,8 @@ const mixin = {
       if (!w.wave.hit && this.pk.lastStepAt >= this.pk.clock - dt - 1e-6
         && t >= PK_WAVE_BREAK - PK_WAVE_HIT[0] && t <= PK_WAVE_BREAK + PK_WAVE_HIT[1]) {
         w.wave.hit = true;
+        // (8.3.5, Russell) Caught: the wave is cut off, and you hear the splash.
+        if (w.wave.voice && w.wave.voice.busy) w.wave.voice.fadeout(60);
         this._pkWaveCarry(w);
         if (pk.at !== w) return;
       }
@@ -1070,6 +1071,8 @@ const mixin = {
   // Everything stopped (closing time, quitting); `forget` lets go of the run itself.
   _pkSilence(pk, all = true) {
     for (const at of pk.attractions) if (at.voice) { at.voice.stop(); at.voice = null; }
+    // (8.3.5) A wave on its way is stopped too: it does not play on over the end of the visit.
+    if (pk.at && pk.at.wave && pk.at.wave.voice) { if (pk.at.wave.voice.busy) pk.at.wave.voice.stop(); pk.at.wave.voice = null; }
     if (pk.ride && pk.ride.rush) { pk.ride.rush.stop(); pk.ride.rush = null; }
     if (pk.at) { for (const k of ['under', 'ping']) if (pk.at[k]) { pk.at[k].stop(); pk.at[k] = null; } }
     if (pk.exit && pk.exit.voice) pk.exit.voice.stop();

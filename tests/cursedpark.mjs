@@ -142,6 +142,17 @@ const rides = await page.evaluate(async () => {
   // The wave pool: standing still as the wave breaks costs nothing.
   cp.grace = 0; r = await only('wave'); r.pos = [0, -20]; r.next = 0.05; const l3 = cp.lives; await t.frames(2.0);
   out.waveStill = cp.lives === l3 && t.played.includes('wp_wave');
+  // (8.3.5) Caught by a wave: the wave is cut off at once; the splash and the hit are what you hear.
+  {
+    const { PK_WAVE_BREAK } = await import('./js/modes/park.js');
+    cp.grace = 0; r = await only('wave'); r.pos = [0, -20]; r.next = 0.05;
+    for (let i = 0; i < 30 && !r.wave; i++) await t.frames(0.05);
+    const wv = r.wave && r.wave.voice;
+    r.wave.t = PK_WAVE_BREAK - 0.05; const l = cp.lives; t.played.length = 0;
+    cp.lastStepAt = cp.clock; g.frame(1 / 30);
+    await new Promise((res) => setTimeout(res, 250));
+    out.waveCut = !!wv && !wv.busy && cp.lives === l - 1 && t.played.includes('player_hit');
+  }
   // The diving pool: its water spreads; reaching you, you are pulled under; out of breath, a life.
   cp.grace = 0; g.playerPos = [0, 0]; r = await only('dive'); r.pos = [0, -10]; r.reach = 9.8; await t.frames(0.5);
   out.under = !!cp.under && t.played.includes('underwater');
@@ -161,6 +172,7 @@ check(rides.bells === 3 && rides.dumped, `the bucket counts three bells, a secon
 check(rides.windup && rides.sidestep, 'the slide closes in, its rush heard, then rushes; a step aside and it goes past');
 check(rides.duck, 'a duck flies at you, quacking; reaching you, a life');
 check(rides.waveStill, 'the wave pool\'s wave breaks: standing still, nothing lost');
+check(rides.waveCut, '(8.3.5) caught by a wave: the wave is cut off, and the hit is heard');
 check(rides.under && rides.drowned && rides.swum, 'the diving pool\'s water reaches you: pulled under; out of breath, a life, and the water draws back; swum up to the bell, nothing lost');
 
 // ------------------------------------------------------------------ lives, the wizard's feats
@@ -190,7 +202,10 @@ const feats = await page.evaluate(async () => {
   out.levelRides = [1, 3, 4, 7, 10, 13, 30].map(levelRidesFor).join();
   await t.frames(6);
   // Lives run out: the run is over.
-  cp.lives = 1; cp.grace = 0; g._cpHurt(null);
+  const wv = g._cpPlay('wp_wave', { at: [0, -10], volume: 1.0, keep: true });
+  cp.lives = 1; cp.grace = 0; t.played.length = 0; g._cpHurt(null);
+  await new Promise((res) => setTimeout(res, 250));
+  out.overQuiet = !!wv && !wv.busy && t.played.includes('player_hit');
   out.over = g.state === 'game_over' && t.said.some((s) => /Game Over\. You destroyed \d+ rides? and reached level \d+\. Score \d+\./.test(s));
   return out;
 });
@@ -202,6 +217,7 @@ check(feats.speedCap === '2.5,4.75,5.25,5.25,5.25,5.25', `(8.3.3) ride speed: as
 check(feats.ammo, '(8.3.2) less ammo: two or three cartridges a break (three or four before the wizard), one or two shots each; bonus shots 1 or 2, one ride in five');
 check(feats.cast, '(8.3.2) the wizard casts every six seconds');
 check(feats.levelRides === '4,4,5,6,7,8,13', `(8.3.2) rides in a level: four on level 1, one more every three levels: ${feats.levelRides}`);
+check(feats.overQuiet, '(8.3.5) the run over: a wave still on its way is stopped; only the hit is heard');
 check(feats.over, 'the last life lost ends the run, with the rides destroyed, the level and the score');
 
 // ------------------------------------------------------------------ the wizard's fight and the free park

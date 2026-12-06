@@ -318,7 +318,18 @@ const mixin = {
   },
 
   // A sound of the park (in its hall's echo, as the Water Park's), from a place if given.
-  _cpPlay(name, opts = {}) { return name && this.audio.has(name) ? this.audio.play(name, { send: PK_SEND, ...opts }) : null; },
+  // (8.3.5, Russell: at the end of a run a wave played on over Game Over) Every one-shot of the run
+  // is kept, so that the run's end can stop it; only the hit itself, played straight, carries on.
+  _cpPlay(name, opts = {}) {
+    const v = name && this.audio.has(name) ? this.audio.play(name, { send: PK_SEND, ...opts }) : null;
+    const cp = this.cp;
+    if (v && cp && !(opts.loops < 0)) {
+      if (!cp.oneShots) cp.oneShots = [];
+      if (cp.oneShots.length > 48) cp.oneShots = cp.oneShots.filter((x) => x.busy);
+      cp.oneShots.push(v);
+    }
+    return v;
+  },
 
   // How loud a thing is from where you are: [left, right, distance], never under `floor`.
   _cpLevels(pos, gain, range = 70.0, floor = 0.12) {
@@ -527,8 +538,7 @@ const mixin = {
         r.next = waveGapFor(this._cpHardness());
         const toward = d > 0 ? [(r.pos[0] - this.playerPos[0]) / d, (r.pos[1] - this.playerPos[1]) / d] : [0, -1];
         const from = [this.playerPos[0] + toward[0] * Math.min(6.0, d), this.playerPos[1] + toward[1] * Math.min(6.0, d)];
-        r.wave = { t: 0, hit: false };
-        this._cpPlay(PK_WAVE, { at: from, volume: 1.0, keep: true });
+        r.wave = { t: 0, hit: false, voice: this._cpPlay(PK_WAVE, { at: from, volume: 1.0, keep: true }) };
       }
       return;
     }
@@ -536,6 +546,8 @@ const mixin = {
     const t = r.wave.t; const cp = this.cp;
     if (!r.wave.hit && cp.lastStepAt >= cp.clock - dt - 1e-6 && t >= PK_WAVE_BREAK - PK_WAVE_HIT[0] && t <= PK_WAVE_BREAK + PK_WAVE_HIT[1]) {
       r.wave.hit = true;
+      // (8.3.5, Russell) Caught: the wave is cut off, and you hear the splash and the hit.
+      if (r.wave.voice && r.wave.voice.busy) r.wave.voice.fadeout(60);
       this._cpShot(PK_SPLASH, this.playerPos, 0.8, true);
       this._cpHurt(r);
       if (!this.cp || !r.alive) return;
@@ -1263,6 +1275,8 @@ const mixin = {
     if (cp.speaker && cp.speaker.voice) cp.speaker.voice.stop();
     if (cp.under) { if (cp.under.water) cp.under.water.stop(); if (cp.under.ping) cp.under.ping.stop(); }
     if (cp.exit && cp.exit.voice) cp.exit.voice.stop();
+    for (const v of cp.oneShots || []) if (v.busy) v.stop();
+    cp.oneShots = [];
   },
 
   _cpStopAll() {
