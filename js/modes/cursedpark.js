@@ -159,7 +159,7 @@ export const CP_GROW_HITS = [5, 7, 9, 10, 12, 14];   // (8.4.20) his hits, fight
 export const WZ_STATE = 'wizard';
 export const WZ_BOARD = 'wizard';
 export const WZ_LIVES = 3;
-export const WZ_START_SHOTS = 4;               // (8.4.22, Russell: you should always have to find ammo; 10 until then)
+export const WZ_START_SHOTS = 5;               // (8.4.24, Russell: five; 4 in 8.4.22, 10 until then)
 export const WZ_LIFE = 1 / 4;                  // a round won: this chance of an extra life
 export const WZ_SPEED_MAX = 5.25;              // (as the rides at their fastest)
 export const WZ_DISTRACT_MIN = [6, 15];
@@ -244,16 +244,35 @@ export function fightSpeed(k) { return CP_FIGHT_SPEED[0] + CP_FIGHT_SPEED[1] * M
 export function cpFightHits(k) { return CP_GROW_HITS[Math.min(k, CP_GROW_FIGHTS - 1)]; }
 export function cpFightSpeed(k) { return Math.round((3.0 + 0.45 * Math.min(k, CP_GROW_FIGHTS - 1)) * 100) / 100; }   // (8.4.20: 3 to 5.25 over six fights)
 export function cpFightDistract(k) { const f = Math.min(k, CP_GROW_FIGHTS - 1) / (CP_GROW_FIGHTS - 1); return [20 - 10 * f, 40 - 20 * f]; }
-export function wzHits(k) { return k <= CP_FIGHT_GROW ? fightHits(k) : fightHits(CP_FIGHT_GROW) + (k - CP_FIGHT_GROW); }
-export function wzSpeed(k) { return k <= CP_FIGHT_GROW ? fightSpeed(k) : Math.min(WZ_SPEED_MAX, fightSpeed(CP_FIGHT_GROW) + 0.25 * (k - CP_FIGHT_GROW)); }
-// (8.4.12, Russell) As at first: every 20 to 40 seconds in round 1, 15 to 35, 10 to 30, then sooner,
-// down to every 6 to 15. (8.4.8: twice as often; 8.4.9: a third more often.)
+// (8.4.24, Russell: a very fast player stopped at round 9; he should reach about round 15, and
+// others further than now.) Rounds 1 to 3 as before (5, 7, 9 hits; 3, 3.5, 4; every 20-40, 15-35,
+// 10-30 seconds). Then a longer, gentler climb to his peak at round 15 (WZ_PEAK, k = 14): his speed
+// and his distractions grow evenly from round 3 to round 15 (to 5.25, and every 6 to 15 seconds);
+// his hits grow one a round to 15 at round 9, then one every two rounds, without end
+// (16 at round 10, 18 at round 15, 21 at round 20). Until 8.4.24 he peaked at round 8 and grew a hit
+// every round.
+export const WZ_PEAK = 14;                       // k: round 15
+export const WZ_HITS_STEADY = 8;                 // k: round 9, after which one hit every two rounds
+export function wzHits(k) {
+  if (k <= CP_FIGHT_GROW) return fightHits(k);
+  const at9 = fightHits(CP_FIGHT_GROW) + (WZ_HITS_STEADY - CP_FIGHT_GROW);
+  if (k <= WZ_HITS_STEADY) return fightHits(CP_FIGHT_GROW) + (k - CP_FIGHT_GROW);
+  return at9 + Math.floor((k - WZ_HITS_STEADY + 1) / 2);
+}
+const wzClimb = (k) => Math.min(1, Math.max(0, (k - CP_FIGHT_GROW) / (WZ_PEAK - CP_FIGHT_GROW)));
+export function wzSpeed(k) {
+  if (k <= CP_FIGHT_GROW) return fightSpeed(k);
+  const s0 = fightSpeed(CP_FIGHT_GROW);
+  return Math.round((s0 + (WZ_SPEED_MAX - s0) * wzClimb(k)) * 100) / 100;
+}
+// (8.4.12, Russell) His distractions as at first: every 20 to 40 seconds in round 1, 15 to 35, 10 to 30,
+// then sooner, down to every 6 to 15 (8.4.24: reached at round 15, evenly; it was round 8).
 export function wzDistract(k) {
   let r;
   if (k <= CP_FIGHT_GROW) r = CP_DISTRACT[k];
   else {
-    const [a, b] = CP_DISTRACT[CP_FIGHT_GROW]; const n = k - CP_FIGHT_GROW;
-    r = [Math.max(WZ_DISTRACT_MIN[0], a - n), Math.max(WZ_DISTRACT_MIN[1], b - 3 * n)];
+    const [a, b] = CP_DISTRACT[CP_FIGHT_GROW]; const f = wzClimb(k);
+    r = [Math.round((a + (WZ_DISTRACT_MIN[0] - a) * f) * 10) / 10, Math.round((b + (WZ_DISTRACT_MIN[1] - b) * f) * 10) / 10];
   }
   return [r[0] * WZ_DISTRACT_SCALE, r[1] * WZ_DISTRACT_SCALE];
 }

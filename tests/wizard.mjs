@@ -54,7 +54,7 @@ const start = await page.evaluate(async () => {
   return out;
 });
 check(start.noMain && start.item === 'Wizard', 'Wizard is on Battle Mode\'s own menu, not the main menu: ' + start.item);
-check(start.state === 'wizard' && start.wz && start.lives === 3 && start.shots === 4, `a run: three lives, four shots (8.4.22) (${start.lives}, ${start.shots})`);
+check(start.state === 'wizard' && start.wz && start.lives === 3 && start.shots === 5, `a run: three lives, five shots (8.4.24) (${start.lives}, ${start.shots})`);
 check(start.fight && start.noRides && start.line, 'round 1 is his fight at once: five hits, speed 3, no rides of the park; he says so');
 check(start.speaking, '(8.4.2) while he speaks, no aura, and the pistol only clicks');
 check(start.boards === 'Wizard: No score yet', 'its own high score board: ' + start.boards);
@@ -109,8 +109,8 @@ const round = await page.evaluate(async () => {
   // A life now and then for a round won (one in four).
   const { WZ_LIFE, wzHits, wzSpeed, wzDistract } = await import('./js/modes/cursedpark.js');
   out.life = WZ_LIFE === 1 / 4;
-  out.grow = [0, 1, 2, 3, 4, 6, 12].map((k) => `${wzHits(k)}/${wzSpeed(k)}`).join();
-  out.distract = [0, 1, 2, 3, 5, 9].map((k) => wzDistract(k).join('-')).join();
+  out.grow = [0, 1, 2, 3, 8, 9, 10, 14, 19, 30].map((k) => `${wzHits(k)}/${wzSpeed(k)}`).join();
+  out.distract = [0, 1, 2, 8, 14, 30].map((k) => wzDistract(k).join('-')).join();
   // No feats here: lives only from rounds won.
   out.noFeat = !g._cpFeat('clean');
   // The run over.
@@ -129,14 +129,14 @@ check(round.endless, '(8.4.3) the break gives cartridges one at a time for as lo
 check(round.brk && /^Round 1\. Break, \d+ seconds\./.test(round.brkReport), 'then a quiet break of thirty seconds (8.4.9), three or four cartridges one at a time, no incantation: ' + round.brkReport);
 check(round.next && round.returnLine, 'round 2: seven hits, a little faster, and his return line');
 check(round.life && round.noFeat, 'a one in four chance of a life for each round won, and no feats');
-check(round.grow === '5/3,7/3.5,9/4,10/4.25,11/4.5,13/5,19/5.25', `he grows as in his Cursed Park fights, then one hit and a quarter faster each round, up to 5.25: ${round.grow}`);
-check(round.distract === '20-40,15-35,10-30,9-27,7-21,6-15', `(8.4.12) his distractions as at first: from every 20 to 40 seconds down to every 6 to 15: ${round.distract}`);
+check(round.grow === '5/3,7/3.5,9/4,10/4.1,15/4.63,16/4.73,16/4.83,18/5.25,21/5.25,26/5.25', `(8.4.24) rounds 1-3 as before; a hit a round to 15 at round 9, then one every two; speed evenly to 5.25 at round 15: ${round.grow}`);
+check(round.distract === '20-40,15-35,10-30,8-22.5,6-15,6-15', `(8.4.24) his distractions from every 20 to 40 seconds down to every 6 to 15 at round 15: ${round.distract}`);
 check(round.over && round.board, 'the last life lost ends the run, with the rounds won, on its board');
 
 // ------------------------------------------------------------------ the voice
 const voice = await page.evaluate(() => {
   const b = window.__el.game.tts.bella;
-  const lines = ['Round 1. 5 hits to go. 3 lives. 4 shots. 0 rounds won.', 'Round 4. 1 hit to go. 1 life. 2 shots. 3 rounds won.', 'Round 2. Break, 18 seconds. 2 lives. 9 shots. 1 round won.', '3 hits to go. 5 shots.', 'The wizard is down.', 'Extra life, 4 lives.'];
+  const lines = ['Round 1. 5 hits to go. 3 lives. 5 shots. 0 rounds won.', 'Round 4. 1 hit to go. 1 life. 2 shots. 3 rounds won.', 'Round 2. Break, 18 seconds. 2 lives. 9 shots. 1 round won.', '3 hits to go. 5 shots.', 'The wizard is down.', 'Extra life, 4 lives.'];
   return lines.map((l) => [l, b.canSay(l)]);
 });
 check(voice.every(([, ok]) => ok), 'every line Bella says in Wizard is a recording: ' + voice.filter(([, ok]) => !ok).map(([l]) => l).join(' | '));
