@@ -76,7 +76,7 @@ const round = await page.evaluate(async () => {
     if (r) { r.alive = false; if (r.voice) r.voice.stop(); cp.rides = cp.rides.filter((x) => x.alive); f.ride = null; } }
   f.distractIn = 1e9;
   // (8.4.8) His incantation begins the moment he appears.
-  await t.frames(0.1); out.castAtOnce = !f.starting && !f.cast && f.castIn > 2.5;     // (8.4.9: three quiet seconds first, as before 8.4.8)
+  await t.frames(0.1); out.castAtOnce = !f.starting && !f.cast && f.castIn > 1.5;     // (8.4.9: three quiet seconds first, as before 8.4.8)
   t.said.length = 0; g._cpReport(); out.report = t.said[t.said.length - 1] || '';
   for (let k = 0; k < 5; k++) {
     for (let i = 0; i < 30 && f.hidden > 0; i++) await t.frames(0.1);

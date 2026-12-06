@@ -167,7 +167,7 @@ const rides = await page.evaluate(async () => {
   return out;
 });
 check(rides.table === '1,1,2,2,3,3,4,4,5,5', `rides hunting at once: 1, 2, 3, 4, then all 5 from level 13: ${rides.table}`);
-check(rides.speed[0] === 3.5 && Math.abs(rides.speed[1] - 7.7) < 1e-9, `ride speed: 3.5 on level 1, 0.3 more each level (8.4.11) (${rides.speed.join(', ')})`);
+check(rides.speed[0] === 3 && rides.speed[1] === 6.5, `ride speed: 3 on level 1, a quarter more each level (8.4.14) (${rides.speed.join(', ')})`);
 check(rides.fill === 12, `the bucket fills at half the regular park's speed at first: ${rides.fill} seconds`);
 check(rides.bells === 3 && rides.dumped, `the bucket counts three bells, a second apart, then dumps: under it, a life (${rides.bells} bells)`);
 check(rides.windup && rides.sidestep, 'the slide closes in, its rush heard, then rushes; a step aside and it goes past');
@@ -214,7 +214,7 @@ check(feats.feat, 'a feat catches the wizard\'s eye: by chance, a life, and he s
 check(feats.featFirst && feats.featSaid, '(8.3.4) an extra life: the wizard speaks first; then the heart, and the voice says Extra life, with your lives');
 check(feats.odds, '(8.4.11) extra lives rarer: 1 in 25, 1 in 20, 1 in 15, 1 in 15; the free park 1 in 15');
 check(feats.onePerLevel, '(8.3.3) never more than one extra life in a level');
-check(feats.speedCap === '3.5,6.2,6.8,7.1,9.2,15.2', `(8.4.11) ride speed: from 3.5, 0.3 more each level, with no limit: ${feats.speedCap}`);
+check(feats.speedCap === '3,5.25,5.75,6,6.5,6.5', `(8.4.14) ride speed: from 3, a quarter more each level, no faster from level 15: ${feats.speedCap}`);
 check(feats.ammo, '(8.3.2) less ammo: two or three cartridges a break (three or four before the wizard), one or two shots each; bonus shots 1 or 2, one ride in five');
 check(feats.cast, '(8.3.2) the wizard casts every six seconds');
 check(feats.levelRides === '4,4,5,6,7,8,13', `(8.3.2) rides in a level: four on level 1, one more every three levels: ${feats.levelRides}`);
@@ -292,7 +292,7 @@ const late = await page.evaluate(async () => {
   // (8.4.0, Russell) A ride wakes in the corner of the park farthest from you.
   const lim = 43;
   out.cornerWhy = JSON.stringify(cp.rides.map((r) => r.pos.map((v) => Math.round(v))));
-  out.corner = cp.rides.length > 0 && cp.rides.every((r) => Math.abs(Math.abs(r.pos[0]) - lim) < 3 && Math.abs(Math.abs(r.pos[1]) - lim) < 3);     // (it has had a moment to move)
+  out.corner = cp.rides.length > 0 && cp.rides.every((r) => r.kind === 'duck' || Math.hypot(r.pos[0] - g.playerPos[0], r.pos[1] - g.playerPos[1]) <= 34.5);     // (8.4.14: near again; it has had a moment to move)
   // Levels 11 to 39 are ordinary levels: nothing happens in them but the rides.
   cp.level = 23; t.clear(); await t.frames(25.5);
   out.ordinary = cp.level === 24 && !cp.fight && cp.rides.length >= 4 && !cp.confess;
@@ -325,7 +325,7 @@ const late = await page.evaluate(async () => {
   return out;
 });
 check(late.noLines && late.noConfess, '(8.4.0) no confession: no sparing, no wild curse, no finale');
-check(late.corner, '(8.4.0) a ride wakes in the corner of the park farthest from you: ' + late.cornerWhy);
+check(late.corner, '(8.4.14) a ride wakes 26 to 34 steps away again, not in a far corner: ' + late.cornerWhy);
 check(late.ordinary && late.stillOrdinary, '(8.4.0) the levels between his fights are ordinary levels, whatever their number');
 check(late.grow === '5/3,6/3.25,7/3.5,8/3.75,14/5.25,14/5.25 20-40,10-20,10-20 every 5' && late.fifth, `(8.4.10) every fifth level he fights; he grows over ten fights (5 to 14 hits, 3 to 5.25, distractions 20-40 down to 10-20), then stays: ${late.grow} ${late.fifth ? '' : late.fifthWhy}`);
 check(late.farShot, '(8.4.1) faced, a ride is hit however far away it is: the diving pool from the opposite corner');
