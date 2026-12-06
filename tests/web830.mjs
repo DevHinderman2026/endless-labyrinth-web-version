@@ -103,7 +103,7 @@ const park = await page.evaluate(async () => {
   const pk = g.pk;
   out.noMachine1 = !pk.machine;
   // Tokens: a click for each.
-  const dive = pk.attractions[0]; dive.kind = 'dive';     // (two tokens)
+  const dive = pk.attractions[0]; dive.kind = 'dive';     // (one token since 8.4.4)
   t.played.length = 0; g._pkToken(dive); await new Promise((r) => setTimeout(r, 600));
   out.clicks = t.played.filter((n) => n === 'wp_token').length;
   out.held = pk.held; out.completed = pk.completed;
@@ -150,9 +150,9 @@ const park = await page.evaluate(async () => {
   out.score = [g.state, g.scores.scores.park_attractions, t.said.filter((s) => /^Closing time\./.test(s)).pop()];
   return out;
 });
-check(park.tokens === '1,1,2,2,2/1,1,3,3,3', `tokens: the slide and the bucket one, the others two, three from park 5 (${park.tokens})`);
+check(park.tokens === '1,1,1,1,1/1,1,1,1,1', `(8.4.4) one token for every attraction, in every park (${park.tokens})`);
 check(park.noMachine1, 'never a token machine in the first park');
-check(park.clicks === 2 && park.held === 2 && park.completed === 1, `a click for each token (${park.clicks}); held, and the attraction counted`);
+check(park.clicks === 1 && park.held === 1 && park.completed === 1, `its click (${park.clicks}); held, and the attraction counted`);
 check(park.ten === 10, `every mistake costs ten seconds: ${park.ten}`);
 check(park.machinePlaced && park.beacon, 'the machine stands apart from the attractions, heard by its own sound');
 check(park.open && park.clockStops, 'walked up to: its menu, the tokens held and the first reward; the clock stops');
