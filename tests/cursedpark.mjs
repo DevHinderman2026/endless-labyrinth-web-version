@@ -119,7 +119,7 @@ const rides = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const out = {};
   const { ridesFor, speedFor, bucketFillFor } = await import('./js/modes/cursedpark.js');
   out.table = [1, 3, 4, 6, 7, 9, 10, 12, 13, 30].map(ridesFor).join();
-  out.speed = [speedFor(1), speedFor(15)];
+  out.speed = [speedFor(1), speedFor(8)];
   out.fill = bucketFillFor(1);
   const cp = g.cp; cp.lives = 40;
   const only = async (kind) => { for (const r of cp.rides) { r.alive = false; if (r.voice) r.voice.stop(); } cp.rides = []; if (cp.lvl) cp.lvl.queue = []; cp.grace = 0; return g._cpWake(kind, 0); };
@@ -167,7 +167,7 @@ const rides = await page.evaluate(async () => {
   return out;
 });
 check(rides.table === '1,1,2,2,3,3,4,4,5,5', `rides hunting at once: 1, 2, 3, 4, then all 5 from level 13: ${rides.table}`);
-check(rides.speed[0] === 3 && rides.speed[1] === 6.5, `ride speed: 3 on level 1, a quarter more each level (8.4.14) (${rides.speed.join(', ')})`);
+check(rides.speed[0] === 3 && rides.speed[1] === 4.75, `ride speed: 3 on level 1, a quarter more each level (8.4.14), 4.75 at level 8 (8.4.16) (${rides.speed.join(', ')})`);
 check(rides.fill === 12, `the bucket fills at half the regular park's speed at first: ${rides.fill} seconds`);
 check(rides.bells === 3 && rides.dumped, `the bucket counts three bells, a second apart, then dumps: under it, a life (${rides.bells} bells)`);
 check(rides.windup && rides.sidestep, 'the slide closes in, its rush heard, then rushes; a step aside and it goes past');
@@ -197,7 +197,7 @@ const feats = await page.evaluate(async () => {
   // (8.3.3) One extra life a level at most: a second feat in the same level gives nothing.
   { const l1 = cp.lives; let more = false; for (let i = 0; i < 300 && !more; i++) more = g._cpFeat('double'); out.onePerLevel = !more && cp.lives === l1; }
   // (8.3.3) The rides stop growing faster at level 12 (Chaos as before).
-  { const lv = cp.level; const sp = []; for (const L of [1, 10, 12, 13, 20, 40]) { cp.level = L; sp.push(+g._cpSpeed().toFixed(2)); } cp.level = lv; out.speedCap = sp.join(); }
+  { const lv = cp.level; const sp = []; for (const L of [1, 7, 8, 9, 12, 40]) { cp.level = L; sp.push(+g._cpSpeed().toFixed(2)); } cp.level = lv; out.speedCap = sp.join(); }
   out.ammo = JSON.stringify([CP_BREAK_CARTS, CP_FIGHT_CARTS, CP_CART_SHOTS, CP_BONUS_CHANCE, CP_BONUS]) === JSON.stringify([[2, 3], [3, 4], [1, 2], 1 / 5, [1, 2]]);
   out.cast = CP_CAST_EVERY === 6;
   out.levelRides = [1, 3, 4, 7, 10, 13, 30].map(levelRidesFor).join();
@@ -214,7 +214,7 @@ check(feats.feat, 'a feat catches the wizard\'s eye: by chance, a life, and he s
 check(feats.featFirst && feats.featSaid, '(8.3.4) an extra life: the wizard speaks first; then the heart, and the voice says Extra life, with your lives');
 check(feats.odds, '(8.4.11) extra lives rarer: 1 in 25, 1 in 20, 1 in 15, 1 in 15; the free park 1 in 15');
 check(feats.onePerLevel, '(8.3.3) never more than one extra life in a level');
-check(feats.speedCap === '3,5.25,5.75,6,6.5,6.5', `(8.4.14) ride speed: from 3, a quarter more each level, no faster from level 15: ${feats.speedCap}`);
+check(feats.speedCap === '3,4.5,4.75,4.75,4.75,4.75', `(8.4.16) ride speed: from 3, a quarter more each level, no faster from level 8: ${feats.speedCap}`);
 check(feats.ammo, '(8.3.2) less ammo: two or three cartridges a break (three or four before the wizard), one or two shots each; bonus shots 1 or 2, one ride in five');
 check(feats.cast, '(8.3.2) the wizard casts every six seconds');
 check(feats.levelRides === '4,4,5,6,7,8,13', `(8.3.2) rides in a level: four on level 1, one more every three levels: ${feats.levelRides}`);
@@ -256,13 +256,17 @@ const fight = await page.evaluate(async () => {
     t.face(f.pos); t.played.length = 0; lives = cp.lives; shots = cp.shots - 1; g.input('space');
   }
   out.down = f.down && t.played.some((n) => /ed_scream|cp_scream/.test(n));
-  out.prize = cp.lives === lives + 1 && cp.shots === shots + 10;     // (8.4.11: one life, was two)
+  out.prize = cp.lives === lives + 1 && cp.shots === shots + 5;      // (8.4.11: one life, was two; 8.4.16: five shots, was ten)
   await t.frames(3.5);
   out.free = g.state === 'park' && cp.inPark && !!g.pk && !!g.pk.free && t.played.includes('wp_park');
   // In the free park nothing can hurt you: a mistake is the whistle, nothing lost.
   const tl = g.timeLeft; g._pkWhistle(); out.freeWhistle = Math.abs(g.timeLeft - tl) < 0.05 && cp.lives === lives + 1;
   const at = g.pk.attractions[0]; const s0 = cp.shots; g._pkToken(at); out.freeReward = cp.shots === s0 + 2;
-  await t.frames(61);
+  // (8.4.16) Eighty-five seconds; his incantation in its last fifteen, twice as loud as in a break.
+  out.freeLong = Math.abs(tl - 85) < 4;
+  await t.frames(75);
+  out.freeIncant = !!cp.incant && cp.incant.level === 0.64 && cp.inPark;
+  await t.frames(11);
   out.back = g.state === 'cursed' && !cp.inPark && /^cursed\.wizard\.return\./.test(cp.speaker ? cp.speaker.ln.id : 'x');
   // (8.3.4) The next level begins the moment his line ends.
   for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 20)); }
@@ -276,7 +280,9 @@ check(fight.speaking, '(8.4.2) while he speaks before his fight, no aura, and th
 check(fight.appearSpell, '(8.4.13) when his line ends, he appears with the shimmering spell');
 check(fight.fight && fight.line && fight.aura, 'level 10: the wizard himself, five hits, half a walk; he says so; his aura marks him');
 check(fight.dodged && fight.struck, 'his bolt strikes where you stood: three steps away, safe; still there, a life');
-check(fight.down && fight.prize, 'five hits: his scream; one more life (8.4.11) and ten shots');
+check(fight.down && fight.prize, 'five hits: his scream; one more life (8.4.11) and five shots (8.4.16)');
+check(fight.freeLong, '(8.4.16) the free park lasts eighty-five seconds');
+check(fight.freeIncant, '(8.4.16) the free park\'s incantation rises to twice a break\'s level');
 check(fight.free && fight.freeWhistle && fight.freeReward, 'the free park: the regular Water Park, its air; a mistake only the whistle; an attraction, two shots');
 check(fight.back && fight.level11, 'after a minute he returns, and level 11 begins as soon as his line ends, unsaid: four rides ' + fight.l11);
 
