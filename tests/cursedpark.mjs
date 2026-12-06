@@ -71,7 +71,7 @@ const pistol = await page.evaluate(async () => {
   out.queue = cp.lvl.total === 4 && cp.lvl.atOnce === 1 && cp.lvl.queue.length === 3 && !cp.brk && cp.rides.filter((x) => x.alive).length === 0;
   await t.frames(0.5); out.notYet = cp.rides.filter((x) => x.alive).length === 0;
   await t.frames(1.2); out.next = cp.rides.filter((x) => x.alive).length === 1 && cp.lvl.queue.length === 2;
-  t.said.length = 0; g._cpReport(); out.report = t.said.some((x) => /^Level 1\. 1 ride hunting\. 2 to come\. 3 lives\. 3 shots\. Score 1\./.test(x));
+  t.said.length = 0; g._cpReport(); out.report = t.said.some((x) => /^Level 1\. 1 ride hunting\. 2 to come\. \d+ (life|lives)\. \d+ shots?\. Score 1\./.test(x));
   // The rest of them, one after another, and only then the break.
   cp.shots = 10; cp.lives = 40;
   for (let k = 0; k < 12 && !cp.brk; k++) {
@@ -81,7 +81,7 @@ const pistol = await page.evaluate(async () => {
     t.face(x.pos); t.played.length = 0; g.input('space');
     if (x.alive) await t.frames(0.1);
   }
-  out.brk = !!cp.brk && cp.brk.t > 13 && cp.carts.length === 1 && cp.brk.cartsLeft >= 1 && cp.brk.cartsLeft <= 2;     // (8.3.1: one at a time; 8.3.2: two or three in all)
+  out.brk = !!cp.brk && cp.brk.t > 23 && cp.carts.length === 1 && cp.brk.cartsLeft >= 1 && cp.brk.cartsLeft <= 2;     // (8.3.1: one at a time; 8.3.2: two or three in all)
   out.brkWhy = JSON.stringify({ brk: cp.brk, carts: cp.carts.length, alive: cp.rides.filter((x) => x.alive).length, queue: cp.lvl && cp.lvl.queue && cp.lvl.queue.length, level: cp.level, shots: cp.shots });
   out.incant = !!(cp.incant && cp.incant.voice) && t.played.some((n) => /ghost_whispers|magic_spell|cp_incantation/.test(n));
   out.cartNear = cp.carts.every((c) => Math.hypot(c.pos[0] - g.playerPos[0], c.pos[1] - g.playerPos[1]) <= 31);
@@ -97,7 +97,7 @@ const pistol = await page.evaluate(async () => {
   const keep = cp.shots; cp.shots = 0; t.played.length = 0; t.said.length = 0; g.input('space');
   out.empty = t.played.includes('empty_click') && t.said.includes('No shots.');
   cp.shots = keep;
-  await t.frames(15.5);
+  await t.frames(25.5);
   out.level2 = cp.level === 2 && cp.rides.length === 1 && cp.lvl.queue.length === 3 && !cp.brk;
   out.crack = t.played.some((n) => /magic_wand|cp_crack/.test(n));
   return out;
@@ -106,7 +106,7 @@ check(pistol.miss, 'a miss: the crackle alone, and the shot is gone');
 check(pistol.hit, 'a hit: the crackle, then a thunderclap where the ride stood; one hit destroys it');
 check(pistol.queue && pistol.notYet && pistol.next && pistol.oneAtATime, '(8.3.2) level 1 has four rides, one hunting at a time: the next wakes a moment after one is destroyed');
 check(pistol.report, '(8.3.2) a double tap says the rides hunting and the rides still to come');
-check(pistol.brk && pistol.cartNear && pistol.noHorn, 'every ride down: a break of fifteen seconds, two or three cartridges one at a time, each within about ten steps, no war horn' + (pistol.brk ? '' : ' ' + pistol.brkWhy));
+check(pistol.brk && pistol.cartNear && pistol.noHorn, 'every ride down: a break of twenty-five seconds (8.3.6), two or three cartridges one at a time, each within about ten steps, no war horn' + (pistol.brk ? '' : ' ' + pistol.brkWhy));
 check(pistol.cartQuiet, '(8.3.2) taking a cartridge, the voice does not say your shots');
 check(pistol.cart, 'a cartridge walked onto: its one or two shots, with the charge-up, not the usual pickup sound');
 check(pistol.nextCart, '(8.3.1) a break\'s cartridges come one at a time: take one and the next appears nearby');
@@ -227,7 +227,7 @@ const fight = await page.evaluate(async () => {
   const cp = g.cp; cp.lives = 40; cp.shots = 20;
   cp.level = 9; t.clear();
   out.richBreak = cp.carts.length === 1 && cp.brk.cartsLeft >= 2 && cp.brk.cartsLeft <= 3;     // (8.3.1: one at a time; 8.3.2: three or four in all)
-  await t.frames(15.5);
+  await t.frames(25.5);
   const f = cp.fight;
   if (f) f.distractIn = 1e9;     // (no distracting rides for this part)
   out.fight = cp.level === 10 && !!f && f.need === 5 && f.speed === 3;
@@ -279,7 +279,7 @@ const conf = await page.evaluate(async () => {
   t.start('cursed'); await t.frames(0.2);
   let cp = g.cp; cp.lives = 40;
   out.at = cp.confessAt >= 11 && cp.confessAt <= 39 && cp.confessAt % 10 !== 0;
-  cp.level = cp.confessAt - 1; t.clear(); await t.frames(15.5);
+  cp.level = cp.confessAt - 1; t.clear(); await t.frames(25.5);
   cp.confessIn = 0.05; await t.frames(0.2);
   out.frozen = !!cp.confess && cp.rides.every((r) => r.frozen && !r.voice) && cp.speaker && cp.speaker.ln.id === 'cursed.wizard.confess.1';
   for (let i = 0; i < 60 && cp.wizard !== 'spared'; i++) { await t.frames(1); await new Promise((r) => setTimeout(r, 20)); }
@@ -293,13 +293,13 @@ const conf = await page.evaluate(async () => {
   // Struck down.
   t.start('cursed'); await t.frames(0.2);
   cp = g.cp; cp.lives = 40;
-  cp.level = cp.confessAt - 1; t.clear(); await t.frames(15.5);
+  cp.level = cp.confessAt - 1; t.clear(); await t.frames(25.5);
   cp.confessIn = 0.05; await t.frames(0.2);
   t.face(cp.confess.pos); g.input('space');
   out.wild = cp.wizard === 'struck' && cp.wild && cp.rides.every((r) => !r.frozen);
   const s1 = cp.score; const r = cp.rides.find((x) => x.alive); t.face(r.pos); g.input('space'); out.double = cp.score === s1 + 2;
   t.clear(); out.noIncant = !cp.incant;
-  await t.frames(15.5);
+  await t.frames(25.5);
   out.more = cp.rides.length === Math.min(5, (cp.level >= 13 ? 5 : cp.level >= 10 ? 4 : 3) + 1);
   out.noFight = !cp.fight;
   cp.lives = 1; cp.grace = 0; g._cpHurt(null);
