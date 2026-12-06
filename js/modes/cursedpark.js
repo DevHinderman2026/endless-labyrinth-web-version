@@ -150,6 +150,7 @@ export const WZ_START_SHOTS = 10;
 export const WZ_LIFE = 1 / 4;                  // a round won: this chance of an extra life
 export const WZ_SPEED_MAX = 5.25;              // (as the rides at their fastest)
 export const WZ_DISTRACT_MIN = [6, 15];
+export const WZ_DISTRACT_SCALE = 0.5;          // (8.4.8) his distractions twice as often in Wizard
 // Its Chaos stage: one quick round, 3 hits the first time and one more each time (at most 9), faster
 // by a quarter each time (at most 4), no distractions; each hit gives ten seconds.
 export const WZ_CHAOS_HITS = [3, 1, 9];
@@ -228,10 +229,16 @@ export function fightSpeed(k) { return CP_FIGHT_SPEED[0] + CP_FIGHT_SPEED[1] * M
 // quarter faster a round up to 5.25, and his distractions sooner, down to every 6 to 15 seconds.
 export function wzHits(k) { return k <= CP_FIGHT_GROW ? fightHits(k) : fightHits(CP_FIGHT_GROW) + (k - CP_FIGHT_GROW); }
 export function wzSpeed(k) { return k <= CP_FIGHT_GROW ? fightSpeed(k) : Math.min(WZ_SPEED_MAX, fightSpeed(CP_FIGHT_GROW) + 0.25 * (k - CP_FIGHT_GROW)); }
+// (8.4.8, Russell: too easy) Twice as often as his Cursed Park fights': every 10 to 20 seconds in
+// round 1, down to every 3 to 7.5.
 export function wzDistract(k) {
-  if (k <= CP_FIGHT_GROW) return CP_DISTRACT[k];
-  const [a, b] = CP_DISTRACT[CP_FIGHT_GROW]; const n = k - CP_FIGHT_GROW;
-  return [Math.max(WZ_DISTRACT_MIN[0], a - n), Math.max(WZ_DISTRACT_MIN[1], b - 3 * n)];
+  let r;
+  if (k <= CP_FIGHT_GROW) r = CP_DISTRACT[k];
+  else {
+    const [a, b] = CP_DISTRACT[CP_FIGHT_GROW]; const n = k - CP_FIGHT_GROW;
+    r = [Math.max(WZ_DISTRACT_MIN[0], a - n), Math.max(WZ_DISTRACT_MIN[1], b - 3 * n)];
+  }
+  return [r[0] * WZ_DISTRACT_SCALE, r[1] * WZ_DISTRACT_SCALE];
 }
 // The kinds for a level: never the same kind twice at once.
 export function dealRides(n) {
@@ -1037,14 +1044,19 @@ const mixin = {
     // He speaks first; then the fight is on.
     // (8.4.2, Russell) While he speaks, his aura is silent and the pistol only clicks; his aura begins,
     // and the fight with it, when his line is done.
-    if (f.starting) { if (this._cpWizardTalking()) { if (f.aura) { f.aura.fadeout(100); f.aura = null; } return; } f.starting = false; }
+    if (f.starting) {
+      if (this._cpWizardTalking()) { if (f.aura) { f.aura.fadeout(100); f.aura = null; } return; }
+      f.starting = false;
+      if (cp.wz) f.castIn = 0;     // (8.4.8, Russell: Wizard and its Chaos stage: his incantation begins as he appears)
+    }
     if (f.hidden > 0) {
       f.hidden -= dt;
       if (f.hidden <= 0) {
         f.hidden = 0;
         f.angle = uniform(0, TAU);
         f.pos = this._cpInside(at(this.playerPos, f.angle, CP_FIGHT_RADIUS + uniform(-3, 5)));
-        f.castIn = CP_CAST_EVERY - CP_CAST_RISE;
+        // (8.4.8) In Wizard he casts the moment he reappears, so every hit brings a bolt to dodge.
+        f.castIn = cp.wz ? 0 : CP_CAST_EVERY - CP_CAST_RISE;
         this._cpShot(this._cpName(CP_CRACK), f.pos, 0.8, true);
       }
     } else {
