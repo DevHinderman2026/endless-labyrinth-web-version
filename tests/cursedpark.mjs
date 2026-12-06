@@ -44,7 +44,7 @@ const start = await page.evaluate(async () => {
   await t.frames(0.5);
   const cp = g.cp;
   out.state = g.state; out.lives = cp.lives; out.shots = cp.shots; out.level = cp.level;
-  out.level1 = t.said.includes('Level 1.');
+  out.level1 = cp.level === 1 && !t.said.some((x) => /^Level \d+\.$/.test(x));     // (8.3.4: the voice no longer says the level)
   out.rides = cp.rides.length;
   out.noAir = !t.played.includes('wp_park');
   out.room = g._currentRoom();
@@ -52,7 +52,7 @@ const start = await page.evaluate(async () => {
   return out;
 });
 check(start.place && start.inDark, 'The Cursed Park is in Dark Modes, after The Abyss and before The Museum');
-check(start.state === 'cursed' && start.lives === 3 && start.shots === 5 && start.level1 && start.rides === 1, `a run: three lives, five shots, level 1 with one ride hunting (${start.rides})`);
+check(start.state === 'cursed' && start.lives === 3 && start.shots === 5 && start.level1 && start.rides === 1, `a run: three lives, five shots, level 1 with one ride hunting, the level not said (${start.rides})`);
 check(start.noAir, 'no park air at all: silence, and what hunts you');
 check(start.boards === 'The Cursed Park: No score yet', 'it has its own high score board: ' + start.boards);
 
@@ -172,8 +172,12 @@ const feats = await page.evaluate(async () => {
   if (cp.lvl) cp.lvl.lifeGiven = false;
   for (; tries < 200 && !got; tries++) got = g._cpFeat('clean');
   out.feat = got && cp.lives === l0 + 1 && /^cursed\.wizard\.impressed\./.test(cp.speaker ? cp.speaker.ln.id : '') && tries > 0;
-  // (8.3.2) As in The Abyss: the heart, and the voice says it with your lives.
-  out.featSaid = t.said.includes(`Extra life, ${cp.lives} lives.`) && t.played.includes('event_pickup_heart');
+  // (8.3.2) As in The Abyss: the heart, and the voice says it with your lives; (8.3.4) only once he
+  // has had his word.
+  out.featFirst = !t.said.some((x) => /^Extra life/.test(x)) && !t.played.includes('event_pickup_heart');
+  for (let i = 0; i < 80 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 20)); }
+  await t.frames(0.1);
+  out.featSaid = !cp.speaker && t.said.includes(`Extra life, ${cp.lives} lives.`) && t.played.includes('event_pickup_heart');
   // ... and rare now: about one clean level in ten.
   const { CP_FEATS, CP_FREE_LIFE, CP_CAST_EVERY, CP_BREAK_CARTS, CP_FIGHT_CARTS, CP_CART_SHOTS, CP_BONUS_CHANCE, CP_BONUS, levelRidesFor } = await import('./js/modes/cursedpark.js');
   out.odds = JSON.stringify([CP_FEATS.clean, CP_FEATS.nowaste, CP_FEATS.close, CP_FEATS.double, CP_FREE_LIFE]) === JSON.stringify([1 / 20, 1 / 16, 1 / 12, 1 / 12, 1 / 16]);
@@ -191,7 +195,7 @@ const feats = await page.evaluate(async () => {
   return out;
 });
 check(feats.feat, 'a feat catches the wizard\'s eye: by chance, a life, and he says so');
-check(feats.featSaid, '(8.3.2) an extra life: the heart, and the voice says Extra life, with your lives');
+check(feats.featFirst && feats.featSaid, '(8.3.4) an extra life: the wizard speaks first; then the heart, and the voice says Extra life, with your lives');
 check(feats.odds, '(8.3.3) extra lives are rarer: 1 in 20, 1 in 16, 1 in 12, 1 in 12; the free park 1 in 16');
 check(feats.onePerLevel, '(8.3.3) never more than one extra life in a level');
 check(feats.speedCap === '2.5,4.75,5.25,5.25,5.25,5.25', `(8.3.3) ride speed: as before up to level 12, then no faster: ${feats.speedCap}`);
@@ -239,8 +243,10 @@ const fight = await page.evaluate(async () => {
   const at = g.pk.attractions[0]; const s0 = cp.shots; g._pkToken(at); out.freeReward = cp.shots === s0 + 2;
   await t.frames(61);
   out.back = g.state === 'cursed' && !cp.inPark && /^cursed\.wizard\.return\./.test(cp.speaker ? cp.speaker.ln.id : 'x');
-  await t.frames(4.5);
-  out.level11 = cp.level === 11 && cp.rides.length === 4;
+  // (8.3.4) The next level begins the moment his line ends.
+  for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 20)); }
+  await t.frames(0.2);
+  out.level11 = cp.level === 11 && cp.rides.length === 4 && !t.said.some((x) => x === 'Level 11.');
   return out;
 });
 check(fight.richBreak, 'the break before his fight has three or four cartridges, one at a time');
@@ -248,7 +254,7 @@ check(fight.fight && fight.line && fight.aura, 'level 10: the wizard himself, fi
 check(fight.dodged && fight.struck, 'his bolt strikes where you stood: three steps away, safe; still there, a life');
 check(fight.down && fight.prize, 'five hits: his scream; two more lives and ten shots');
 check(fight.free && fight.freeWhistle && fight.freeReward, 'the free park: the regular Water Park, its air; a mistake only the whistle; an attraction, two shots');
-check(fight.back && fight.level11, 'after a minute he returns, and level 11 begins: four rides');
+check(fight.back && fight.level11, 'after a minute he returns, and level 11 begins as soon as his line ends, unsaid: four rides');
 
 // ------------------------------------------------------------------ the confession
 const conf = await page.evaluate(async () => {

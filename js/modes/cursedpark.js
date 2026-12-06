@@ -354,7 +354,7 @@ const mixin = {
     const base = uniform(0, TAU);
     const first = cp.lvl.queue.splice(0, atOnce);
     first.forEach((kind, i) => this._cpWake(kind, base + i * TAU / first.length + uniform(-0.4, 0.4)));
-    if (!cp.chaos) this.tts.speak(`Level ${cp.level}.`, { interrupt: true });
+    // (8.3.4, Russell: as immersive as can be) The voice no longer says the level: a double tap does.
     if (!cp.chaos && cp.wizard === 'free' && cp.level === cp.confessAt) cp.confessIn = uniform(5.0, 12.0);
   },
 
@@ -724,16 +724,18 @@ const mixin = {
     if (cp.lvl && cp.lvl.lifeGiven) return false;     // (8.3.3) one extra life a level at most
     if (rand() >= CP_FEATS[kind]) return false;
     if (cp.lvl) cp.lvl.lifeGiven = true;
-    this._cpExtraLife();
-    this._cpWizardSay('impressed', { delay: 2.2 });
+    // (8.3.4, Russell) He speaks first; when his line is done, the heart and the voice.
+    cp.lives += 1;
+    cp.lifeNews = true;
+    this._cpWizardSay('impressed', { delay: 0.6 });
     return true;
   },
 
   // (8.3.2, Russell) An extra life, as The Abyss gives one: the heart, and the voice says it with
-  // your lives.
-  _cpExtraLife() {
+  // your lives. (`given`: the life is already counted, only the news is left.)
+  _cpExtraLife(given = false) {
     const cp = this.cp;
-    cp.lives += 1;
+    if (!given) cp.lives += 1;
     if (this.audio.has(AB_LIFE_SOUND)) this.audio.play(AB_LIFE_SOUND, { volume: 0.9, keep: true });
     this.tts.speak(`Extra life, ${cp.lives} lives.`, { interrupt: true });
   },
@@ -910,8 +912,7 @@ const mixin = {
       aura: null, stepIn: 0.5, down: false, starting: true,
     };
     cp.fight.pos = this._cpInside(at(this.playerPos, cp.fight.angle, CP_FIGHT_RADIUS));
-    this.tts.speak(`Level ${cp.level}.`, { interrupt: true });
-    this._cpWizardSay('fight', { delay: 1.0 });
+    this._cpWizardSay('fight', { delay: 0.6 });     // (8.3.4: no level said; his line alone)
   },
 
   _cpUpdateFight(dt) {
@@ -1072,8 +1073,10 @@ const mixin = {
     // He returns, the crack of magic, and the silence falls again.
     if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(300); cp.incant = null; }
     this._cpShot(this._cpName(CP_CRACK), this.playerPos, 0.9, true);
+    // (8.3.4, Russell: the wait was too long) The next level begins the moment his line ends.
     this._cpWizardSay('return', { delay: 0.5 });
-    cp.wait = { t: 4.0, then: () => this._cpLevel() };
+    cp.wait = { t: 30.0, then: () => this._cpLevel() };     // (only should his line never end)
+    if (cp.speaker) cp.speaker.after = () => { if (this.cp === cp && cp.wait) cp.wait.t = 0; };
   },
 
   // ---------------------------------------------------------------- the confession
@@ -1192,6 +1195,8 @@ const mixin = {
     }
     this._cpUpdateSpeaker(dt);
     if (this.cp !== cp) return;
+    // (8.3.4) An extra life's news, once the wizard has had his word.
+    if (cp.lifeNews && !cp.speaker) { cp.lifeNews = false; this._cpExtraLife(true); }
     if (cp.wait) { cp.wait.t -= dt; if (cp.wait.t <= 0) { const f = cp.wait.then; cp.wait = null; f(); } return; }
     if (cp.confess) { this._cpUpdateConfess(dt); return; }
     if (cp.under) { this._cpUpdateUnder(dt); return; }
@@ -1275,8 +1280,8 @@ const HELP_SECTIONS = [
     { title: 'The Cursed Park', sound: null, desc: 'The Cursed Park, new in 8.3.0, is the Water Park\'s dark twin, under Dark Modes on the main menu. A wizard has cursed the park. The music, the splashing and the children are gone: there is only silence, and the rides have come alive to hunt you, each attacking the way it works in the Water Park. You carry a pistol that shoots lightning. One hit destroys a ride, with a clap of thunder. There is no clock: you have three lives, and every hit costs one. The park is endless, in levels, with more rides hunting you at once and faster in every level. A ride that is not hunting you makes no sound at all, so everything you hear is after you. A fence runs all around the park, and buzzes if you walk into it. You turn and walk as in every walking mode (see General Turning). Double tap for the level, the rides still hunting, your lives, your shots, your score and the way you are facing.' },
     { title: 'The Cursed Park The Lightning Pistol', sound: null, desc: 'Turn until a ride is centred, and fire with a two-finger tap or Space. A shot takes the nearest ride within about 50 degrees either side of straight ahead. A hit is the pistol\'s crackle, then a thunderclap where the ride stood: it is destroyed and never comes back. A miss is the crackle alone, and the shot is gone. You begin with five shots, and there is no limit to how many you can hold. Shots come in lightning cartridges, found by the game\'s usual cartridge beacon, each holding one or two shots: walk onto one to take it, and an electric charge-up tells you the shots are yours; the voice does not say how many you have, so double tap when you want to know. A destroyed ride sometimes leaves shots behind too. With no shots, the pistol clicks.' },
     { title: 'The Cursed Park The Rides', sound: null, desc: 'The water slide is heard by its staircase beacon. It closes in, then rushes at you down its chute: you hear its rush begin, and a moment later it comes. Step aside, one step to either side is enough, or shoot it first. The tipping bucket drifts toward you as it fills, louder as it fills. When it is nearly full it stops, and its bell counts down, three bells one second apart, and then it dumps: be well clear of it by then. On the first levels it fills slowly, about half as fast as in the Water Park. The wave pool rolls toward you and sends its waves: you hear each one rise, and then break. Stand still as it breaks, and it washes past; take a step just as it breaks, and it knocks you down. A duck circles you a moment, quacking, then flies straight at you: shoot it before it arrives. The diving pool cannot move, so its water spreads out toward you instead: you hear someone bouncing on its diving board at its centre, and the water lapping at its edge, the edge drawing closer. If it reaches you, you are pulled under. Hold your breath, listen for the bell, and swim up to it before your breath runs out, or lose a life. Shoot the pool\'s centre, its diving board, to destroy it.' },
-    { title: 'The Cursed Park Levels and Breaks', sound: null, desc: 'Level one has four rides to destroy, and every third level brings one more, with no limit. They do not all come at once: they wake one after another, the next a moment after you destroy one. On levels one to three one ride hunts you at a time, on levels four to six two at a time, seven to nine three, ten to twelve four, and from level thirteen five. A double tap tells you how many are hunting and how many are still to come. The rides grow faster every level up to level twelve, a little under a walk, and keep that speed from then on. When every ride of a level is down, a break of fifteen seconds follows, with two or three cartridges, one at a time: a cartridge appears within about ten steps of you, and when you take it, the next appears, until the break has given all it holds. Collect what you can. There is no war horn. During a level, a cartridge appears only when you hold two shots or fewer, one at a time, somewhere you can reach away from the rides, so you are never left with nothing.' },
-    { title: 'The Cursed Park The Wizard', sound: null, desc: 'The wizard who cast the curse is always watching, and he is impressed by good play, despite himself. When something you do catches his eye, he may give you an extra life: you hear the heart, the voice says it with your lives, such as Extra life, 4 lives, and he has a word or two of his own. It is rare, and never more than one in a level: a level with no life lost, a level with no shot wasted, a close call such as striking the slide in mid rush or the bucket during its countdown, or two rides destroyed within a few seconds of each other. Whether he gives it is down to chance. In every break he casts the curse again: you hear his incantation, quiet at first, rising across the fifteen seconds, and when the crack of magic comes, the next rides wake. Every tenth level he deals with you himself. His magical aura marks where he is at all times: aim at it. He circles you, and every six seconds his incantation rises for three seconds and a bolt strikes the spot where you stood when it began: be at least three steps away by then. Each hit makes him cry out, vanish with a crack, and appear somewhere else, so find him again. Now and then a ride hunts you too, to distract you. The break before his fight has three or four cartridges, one at a time as in every break. Beat him and he gives you two lives and ten shots, and the curse lifts for a minute: the Water Park comes alive around you, and its attractions are as they always are, though nothing can hurt you. Each attraction you complete gives two shots, with the charge-up, and now and then a life. Then the curse returns, and so does he, stronger each time. Something else may happen in the park, once in a while. What you do then is up to you.' },
+    { title: 'The Cursed Park Levels and Breaks', sound: null, desc: 'Level one has four rides to destroy, and every third level brings one more, with no limit. They do not all come at once: they wake one after another, the next a moment after you destroy one. On levels one to three one ride hunts you at a time, on levels four to six two at a time, seven to nine three, ten to twelve four, and from level thirteen five. The voice does not say when a new level begins, so that nothing breaks the silence: a double tap tells you the level, how many rides are hunting and how many are still to come. The rides grow faster every level up to level twelve, a little under a walk, and keep that speed from then on. When every ride of a level is down, a break of fifteen seconds follows, with two or three cartridges, one at a time: a cartridge appears within about ten steps of you, and when you take it, the next appears, until the break has given all it holds. Collect what you can. There is no war horn. During a level, a cartridge appears only when you hold two shots or fewer, one at a time, somewhere you can reach away from the rides, so you are never left with nothing.' },
+    { title: 'The Cursed Park The Wizard', sound: null, desc: 'The wizard who cast the curse is always watching, and he is impressed by good play, despite himself. When something you do catches his eye, he may give you an extra life: he has a word or two of his own, and when he has finished you hear the heart and the voice says it with your lives, such as Extra life, 4 lives. It is rare, and never more than one in a level: a level with no life lost, a level with no shot wasted, a close call such as striking the slide in mid rush or the bucket during its countdown, or two rides destroyed within a few seconds of each other. Whether he gives it is down to chance. In every break he casts the curse again: you hear his incantation, quiet at first, rising across the fifteen seconds, and when the crack of magic comes, the next rides wake. Every tenth level he deals with you himself. His magical aura marks where he is at all times: aim at it. He circles you, and every six seconds his incantation rises for three seconds and a bolt strikes the spot where you stood when it began: be at least three steps away by then. Each hit makes him cry out, vanish with a crack, and appear somewhere else, so find him again. Now and then a ride hunts you too, to distract you. The break before his fight has three or four cartridges, one at a time as in every break. Beat him and he gives you two lives and ten shots, and the curse lifts for a minute: the Water Park comes alive around you, and its attractions are as they always are, though nothing can hurt you. Each attraction you complete gives two shots, with the charge-up, and now and then a life. Then the curse returns, and so does he, stronger each time. Something else may happen in the park, once in a while. What you do then is up to you.' },
     { title: 'The Cursed Park Score', sound: null, desc: 'Your score is the rides you destroy, and The Cursed Park has its own high score board. When your last life is gone, the run is over.' },
     { title: 'The Cursed Park in Chaos Mode', sound: null, desc: 'Chaos Mode has Cursed Park stages too, which you know by the silence and the rides coming at you. There is no wizard there. One ride hunts you the first time in a run, and one more each time the stage comes up, up to five. Each hit costs 25 health. The chaos clock runs, and only a destroyed ride adds time: ten seconds each. Your lightning shots are kept for the whole Chaos run, five to start, separate from every other kind of ammo, and cartridges work as in the mode. When the last ride is down, the bell rings, the exit sounds, and the chaos clock waits until you reach it. Double tap for the rides still hunting and your shots, then your health, the clock and the points.' },
   ]],
