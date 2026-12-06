@@ -46,9 +46,13 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 // now has a clock and a climb no longer goes on for as long as its player can bear: he had reached
 // floor 40, which "should not happen". Its mark is 6 PM Eastern. The score only, as he was asked
 // and chose: its play time and runs are kept.)
+// (8.4.5, Russell, 6 December 2026: "Reset the scores for Water Park", now that every attraction gives
+// one token. Its board, park_attractions, is cleared for every player; its mark is 5 AM Eastern. The
+// score only: its play time and runs, under 'park', are kept.)
 export const BOARD_RESETS = { abyss: Date.UTC(2026, 10, 29, 1, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0),
-  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 10, 29, 5, 0, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0) };   // edge: 26 November 2026, 8 PM Eastern
-export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos', 'tower']);
+  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 10, 29, 5, 0, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0),
+  park_attractions: Date.UTC(2026, 11, 6, 10, 0, 0) };   // edge: 26 November 2026, 8 PM Eastern
+export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos', 'tower', 'park_attractions']);
 
 // The boards that a save's own marks say are from before their reset.
 export function staleBoards(data) {

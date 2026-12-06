@@ -170,7 +170,7 @@ const clock = await page.evaluate(async () => {
   g._toMenu();
   // The board: reset for every player, the score only.
   out.board = { mark: S.BOARD_RESETS.tower, scoreOnly: S.BOARD_RESETS_SCORE_ONLY.has('tower'),
-    stale: S.staleBoards({ boardResets: { abyss: S.BOARD_RESETS.abyss, edge: S.BOARD_RESETS.edge, volcanic: S.BOARD_RESETS.volcanic, standard: S.BOARD_RESETS.standard, chaos: S.BOARD_RESETS.chaos } }) };
+    stale: S.staleBoards({ boardResets: { abyss: S.BOARD_RESETS.abyss, edge: S.BOARD_RESETS.edge, volcanic: S.BOARD_RESETS.volcanic, standard: S.BOARD_RESETS.standard, chaos: S.BOARD_RESETS.chaos, park_attractions: S.BOARD_RESETS.park_attractions } }) };     // (8.4.5: the Water Park's mark too)
   const sc = { tower: 40, battle: 9, island: 300 }; const st = { time: { tower: 900, battle: 100 }, runs: { tower: 5, battle: 4 } };
   S.clearBoards(sc, st, out.board.stale);
   out.board.after = [sc.tower, sc.battle, sc.island, st.time.tower, st.runs.tower, st.time.battle];

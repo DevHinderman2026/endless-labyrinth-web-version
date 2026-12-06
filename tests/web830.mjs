@@ -181,6 +181,17 @@ const misc = await page.evaluate(async () => {
 check(misc.tm === 0.68 && misc.amb === 0.8, `Toy Memory's fountain about 15 percent quieter (${misc.tm}), the other backgrounds as they were (${misc.amb})`);
 check(misc.voice.every(([, ok]) => ok), 'every line of the token machine is a recording: ' + misc.voice.filter(([, ok]) => !ok).map(([l]) => l).join(' | '));
 
+// ------------------------------------------------------------------ (8.4.5) the Water Park's board reset
+const reset = await page.evaluate(async () => {
+  const S = await import('./js/storage.js');
+  const marks = { ...S.BOARD_RESETS }; delete marks.park_attractions;
+  const stale = S.staleBoards({ boardResets: marks });
+  const sc = { park_attractions: 14, cursed: 30 }; const st = { time: { park: 600 }, runs: { park: 3 } };
+  S.clearBoards(sc, st, stale);
+  return { mark: S.BOARD_RESETS.park_attractions, stale: stale.join(), after: [sc.park_attractions, sc.cursed, st.time.park, st.runs.park].join() };
+});
+check(reset.mark === Date.UTC(2026, 11, 6, 10, 0, 0) && reset.stale === 'park_attractions' && reset.after === '0,30,600,3', `(8.4.5) the Water Park's board is reset for every player, the score only (${reset.after})`);
+
 check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
 console.log(failures ? `${failures} FAILED` : 'ALL PASSED');
