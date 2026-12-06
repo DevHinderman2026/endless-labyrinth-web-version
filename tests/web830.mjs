@@ -181,6 +181,32 @@ const misc = await page.evaluate(async () => {
 check(misc.tm === 0.68 && misc.amb === 0.8, `Toy Memory's fountain about 15 percent quieter (${misc.tm}), the other backgrounds as they were (${misc.amb})`);
 check(misc.voice.every(([, ok]) => ok), 'every line of the token machine is a recording: ' + misc.voice.filter(([, ok]) => !ok).map(([l]) => l).join(' | '));
 
+// ------------------------------------------------------------------ (8.4.7) attractions of a kind out of step; the machine louder
+const step = await page.evaluate(async () => {
+  const g = window.__el.game; const t = window.__t;
+  const P = await import('./js/modes/park.js');
+  t.start('park'); await t.frames(0.3);
+  const pk = g.pk;
+  for (const a of pk.attractions) if (a.voice) a.voice.stop();
+  pk.attractions = [];
+  g._pkLayout(['duck', 'duck', 'dive', 'dive', 'wave', 'wave', 'bucket', 'bucket']);
+  const of = (k) => pk.attractions.filter((a) => a.kind === k);
+  const [d1, d2] = of('duck');
+  const len = g.audio.entries.get('wp_organ').dry.frames / 44100;
+  const ph = [g._pkLoopPhase(d1, 'wp_organ'), g._pkLoopPhase(d2, 'wp_organ')];
+  const gap = Math.abs(((ph[1] - ph[0]) % len + len) % len - len / 2);
+  const [v1, v2] = of('dive'); const [w1, w2] = of('wave'); const [b1, b2] = of('bucket');
+  return {
+    organ: gap < 0.01,
+    dive: Math.abs(Math.abs(v2.t - v1.t) - P.PK_BOARD_EVERY / 2) < 0.01,
+    wave: Math.abs(Math.abs(w2.call - w1.call) - P.PK_WAVE_CALL / 2) < 0.01,
+    bucket: Math.abs(b2.t - b1.t) > 1,
+    gain: P.PK_MACHINE_GAIN === 1.0,
+  };
+});
+check(step.organ && step.dive && step.wave && step.bucket, `(8.4.7) two attractions of a kind call out of step: ${JSON.stringify(step)}`);
+check(step.gain, '(8.4.7) the token machine is as loud as the duck stand\'s organ');
+
 // ------------------------------------------------------------------ (8.4.5) the Water Park's board reset
 const reset = await page.evaluate(async () => {
   const S = await import('./js/storage.js');

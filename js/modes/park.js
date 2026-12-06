@@ -205,7 +205,7 @@ export const PK_STAND_INS = {
   [PK_COIN]: [PK_TOKEN, 'ammo'],
   [PK_REWARD]: ['evt_power_up', 'credit_30'],
 };
-export const PK_MACHINE_GAIN = 0.8;
+export const PK_MACHINE_GAIN = 1.0;             // (8.4.7, Russell: too quiet; as loud as the duck stand's organ, with the recording raised too)
 
 // ------------------------------------------------------------------ helpers
 const rand = Math.random;
@@ -350,6 +350,20 @@ const mixin = {
       }
       pk.attractions.push(at);
     }
+    // (8.4.7, Russell: two attractions of a kind calling at the same moment cannot be told apart by
+    // ear.) Attractions of the same kind call out of step, spread evenly through their call: their
+    // loops at different places, their bounces, breaking waves and buckets at different moments.
+    for (const kind of new Set(pk.attractions.map((a) => a.kind))) {
+      const sibs = pk.attractions.filter((a) => a.kind === kind);
+      sibs.forEach((a, i) => {
+        a.sib = i; a.sibs = sibs.length;
+        if (sibs.length < 2) return;
+        const f = i / sibs.length;
+        if (kind === 'dive') a.t = 0.05 + f * PK_BOARD_EVERY;
+        else if (kind === 'wave') a.call = 0.3 + f * PK_WAVE_CALL;
+        else if (kind === 'bucket') a.t = f * fillFor(pk.park) * 0.9;
+      });
+    }
     // The park's fence (web 7.0.1): a square round everything, PK_EDGE beyond the
     // farthest pool, slide or bucket. Walked into, it buzzes, as Battle's edge does.
     let far = 0;
@@ -429,10 +443,22 @@ const mixin = {
   _pkLoop(at, name, pos, gain, heardAt = null) {
     if (!this.audio.has(name)) return;
     const p = heardAt || pos;
-    if (!at.voice || !at.voice.busy) at.voice = this._pkPlay(name, { loops: -1, volume: 0.0, fadeMs: 200 });
+    if (!at.voice || !at.voice.busy) at.voice = this._pkPlay(name, { loops: -1, volume: 0.0, fadeMs: 200, offset: this._pkLoopPhase(at, name) });
     if (!at.voice) return;
     const [l, r] = this._pkLevels(p, gain);
     at.voice.setVolume(l, r, this._behind(p));
+  },
+
+  // (8.4.7) Where in its loop an attraction starts: evenly apart from the others of its kind, kept
+  // in step with the park's clock so a loop started again keeps its place.
+  _pkLoopPhase(at, name) {
+    if (!at.sibs || at.sibs < 2) return 0;
+    const e = this.audio.entries.get(name);
+    const frames = e && e.dry && e.dry.frames;
+    const len = frames ? frames / 44100 : 0;
+    const clock = (this.pk && this.pk.clock) || 0;
+    if (!len) return at.sib * 2.37;
+    return (clock % len) + len * (at.sib / at.sibs);
   },
 
   _pkQuiet(at) {

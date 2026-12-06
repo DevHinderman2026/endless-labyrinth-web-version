@@ -48,7 +48,8 @@ SOUNDS = {
     'cp_scream':      ('cursed_scream_352438.mp3', 0.08, 5.0, False, -18.0, True, 0.0),
     # The Water Park's token machine, looped where it stands: "8 bit Melody Loop" (Pixabay
     # 37872), its melody (0.1 to 8.1 s).
-    'wp_machine':     ('park_machine_37872.mp3', 0.1, 8.1, True, -22.0, True, 0.03),
+    # (8.4.7, Russell: too quiet) Raised to the duck stand organ's loudness (-22 until then).
+    'wp_machine':     ('park_machine_37872.mp3', 0.1, 8.1, True, -18.7, True, 0.03),
     # A token going in: "Coin Inserting Sound" by Alex_Jauk (Pixabay 197622), its first coin.
     'wp_coin':        ('park_coin_197622.mp3', 0.05, 0.62, False, -21.0, False, 0.0),
     # The reward given: "Bonus Earned" by Universfield (Pixabay 142268), all of it.
