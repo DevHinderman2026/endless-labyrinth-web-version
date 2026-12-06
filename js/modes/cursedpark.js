@@ -155,7 +155,7 @@ export const WZ_START_SHOTS = 10;
 export const WZ_LIFE = 1 / 4;                  // a round won: this chance of an extra life
 export const WZ_SPEED_MAX = 5.25;              // (as the rides at their fastest)
 export const WZ_DISTRACT_MIN = [6, 15];
-export const WZ_DISTRACT_SCALE = 0.75;         // (8.4.9, Russell: a third more often than his Cursed Park fights'; 0.5 in 8.4.8)
+export const WZ_DISTRACT_SCALE = 1.0;          // (8.4.12, Russell: back to the original, now that they really reach you; 0.75 in 8.4.9, 0.5 in 8.4.8)
 export const WZ_BREAK = 30.0;                  // (8.4.9, Russell) Wizard's break between rounds (25 until then)
 // Its Chaos stage: one quick round, 3 hits the first time and one more each time (at most 9), faster
 // by a quarter each time (at most 4), no distractions; each hit gives ten seconds.
@@ -238,8 +238,8 @@ export function cpFightSpeed(k) { return 3.0 + 0.25 * Math.min(k, CP_GROW_FIGHTS
 export function cpFightDistract(k) { const f = Math.min(k, CP_GROW_FIGHTS - 1) / (CP_GROW_FIGHTS - 1); return [20 - 10 * f, 40 - 20 * f]; }
 export function wzHits(k) { return k <= CP_FIGHT_GROW ? fightHits(k) : fightHits(CP_FIGHT_GROW) + (k - CP_FIGHT_GROW); }
 export function wzSpeed(k) { return k <= CP_FIGHT_GROW ? fightSpeed(k) : Math.min(WZ_SPEED_MAX, fightSpeed(CP_FIGHT_GROW) + 0.25 * (k - CP_FIGHT_GROW)); }
-// (8.4.9, Russell) A third more often than his Cursed Park fights': every 15 to 30 seconds in round 1,
-// down to every 4.5 to 11.25. (8.4.8: twice as often.)
+// (8.4.12, Russell) As at first: every 20 to 40 seconds in round 1, 15 to 35, 10 to 30, then sooner,
+// down to every 6 to 15. (8.4.8: twice as often; 8.4.9: a third more often.)
 export function wzDistract(k) {
   let r;
   if (k <= CP_FIGHT_GROW) r = CP_DISTRACT[k];

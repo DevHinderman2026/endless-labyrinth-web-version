@@ -125,7 +125,7 @@ check(round.brk && /^Round 1\. Break, \d+ seconds\./.test(round.brkReport), 'the
 check(round.next && round.returnLine, 'round 2: seven hits, a little faster, and his return line');
 check(round.life && round.noFeat, 'a one in four chance of a life for each round won, and no feats');
 check(round.grow === '5/3,7/3.5,9/4,10/4.25,11/4.5,13/5,19/5.25', `he grows as in his Cursed Park fights, then one hit and a quarter faster each round, up to 5.25: ${round.grow}`);
-check(round.distract === '15-30,11.25-26.25,7.5-22.5,6.75-20.25,5.25-15.75,4.5-11.25', `(8.4.9) his distractions a third more often than in The Cursed Park, from every 15 to 30 seconds down to every 4.5 to 11.25: ${round.distract}`);
+check(round.distract === '20-40,15-35,10-30,9-27,7-21,6-15', `(8.4.12) his distractions as at first: from every 20 to 40 seconds down to every 6 to 15: ${round.distract}`);
 check(round.over && round.board, 'the last life lost ends the run, with the rounds won, on its board');
 
 // ------------------------------------------------------------------ the voice
