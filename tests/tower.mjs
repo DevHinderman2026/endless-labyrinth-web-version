@@ -53,7 +53,7 @@ const said = () => page.evaluate(() => document.getElementById('said').textConte
 const setup = await page.evaluate(async () => {
   const g = window.__el.game;
   const a = window.__el.audio;
-  const { HELP } = await import('./js/game.js');
+  const { HELP_RAW: HELP } = await import('./js/game.js');   // (8.3.0: the sections as the modes give them)
   const { default: tower, TOWER_DRONES } = await import('./js/modes/tower.js');
   const names = HELP.map(([n]) => n);
   const demoSounds = HELP.filter(([n]) => n === 'Demos, Tower Mode').flatMap(([, items]) => items.map((i) => i.sound).filter(Boolean));
@@ -61,7 +61,7 @@ const setup = await page.evaluate(async () => {
     'empty_click', 'player_hit', 'boundary'].filter((n) => !a.has(n));
   const irs = ['tower', ...TOWER_DRONES.map((s) => 'tower/' + s)].filter((k) => !(a.irEntries.get(k) || []).length);
   return {
-    menu: g.menuOptions.slice(), names, demoSounds, missing, irs,
+    menu: g._menuAllKeys().map((k) => g._menuLabel(k)), names, demoSounds, missing, irs,
     sectionLen: (HELP.find(([n]) => n === 'Tower Mode') || [0, []])[1].length,
     boards: g._scoreLines(),
     noKeys: HELP.filter(([n]) => n.includes('Tower')).every(([, items]) => items.every((i) => !/\b(Enter|Space|spacebar|Escape|Braille|Windows)\b|Press /.test(i.desc))),
@@ -81,7 +81,7 @@ check(setup.boards.includes('Tower Mode: No score yet'), 'high scores list the T
 // --------------------------------------------------------------- the start of a climb
 const start = await page.evaluate(() => {
   const g = window.__el.game;
-  g.menuIndex = g.menuKeys.indexOf('tower');
+  g.menuIndex = g._menuGoto('tower');
   g.input('enter');
   const a = window.__el.audio;
   return {
@@ -277,7 +277,7 @@ check(board === `Tower Mode: ${run.level} floors`, 'the board reads: ' + board);
 const top = await page.evaluate(() => {
   const g = window.__el.game;
   g.input('enter');                   // game over -> menu
-  g.menuIndex = g.menuKeys.indexOf('tower');
+  g.menuIndex = g._menuGoto('tower');
   g.input('enter');
   for (let i = 0; i < 60; i++) g.frame(1 / 30);
   g.towerFloor = g.towerHeight;
@@ -326,7 +326,7 @@ await page.evaluate(() => { const g = window.__el.game; g.input('pause'); g.inpu
 const quit = await page.evaluate(async () => {
   const g = window.__el.game;
   const a = window.__el.audio;
-  g.menuIndex = g.menuKeys.indexOf('tower');
+  g.menuIndex = g._menuGoto('tower');
   g.input('enter');
   const fresh = { hp: g.towerHp, items: g.towerItems, level: g.level };
   for (let i = 0; i < 300; i++) g.frame(1 / 30);
@@ -354,12 +354,15 @@ check(quit.later.length === 0 || quit.later.every((n) => n === 'menu_move'), 'no
 // --------------------------------------------------------------- a tower demo in help
 await page.evaluate(async () => {
   const g = window.__el.game;
-  const { HELP } = await import('./js/game.js');
   g.input('help');
-  const target = HELP.findIndex(([n]) => n === 'Demos, Tower Mode');
-  for (let i = 0; i < target; i++) g.input('down');
+  // (8.3.0) Classic Modes, then Tower Mode, then its first demo (Health Low), after its topics.
+  for (let i = 0; i < 10 && g.helpList[g.helpGroupIndex].name !== 'Classic Modes'; i++) g.input('down');
   g.input('enter');
-  g.input('down');                    // Health Low
+  for (let i = 0; i < 10 && g.helpList[g.helpGroup].sections[g.helpCatIndex][0] !== 'Tower Mode'; i++) g.input('down');
+  g.input('enter');
+  const items = g._helpSection()[1];
+  const first = items.findIndex((it) => it.sound);
+  for (let i = 0; i < first; i++) g.input('down');
 });
 await page.waitForFunction(() => window.__el.audio.demoVoice, null, { timeout: 20000 }).then(
   () => check(true, 'a tower demo plays after its topic is read'), () => check(false, 'a tower demo plays after its topic is read'));

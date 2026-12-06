@@ -659,6 +659,14 @@ export const LEXICON = Object.freeze({
   "attractions": "ətɹˈækʃənz", "attraction": "ətɹˈækʃən", "token": "tˈOkən", "beware": "bəwˈɛɹ",
   "bottomless": "bˈɑɾəmləs", "pools": "pˈulz", "grounds": "ɡɹˈWndz", "bar": "bˈɑɹ", "bends": "bˈɛndz", "buzzer": "bˈʌzəɹ", "cavern": "kˈævəɹn", "clink": "klˈɪŋk", "clocks": "klˈɑks", "crossings": "kɹˈɔsɪŋz", "deepest": "dˈipəst", "earth": "ˈɜɹθ", "gravel": "ɡɹˈævᵊl", "tour": "tˈʊɹ",
   "greeting": "ɡɹˈiɾɪŋ", "hole": "hˈOl", "lava": "lˈɑvə", "narrow": "nˈæɹO", "solve": "sˈɑlv", "volcanic": "vɑlkˈænɪk", "whooshes": "wˈuʃᵻz",
+  // Web 8.3.0: The Cursed Park (the wizard's lines and Bella's), the Water Park's token machine and the
+  // reworded Story Mode lines. Written by hand, not yet checked by ear.
+  "annoyingly": "ənˈYɪŋli", "attacking": "ətˈækɪŋ", "casting": "kˈæstɪŋ", "children": "ʧˈɪldɹən",
+  "clap": "klˈæp", "clever": "klˈɛvəɹ", "curse": "kˈɜɹs", "cursed": "kˈɜɹst", "enjoy": "ɛnʤˈY",
+  "failed": "fˈAld", "forgiven": "fəɹɡˈɪvən", "forgotten": "fəɹɡˈɑtᵊn", "grouped": "ɡɹˈupt",
+  "hmm": "hˈʌm", "hungry": "hˈʌŋɡɹi", "impressive": "ɪmpɹˈɛsɪv", "mistake": "mɪstˈAk",
+  "mistakes": "mɪstˈAks", "myself": "mIsˈɛlf", "shall": "ʃˈæl", "strike": "stɹˈIk",
+  "tokens": "tˈOkənz", "tonight": "tənˈIt", "us": "ˈʌs", "watching": "wˈɑʧɪŋ", "wizard": "wˈɪzəɹd",
 });
 
 // Words said differently by what comes next (see bella-words.js): "the" and "to"

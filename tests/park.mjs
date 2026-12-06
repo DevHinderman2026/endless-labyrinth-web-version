@@ -31,7 +31,7 @@ await page.evaluate(async () => {
   t.frames = async (seconds, dt = 1 / 30) => { for (let i = 0; i < Math.round(seconds / dt); i++) { g.frame(dt); if (i % 15 === 0) await new Promise((r) => setTimeout(r, 1)); } };
   t.start = (key) => {
     if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); }
-    g.menuIndex = g.menuKeys.indexOf(key); g.input('enter'); g.frame(1 / 30);
+    g.menuIndex = g._menuGoto(key); g.input('enter'); g.frame(1 / 30);
   };
   // Face a place and walk to it, a step at a time (the frames between steps).
   // (inside: keep going inside an attraction, as under the water; otherwise stop on entering one.)
@@ -52,8 +52,8 @@ await page.evaluate(async () => {
 });
 
 // ------------------------------------------------------------------ the menu and the start
-const menu = await page.evaluate(() => window.__el.game.menuKeys);
-check(menu.indexOf('park') === menu.indexOf('abyss') + 1 && menu.indexOf('park') < menu.indexOf('ultimate'), 'Water Park is on the main menu after The Abyss: ' + menu.join(', '));
+const menu = await page.evaluate(() => window.__el.game._menuAllKeys());
+check(menu.indexOf('park') === menu.indexOf('island') + 1 && menu.indexOf('cursed') === menu.indexOf('abyss') + 1, 'Water Park is last of Classic Modes, The Cursed Park after The Abyss in Dark Modes (8.3.0): ' + menu.join(', '));
 const start = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t;
   t.start('park');
@@ -257,7 +257,7 @@ const dive = await page.evaluate(async () => {
 check(dive.board, 'the diving pool is heard by its board');
 check(dive.diving && dive.under === 'underwater' && dive.ping === 'event_beacon_bell', 'walking onto the board dives in: the water all round, the token\'s bell');
 check(dive.lowAir && dive.whistle && dive.back && dive.onBoard && !dive.done1, 'out of breath: Low air, then the whistle, and back up at the board without the token: ' + JSON.stringify([dive.lowAir, dive.whistle, dive.back, dive.onBoard, dive.done1, dive.saidD]));
-check(dive.lost > 20 && dive.lost < 23, `the whistle cost 5 seconds besides the 16 played: ${dive.lost}`);
+check(dive.lost > 25 && dive.lost < 28, `the whistle cost 10 seconds besides the 16 played (8.3.0; was 5): ${dive.lost}`);
 check(dive.notAgain, 'standing on the board after coming up does not dive again until you step off it');
 check(dive.strokes > 0 && dive.done && dive.token, `swimming to the token takes it (${dive.strokes} strokes)`);
 
@@ -331,7 +331,7 @@ const bucket = await page.evaluate(async () => {
 });
 check(bucket.fill === 'wp_bucket_fill', 'the bucket is heard filling');
 check(bucket.caught.dump && bucket.caught.whistle && bucket.caught.d > 7.9 && !bucket.caught.done, `caught under the dump: the whistle, pushed back (${bucket.caught.d.toFixed(1)} away)`);
-check(bucket.caught.lost > 5 && bucket.caught.lost < 6, `the whistle cost 5 seconds: ${bucket.caught.lost}`);
+check(bucket.caught.lost > 10 && bucket.caught.lost < 11, `the whistle cost 10 seconds (8.3.0; was 5): ${bucket.caught.lost}`);
 check(bucket.chime, '7.1.2: as the dump ends, a bell (evt_bell_real_6) says run under it now');
 {
   const m = bucket.countdown.marks; const bells = m.filter(([n]) => n === 'evt_bell_real_6').map(([, x]) => x); const dump = (m.find(([n]) => n === 'wp_bucket_dump') || [])[1];
@@ -468,13 +468,13 @@ const closing = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t;
   t.start('park');
   await t.frames(0.2);
-  g.pk.parks = 2; g.pk.tokens = 9;
+  g.pk.parks = 2; g.pk.tokens = 9; g.pk.completed = 7;
   g.timeLeft = 0.5; t.played.length = 0; t.said.length = 0;
   await t.frames(1.0);
-  return { state: g.state, bell: t.played.includes('wp_bell'), said: t.said.join(' | '), best: g.scores.scores.park_tokens };
+  return { state: g.state, bell: t.played.includes('wp_bell'), said: t.said.join(' | '), best: g.scores.scores.park_attractions };
 });
 check(closing.state === 'game_over' && closing.bell, 'closing time ends the visit, with the bell');
-check(/Closing time\. You won 9 tokens and finished 2 parks\./.test(closing.said) && closing.best === 9, 'the score is the tokens won, on the Water Park board (7.2.17): ' + closing.said);
+check(/Closing time\. You completed 7 attractions, won 9 tokens and finished 2 parks\./.test(closing.said) && closing.best === 7, 'the score is the attractions completed, on the new Water Park board (8.3.0; 7.2.17 to 8.2.31: the tokens won): ' + closing.said);
 
 // ------------------------------------------------------------------ Chaos
 const chaos = await page.evaluate(async () => {

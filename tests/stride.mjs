@@ -274,10 +274,10 @@ await game(() => { const g = window.__el.game; g._stopRunSounds(); g.state = 'me
 // ------------------------------------------------------------ the old setting is gone
 {
   await game(() => { const g = window.__el.game; g._stopRunSounds(); g.state = 'menu'; g._refreshMenu(); });
-  const menu = await game(() => window.__el.game.menuOptions.slice());
+  const menu = await game(() => { const g = window.__el.game; return g._menuAllKeys().map((k) => g._menuLabel(k)); });
   check(!menu.some((m) => m.startsWith('Walk Backwards')), `the main menu no longer has Walk Backwards by Holding: ${menu.join(', ')}`);
   const i = menu.findIndex((m) => m.startsWith('Speech Rate'));
-  check(i > 0 && menu[i + 1] === 'Leave Game', 'Speech Rate is followed by Leave Game');
+  check(i > 0 && menu[i + 1] === 'Gesture Practice' && menu[i + 2] === 'Leave Game', 'Settings hold the Speech Rate and Gesture Practice, then Leave Game (8.3.0)');
   // A setting saved by 1.2.0 (holdBack false) is harmless: sliding up from a
   // resting finger still runs, sliding down still walks back, taps still work.
   await game(() => { const g = window.__el.game; g.scores.settings.holdBack = false; g.scores.save(); });

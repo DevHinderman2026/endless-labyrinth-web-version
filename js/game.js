@@ -255,18 +255,58 @@ const modeOf = (st) => MODES.find((m) => (m.playStates || []).includes(st)) || n
 // A mode whose run passes through other modes' states (Chaos) answers for the whole
 // run while ownsRun is true: its finish and status line are used whatever the state.
 const runOwner = (game) => MODES.find((m) => m.ownsRun && m.ownsRun(game)) || null;
-const HELP = (() => {
+// (8.3.0, Russell, 5 December 2026: "there are so many modes now".) The help is grouped as the
+// main menu is: General, Story Mode, Classic Modes, Dark Modes, Ultimate Mode, Chaos Mode, Events.
+// Each mode's demos are inside its own section now, after its topics (until 8.3.0 the demos were
+// sections of their own at the end), and a sub mode's section comes right after its parent's.
+// HELP_GROUPS: [{ name, sections: [[mode, items]...] }], a group of one mode being that mode
+// itself; HELP: every section in that order, one list (the website's Help page and the tests).
+export const HELP_ORDER = [
+  ['General', ['General']],
+  ['Story Mode', ['Story Mode']],
+  ['Classic Modes', ['Standard Mode', 'Battle Mode', 'Toy Memory', 'Driving Mode', 'Volcanic Caves', 'Tower Mode', 'Island Mode', 'Water Park']],
+  ['Dark Modes', ['Find the Voice', 'The Abyss', 'The Edge', 'The Cursed Park', 'The Museum']],
+  ['Ultimate Mode', ['Ultimate Mode']],
+  ['Chaos Mode', ['Chaos Mode']],
+  ['Events', ['Events']],
+];
+// A demos section belongs to the mode it names ("Demos, Water Park"); the ambience's to General.
+const DEMO_HOME = { Ambience: 'General' };
+function groupHelp(all) {
   const isDemo = ([name]) => name.startsWith('Demos');
-  const base = BASE_HELP.filter((s) => !isDemo(s));
+  const sections = new Map();
+  for (const [name, items] of all.filter((sec) => !isDemo(sec))) sections.set(name, [...items]);
+  for (const [name, items] of all.filter(isDemo)) {
+    const of = name.replace(/^Demos, /, '');
+    const home = DEMO_HOME[of] || of;
+    if (sections.has(home)) sections.get(home).push(...items);
+    else sections.set(name, [...items]);
+  }
+  const placed = new Set();
+  const groups = HELP_ORDER.map(([group, names]) => ({
+    name: group,
+    sections: names.filter((n) => sections.has(n)).map((n) => { placed.add(n); return [n, sections.get(n)]; }),
+  })).filter((g) => g.sections.length);
+  // (Anything not named above, which should never be: at the end of General, so it is not lost.)
+  const rest = [...sections.keys()].filter((n) => !placed.has(n));
+  if (rest.length) groups[0].sections.push(...rest.map((n) => [n, sections.get(n)]));
+  return groups;
+}
+const HELP_GROUPS = groupHelp([...BASE_HELP, ...MODES.flatMap((m) => [...((m.help && m.help.sections) || []), ...((m.help && m.help.demos) || [])])]);
+const HELP = HELP_GROUPS.flatMap((g) => g.sections);
+// Every section as the modes give it, demos sections apart, in the order the help had until 8.3.0
+// (General, the modes, Events, then the demos): what each mode's topics and demos are (the tests).
+const HELP_RAW = (() => {
+  const isDemo = ([name]) => name.startsWith('Demos');
+  const base = BASE_HELP.filter((sec) => !isDemo(sec));
   const baseDemos = BASE_HELP.filter(isDemo);
   const extra = MODES.flatMap((m) => (m.help && !m.help.first && m.help.sections) || []);
   const extraDemos = MODES.flatMap((m) => (m.help && m.help.demos) || []);
-  // (7.5.0) A mode first on the main menu has its section first too, after General.
   const first = MODES.flatMap((m) => (m.help && m.help.first && m.help.sections) || []);
   const g = base.findIndex(([name]) => name === 'General') + 1;
   return [...base.slice(0, g), ...first, ...base.slice(g), ...extra, ...baseDemos, ...extraDemos];
 })();
-export { HELP, isRunState, modeOf };
+export { HELP, HELP_GROUPS, HELP_RAW, isRunState, modeOf };
 
 // The help the game itself shows. (From web 2.0.0 to 4.1.2 a Windows computer
 // played Ultimate Mode alone, and saw only that mode's help. Since 5.0.0 it plays
@@ -275,14 +315,15 @@ export { HELP, isRunState, modeOf };
 // (js/braille.js), added to the General section.
 export const BRAILLE_HELP = { title: 'General Braille Keyboard and Display', sound: null, desc: 'On a Windows computer the game works with a Braille display and a Braille keyboard, through NVDA or JAWS, as the Windows version does. '
   + 'From the moment the sounds are loaded the game keeps the keyboard focus in a game area of its own, so your screen reader stays in focus mode and every key reaches the game. Everything the game says becomes the name of that game area, so your Braille display shows it and it stays there until the next message; a long message can be panned through. '
-  + 'Your screen reader would speak each message too, so turn its speech off while you play and let the game speak for itself; or, if you would rather hear your screen reader, turn the game\'s own voice off with the Speech setting on the main menu. '
+  + 'Your screen reader would speak each message too, so turn its speech off while you play and let the game speak for itself; or, if you would rather hear your screen reader, turn the game\'s own voice off with the Speech setting, in Settings on the main menu. '
   + 'Escape, which the game uses to go back, can take NVDA and JAWS out of focus mode; the game puts the focus back into its game area at once, so they return to it by themselves. '
   + 'The game area is not a text box, so a Braille keyboard\'s letters reach the game the moment you braille them, with no need to press the space. A Braille notetaker such as the BrailleNote Evolve sends its keys just as a keyboard does. Some screen readers instead type Braille as text, and in contracted Braille a letter on its own then arrives as a word, have for H, that for T, you for Y: the game turns that back into the letter you meant. Enter, Escape, the arrows and the space work as they are. '
   + 'A key held down on a Braille notetaker counts as one press, as on a keyboard, even though the notetaker sends it again and again. '
-  + 'Two settings on the main menu are for Windows: Speech, On, or Off, which silences the game\'s own voice, so that your screen reader speaks instead or you read on the display alone; and the Braille Key Test, which names every key or Braille word that arrives, and the letter the game understands, until you press Escape: try it first with a new device.' };
+  + 'Two settings, in Settings on the main menu, are for Windows: Speech, On, or Off, which silences the game\'s own voice, so that your screen reader speaks instead or you read on the display alone; and the Braille Key Test, which names every key or Braille word that arrives, and the letter the game understands, until you press Escape: try it first with a new device.' };
 export function gameHelp() {
-  if (!windowsOnly()) return HELP;
-  return HELP.map(([name, items]) => (name === 'General' ? [name, [...items, BRAILLE_HELP]] : [name, items]));
+  if (!windowsOnly()) return HELP_GROUPS;
+  const add = ([name, items]) => (name === 'General' ? [name, [...items, BRAILLE_HELP]] : [name, items]);
+  return HELP_GROUPS.map((g) => ({ ...g, sections: g.sections.map(add) }));
 }
 
 // The room a help section's demos ring in (the website's Help page uses it too).
@@ -456,8 +497,11 @@ export class Game {
     this.state = S.MENU;
     this.prevState = S.MENU;
     this.menuIndex = 0;
-    this.helpCat = null;
-    this.helpCatIndex = 0;
+    this.menuGroup = null;        // (8.3.0) the main menu's open group, or null
+    this.helpCat = null;          // the section whose topics are open: [group, section], or null
+    this.helpGroup = null;        // the group whose modes are listed (8.3.0), or null: the groups
+    this.helpGroupIndex = 0;
+    this.helpCatIndex = 0;        // the section chosen within the group
     this.helpIndex = 0;
     this.helpRoom = null;
     this.ambLast = {};
@@ -478,43 +522,111 @@ export class Game {
   // -------------------------------------------------------------- menu
   _menuItems() { return MODES.flatMap((m) => m.menu || []); }
 
-  _menuKeys() {
+  // (8.3.0, Russell, 5 December 2026: "there are so many modes now".) The main menu is grouped:
+  // Story Mode; Classic Modes; Dark Modes; Ultimate Mode; Chaos Mode; Events and Event High Scores;
+  // High Scores; Settings; Leave Game. A group opens its own list, which ends with Back to the main
+  // menu; a triple tap (Escape) goes back too. Battle, Driving and The Abyss still open their own
+  // small menus from inside their group. `this.menuGroup` is the open group's key, or null.
+  _menuGroups() {
     // Gesture Practice is for touch screens: a computer is played with the keyboard.
     const practice = keyboardDevice() ? [] : ['practice'];
-    // A Windows computer plays every mode and the events (web 5.0.0; from 2.0.0
-    // it played Ultimate Mode alone). Its two Braille settings come before the
-    // speech rate: the game's own voice on or off, and a key test for a new
-    // device (js/braille.js).
+    // A Windows computer's two Braille settings: the game's own voice on or off, and a key test
+    // for a new device (js/braille.js).
     const windows = windowsOnly() ? ['speech', 'keytest'] : [];
-    // Web 7.5.0 (Russell, 25 Nov): Story Mode, the game's introduction, comes first,
-    // above Standard Mode (a mode's menu item marked first).
+    return {
+      classic: { label: 'Classic Modes', count: 'modes', keys: ['standard', 'battle', 'drive', 'tower', 'island', 'park'] },
+      dark: { label: 'Dark Modes', count: 'modes', keys: ['findvoice', 'abyss', 'cursed', 'museum'] },
+      settings: { label: 'Settings', count: 'settings', keys: ['rate', ...practice, ...windows] },
+    };
+  }
+
+  _menuTop() {
     const items = this._menuItems();
-    const first = items.filter((i) => i.first).map((i) => i.key);
-    const rest = items.filter((i) => !i.first).map((i) => i.key);
-    return [...first, 'standard', 'battle', ...rest, 'scores', ...practice, ...windows, 'rate', 'leave'];
+    const groups = this._menuGroups();
+    const known = new Set(['story', 'ultimate', 'chaos', 'events', 'event_score', ...Object.values(groups).flatMap((g) => g.keys)]);
+    // (A mode not placed in a group, should one ever be added without one: before High Scores.)
+    const other = items.map((i) => i.key).filter((k) => !known.has(k));
+    const has = (k) => items.some((i) => i.key === k);
+    return [...['story'].filter(has), 'classic', 'dark', ...['ultimate', 'chaos', 'events', 'event_score'].filter(has), ...other, 'scores', 'settings', 'leave'];
+  }
+
+  _menuKeys() {
+    const g = this.menuGroup && this._menuGroups()[this.menuGroup];
+    if (!g) return this._menuTop();
+    const have = new Set(this._menuItems().map((i) => i.key));
+    return [...g.keys.filter((k) => have.has(k) || ['standard', 'battle', 'rate', 'practice', 'speech', 'keytest'].includes(k)), 'back'];
+  }
+
+  // Every item of the main menu in order, each group's items in its place (the tests).
+  _menuAllKeys() {
+    const groups = this._menuGroups();
+    const have = new Set(this._menuItems().map((i) => i.key));
+    const own = ['standard', 'battle', 'rate', 'practice', 'speech', 'keytest'];
+    return this._menuTop().flatMap((k) => (groups[k] ? groups[k].keys.filter((x) => have.has(x) || own.includes(x)) : [k]));
+  }
+
+  // Where a menu item lives: a group's key, or null for the main menu itself.
+  _menuHome(k) {
+    for (const [name, g] of Object.entries(this._menuGroups())) if (g.keys.includes(k)) return name;
+    return null;
+  }
+
+  // Open the place a menu item lives and return its index there (the tests choose modes this way,
+  // and Gesture Practice comes back to its own item).
+  _menuGoto(k) {
+    this.menuGroup = this._menuHome(k);
+    this._refreshMenu();
+    return this.menuKeys.indexOf(k);
+  }
+
+  // What the menu is called where you are: 'Main Menu. ', or the open group's name.
+  _menuPlace() {
+    const g = this.menuGroup && this._menuGroups()[this.menuGroup];
+    return g ? `${g.label}. ` : 'Main Menu. ';
   }
 
   _menuLabel(k) {
     const item = this._menuItems().find((i) => i.key === k);
     if (item) return typeof item.label === 'function' ? item.label(this) : item.label;
+    const groups = this._menuGroups();
+    if (groups[k]) return groups[k].label;
     const br = this.braille;
     return {
       standard: 'Standard Mode', battle: 'Battle Mode', scores: 'High Scores', practice: 'Gesture Practice',
       rate: `Speech Rate: ${this.tts.rateLevel} of ${RATES.length}`, leave: 'Leave Game',
-      speech: br ? br.speechLabel() : 'Speech', keytest: 'Braille Key Test',
+      speech: br ? br.speechLabel() : 'Speech', keytest: 'Braille Key Test', back: 'Back to the main menu',
     }[k];
   }
 
   _refreshMenu() {
     this.menuKeys = this._menuKeys();
     this.menuOptions = this.menuKeys.map((k) => this._menuLabel(k));
+    if (!(this.menuIndex >= 0 && this.menuIndex < this.menuKeys.length)) this.menuIndex = 0;
+  }
+
+  _menuOpenGroup(k) {
+    const g = this._menuGroups()[k];
+    this.menuGroup = k;
+    this.menuIndex = 0;
+    this._refreshMenu();
+    const n = this.menuKeys.length - 1;
+    const how = k === 'settings' ? 'Swipe up and down to choose, double tap to select' : 'Swipe up and down to choose, double tap to start';
+    this.tts.speak(`${g.label}. ${n} ${n === 1 ? g.count.replace(/s$/, '') : g.count}. ${how}. Triple tap to go back. ${this.menuOptions[0]}`);
+  }
+
+  _menuCloseGroup() {
+    const k = this.menuGroup;
+    this.menuGroup = null;
+    this._refreshMenu();
+    this.menuIndex = Math.max(0, this.menuKeys.indexOf(k));
+    this.tts.speak('Main Menu. ' + this.menuOptions[this.menuIndex]);
   }
 
   welcome() {
     let line = 'Welcome to Endless Labyrinth. Please wear headphones as this is a 3D audio game. '
       + 'Swipe up and down to navigate. Double tap to select. Tap four times for Help. ';
     if (!this.scores.settings.storyDone2) line += 'New here? Story Mode, first on this menu, shows you how the game works. ';
-    if (!this.scores.settings.practiced && !keyboardDevice()) line += 'Try Gesture Practice, on this menu, to learn the gestures. ';
+    if (!this.scores.settings.practiced && !keyboardDevice()) line += 'Try Gesture Practice, in Settings on this menu, to learn the gestures. ';
     const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const standalone = window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
     if (ios && !standalone && !this.scores.settings.homeTipSaid) {
@@ -1503,10 +1615,11 @@ export class Game {
     }
     this.state = S.HELP;
     this.helpCat = null;
+    this.helpGroup = null;
+    this.helpGroupIndex = 0;
     this.helpCatIndex = 0;
     this.helpIndex = 0;
-    const [name, items] = this.helpList[0];
-    this.tts.speak(`Help menu. Swipe up and down to choose a section, double tap to open it, triple tap to leave. ${name}. ${items.length} topics. Section 1 of ${this.helpList.length}.`);
+    this.tts.speak(`Help menu. Swipe up and down to choose a section, double tap to open it, triple tap to leave. ${this._helpGroupLine(0)}`);
   }
 
   _askQuit() {
@@ -1520,10 +1633,33 @@ export class Game {
     this.tts.speak('Are you sure you want to return to the main menu? Your score will not be saved. Swipe up or down to choose, then double tap. No.');
   }
 
+  // (8.3.0) The help's three levels: the groups (General, Story Mode, Classic Modes, Dark Modes,
+  // Ultimate Mode, Chaos Mode, Events); a group's modes, for a group of more than one; a mode's
+  // topics, its demos among them. A group of one mode opens straight onto its topics.
+  _helpGroupLine(i) {
+    const g = this.helpList[i];
+    const n = this.helpList.length;
+    if (g.sections.length === 1) return `${g.name}. ${g.sections[0][1].length} topics. Section ${i + 1} of ${n}.`;
+    return `${g.name}. ${g.sections.length} modes. Section ${i + 1} of ${n}.`;
+  }
+
+  _helpModeLine(gi, si) {
+    const g = this.helpList[gi];
+    const [name, items] = g.sections[si];
+    return `${name}. ${items.length} topics. ${si + 1} of ${g.sections.length}.`;
+  }
+
   _speakHelpCategory(moveSound = true, prefix = '') {
     if (moveSound) this.audio.play('menu_move');
-    const [name, items] = this.helpList[this.helpCatIndex];
-    this.tts.speak(`${prefix}${name}. ${items.length} topics. Section ${this.helpCatIndex + 1} of ${this.helpList.length}.`);
+    if (this.helpGroup !== null) this.tts.speak(prefix + this._helpModeLine(this.helpGroup, this.helpCatIndex));
+    else this.tts.speak(prefix + this._helpGroupLine(this.helpGroupIndex));
+  }
+
+  // The section whose topics are open: [name, items].
+  _helpSection() {
+    if (!this.helpCat) return null;
+    const [gi, si] = this.helpCat;
+    return this.helpList[gi].sections[si];
   }
 
   _stopDemo() {
@@ -1533,7 +1669,7 @@ export class Game {
   _playHelpItem(prefix = '') {
     this._stopDemo();
     this.audio.play('menu_move');
-    const [name, items] = this.helpList[this.helpCat];
+    const [name, items] = this._helpSection();
     const sec = items[this.helpIndex];
     this.helpRoom = helpRoomFor(name);
     this.audio.setRoom(this._currentRoom());
@@ -1552,23 +1688,24 @@ export class Game {
     };
     // In the desktop's _score_lines order; a board it does not list goes after.
     // (8.2.0: Toy Memory, Battle's sub mode, right after Battle's board.)
-    const order = ['toymemory', 'chaos', 'tower', 'drive', 'drive_distance', 'volcanic', 'island', 'findvoice', 'abyss', 'edge', 'park_tokens', 'museum', 'ultimate'];
+    const order = ['toymemory', 'chaos', 'tower', 'drive', 'drive_distance', 'volcanic', 'island', 'findvoice', 'abyss', 'edge', 'park_attractions', 'cursed', 'museum', 'ultimate'];
     const rank = (b) => (order.includes(b.key) ? order.indexOf(b.key) : order.length);
     const boards = MODES.flatMap((md) => md.boards || []).map((b, i) => [b, i])
       .sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([b]) => b);
     return [
       board('standard', 'Standard Mode', (v) => `Level ${v}`),
       board('battle', 'Battle Mode', (v) => `${v} ${plural(v, 'enemy', 'enemies')}`),
-      ...boards.map((b) => board(b.key, b.label, b.fmt)),
+      ...boards.map((b) => board(b.key, b.label, (v) => b.fmt(v, this))),
       'Reset all high scores',
     ];
   }
 
-  _toMenu(prefix = 'Main Menu. ') {
+  // (8.3.0) Back to the menu the run was started from: its group, if it is in one.
+  _toMenu(prefix = null) {
     this.state = S.MENU;
     this._wake(false);
     this._refreshMenu();
-    this.tts.speak(prefix + this.menuOptions[this.menuIndex]);
+    this.tts.speak((prefix === null ? this._menuPlace() : prefix) + this.menuOptions[this.menuIndex]);
   }
 
   // -------------------------------------------------------------- input
@@ -1614,6 +1751,7 @@ export class Game {
         this._stopRunSounds();
         this.runId += 1;
         this.menuIndex = 0;
+        this.menuGroup = null;
         this._toMenu('Returned to Main Menu. ');
       } else if (no) {
         this.state = this.prevState;
@@ -1668,6 +1806,7 @@ export class Game {
 
   _menuInput(g) {
     const k = this.menuKeys[this.menuIndex];
+    if (g === 'back') { if (this.menuGroup) { this.audio.play('menu_move'); this._menuCloseGroup(); } return; }
     if (g === 'up' || g === 'down') {
       const n = this.menuOptions.length;
       this.menuIndex = (this.menuIndex + (g === 'up' ? -1 : 1) + n) % n;
@@ -1677,7 +1816,9 @@ export class Game {
       this._changeRate(g === 'left' ? -1 : 1, false);
     } else if (g === 'enter') {
       this.audio.play('menu_move');
-      if (k === 'standard') this.startGame(S.STANDARD);
+      if (this._menuGroups()[k]) this._menuOpenGroup(k);
+      else if (k === 'back') this._menuCloseGroup();
+      else if (k === 'standard') this.startGame(S.STANDARD);
       // (8.2.0, Russell, 27 November 2026: Battle Mode opens a small menu, Battle or Toy
       // Memory, and Back: js/modes/toymemory.js.)
       else if (k === 'battle') this.openBattleMenu();
@@ -1711,7 +1852,7 @@ export class Game {
       if (this.state !== S.KEY_TEST) return;
       this.state = S.MENU;
       this._refreshMenu();
-      this.tts.speak('Key test finished. Main menu. ' + this.menuOptions[this.menuIndex]);
+      this.tts.speak('Key test finished. ' + this._menuPlace() + this.menuOptions[this.menuIndex]);
     });
   }
 
@@ -1728,37 +1869,64 @@ export class Game {
   }
 
   _helpInput(g) {
-    if (this.helpCat === null) {
-      if (g === 'back') {
-        this._stopDemo();
-        this.state = this.prevState;
-        this.helpRoom = null;
-        if (this.state === S.MENU) this.tts.speak('Main menu. ' + this.menuOptions[this.menuIndex]);
-        else if (this.helpWasPaused) this.tts.speak('Still paused. Tap with three fingers to resume.');
-        else { this._resumeSounds(); this.tts.speak('Resuming.'); }
-      } else if (g === 'up' || g === 'down') {
-        this.helpCatIndex = (this.helpCatIndex + (g === 'up' ? -1 : 1) + this.helpList.length) % this.helpList.length;
+    const leave = () => {
+      this._stopDemo();
+      this.state = this.prevState;
+      this.helpRoom = null;
+      if (this.state === S.MENU) this.tts.speak(this._menuPlace() + this.menuOptions[this.menuIndex]);
+      else if (this.helpWasPaused) this.tts.speak('Still paused. Tap with three fingers to resume.');
+      else { this._resumeSounds(); this.tts.speak('Resuming.'); }
+    };
+    const openTopics = (gi, si, prefix) => {
+      this.helpCat = [gi, si];
+      this.helpIndex = 0;
+      const [name, items] = this._helpSection();
+      // The desktop's key handler and its _play_help_item each play the click.
+      this.audio.play('menu_move');
+      this._playHelpItem(`${prefix}${name}. ${items.length} topics. `);
+    };
+    if (this.helpCat === null && this.helpGroup === null) {
+      // The groups.
+      const n = this.helpList.length;
+      if (g === 'back') leave();
+      else if (g === 'up' || g === 'down') {
+        this.helpGroupIndex = (this.helpGroupIndex + (g === 'up' ? -1 : 1) + n) % n;
         this._speakHelpCategory();
       } else if (g === 'enter') {
-        this.helpCat = this.helpCatIndex;
-        this.helpIndex = 0;
-        const [name, items] = this.helpList[this.helpCat];
-        // The desktop's key handler and its _play_help_item each play the click.
+        const grp = this.helpList[this.helpGroupIndex];
+        if (grp.sections.length === 1) { openTopics(this.helpGroupIndex, 0, ''); return; }
+        this.helpGroup = this.helpGroupIndex;
+        this.helpCatIndex = 0;
         this.audio.play('menu_move');
-        this._playHelpItem(`${name}. ${items.length} topics. `);
+        this.tts.speak(`${grp.name}. ${grp.sections.length} modes. ${this._helpModeLine(this.helpGroup, 0)}`);
       }
-    } else {
-      const items = this.helpList[this.helpCat][1];
+      return;
+    }
+    if (this.helpCat === null) {
+      // A group's modes.
+      const grp = this.helpList[this.helpGroup];
+      const n = grp.sections.length;
       if (g === 'back') {
-        this._stopDemo();
-        this.helpCat = null;
-        this.helpRoom = null;
+        this.helpGroup = null;
         this.audio.play('menu_move');
         this._speakHelpCategory(false, 'Sections. ');
       } else if (g === 'up' || g === 'down') {
-        this.helpIndex = (this.helpIndex + (g === 'up' ? -1 : 1) + items.length) % items.length;
-        this._playHelpItem();
-      }
+        this.helpCatIndex = (this.helpCatIndex + (g === 'up' ? -1 : 1) + n) % n;
+        this._speakHelpCategory();
+      } else if (g === 'enter') openTopics(this.helpGroup, this.helpCatIndex, '');
+      return;
+    }
+    // A mode's topics.
+    const items = this._helpSection()[1];
+    if (g === 'back') {
+      this._stopDemo();
+      this.helpCat = null;
+      this.helpRoom = null;
+      this.audio.play('menu_move');
+      this._speakHelpCategory(false, this.helpGroup !== null ? `${this.helpList[this.helpGroup].name}. ` : 'Sections. ');
+    } else if (g === 'up' || g === 'down') {
+      this.helpIndex = (this.helpIndex + (g === 'up' ? -1 : 1) + items.length) % items.length;
+      this._playHelpItem();
     }
   }
 
@@ -1769,7 +1937,8 @@ export class Game {
       this.confirmYes = false;
       this.tts.speak('Reset all high scores? Every board goes back to the beginning and this cannot be undone. Swipe up or down to choose, then double tap. No.');
     } else if (g === 'enter' || g === 'back') {
-      this.menuIndex = 0;
+      this.menuGroup = null;
+      this.menuIndex = Math.max(0, this._menuTop().indexOf('scores'));
       this._toMenu();
     } else if (g === 'up' || g === 'down') {
       this.scoreIndex = g === 'up' ? Math.max(0, this.scoreIndex - 1) : Math.min(lines.length - 1, this.scoreIndex + 1);
@@ -2120,7 +2289,7 @@ export class Game {
     if (g === 'back') {
       const now = performance.now();
       if (now - this.practiceBackAt < 4000) {
-        this.menuIndex = this.menuKeys.indexOf('practice');
+        this.menuIndex = this._menuGoto('practice');
         this._toMenu('Gesture practice closed. ');
         return;
       }
@@ -2277,6 +2446,9 @@ export class Game {
   // chaos run, whatever level it is in; otherwise the mode of the state.
   _statsKey() {
     if (this.chaosMode) return 'chaos';
+    // (8.3.0) A mode whose run passes through another's state (The Cursed Park's free park).
+    const owner = runOwner(this);
+    if (owner && owner.statKey) return owner.statKey;
     if (this.state === S.STANDARD) return 'standard';
     if (this.state === S.BATTLE) return 'battle';
     const m = modeOf(this.state);
@@ -2332,7 +2504,7 @@ export class Game {
       || !!(this.playing && !this.isPaused && ((md && md.turnGesture && md.turnGesture(this)) || this._turnsNow()));
     this._tickTurn(dt);
     if (this.state === S.PRACTICE && performance.now() - (this.lastInputAt || 0) > 20000) {
-      this.menuIndex = this.menuKeys.indexOf('practice');
+      this.menuIndex = this._menuGoto('practice');
       this._toMenu('Gesture practice closed. ');
     }
     this._updateReverb(dt);

@@ -48,7 +48,7 @@ check(m0.gone === 'undefined', '8.2.28\'s stop and start of the sound output is 
 
 // ------------------------------------------------------------------ a run, as an iPhone
 await page.evaluate(() => { window.__el.game.audio.keepsEngine = true; });
-await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g.menuKeys.indexOf('standard'); g.input('enter'); });
+await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g._menuGoto('standard'); g.input('enter'); });
 await page.waitForFunction(() => window.__el.game.state === 'standard');
 await page.waitForTimeout(1500);
 await page.evaluate(() => { window.__el.game.soundStale = false; });
@@ -138,7 +138,7 @@ check(z1.made === z0.made + 1, 'and the first key press there makes it');
 
 // ------------------------------------------------------------------ a computer: as before
 await page.evaluate(() => { window.__el.game.audio.keepsEngine = false; });
-await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g.menuKeys.indexOf('standard'); g.input('enter'); });
+await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g._menuGoto('standard'); g.input('enter'); });
 await page.waitForFunction(() => window.__el.game.state === 'standard');
 await page.waitForTimeout(1200);
 await page.evaluate(() => { window.__el.game.soundStale = false; });

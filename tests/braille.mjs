@@ -59,9 +59,9 @@ await page.waitForFunction(() => window.__el.game && window.__el.game.state === 
 await sleep(300);
 const menu = await page.evaluate((nameSrc) => {
   const g = window.__el.game;
-  return { menu: g.menuOptions.slice(), keys: g.menuKeys.slice(), said: document.getElementById('said').textContent, name: document.getElementById('console').getAttribute('aria-label'), focused: document.activeElement.id };
+  return { menu: g._menuAllKeys().map((k) => g._menuLabel(k)), keys: g._menuAllKeys(), said: document.getElementById('said').textContent, name: document.getElementById('console').getAttribute('aria-label'), focused: document.activeElement.id };
 });
-check(menu.keys.join() === 'story,standard,battle,drive,tower,island,findvoice,abyss,park,museum,ultimate,chaos,events,event_score,scores,speech,keytest,rate,leave' && menu.menu.includes('Speech: On') && menu.menu.includes('Braille Key Test') && !menu.menu.some((m) => /Braille Keyboard/.test(m)), 'the Windows menu: Speech and the Braille Key Test, no Braille Keyboard setting: ' + menu.menu.join(' | '));
+check(menu.keys.join() === 'story,standard,battle,drive,tower,island,park,findvoice,abyss,cursed,museum,ultimate,chaos,events,event_score,scores,rate,speech,keytest,leave' && menu.menu.includes('Speech: On') && menu.menu.includes('Braille Key Test') && !menu.menu.some((m) => /Braille Keyboard/.test(m)), 'the Windows menu: Speech and the Braille Key Test, no Braille Keyboard setting: ' + menu.menu.join(' | '));
 check(menu.name === menu.said && /Welcome to Endless Labyrinth/.test(menu.name) && !/Braille device/.test(menu.name) && menu.focused === 'console', 'the welcome is the game area\'s name (on the display), with no detection announcement, and the focus stays there');
 
 // --------------------------------------------------------------- helpers
@@ -132,7 +132,7 @@ await page.evaluate(() => { window.__el.game.menuIndex = 0; });
 // --------------------------------------------------------------- Speech: the game's own voice off
 const sp = await page.evaluate(async () => {
   const g = window.__el.game; const s = window.__el.speech;
-  g.menuIndex = g.menuKeys.indexOf('speech');
+  g.menuIndex = g._menuGoto('speech');
   g.input('enter');
   const off = { label: g.menuOptions[g.menuIndex], muted: s.muted(), setting: g.scores.settings.speech };
   let ran = false;
@@ -149,7 +149,7 @@ check(sp.on.label === 'Speech: On' && !sp.on.muted && sp.on.setting === 'on', 'a
 
 // --------------------------------------------------------------- the key test
 spoken.length = 0;
-await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g.menuKeys.indexOf('keytest'); g.input('enter'); });
+await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g._menuGoto('keytest'); g.input('enter'); });
 await sleep(200);
 await page.evaluate(() => { window.__key('ArrowUp', 'ArrowUp'); window.__typeCodeless('you'); });
 await sleep(500);
@@ -171,7 +171,7 @@ const leftEvery = Number((leftHeld.match(/about every (\d+) milliseconds/) || []
 check(named.filter((t) => t === 'Key ArrowLeft.').length === 1 && /^Key ArrowLeft, held: it arrived 8 times, about every \d+ milliseconds, as separate presses\.$/.test(leftHeld) && leftEvery >= 40 && leftEvery <= 150, 'a notetaker\'s held arrow is named once, then reported as held, with how many times, how far apart, and as separate presses: ' + leftHeld);
 check(/^Key ArrowRight, held: it arrived 6 times, about every \d+ milliseconds, as a key held down\.$/.test(rightHeld), 'a keyboard\'s held arrow is reported as a key held down: ' + rightHeld);
 await page.keyboard.press('Escape'); await sleep(300);
-check((await page.evaluate(() => window.__el.game.state)) === 'menu' && spoken.some((t) => /Key test finished\. Main menu\./.test(t)), 'Escape ends the key test and returns to the menu');
+check((await page.evaluate(() => window.__el.game.state)) === 'menu' && spoken.some((t) => /Key test finished\. (Main menu|Settings)\./.test(t)), 'Escape ends the key test and returns to the menu (8.3.0: to Settings, where it is)');
 
 // --------------------------------------------------------------- in a run: a Braille C is the compass; a held arrow is one step
 // (This is the first run on this computer: the notice of web 4.0.0 is said, once,
@@ -179,7 +179,7 @@ check((await page.evaluate(() => window.__el.game.state)) === 'menu' && spoken.s
 // the way of what follows.)
 const told = await page.evaluate(() => {
   const g = window.__el.game;
-  g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter');
+  g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
   const out = { said: document.getElementById('said').textContent, safe: g.ut.safe };
   g.tts.speak('', { interrupt: true }); g.ut.safe = 5;
   return out;

@@ -30,7 +30,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // --------------------------------------------------------------- menu, help, sounds, boards
 const setup = await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio;
-  const { HELP } = await import('./js/game.js');
+  const { HELP_RAW: HELP } = await import('./js/game.js');   // (8.3.0: the sections as the modes give them)
   const mod = await import('./js/modes/ultimate.js');
   const names = HELP.map(([n]) => n);
   const section = HELP.find(([n]) => n === 'Ultimate Mode');
@@ -50,12 +50,12 @@ const setup = await page.evaluate(async () => {
     if (v) v.stop();
   }
   g.scores.settings.turnTold = true;   // (the first run's notice, web 4.0.0, is ultimate-turn.mjs's to check: here it has been said)
-  g.menuIndex = g.menuKeys.indexOf('ultimate');
+  g.menuIndex = g._menuGoto('ultimate');
   g.input('enter');
   const missing = demoSounds.filter((n) => !a.has(n));
   const bgMissing = mod.EVENT_BACKGROUNDS.filter((n) => !a.has(n));
   return {
-    menu: g.menuOptions.slice(), names, topics: section[1].length, demos: demoSounds.length, missing, missingBeforeRun, silentBeforeRun, bgMissing,
+    menu: g._menuAllKeys().map((k) => g._menuLabel(k)), names, topics: section[1].length, demos: demoSounds.length, missing, missingBeforeRun, silentBeforeRun, bgMissing,
     boards: g._scoreLines(), state: g.state, spatial: a.spatial, hasWorld: !!(a.worldIn && a.worldGain && a.worldFilter),
     stats: Object.keys(g.scores.stats.time),
   };

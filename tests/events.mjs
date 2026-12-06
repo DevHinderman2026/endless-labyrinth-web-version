@@ -319,7 +319,7 @@ check(/^Event High Scores: \d+ events$/.test(scores.label) && /^Event High Score
 // The help section (38 topics since web 1.3.0 moved the item and collected demos into Demos, Events;
 // 79 since web 5.0.0: 16 for the building blocks and their missions, 25 for the further missions).
 const help = await page.evaluate(async () => {
-  const { HELP } = await import('./js/game.js');
+  const { HELP_RAW: HELP } = await import('./js/game.js');   // (8.3.0: the sections as the modes give them)
   const sec = HELP.find(([n]) => n === 'Events');
   const names = HELP.map(([n]) => n);
   return { n: sec ? sec[1].length : 0, after: names.indexOf('Events') > names.indexOf('Battle Mode') && names.indexOf('Events') < names.findIndex((n) => n.startsWith('Demos')),

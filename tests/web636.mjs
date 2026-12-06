@@ -187,7 +187,7 @@ for (const mode of ['standard', 'chaos']) {
     const g = window.__el.game; const a = window.__el.audio;
     if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); }
     await sleep(300);
-    g.menuIndex = g.menuKeys.indexOf(mode); g.input('enter');
+    g.menuIndex = g._menuGoto(mode); g.input('enter');
     // (Chaos opens on a level of any kind: wait for a labyrinth, moving it on if need be.)
     let tries = 0;
     await sleep(2500);

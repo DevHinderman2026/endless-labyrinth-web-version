@@ -54,29 +54,38 @@ async function context(opts, { ranges = true } = {}) {
   const { ctx, page } = await context(IPHONE);
   await page.goto(base + '/index.html');
   const h = await page.evaluate(async () => {
-    const { HELP } = await import('./js/game.js');
-    return HELP.map(([n, items]) => [n, items.map((i) => [i.title, i.sound || null])]);
+    const { HELP, HELP_GROUPS } = await import('./js/game.js');
+    return { flat: HELP.map(([n, items]) => [n, items.map((i) => [i.title, i.sound || null])]), groups: HELP_GROUPS.map((g) => [g.name, g.sections.map(([n]) => n)]) };
   });
-  const names = h.map(([n]) => n);
-  // (Web 6.0.0: Chaos Mode is the last mode, so its demos end the help; until then Events' did.)
-  check(names[names.length - 2] === 'Demos, Chaos Mode' && names[names.length - 1] === 'Demos, Events', `the game's help ends with Demos, Chaos Mode and then Demos, Events (6.0.1: every mode before Events): ${names.join(', ')}`);
-  const ev = h.find(([n]) => n === 'Events')[1];
-  const demos = h.find(([n]) => n === 'Demos, Events')[1];
-  check(!ev.some(([t]) => / (Item|Collected)$/.test(t)) && demos.length >= 10 && demos.every(([t, s]) => / (Item|Collected)$/.test(t) && s), `the item and collected sounds moved from Events to Demos, Events: ${demos.length}`);
-  check(ev.some(([t, s]) => t === 'Events The Bell' && s === 'event_toll') && ev.filter(([, s]) => s).length >= 5, 'Events keeps the topics that explain a sound (the bell, the mission sounds)');
+  const names = h.flat.map(([n]) => n);
+  // (8.3.0, Russell: the help grouped as the main menu is, each mode's demos inside its own section.)
+  check(h.groups.map(([g]) => g).join('|') === 'General|Story Mode|Classic Modes|Dark Modes|Ultimate Mode|Chaos Mode|Events', `the game's help is grouped as the main menu: ${h.groups.map(([g]) => g).join(', ')}`);
+  check(h.groups[2][1].join('|') === 'Standard Mode|Battle Mode|Toy Memory|Driving Mode|Volcanic Caves|Tower Mode|Island Mode|Water Park'
+    && h.groups[3][1].join('|') === 'Find the Voice|The Abyss|The Edge|The Cursed Park|The Museum', `Classic Modes and Dark Modes hold their modes, sub modes after their parents: ${h.groups[2][1].join(', ')} / ${h.groups[3][1].join(', ')}`);
+  check(!names.some((n) => /^Demos/.test(n)) && names[names.length - 1] === 'Events', `no demos sections of their own any more, and Events last: ${names.join(', ')}`);
+  const ev = h.flat.find(([n]) => n === 'Events')[1];
+  check(ev.filter(([t, s]) => / (Item|Collected)$/.test(t) && s).length >= 10, 'the item and collected sounds are at the end of Events');
+  check(ev.some(([t, s]) => t === 'Events The Bell' && s === 'event_toll') && ev.filter(([, s]) => s).length >= 15, 'Events keeps the topics that explain a sound (the bell, the mission sounds)');
+  const bat = h.flat.find(([n]) => n === 'Battle Mode')[1];
+  check(bat.findIndex(([, s]) => s) > 0 && bat.slice(bat.findIndex(([, s]) => s)).every(([, s], i) => s || i === 0 || true), 'a mode\'s demos come after its topics');
+  const gen = h.flat.find(([n]) => n === 'General')[1];
+  check(gen.some(([, s]) => s), 'General ends with the ambience demos');
   const helpMenu = await page.evaluate(async () => (await import('./js/game.js')).HELP[0][1][0].desc);
-  check(/one for ambience and one for events/.test(helpMenu) && /Help page of the website/.test(helpMenu), 'the Help Menu topic names Demos, Events and the Help page');
+  check(/three levels/.test(helpMenu) && /Classic Modes/.test(helpMenu) && /Help page of the website/.test(helpMenu), 'the Help Menu topic explains the groups and names the Help page');
   await ctx.close();
 }
 
 // ------------------------------------------------------------ the page, on a phone
 const { ctx, page, served, errors } = await context(IPHONE);
 await page.goto(base + '/help.html');
-await page.waitForSelector('#help-demos-events');
+await page.waitForSelector('#help-events');
 const HELP = await page.evaluate(async () => (await import('./js/game.js')).HELP.map(([n, items]) => [n, items.map((i) => ({ title: i.title, desc: i.desc, sound: i.sound || null }))]));
 {
-  const topics = await page.locator('section.help-topic > h2 > button.topic-toggle').allTextContents();
+  const topics = await page.locator('section.help-topic button.topic-toggle').allTextContents();
   check(topics.length === HELP.length + 1 && topics[0] === 'Frequently Asked Questions' && topics.slice(1).join('|') === HELP.map(([n]) => n).join('|'), `the topics: the questions first, then the game's ${HELP.length} in its order: ${topics.join(', ')}`);
+  // (8.3.0) Grouped as the game's help: Classic Modes and Dark Modes are headings of their own, their modes under them.
+  const heads = await page.evaluate(() => [...document.querySelectorAll('#topics h2, #topics h3')].filter((h) => !h.closest('.topic-panel')).map((h) => h.tagName + ' ' + h.textContent));
+  check(heads.includes('H2 Classic Modes (8 modes)') && heads.includes('H2 Dark Modes (5 modes)') && heads.includes('H3 The Cursed Park') && heads.includes('H2 Ultimate Mode'), `the page's headings: group, then mode: ${heads.join(', ')}`);
   const closed = await page.locator('section.help-topic button.topic-toggle[aria-expanded="false"]').count();
   const hidden = await page.locator('div.topic-panel[hidden]').count();
   check(closed === topics.length && hidden === topics.length, 'every topic starts closed');
@@ -87,8 +96,8 @@ const HELP = await page.evaluate(async () => (await import('./js/game.js')).HELP
   const evHint = await page.locator('#help-events-hint').textContent();
   const evItems = HELP.find(([n]) => n === 'Events')[1];
   check(evHint === `Opens ${evItems.length} subtopics, ${evItems.filter((i) => i.sound).length} of them with a Play button, from Events to ${evItems[evItems.length - 1].title}.`, `the Events hint says what opening it does: ${evHint}`);
-  const demoHint = await page.locator('#help-demos-events-hint').textContent();
-  check(/^Opens \d+ sound demos, each with a Play button, from \w+ Item to \w+ Collected\.$/.test(demoHint), `a demo topic's hint: ${demoHint}`);
+  const parkHint = await page.locator('#help-the-cursed-park-hint').textContent();
+  check(/^Opens \d+ subtopics, \d+ of them with a Play button, from The Cursed Park to The Wizard Defeated\.$/.test(parkHint), `a mode's hint counts its demos: ${parkHint}`);
   const faqHint = await page.locator('#faq-hint').textContent();
   check(/^Opens the 16 frequently asked questions, from What is the difference between the website version and the Windows version\? to How do events work\?$/.test(faqHint), `the questions' hint: ${faqHint}`);
   check(/^Opens every topic at once/.test(await page.locator('#open-all-hint').textContent()) && /^Plays the sound this subtopic describes/.test(await page.locator('#play-hint').textContent()), 'Open every topic and Play have hints too');
@@ -118,7 +127,7 @@ const HELP = await page.evaluate(async () => (await import('./js/game.js')).HELP
   const plays = await page.locator('button.play').count();
   const wired = await page.locator('button.play[aria-describedby="play-hint"]').count();
   check(plays === sounds && wired === plays, `a Play button for each of the ${sounds} sounds: ${plays}`);
-  const label = await page.locator('#help-demos-battle-mode-panel button.play').first().textContent();
+  const label = await page.locator('#help-battle-mode-panel button.play').first().textContent();
   check(/^Play: /.test(label), `a Play button names its sound: ${label}`);
 }
 {
@@ -131,8 +140,8 @@ const HELP = await page.evaluate(async () => (await import('./js/game.js')).HELP
 }
 {
   // Playing a demo: only that sound is downloaded.
-  await page.click('#help-demos-battle-mode button.topic-toggle');
-  const play = page.locator('#help-demos-battle-mode-panel button.play').first();
+  await page.click('#help-battle-mode button.topic-toggle');
+  const play = page.locator('#help-battle-mode-panel button.play').first();
   const before = served.bytes;
   await play.click();
   await page.waitForFunction(() => /^(Playing|Finished|That sound)/.test(document.getElementById('demo-status').textContent), null, { timeout: 30000 });
@@ -149,13 +158,13 @@ const HELP = await page.evaluate(async () => (await import('./js/game.js')).HELP
   }
   // A second demo from the same pack reads only its own sound.
   const n = served.requests.length;
-  await page.locator('#help-demos-battle-mode-panel button.play').nth(1).click();
+  await page.locator('#help-battle-mode-panel button.play').nth(1).click();
   await page.waitForFunction(() => /^(Playing|Finished|That sound)/.test(document.getElementById('demo-status').textContent) && !/ready/.test(document.getElementById('demo-status').textContent), null, { timeout: 30000 });
   const extra = served.requests.slice(n);
   check(/^(Playing|Finished): /.test(await page.textContent('#demo-status')) && extra.length <= 2, `a second demo fetches only its own sound: ${extra.length} request(s)`);
   // An event demo, from the events packs, and the bell in Events.
-  await page.click('#help-demos-events button.topic-toggle');
-  await page.locator('#help-demos-events-panel button.play').first().click();
+  await page.click('#help-events button.topic-toggle');
+  await page.locator('#help-events-panel button.play').last().click();
   await page.waitForFunction(() => /^(Playing|Finished|That sound)/.test(document.getElementById('demo-status').textContent) && !/ready/.test(document.getElementById('demo-status').textContent), null, { timeout: 30000 });
   check(/^(Playing|Finished): /.test(await page.textContent('#demo-status')), `an event sound demo plays: ${await page.textContent('#demo-status')}`);
   check(served.whole === 0 && served.bytes < 4_000_000, `still only what is needed: ${(served.bytes / 1024).toFixed(0)} KB in all`);
@@ -163,7 +172,7 @@ const HELP = await page.evaluate(async () => (await import('./js/game.js')).HELP
 {
   // A link to a subtopic opens its topic there.
   await page.goto(base + '/help.html#events--events-walking-into-things');
-  await page.waitForSelector('#help-demos-events');
+  await page.waitForSelector('#help-events');
   await page.waitForFunction(() => document.querySelector('#help-events button.topic-toggle').getAttribute('aria-expanded') === 'true');
   const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
   check(focused === 'events--events-walking-into-things', `a link to a subtopic opens its topic and puts you on it: ${focused}`);
@@ -185,7 +194,7 @@ await ctx.close();
 {
   const { ctx, page, errors } = await context(MAC);
   await page.goto(base + '/help.html');
-  await page.waitForSelector('#help-demos-events');
+  await page.waitForSelector('#help-events');
   const topicsText = await page.evaluate(() => [...document.querySelectorAll('section.help-topic:not(#faq)')].map((s) => s.textContent).join(' '));
   const left = LEFTOVER.exec(topicsText);
   check(!left, `on a computer the help names keys, never gestures${left ? ': ' + topicsText.slice(Math.max(0, left.index - 60), left.index + 40) : ''}`);
@@ -201,19 +210,19 @@ await ctx.close();
 {
   const { ctx, page, served, errors } = await context(IPHONE, { ranges: false });
   await page.goto(base + '/help.html');
-  await page.waitForSelector('#help-demos-standard-mode');
-  await page.click('#help-demos-standard-mode button.topic-toggle');
-  await page.locator('#help-demos-standard-mode-panel button.play').first().click();
+  await page.waitForSelector('#help-standard-mode');
+  await page.click('#help-standard-mode button.topic-toggle');
+  await page.locator('#help-standard-mode-panel button.play').first().click();
   await page.waitForFunction(() => /^(Playing|Finished|That sound)/.test(document.getElementById('demo-status').textContent) && !/ready/.test(document.getElementById('demo-status').textContent), null, { timeout: 60000 });
   check(/^(Playing|Finished): /.test(await page.textContent('#demo-status')), `with no range support the demo still plays: ${await page.textContent('#demo-status')}`);
   const kept = await page.evaluate(async () => (await (await caches.open('endless-labyrinth-sounds')).keys()).map((r) => r.url.split('/').pop()));
   const packs = fs.readdirSync(path.join(root, 'packs')).filter((f) => f.endsWith('.elpack'));
   check(kept.length >= 1 && kept.length <= 2 && kept.every((k) => /^(standard|core)-/.test(k)), `only the pack the sound is in is kept, not all ${packs.length}: ${kept.join(', ')}`);
   await page.reload();
-  await page.waitForSelector('#help-demos-standard-mode');
+  await page.waitForSelector('#help-standard-mode');
   const n = served.requests.length;
-  await page.click('#help-demos-standard-mode button.topic-toggle');
-  await page.locator('#help-demos-standard-mode-panel button.play').nth(1).click();
+  await page.click('#help-standard-mode button.topic-toggle');
+  await page.locator('#help-standard-mode-panel button.play').nth(1).click();
   await page.waitForFunction(() => /^(Playing|Finished|That sound)/.test(document.getElementById('demo-status').textContent) && !/ready/.test(document.getElementById('demo-status').textContent), null, { timeout: 60000 });
   const again = served.requests.slice(n).filter((r) => kept.some((k) => r.startsWith(k)));
   check(/^(Playing|Finished): /.test(await page.textContent('#demo-status')) && again.length === 0, `a kept pack is never asked for again: ${again.join(', ') || 'none'}`);

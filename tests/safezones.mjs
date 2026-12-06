@@ -78,7 +78,7 @@ await page.evaluate(async () => {
     g.castVoices = null;
     g._utCastVoices().library = engine;
     g.scores.settings.turnTold = true;
-    g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter'); g.frame(1 / 30);
+    g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); g.frame(1 / 30);
     const u = g.ut;
     for (const e of u.enemies) if (e.voice) e.voice.stop();
     u.enemies = []; u.respawn.clear(); u.bus = null; u.busAt = null;
@@ -292,7 +292,7 @@ const r7 = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const C = t.C;
   if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); }
   g._chaosPickNext = () => 'ultimate';
-  g.menuIndex = g.menuKeys.indexOf('chaos'); g.input('enter'); g.frame(1 / 30);
+  g.menuIndex = g._menuGoto('chaos'); g.input('enter'); g.frame(1 / 30);
   const u = g.ut;
   const zone = u.world.areas.find((x) => x.kind === 'event');
   zone.who = { ch: { ...C.castList()[2], group: 3 }, pos: [0, 0], state: 'giving', told: null };

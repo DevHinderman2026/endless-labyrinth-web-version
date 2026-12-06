@@ -60,14 +60,14 @@ await page.evaluate(() => {
 const setup = await page.evaluate(async () => {
   const g = window.__el.game;
   const a = window.__el.audio;
-  const { HELP } = await import('/js/game.js');
+  const { HELP_RAW: HELP } = await import('/js/game.js');   // (8.3.0: the sections as the modes give them)
   const names = HELP.map(([n]) => n);
   const demos = (HELP.find(([n]) => n === 'Demos, Chaos Mode') || [0, []])[1].filter((d) => d.sound).map((d) => d.sound);
   const drones = ['lab_01_cavewind', 'lab_11_tunnel_fan', 'bat_01_deep_drone', 'bat_11_horror_suspense',
     'tow_01_night_castle', 'tow_11_wind_room_tone', 'engine_0'];
   const general = HELP[0][1];
   return {
-    menu: g.menuOptions.slice(), names, lines: g._scoreLines(),
+    menu: g._menuAllKeys().map((k) => g._menuLabel(k)), names, lines: g._scoreLines(),
     missing: [...demos, 'credit_beacon_40', 'credit_beacon_50', 'credit_beacon_60', 'credit_chaos', 'exit_morse',
       ...drones.map((d) => d + '_muffled')].filter((n) => !a.has(n)),
     keys: HELP.filter(([n]) => /Chaos/.test(n)).flatMap(([, it]) => it).filter((t) => /\b(Space|Enter|Escape|arrow|Braille|Windows)\b|Press /.test(t.desc)).map((t) => t.title),
@@ -78,10 +78,11 @@ const setup = await page.evaluate(async () => {
 // Web 6.0.0 (Russell): Chaos Mode is the very last mode on the menu, after Find the
 // Voice and Ultimate Mode, which come after Events and Event High Scores.
 // (6.0.1: every mode comes before Events and Event High Scores.)
-check(setup.menu.indexOf('Find the Voice') === setup.menu.indexOf('Island Mode') + 1
+check(setup.menu.indexOf('Water Park') === setup.menu.indexOf('Island Mode') + 1
+  && setup.menu.indexOf('Find the Voice') === setup.menu.indexOf('Water Park') + 1
   && setup.menu.indexOf('The Abyss') === setup.menu.indexOf('Find the Voice') + 1
-  && setup.menu.indexOf('Water Park') === setup.menu.indexOf('The Abyss') + 1
-  && setup.menu.indexOf('The Museum') === setup.menu.indexOf('Water Park') + 1
+  && setup.menu.indexOf('The Cursed Park') === setup.menu.indexOf('The Abyss') + 1
+  && setup.menu.indexOf('The Museum') === setup.menu.indexOf('The Cursed Park') + 1
   && setup.menu[0] === 'Story Mode'
   && setup.menu.indexOf('Ultimate Mode') === setup.menu.indexOf('The Museum') + 1
   && setup.menu.indexOf('Chaos Mode') === setup.menu.indexOf('Ultimate Mode') + 1
@@ -118,7 +119,7 @@ await page.evaluate(async () => {
   t.start = (seq) => {
     t.seq = seq; t.pick = 0;
     g.state = 'menu';
-    g.menuIndex = g.menuKeys.indexOf('chaos');
+    g.menuIndex = g._menuGoto('chaos');
     g.input('enter');
   };
   t.towards = (tx, ty) => {
@@ -572,7 +573,7 @@ const reports = await page.evaluate(async () => {
   const g = window.__el.game;
   const out = {};
   for (const kind of ['battle', 'tower', 'drive', 'island']) {
-    g.menuIndex = g.menuKeys.indexOf('chaos');
+    g.menuIndex = g._menuGoto('chaos');
     const orig = g._chaosPickNext;
     g._chaosPickNext = () => kind;
     g.input('enter');
@@ -593,7 +594,7 @@ for (const [kind, [state, said]] of Object.entries(reports)) {
 // A fresh standard run after chaos is plain standard again.
 const after = await page.evaluate(() => {
   const g = window.__el.game;
-  g.menuIndex = g.menuKeys.indexOf('standard');
+  g.menuIndex = g._menuGoto('standard');
   g.input('enter');
   const r = { chaos: g.chaosMode, step: g._announceStep(), state: g.state };
   g.input('pause'); g.input('back'); g.input('up'); g.input('enter');

@@ -45,12 +45,12 @@ check(pack.dull.length === 0, 'no dull copies for the road\'s own sounds (as the
 // --------------------------------------------------------------- menu, help, boards
 const menu = await page.evaluate(() => {
   const g = window.__el.game;
-  return { opts: g.menuOptions, lines: g._scoreLines() };
+  return { opts: g._menuAllKeys().map((k) => g._menuLabel(k)), lines: g._scoreLines() };
 });
 check(menu.opts.includes('Driving Mode'), 'the main menu has Driving Mode: ' + menu.opts.join(' | '));
 check(menu.lines.includes('Driving Mode: No score yet') && menu.lines.includes('Driving Distance: No score yet'), 'the two Driving boards are listed');
 const help = await page.evaluate(async () => {
-  const { HELP } = await import('/js/game.js');
+  const { HELP_RAW: HELP } = await import('/js/game.js');   // (8.3.0: the sections as the modes give them)
   const a = window.__el.audio;
   const sec = HELP.find(([n]) => n === 'Driving Mode');
   const demo = HELP.find(([n]) => n === 'Demos, Driving Mode');
@@ -68,7 +68,7 @@ await page.evaluate(() => {
   window.__g = [];
   const orig = g.input.bind(g);
   g.input = (x) => { window.__g.push(x); orig(x); };
-  g.menuIndex = g.menuKeys.indexOf('drive');
+  g.menuIndex = g._menuGoto('drive');
   g.input('enter'); g.input('enter');   // (8.2.0: Driving's menu, then Driving Mode)
 });
 await page.waitForTimeout(100);
@@ -281,7 +281,7 @@ const run = await page.evaluate(async () => {
   const a = window.__el.audio;
   g.input('pause'); g.input('back');               // quit this run...
   g.input('up'); g.input('enter');                 // ...yes
-  g.menuIndex = g.menuKeys.indexOf('drive');
+  g.menuIndex = g._menuGoto('drive');
   g.input('enter'); g.input('enter');   // and a fresh one (8.2.0: Driving's menu, then Driving Mode)
   const out = { crashes: 0, credits: 0, ammo: 0, shots: 0, wall: 0, itemClash: 0, spawned: 0, frames: 0, maxRamp: 0, lanes: 0 };
   const seen = new Set();
@@ -350,7 +350,7 @@ check(new RegExp(`^Time up\\. You shot down ${run.kills} cars? and travelled ${r
 const second = await page.evaluate(() => {
   const g = window.__el.game;
   g.input('enter');
-  g.menuIndex = g.menuKeys.indexOf('drive');
+  g.menuIndex = g._menuGoto('drive');
   g.input('enter'); g.input('enter');   // (8.2.0: Driving's menu, then Driving Mode)
   for (let i = 0; i < 30 * 200 && g.state === 'drive'; i++) g.frame(1 / 30);    // never moves
   return { state: g.state, said: document.getElementById('said').textContent };
@@ -363,7 +363,7 @@ const quit = await page.evaluate(() => {
   const g = window.__el.game;
   const a = window.__el.audio;
   g.input('enter');
-  g.menuIndex = g.menuKeys.indexOf('drive');
+  g.menuIndex = g._menuGoto('drive');
   g.input('enter'); g.input('enter');   // (8.2.0: Driving's menu, then Driving Mode)
   g.input('accel_on');
   for (let i = 0; i < 30 * 20; i++) { g.driveGrace = 5; g.frame(1 / 30); }

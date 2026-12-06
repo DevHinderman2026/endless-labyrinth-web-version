@@ -753,7 +753,7 @@ const HELP_DEMOS = [
 // own, Driving Mode or its sub mode Volcanic Caves (js/modes/volcanic.js), and Back, the way
 // The Abyss offers The Edge.
 export const S_DRIVE_MENU = 'drive_menu';
-export const DRIVE_MENU = [['drive', 'Driving Mode'], ['volcanic', 'Volcanic Caves'], ['back', 'Back to the main menu']];
+export const DRIVE_MENU = [['drive', 'Driving Mode'], ['volcanic', 'Volcanic Caves'], ['back', 'Back to Classic Modes']];
 
 function openDriveMenu(game) {
   game.state = S_DRIVE_MENU;
@@ -765,7 +765,7 @@ function driveMenuInput(game, g) {
   const toMain = () => {
     game.state = 'menu';
     game._refreshMenu();
-    game.tts.speak('Main Menu. ' + game.menuOptions[game.menuIndex], { interrupt: true });
+    game.tts.speak(game._menuPlace() + game.menuOptions[game.menuIndex], { interrupt: true });
   };
   if (g === 'back') { toMain(); return; }
   if (g === 'up' || g === 'down') {

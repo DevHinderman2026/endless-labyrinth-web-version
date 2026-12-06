@@ -39,7 +39,7 @@ await page.evaluate(() => {
   t.start = (seq) => {
     if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); }
     t.seq = seq; t.pick = 0; t.said.length = 0;
-    g.menuIndex = g.menuKeys.indexOf('chaos'); g.input('enter'); g.frame(1 / 30);
+    g.menuIndex = g._menuGoto('chaos'); g.input('enter'); g.frame(1 / 30);
   };
 });
 
@@ -208,7 +208,7 @@ check(cave.state === 'volcanic' && /^Level \d+ of \d+\. 65 health\. Clock \d+ se
 const road = await page.evaluate(() => {
   const g = window.__el.game; const t = window.__t;
   g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g.chaosMode = false; g._refreshMenu();
-  g.menuIndex = g.menuKeys.indexOf('drive'); g.input('enter'); g.input('enter'); g.frame(1 / 30);
+  g.menuIndex = g._menuGoto('drive'); g.input('enter'); g.input('enter'); g.frame(1 / 30);
   t.said.length = 0; g.input('enter');
   const out = { state: g.state, chaos: !!g.chaosMode, report: t.said[t.said.length - 1] };
   g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu();

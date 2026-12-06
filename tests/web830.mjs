@@ -1,0 +1,187 @@
+// Web 8.3.0: the main menu's groups and the help's three levels; the Water Park's ten-second
+// mistakes, tokens, token machine and new score; Toy Memory's quieter fountain. (The Cursed Park
+// has tests/cursedpark.mjs; Story Mode's changes are in tests/story.mjs.) Run: serve the site
+// folder, then
+//   node --import ./tests/github-stub.mjs tests/web830.mjs http://localhost:8790
+
+import { chromium } from 'playwright';
+
+const base = process.argv[2] || 'http://localhost:8790';
+let failures = 0;
+const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) failures += 1; };
+
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error' && !/api\.github|ERR_FAILED|CORS/.test(m.text())) errors.push(m.text()); });
+await page.goto(base + '/play.html');
+await page.evaluate(() => { window.__elNoChests = true; });
+await page.click('#start');
+await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 120000 });
+await page.keyboard.press('ArrowUp');
+await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
+await page.evaluate(() => {
+  const g = window.__el.game; const a = window.__el.audio;
+  const t = window.__t = { said: [], played: [] };
+  const play = a.play.bind(a);
+  a.play = (name, opts) => { t.played.push(name); return play(name, opts); };
+  const speak = g.tts.speak.bind(g.tts);
+  g.tts.speak = (text, o) => { if (text) t.said.push(text); return speak(text, o); };
+  t.last = () => t.said[t.said.length - 1];
+  t.frames = async (seconds, dt = 1 / 30) => { for (let i = 0; i < Math.round(seconds / dt); i++) { g.frame(dt); if (i % 15 === 0) await new Promise((r) => setTimeout(r, 1)); } };
+  t.start = (key) => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } g.menuIndex = g._menuGoto(key); g.input('enter'); g.frame(1 / 30); };
+});
+
+// ------------------------------------------------------------------ the main menu
+const menu = await page.evaluate(() => {
+  const g = window.__el.game; const t = window.__t; const out = {};
+  g.menuGroup = null; g._refreshMenu();
+  out.top = g.menuOptions.slice();
+  g.menuIndex = g.menuKeys.indexOf('classic'); g.input('enter');
+  out.classicSaid = t.last(); out.classic = g.menuOptions.slice(); out.state = g.state;
+  for (let i = 0; i < out.classic.length - 1; i++) g.input('down');
+  out.backItem = t.last();
+  g.input('enter'); out.backTo = [g.state, g.menuGroup, g.menuKeys[g.menuIndex], t.last()];
+  g.menuIndex = g.menuKeys.indexOf('dark'); g.input('enter'); out.dark = g.menuOptions.slice();
+  g.input('back'); out.tripleBack = [g.menuGroup, g.menuKeys[g.menuIndex]];
+  g.menuIndex = g.menuKeys.indexOf('settings'); g.input('enter'); out.settings = g.menuOptions.slice(); out.settingsSaid = t.last();
+  g.input('back');
+  // After a run, back to the group it was started from.
+  g.menuIndex = g._menuGoto('park'); g.input('enter'); g.frame(1 / 30);
+  g.timeLeft = 0.01; g.frame(1 / 30); g.input('enter');
+  out.after = [g.state, g.menuGroup, g.menuKeys[g.menuIndex], t.last()];
+  // Quitting a run: back to the top of the main menu.
+  g.menuIndex = g._menuGoto('park'); g.input('enter'); g.frame(1 / 30);
+  g.input('back'); g.input('yes');
+  out.quit = [g.state, g.menuGroup, g.menuIndex];
+  return out;
+});
+check(menu.top.join('|').replace(/Events: [^|]*/, 'Events') === 'Story Mode|Classic Modes|Dark Modes|Ultimate Mode|Chaos Mode|Events|Event High Scores|High Scores|Settings|Leave Game', 'the main menu is grouped (8.3.0): ' + menu.top.join(', '));
+check(menu.state === 'menu' && /^Classic Modes\. 6 modes\. Swipe up and down to choose, double tap to start\. Triple tap to go back\. Standard Mode$/.test(menu.classicSaid), 'a group opens its own list, and says so: ' + menu.classicSaid);
+check(menu.classic.join('|') === 'Standard Mode|Battle Mode|Driving Mode|Tower Mode|Island Mode|Water Park|Back to the main menu', 'Classic Modes: ' + menu.classic.join(', '));
+check(menu.dark.join('|') === 'Find the Voice|The Abyss|The Cursed Park|The Museum|Back to the main menu', 'Dark Modes: ' + menu.dark.join(', '));
+check(/^Speech Rate/.test(menu.settings[0]) && menu.settings[menu.settings.length - 1] === 'Back to the main menu' && /^Settings\. \d settings?\. Swipe up and down to choose, double tap to select\./.test(menu.settingsSaid), 'Settings: the Speech Rate first (and Gesture Practice on a touch screen): ' + menu.settings.join(', '));
+check(menu.backItem === 'Back to the main menu' && menu.backTo[0] === 'menu' && menu.backTo[1] === null && menu.backTo[2] === 'classic' && /^Main Menu\. Classic Modes$/.test(menu.backTo[3]), 'Back to the main menu returns to the group\'s own item');
+check(menu.tripleBack[0] === null && menu.tripleBack[1] === 'dark', 'a triple tap in a group goes back too');
+check(menu.after[0] === 'menu' && menu.after[1] === 'classic' && menu.after[2] === 'park' && /^Classic Modes\. Water Park$/.test(menu.after[3]), 'after a run you are back in the group it was started from: ' + menu.after[3]);
+check(menu.quit[0] === 'menu' && menu.quit[1] === null && menu.quit[2] === 0, 'quitting a run returns to the top of the main menu');
+
+// ------------------------------------------------------------------ the help
+const help = await page.evaluate(() => {
+  const g = window.__el.game; const t = window.__t; const out = {};
+  g.input('help');
+  out.open = t.last();
+  g.input('down'); g.input('down'); out.classic = t.last();
+  g.input('enter'); out.modes = t.last();
+  for (let i = 0; i < 7; i++) g.input('down');
+  out.park = t.last();
+  g.input('enter'); out.topics = t.last();
+  const items = g._helpSection()[1];
+  out.demoIn = items.some((i) => i.sound === 'wp_park');
+  g.input('back'); out.backModes = t.last();
+  g.input('back'); out.backGroups = t.last();
+  g.input('up'); g.input('enter'); out.story = [g.helpCat, t.last()];
+  g.input('back'); g.input('back');
+  out.left = g.state;
+  return out;
+});
+check(/^Help menu\. .*General\. \d+ topics\. Section 1 of 7\.$/.test(help.open), 'help opens on the groups: ' + help.open);
+check(/^Classic Modes\. 8 modes\. Section 3 of 7\.$/.test(help.classic), 'a group: how many modes: ' + help.classic);
+check(/^Classic Modes\. 8 modes\. Standard Mode\. \d+ topics\. 1 of 8\.$/.test(help.modes), 'opened, its modes: ' + help.modes);
+check(/^Water Park\. \d+ topics\. 8 of 8\.$/.test(help.park) && /^Water Park\. \d+ topics\. Water Park\./.test(help.topics) && help.demoIn, 'a mode opens onto its topics, its demos among them');
+check(/^Classic Modes\. Water Park\./.test(help.backModes) && /^Sections\. Classic Modes\./.test(help.backGroups), 'a triple tap steps back: to the modes, then the groups');
+check(help.story[0] && help.story[0][0] === 1 && /^Story Mode\. \d+ topics\. Story Mode\./.test(help.story[1]), 'a group of one mode opens straight onto its topics');
+check(help.left === 'menu', 'and out of help');
+
+// ------------------------------------------------------------------ the Water Park
+const park = await page.evaluate(async () => {
+  const g = window.__el.game; const t = window.__t; const out = {};
+  const P = await import('./js/modes/park.js');
+  out.tokens = ['slide', 'bucket', 'dive', 'wave', 'duck'].map((k) => P.tokensFor(k, 1)).join() + '/' + ['slide', 'bucket', 'dive', 'wave', 'duck'].map((k) => P.tokensFor(k, 5)).join();
+  t.start('park'); await t.frames(0.2);
+  const pk = g.pk;
+  out.noMachine1 = !pk.machine;
+  // Tokens: a click for each.
+  const dive = pk.attractions[0]; dive.kind = 'dive';     // (two tokens)
+  t.played.length = 0; g._pkToken(dive); await new Promise((r) => setTimeout(r, 600));
+  out.clicks = t.played.filter((n) => n === 'wp_token').length;
+  out.held = pk.held; out.completed = pk.completed;
+  // A mistake: ten seconds.
+  let tl = g.timeLeft; g._pkWhistle(); out.ten = Math.round(tl - g.timeLeft);
+  // The machine.
+  pk.held = 20; g._pkPlaceMachine();
+  out.machinePlaced = !!pk.machine && pk.attractions.every((a) => Math.hypot(a.pos[0] - pk.machine.pos[0], a.pos[1] - pk.machine.pos[1]) >= P.PK_APART - 0.01);
+  await t.frames(0.3);
+  out.beacon = !!(pk.machine.voice && pk.machine.voice.busy);
+  g.playerPos = [...pk.machine.pos]; await t.frames(0.1);
+  out.open = g.state === 'park_machine' && /^Token machine\. You have 20 tokens\. Swipe up and down to choose, double tap to buy, triple tap to leave\. Next attraction easier: 5 tokens\.$/.test(t.last());
+  tl = g.timeLeft; await t.frames(2.0); out.clockStops = g.timeLeft === tl;
+  g.input('down'); out.item2 = t.last();
+  g.input('enter'); out.forgive = [pk.held, pk.forgive, t.last()];
+  g.input('down'); g.input('enter'); out.time = [pk.held, Math.round(g.timeLeft - tl), t.last()];
+  g.input('down'); g.input('enter'); out.poor = [pk.held, t.last()];
+  g.input('up'); g.input('up'); g.input('up'); g.input('enter'); out.easier = [pk.held, pk.easier];
+  g.input('enter'); out.easier2 = pk.easier;
+  await new Promise((r) => setTimeout(r, 2500));
+  out.coins = t.played.some((n) => /power_up|wp_reward/.test(n)) && t.played.some((n) => /wp_coin|wp_token/.test(n));
+  g.input('back'); out.left = [g.state, t.last()];
+  g.input('enter'); out.report = t.last();
+  // Forgiven: the whistle, no time.
+  tl = g.timeLeft; t.played.length = 0; g._pkWhistle(); out.forgiven = [Math.round(tl - g.timeLeft), t.last(), t.played.includes('wp_whistle'), pk.forgive];
+  // Easier: the next duck stand has half its ducks; the diving pool more breath.
+  const duck = { kind: 'duck', pos: [...g.playerPos], done: false };
+  pk.attractions.push(duck); g._pkEnter(duck); out.ducks = [pk.at.total, P.ducksFor(pk.park), pk.easier];
+  pk.at = null; g.state = 'park';
+  const dv = { kind: 'dive', pos: [...g.playerPos], done: false };
+  g._pkEnter(dv); out.breath = [pk.at.breath, pk.easier];
+  pk.at = null;
+  // The reset.
+  pk.held = 30; g.timeLeft = 20; g._pkPlaceMachine(); g.playerPos = [...pk.machine.pos]; await t.frames(0.1);
+  g.input('up'); g.input('up'); g.input('enter');
+  out.reset = [Math.round(g.timeLeft), Math.round(pk.clockFull), pk.held];
+  g.input('back');
+  // The score: attractions completed; tokens carry to the next park.
+  pk.held = 7; pk.completed = 5; g._pkOpenExit = g._pkOpenExit.bind(g);
+  for (const a of pk.attractions) if (!a.done) a.done = true;
+  g._pkBegin({ chaos: false, park: 2, count: 4 });
+  out.carry = [g.pk.held, g.pk.completed, g.pk.forgive];
+  g.timeLeft = 0.01; await t.frames(0.1);
+  out.score = [g.state, g.scores.scores.park_attractions, t.said.filter((s) => /^Closing time\./.test(s)).pop()];
+  return out;
+});
+check(park.tokens === '1,1,2,2,2/1,1,3,3,3', `tokens: the slide and the bucket one, the others two, three from park 5 (${park.tokens})`);
+check(park.noMachine1, 'never a token machine in the first park');
+check(park.clicks === 2 && park.held === 2 && park.completed === 1, `a click for each token (${park.clicks}); held, and the attraction counted`);
+check(park.ten === 10, `every mistake costs ten seconds: ${park.ten}`);
+check(park.machinePlaced && park.beacon, 'the machine stands apart from the attractions, heard by its own sound');
+check(park.open && park.clockStops, 'walked up to: its menu, the tokens held and the first reward; the clock stops');
+check(park.item2 === 'Mistake forgiven: 5 tokens.' && park.forgive[0] === 15 && park.forgive[1] === 1 && /^1 mistake forgiven waiting\. 15 tokens left\.$/.test(park.forgive[2]), 'Mistake forgiven, 5 tokens: ' + park.forgive[2]);
+check(park.time[0] === 5 && park.time[1] === 60 && /^60 more seconds\. 5 tokens left\.$/.test(park.time[2]), 'Extra time, 10 tokens: sixty seconds: ' + park.time[2]);
+check(park.poor[0] === 5 && /^Not enough tokens\. Full time reset needs 30\. You have 5\.$/.test(park.poor[1]), 'too few tokens: it says so: ' + park.poor[1]);
+check(park.easier[0] === 0 && park.easier[1] === 1 && park.easier2 === 1, 'Next attraction easier, 5 tokens; with none left, nothing more is bought');
+check(park.coins, 'a token going in, and the reward, are heard');
+check(park.left[0] === 'park' && park.left[1] === 'Back in the park.', 'a triple tap leaves the machine');
+check(/1 mistake forgiven waiting\. 1 easier attraction waiting\. A token machine is in this park\./.test(park.report), 'the report names what is waiting: ' + park.report);
+check(park.forgiven[0] === 0 && park.forgiven[1] === 'Forgiven.' && park.forgiven[2] && park.forgiven[3] === 0, 'a mistake forgiven: the whistle, Forgiven, no time');
+check(park.ducks[0] === Math.ceil(park.ducks[1] / 2) && park.ducks[2] === 0, `easier: the duck stand with half its ducks (${park.ducks[0]} of ${park.ducks[1]})`);
+check(park.breath[0] === 15 && park.breath[1] === 0, 'with nothing bought, the diving pool\'s breath is as ever');
+check(park.reset[0] === park.reset[1] && park.reset[2] === 0, `Full time reset, 30 tokens: the clock back to the start (${park.reset.join(', ')})`);
+check(park.carry[0] === 7 && park.carry[1] === 5 && park.carry[2] === 0, 'tokens held and attractions completed go on to the next park');
+check(park.score[0] === 'game_over' && park.score[1] === 5 && /You completed 5 attractions/.test(park.score[2] || ''), 'the score is the attractions completed, on its new board: ' + park.score[2]);
+
+// ------------------------------------------------------------------ Toy Memory's fountain, the voice
+const misc = await page.evaluate(async () => {
+  const { TM_AMB_LEVEL } = await import('./js/modes/toymemory.js');
+  const { AMBIENCE_LEVEL } = await import('./js/modes/ultimate.js');
+  const b = window.__el.game.tts.bella;
+  const lines = ['Token machine. You have 12 tokens. Swipe up and down to choose, double tap to buy, triple tap to leave. Next attraction easier: 5 tokens.', 'Mistake forgiven: 5 tokens.', 'Extra time, 60 seconds: 10 tokens.', 'Full time reset: 30 tokens.', 'Leave the machine.', 'Not enough tokens. Full time reset needs 30. You have 3.', 'Forgiven.', 'Made easier.', 'Back in the park.', 'The clock is back to the start. 0 tokens left.', '2 mistakes forgiven waiting. 4 tokens left.', '1 easier attraction waiting. 0 tokens left.', '60 more seconds. 5 tokens left.', 'Level 2. 1 of 4 found. 3 tokens. 1 mistake forgiven waiting. A token machine is in this park.'];
+  return { tm: TM_AMB_LEVEL, amb: AMBIENCE_LEVEL, voice: lines.map((l) => [l, b.canSay(l)]) };
+});
+check(misc.tm === 0.68 && misc.amb === 0.8, `Toy Memory's fountain about 15 percent quieter (${misc.tm}), the other backgrounds as they were (${misc.amb})`);
+check(misc.voice.every(([, ok]) => ok), 'every line of the token machine is a recording: ' + misc.voice.filter(([, ok]) => !ok).map(([l]) => l).join(' | '));
+
+check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+await browser.close();
+console.log(failures ? `${failures} FAILED` : 'ALL PASSED');
+process.exit(failures ? 1 : 0);

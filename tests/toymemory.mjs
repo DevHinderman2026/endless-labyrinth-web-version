@@ -73,7 +73,7 @@ await page.evaluate(async () => {
   t.frames = (seconds, dt = 1 / 30) => { for (let i = 0; i < Math.round(seconds / dt); i++) { t.now += dt; g._f(dt); } };
   t.menu = () => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } };
   t.face = (deg) => { g._turnStop(); g._face(deg * Math.PI / 180, true); };
-  t.start = () => { t.menu(); g.menuIndex = g.menuKeys.indexOf('battle'); g.input('enter'); g.input('down'); g.input('enter'); };
+  t.start = () => { t.menu(); g.menuIndex = g._menuGoto('battle'); g.input('enter'); g.input('down'); g.input('enter'); };
   // Walk into the box (put beside it, then the frame finds it) and wait for the round.
   t.open = () => { const tm = g.tm; g.playerPos = [tm.box.pos[0] + 1, tm.box.pos[1]]; t.frames(1 / 30); };
   t.toRound = () => { let k = 0; while (g.tm.phase !== 'round' && k < 300) { t.frames(1 / 30); k += 1; } };
@@ -86,23 +86,23 @@ await page.evaluate(async () => {
 const menu = await page.evaluate(() => {
   const g = window.__el.game; const t = window.__t;
   const keys = g.menuKeys.slice();
-  g.menuIndex = g.menuKeys.indexOf('battle'); t.said.length = 0; g.input('enter');
+  g.menuIndex = g._menuGoto('battle'); t.said.length = 0; g.input('enter');
   const st1 = g.state; const s1 = t.said.slice(); const status = g._statusLine();
   g.input('down'); const s2 = t.said[t.said.length - 1];
   g.input('down'); const s3 = t.said[t.said.length - 1];
   g.input('down'); const s4 = t.said[t.said.length - 1];
   g.input('back'); const st2 = g.state; const idx = g.menuKeys[g.menuIndex];
-  g.menuIndex = g.menuKeys.indexOf('battle'); g.input('enter'); g.input('enter'); const st3 = g.state;
-  t.menu(); g.menuIndex = g.menuKeys.indexOf('battle'); g.input('enter'); g.input('up'); g.input('enter'); const st5 = g.state;
+  g.menuIndex = g._menuGoto('battle'); g.input('enter'); g.input('enter'); const st3 = g.state;
+  t.menu(); g.menuIndex = g._menuGoto('battle'); g.input('enter'); g.input('up'); g.input('enter'); const st5 = g.state;
   t.start(); const st4 = g.state; const said4 = t.said.slice(-2);
   return { keys, st1, s1, s2, s3, s4, st2, idx, st3, st4, st5, said4, status, tmKey: keys.includes('toymemory') };
 });
 check(menu.st1 === 'battle_menu' && /^Battle Mode\. Swipe up and down to choose, double tap to start\. Battle$/.test(menu.s1.join(' ')), 'Battle Mode on the main menu opens its own menu: ' + menu.s1.join(' | '));
-check(menu.s2 === 'Toy Memory' && menu.s3 === 'Back to the main menu' && menu.s4 === 'Battle', 'it offers Battle, Toy Memory, and Back');
+check(menu.s2 === 'Toy Memory' && menu.s3 === 'Back to Classic Modes' && menu.s4 === 'Battle', 'it offers Battle, Toy Memory, and Back');
 check(menu.status === 'Battle Mode: Battle', 'the screen shows where you are on it: ' + menu.status);
 check(menu.st2 === 'menu' && menu.idx === 'battle', 'Back (triple tap) returns to the main menu, on Battle Mode');
 check(menu.st3 === 'battle', 'Battle, chosen there, starts Battle as before');
-check(menu.st5 === 'menu', 'Back to the main menu, chosen there, returns to the main menu');
+check(menu.st5 === 'menu', 'Back to Classic Modes, chosen there, returns to the main menu (its group)');
 check(menu.st4 === 'toymemory' && menu.said4.includes('Toy Memory started.'), 'Toy Memory, chosen there, starts Toy Memory: ' + menu.said4.join(' | '));
 check(!menu.tmKey, 'Toy Memory has no main menu entry of its own');
 
@@ -266,7 +266,7 @@ const chaos = await page.evaluate(() => {
   const pick = g._chaosPickNext;
   const seq = ['toymemory', 'toymemory', 'standard', 'standard'];
   g._chaosPickNext = () => seq.shift() || 'standard';
-  g.menuIndex = g.menuKeys.indexOf('chaos'); g.input('enter'); t.frames(0.2);
+  g.menuIndex = g._menuGoto('chaos'); g.input('enter'); t.frames(0.2);
   const tm = g.tm; const r = {};
   r.state = g.state; r.chaos = tm && tm.chaos; r.quota = tm && tm.quota; r.lives = tm && tm.lives;
   r.amb = tm.amb && tm.amb.voice && tm.amb.voice.name; r.beacon = !!(tm.beacon && tm.beacon.busy);
@@ -305,14 +305,16 @@ check(chaos.end === 'game_over' && chaos.endSaid.some((s) => /^Out of health\./.
 // ------------------------------------------------------------------ help, stats
 const help = await page.evaluate(async () => {
   const g = window.__el.game;
-  const names = g.helpList.map(([n]) => n);
+  const { HELP } = await import('./js/game.js');
+  const names = HELP.map(([n]) => n);
+  const demos = (HELP.find(([n]) => n === 'Toy Memory') || [0, []])[1].filter((i) => i.sound).length;
   const { STAT_MODES } = await import('./js/storage.js');
   const { BOARDS, MODE_NAMES } = await import('./js/stats.js');
-  return { names, stat: STAT_MODES.indexOf('toymemory') === STAT_MODES.indexOf('battle') + 1, name: MODE_NAMES.toymemory,
+  return { names, demos, stat: STAT_MODES.indexOf('toymemory') === STAT_MODES.indexOf('battle') + 1, name: MODE_NAMES.toymemory,
     board: BOARDS.findIndex((b) => b[0] === 'toymemory') === BOARDS.findIndex((b) => b[0] === 'battle') + 1, fmt: BOARDS.find((b) => b[0] === 'toymemory')[2](3) };
 });
 check(help.names.indexOf('Toy Memory') === help.names.indexOf('Battle Mode') + 1, 'Toy Memory\'s help comes right after Battle\'s');
-check(help.names.indexOf('Demos, Toy Memory') === help.names.indexOf('Demos, Battle Mode') + 1, 'and its demos right after Battle\'s demos');
+check(help.demos >= 3, 'and its demos are inside its own section (8.3.0): ' + help.demos);
 check(help.stat && help.name === 'Toy Memory' && help.board && help.fmt === '3 boxes', 'the Game Stats page counts Toy Memory, and shows its board, right after Battle');
 
 // ------------------------------------------------------------------ the recorded voice

@@ -20,6 +20,7 @@ import museum from './museum.js';
 import story from './story.js';
 import toymemory from './toymemory.js';
 import volcanic from './volcanic.js';
+import cursedpark from './cursedpark.js';
 
 // Web 6.0.1 (Russell, 19 Nov): every mode comes before Events on the main menu:
 // Standard, Battle, Driving, Tower, Island, Find the Voice, Ultimate Mode, Chaos
@@ -36,4 +37,6 @@ import volcanic from './volcanic.js';
 // opens a menu offering it), and its high scores come right after Battle's (game.js order).
 // Web 8.2.0 (Russell, 27 November 2026): Volcanic Caves, Driving's sub mode, comes right after it
 // (its help and its high scores after Driving's); it has no main menu entry of its own.
-export const MODES = [toymemory, driving, volcanic, tower, island, findvoice, abyss, edge, park, museum, story, ultimate, chaos, events];
+// Web 8.3.0 (Russell, 5 December 2026): The Cursed Park, its own entry under Dark Modes (the main menu
+// is grouped now: game.js _menuGroups; and so is the help: game.js HELP_ORDER).
+export const MODES = [toymemory, driving, volcanic, tower, island, findvoice, abyss, edge, park, cursedpark, museum, story, ultimate, chaos, events];

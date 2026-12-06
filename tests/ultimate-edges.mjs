@@ -28,7 +28,7 @@ await page.evaluate(async () => {
   const g = window.__el.game;
   g.scores.settings.turnTold = true;   // (the first run's notice, web 4.0.0, is ultimate-turn.mjs's to check: here it has been said)
   for (let i = 0; i < 40; i++) {
-    g.menuIndex = g.menuKeys.indexOf('ultimate');
+    g.menuIndex = g._menuGoto('ultimate');
     g.input('enter');
     const kinds = g.ut.world.areas.map((a) => a.kind);
     if (kinds.includes('island') && kinds.includes('tower') && kinds.includes('battle') && kinds.includes('labyrinth')) return;
@@ -165,7 +165,7 @@ check(helpQuit.muffled && helpQuit.state === 'menu' && !helpQuit.spatial && !hel
 // --------------------------------------------------------------- another mode afterwards is itself
 const after = await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio;
-  g.menuIndex = g.menuKeys.indexOf('standard'); g.input('enter');
+  g.menuIndex = g._menuGoto('standard'); g.input('enter');
   await new Promise((r) => setTimeout(r, 400));
   const v = [...a.live].find((x) => x.loop);
   const r = { state: g.state, room: a.room, spatial: a.spatial, placed: v ? v.placed : null, toOut: v && v.dry ? true : null, buses: a.areaBuses.size };
@@ -178,7 +178,7 @@ check(after.state === 'standard' && after.room === 'lab' && !after.spatial && af
 await page.evaluate(async () => {
   const g = window.__el.game;
   for (let i = 0; i < 40; i++) {
-    g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter');
+    g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
     if (g.ut.world.areas.some((a) => a.kind === 'tower')) return;
     g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu();
     await new Promise((r) => setTimeout(r, 50));

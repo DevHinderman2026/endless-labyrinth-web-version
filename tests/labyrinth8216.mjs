@@ -55,7 +55,7 @@ check(JSON.stringify(nums.bands) === JSON.stringify([[[6, 10], [11, 18], [19, 22
 // ------------------------------------------------------------------ hundreds of labyrinths
 const made = await page.evaluate(async () => {
   const g = window.__el.game; const G = await import('./js/game.js');
-  g.menuIndex = g.menuKeys.indexOf('standard'); g.input('enter');
+  g.menuIndex = g._menuGoto('standard'); g.input('enter');
   const out = [];
   for (const L of [1, 5, 10, 20, 30]) {
     g.level = L;
@@ -177,7 +177,7 @@ check(walked.edge[0] === walked.edge[1] && walked.wall, `the labyrinth's edge st
 const chaos = await page.evaluate(async () => {
   const g = window.__el.game; const G = await import('./js/game.js');
   g._chaosPickNext = () => 'standard';
-  g.menuIndex = g.menuKeys.indexOf('chaos'); g.input('enter'); g.frame(1 / 30);
+  g.menuIndex = g._menuGoto('chaos'); g.input('enter'); g.frame(1 / 30);
   const out = { state: g.state, chaos: !!g.chaosMode, labs: [] };
   for (let k = 0; k < 5; k++) {
     for (let i = 0; i < 400 && g.state !== 'standard'; i++) g.frame(1 / 30);      // (the wait between levels)

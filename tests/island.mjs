@@ -48,7 +48,7 @@ const said = () => page.evaluate(() => document.getElementById('said').textConte
 // Menu, help and boards.
 const menu = await page.evaluate(() => {
   const g = window.__el.game;
-  return { options: g.menuOptions, lines: g._scoreLines() };
+  return { options: g._menuAllKeys().map((k) => g._menuLabel(k)), lines: g._scoreLines() };
 });
 check(menu.options.includes('Island Mode'), 'the main menu has Island Mode: ' + menu.options.join(' | '));
 check(menu.lines.includes('Island Mode: No score yet'), 'the high score list has the Island board');
@@ -60,7 +60,7 @@ await page.evaluate(() => {
   window.__t = {
     start() {
       g.state = 'menu';
-      g.menuIndex = g.menuKeys.indexOf('island');
+      g.menuIndex = g._menuGoto('island');
       g.input('enter');
     },
     loops() { return [...a.live].filter((v) => v.loop && !v.stopped).map((v) => v.name); },
@@ -335,7 +335,7 @@ const hb = await page.evaluate(async () => {
   const g = window.__el.game;
   const lines = g._scoreLines();
   g.input('help');
-  const { HELP } = await import('/js/game.js');
+  const { HELP_RAW: HELP } = await import('/js/game.js');   // (8.3.0: the sections as the modes give them)
   const names = HELP.map(([n]) => n);
   const demos = HELP.find(([n]) => n === 'Demos, Island Mode')[1].filter((d) => d.sound);
   const missing = demos.filter((d) => !window.__el.audio.has(d.sound)).map((d) => d.sound);
@@ -430,7 +430,7 @@ check(gd.caught, `out of shots, the guardian hunts you down (${gd.secs.toFixed(1
 const water = await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  g._toMenu(''); g.menuIndex = g.menuKeys.indexOf('island'); g.input('enter');
+  g._toMenu(''); g.menuIndex = g._menuGoto('island'); g.input('enter');
   await sleep(1500);
   const lift = (v) => (v && v.dry && v.dry.wide ? v.dry.wide.lift.gain.value : null);
   const out = { under: lift(g.islandAmb.under), shore: lift(g.islandAmb.surface), binaural: !!a.binaural, spatial: !!a.spatial };
@@ -512,7 +512,7 @@ const made = await page.evaluate(async () => {
   const g = window.__el.game; const out = {};
   const total = () => g.islandAmmoCartridges.reduce((a, c) => a + c, 0) + (g.islandPhase === 'seabed' ? g.ammoPickups.reduce((a, p) => a + p.shots, 0) : 0);
   const menu = () => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } };
-  menu(); g.menuIndex = g.menuKeys.indexOf('island'); g.input('enter'); g.frame(1 / 30);
+  menu(); g.menuIndex = g._menuGoto('island'); g.input('enter'); g.frame(1 / 30);
   out.first = { ammo: g.ammo, need: g.islandAmmoNeed, spare: g.islandAmmoSpare, shots: total(), carts: [...g.islandAmmoCartridges] };
   // Arriving rich: the seabed holds one small cartridge, no more.
   g.ammo = 60; g.islandNumber = 3; g._islandNewIsland();
@@ -536,7 +536,7 @@ const made = await page.evaluate(async () => {
   menu();
   // A Chaos island: the same rule, on the Chaos islands' own pool.
   const pick = g._chaosPickNext; g._chaosPickNext = () => 'island';
-  g.menuIndex = g.menuKeys.indexOf('chaos'); g.input('enter'); g.frame(1 / 30);
+  g.menuIndex = g._menuGoto('chaos'); g.input('enter'); g.frame(1 / 30);
   out.chaos = { state: g.state, ammo: g.ammo, shots: g.islandAmmoCartridges.reduce((a, c) => a + c, 0), want: Math.max(2, g.islandAmmoNeed + g.islandAmmoSpare - g.ammo) };
   g.ammo = 45; g.islandNumber = 2; g._islandNewIsland();
   out.chaosRich = g.islandAmmoCartridges.reduce((a, c) => a + c, 0);

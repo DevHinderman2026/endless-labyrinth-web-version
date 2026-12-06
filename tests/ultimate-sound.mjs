@@ -30,7 +30,7 @@ await page.waitForFunction(() => window.__el.game && window.__el.game.state === 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // (The first run's notice, web 4.0.0, is ultimate-turn.mjs's to check: here it has been said.)
-await page.evaluate(() => { const g = window.__el.game; g.scores.settings.turnTold = true; g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter'); });
+await page.evaluate(() => { const g = window.__el.game; g.scores.settings.turnTold = true; g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); });
 await sleep(800);
 
 // Helpers shared by the checks, installed on the page once.
@@ -821,7 +821,7 @@ check(hits.skipped || (hits.overAtOnce && hits.fatalReact), 'the fatal hit in an
 await page.evaluate(async () => {
   const g = window.__el.game;
   if (g.state === 'game_over') g.input('enter');
-  g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter');
+  g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
 });
 await sleep(800);
 

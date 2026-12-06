@@ -6,7 +6,8 @@
 // time and you go straight on to the next park (7.2.17: no gate), which is bigger: one more attraction, and a
 // little less time for each. Nothing in the park can hurt you; only closing time ends
 // a visit. A mistake at an attraction brings the lifeguard's whistle: you are put back
-// at the edge of that attraction, and it costs you five seconds.
+// at the edge of that attraction, and it costs you ten seconds (8.3.0, Russell: every mistake
+// ten seconds, in the mode and in Chaos; until then five, and ten only for a duck).
 //
 // The attractions, each found by its own sound:
 //   the water slide   its staircase beacon (Tower Mode's). Reach it and you climb by
@@ -53,11 +54,15 @@
 // ducks quack with the event library's duck (evt_duck).
 
 import { BACKGROUND_SEND, makeSounds as makeUltimateSounds } from './ultimate.js';
+import { aliasRecording } from './events/sounds.js';
 
 export const STATE = 'park';
-// The score is the tokens won (7.2.17, Russell); until then it was the parks finished,
-// on the board 'park', which is left as it was: these are counted on a board of their own.
-export const BOARD = 'park_tokens';
+// (8.3.0) At the token machine: the park's own state while its menu is open (the clock stops).
+export const MACHINE_STATE = 'park_machine';
+// (8.3.0, Russell, 5 December 2026) The score is the attractions completed, on a new board, so the
+// Water Park's high score starts afresh. (7.2.17 to 8.2.31: the tokens won, on 'park_tokens'; before
+// that the parks finished, on 'park'. Both are left as they were, no longer shown.)
+export const BOARD = 'park_attractions';
 
 // ------------------------------------------------------------------ constants
 export const PK_STEP = 3.0;                   // one step, in the game's units
@@ -67,7 +72,7 @@ export const PK_CLOCK_BASE = 40.0;            // seconds, plus PK_CLOCK_EACH for
 export const PK_CLOCK_EACH = 30.0;            // ...
 export const PK_CLOCK_DROP = 1.0;             // ...this much less for each attraction in every new park...
 export const PK_CLOCK_EACH_MIN = 18.0;        // ...never under this (7.1.1: back to 7.0's clock; 7.1.0 tried 25, 22, 1.5 and 12)
-export const PK_MISTAKE = 5.0;                // seconds a whistle costs
+export const PK_MISTAKE = 10.0;               // seconds a whistle costs (8.3.0, Russell: every mistake 10; was 5, and 10 for a duck)
 // Chaos: the attractions of a park, and each token's time.
 export const PK_CHAOS_FIRST = 3;
 export const PK_CHAOS_GROW = 1;
@@ -169,6 +174,36 @@ export const PK_WAVE_CALL = 2.6;              // seconds between the wave pool's
 export const PK_BUCKET_BELL = 'evt_bell_real_6';
 export const PK_COUNTDOWN = 3;
 export const PK_SEND = 0.4;                   // how much of a park sound goes into the hall's echo
+// (8.3.0, Russell, 5 December 2026) Tokens: the slide and the bucket give one, the diving pool, the
+// wave pool and the duck stand two, and three from park 5 on; a click for each. (Chaos: one token, ten
+// seconds, as before.) They are kept for the whole visit and spent at the token machine, which stands
+// in about one park in three from the second on (never in Chaos). Its rewards, as often as you can pay;
+// the park's clock stops while you choose.
+export const PK_TOKENS = { slide: 1, bucket: 1, dive: 2, wave: 2, duck: 2 };
+export const PK_TOKENS_MORE_FROM = 5;         // park: the harder three give three tokens from here on
+export const PK_TOKEN_CLICK_GAP = 0.18;       // seconds between the clicks of several tokens
+export const PK_MACHINE_CHANCE = 1 / 3;
+export const PK_MACHINE_FROM = 2;             // the first park that may have one
+export const PK_MACHINE_REWARDS = [
+  { key: 'easier', label: 'Next attraction easier', cost: 5 },
+  { key: 'forgive', label: 'Mistake forgiven', cost: 5 },
+  { key: 'time', label: 'Extra time, 60 seconds', cost: 10, secs: 60 },
+  { key: 'reset', label: 'Full time reset', cost: 30 },
+];
+// Next attraction easier: the duck stand with half its ducks, the wave pool's waves half as often, 25
+// seconds of breath under the diving pool, the bucket filling half as fast.
+export const PK_EASY_BREATH = 25.0;
+export const PK_EASY_NEAR = 10.0;             // units: a bucket is eased when you first come this near
+// The machine's own sounds (Pixabay, in the cursed pack: tools/cursed/make_sounds.py); without them, the nearest the game has.
+export const PK_MACHINE = 'wp_machine';       // its beacon, looped
+export const PK_COIN = 'wp_coin';             // a token going in, one for each token spent
+export const PK_REWARD = 'wp_reward';         // the reward given
+export const PK_STAND_INS = {
+  [PK_MACHINE]: ['evt_energy_hum', 'evt_crystal_hum'],
+  [PK_COIN]: [PK_TOKEN, 'ammo'],
+  [PK_REWARD]: ['evt_power_up', 'credit_30'],
+};
+export const PK_MACHINE_GAIN = 0.8;
 
 // ------------------------------------------------------------------ helpers
 const rand = Math.random;
@@ -188,6 +223,7 @@ export function waveEveryFor(park) { return Math.max(PK_WAVE_EVERY[1], PK_WAVE_E
 export function fillFor(park) { return Math.max(PK_FILL[1], PK_FILL[0] - 0.2 * Math.max(0, park - 1)); }
 export function ducksFor(park) { return Math.min(PK_DUCKS[1], PK_DUCKS[0] + Math.max(0, park - 1)); }
 export function duckTimeFor(park) { return PK_DUCK_TIME; }
+export function tokensFor(kind, park) { const n = PK_TOKENS[kind] || 1; return n > 1 && park >= PK_TOKENS_MORE_FROM ? 3 : n; }
 
 // The kinds of a park's attractions: every kind once before any comes twice, in no
 // fixed order.
@@ -217,7 +253,7 @@ const mixin = {
   },
 
   // A park: a run's next, or a chaos stage (count: its attractions; park: how hard).
-  _pkBegin({ chaos, park, count, adopt = null }) {
+  _pkBegin({ chaos, park, count, adopt = null, free = null }) {
     try { makeUltimateSounds(this.audio); } catch (e) { /* the stairs' climb has its own sound */ }
     // Held in memory for the whole run (let go in _pkStopAll).
     this.audio.prepare(PK_BACKGROUND);
@@ -229,19 +265,32 @@ const mixin = {
     const prev = this.pk;
     const tokens = prev && !chaos ? prev.tokens : 0;
     const parks = prev && !chaos ? prev.parks : 0;
+    // (8.3.0) What the visit carries from park to park: tokens held, attractions completed, and the
+    // rewards bought and still waiting.
+    const keep = prev && !chaos && !prev.free ? prev : null;
     this.playerPos = [0.0, 0.0];
     this.arenaLimit = 1e9;     // set by _pkLayout, once the attractions are placed
     this.stride = null;
     const pk = this.pk = {
       run: this.runId, chaos, park, count, won: 0, tokens, parks,
+      held: keep ? keep.held : 0, completed: keep ? keep.completed : 0, forgive: keep ? keep.forgive : 0, easier: keep ? keep.easier : 0,
+      free: free || null, machine: null,
       attractions: [], at: null, ride: null, exit: null, done: false,
       amb: prev && prev.amb && !prev.stopped ? prev.amb : null, lastStepAt: -1e9, clock: 0,
     };
     if (prev && prev !== pk) this._pkSilence(prev, false);
     this._pkBackground(adopt);
     this._pkLayout(dealKinds(count));
+    if (free) {
+      // (8.3.0) The Cursed Park's free park, or its finale: the park as it is, for its own time
+      // (js/modes/cursedpark.js says what each attraction is worth there). Nothing is said here.
+      this.timeLeft = free.seconds;
+      return;
+    }
     if (!chaos) {
       this.timeLeft = clockFor(park, count);
+      pk.clockFull = this.timeLeft;
+      if (park >= PK_MACHINE_FROM && rand() < PK_MACHINE_CHANCE) this._pkPlaceMachine();
       this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
       this.thirtySecAnnounced = this.timeLeft <= 30.0;
       this.lastBeepSecond = -1;
@@ -357,8 +406,14 @@ const mixin = {
       } else if (at.kind === 'bucket') this._pkBucket(at, dt);
       else if (at.kind === 'duck') this._pkLoop(at, PK_ORGAN, at.pos, 1.0);
     }
+    if (pk.machine) this._pkMachineDeck();
     // Walking up to one starts it.
     if (pk.at || pk.ride) return;
+    if (pk.machine) {
+      const d = dist2(pk.machine.pos, this.playerPos);
+      if (d >= PK_ENTER) pk.machine.armed = true;
+      else if (pk.machine.armed !== false) { this._pkMachineOpen(); return; }
+    }
     // (An attraction you have just come out of, without its token, starts again only once
     // you have stepped away from it and come back: Ultimate Mode's elevator does the same.)
     for (const at of pk.attractions) {
@@ -394,15 +449,16 @@ const mixin = {
     }
     if (at.kind === 'dive') {
       this._pkQuiet(at);
-      pk.at = { at, kind: 'dive', breath: PK_BREATH, warned: false, beepIn: 0, under: null, ping: null,
-        centre: [...at.pos], token: this._pkDiveSpot(at.pos) };
+      const easy = this._pkTakeEasier();
+      pk.at = { at, kind: 'dive', breath: easy ? PK_EASY_BREATH : PK_BREATH, warned: false, beepIn: 0, under: null, ping: null,
+        centre: [...at.pos], token: this._pkDiveSpot(at.pos), easy };
       if (this.audio.has(PK_BOARD)) this._pkPlay(PK_BOARD, { keep: true });
       pk.at.splashIn = 0.35;
       this._pkDuckAir(true);
       return;
     }
     if (at.kind === 'wave') {
-      pk.at = { at, kind: 'wave', ping: null };
+      pk.at = { at, kind: 'wave', ping: null, easy: this._pkTakeEasier() };
       this.playerPos = [...at.pos];
       this._pkStep('wade');
       return;
@@ -410,7 +466,9 @@ const mixin = {
     if (at.kind === 'duck') {
       // At the counter, the air rifle in your hands: the ding says start.
       this.playerPos = [...at.pos];
-      pk.at = { at, kind: 'duck', total: ducksFor(pk.park), shot: 0, ducks: [], startIn: PK_DUCK_START, nextIn: 0, reload: 0, hits: 0 };
+      const easy = this._pkTakeEasier();
+      const total = easy ? Math.ceil(ducksFor(pk.park) / 2) : ducksFor(pk.park);
+      pk.at = { at, kind: 'duck', total, shot: 0, ducks: [], startIn: PK_DUCK_START, nextIn: 0, reload: 0, hits: 0, easy };
       this._pkDuckAir(true, at, PK_STAND_AIR);
       if (this.audio.has(PK_DING)) this._pkPlay(PK_DING, { keep: true });
     }
@@ -529,7 +587,7 @@ const mixin = {
     // The waves: each rises ahead of you, then breaks over you.
     at.next -= dt;
     if (at.next <= 0 && !w.wave) {
-      at.next = waveEveryFor(pk.park);
+      at.next = waveEveryFor(pk.park) * (w.easy ? 2 : 1);
       const [along] = this._pkWaveLocal(w);
       const from = this._pkWaveWorld(w, Math.min(at.long, along + 6.0), 0);
       w.wave = { t: 0, hit: false };
@@ -574,7 +632,9 @@ const mixin = {
   // ---------------------------------------------------------------- the tipping bucket
   _pkBucket(at, dt) {
     const pk = this.pk;
-    const fill = fillFor(pk.park);
+    // (8.3.0) Next attraction easier: a bucket you come near fills half as fast from then on.
+    if (pk.easier > 0 && !at.easy && !pk.free && !pk.chaos && dist2(at.pos, this.playerPos) < PK_EASY_NEAR) { at.easy = true; this._pkUseEasier(); }
+    const fill = fillFor(pk.park) * (at.easy ? 2 : 1);
     at.t += dt;
     const d = dist2(at.pos, this.playerPos);
     if (at.phase === 'fill') {
@@ -714,8 +774,17 @@ const mixin = {
     const pk = this.pk;
     at.done = true;
     pk.won += 1;
-    pk.tokens += 1;
-    if (this.audio.has(PK_TOKEN)) this._pkPlay(PK_TOKEN, { keep: true });
+    // (8.3.0) The Cursed Park's free park and finale: its own reward for each attraction.
+    if (pk.free) { if (this.audio.has(PK_TOKEN)) this._pkPlay(PK_TOKEN, { keep: true }); pk.free.onDone.call(this, at); return; }
+    const n = pk.chaos ? 1 : tokensFor(at.kind, pk.park);
+    pk.tokens += n;
+    pk.completed += 1;
+    if (!pk.chaos) pk.held += n;
+    // A click for each token (8.3.0).
+    if (this.audio.has(PK_TOKEN)) {
+      this._pkPlay(PK_TOKEN, { keep: true });
+      for (let i = 1; i < n; i++) this._later(PK_TOKEN_CLICK_GAP * i, PK_TOKEN);
+    }
     if (pk.chaos) this._pkClock(PK_CHAOS_TOKEN);
     const left = pk.count - pk.won;
     if (left > 0) { this.tts.speak(`${left} to go.`, { interrupt: true }); return; }
@@ -723,9 +792,127 @@ const mixin = {
   },
 
   _pkWhistle(secs = PK_MISTAKE) {
+    const pk = this.pk;
     if (this.audio.has(PK_WHISTLE)) this._pkPlay(PK_WHISTLE, { keep: true });
+    // (8.3.0) The Cursed Park's free park and finale: only the whistle, nothing lost.
+    if (pk && pk.free) { this.tts.speak('Missed.', { interrupt: true }); return; }
+    // (8.3.0) A mistake forgiven, bought at the token machine: no time lost.
+    if (pk && !pk.chaos && pk.forgive > 0) { pk.forgive -= 1; this.tts.speak('Forgiven.', { interrupt: true }); return; }
     this._pkCost(secs);
     this.tts.speak('Missed.', { interrupt: true });
+  },
+
+  // ---------------------------------------------------------------- the token machine (8.3.0)
+  // Next attraction easier, bought and waiting: used by the attraction you start now.
+  _pkTakeEasier() {
+    const pk = this.pk;
+    if (!pk || pk.free || pk.chaos || pk.easier <= 0) return false;
+    this._pkUseEasier();
+    return true;
+  },
+  _pkUseEasier() {
+    this.pk.easier -= 1;
+    this.tts.speak('Made easier.', { interrupt: false });
+  },
+
+  // Somewhere in the park, as an attraction stands: away from where you start and from the others.
+  _pkPlaceMachine() {
+    const pk = this.pk;
+    const lim = pk.limit - PK_EDGE * 0.5;
+    let best = null; let bestGap = -1;
+    for (let i = 0; i < 300; i++) {
+      const p = [uniform(-lim, lim), uniform(-lim, lim)];
+      const gap = Math.min(dist2(p, [0, 0]), ...pk.attractions.map((a) => dist2(p, a.pos)));
+      if (gap >= PK_APART && dist2(p, [0, 0]) >= PK_NEAR * 0.75) { best = p; break; }
+      if (gap > bestGap) { best = p; bestGap = gap; }
+    }
+    pk.machine = { pos: best, voice: null, armed: true, index: 0 };
+  },
+
+  _pkName(stem) {
+    const a = this.audio;
+    if (a.has(stem)) return stem;
+    for (const s of PK_STAND_INS[stem] || []) {
+      if (a.has(s)) return s;
+      const al = aliasRecording(a, s, `event_sfx_file_${s}`);
+      if (al) return al;
+    }
+    return null;
+  },
+
+  _pkMachineDeck() {
+    const m = this.pk.machine;
+    const name = this._pkName(PK_MACHINE);
+    if (!name) return;
+    if (!m.voice || !m.voice.busy) m.voice = this._pkPlay(name, { loops: -1, volume: 0.0, fadeMs: 200 });
+    if (!m.voice) return;
+    const [l, r] = this._pkLevels(m.pos, PK_MACHINE_GAIN);
+    m.voice.setVolume(l, r, this._behind(m.pos));
+  },
+
+  _pkMachineLine(i) {
+    const pk = this.pk;
+    const items = this._pkMachineItems();
+    const it = items[i];
+    if (it.key === 'leave') return 'Leave the machine.';
+    return `${it.label}: ${it.cost} ${plural(it.cost, 'token')}.`;
+  },
+  _pkMachineItems() { return [...PK_MACHINE_REWARDS, { key: 'leave', label: 'Leave the machine' }]; },
+
+  // At the machine: its menu, and the clock stops.
+  _pkMachineOpen() {
+    const pk = this.pk; const m = pk.machine;
+    this.stride = null;
+    this._turnStop();
+    this.state = MACHINE_STATE;
+    m.index = 0;
+    this.playerPos = [...m.pos];
+    this.tts.speak(`Token machine. You have ${pk.held} ${plural(pk.held, 'token')}. Swipe up and down to choose, double tap to buy, triple tap to leave. ${this._pkMachineLine(0)}`, { interrupt: true });
+  },
+
+  _pkMachineClose() {
+    const pk = this.pk; const m = pk.machine;
+    this.state = STATE;
+    m.armed = false;
+    // A step back from it, the way you came.
+    const f = this._forward();
+    this.playerPos = this._pkInside([m.pos[0] - f[0] * PK_STEP, m.pos[1] - f[1] * PK_STEP]);
+    this.tts.speak('Back in the park.', { interrupt: true });
+  },
+
+  _pkMachineInput(g) {
+    const pk = this.pk;
+    if (!pk || !pk.machine) { this.state = STATE; return; }
+    const m = pk.machine;
+    const items = this._pkMachineItems();
+    if (g === 'back') { this._pkMachineClose(); return; }
+    if (g === 'up' || g === 'down') {
+      m.index = (m.index + (g === 'up' ? -1 : 1) + items.length) % items.length;
+      this.audio.play('menu_move');
+      this.tts.speak(this._pkMachineLine(m.index), { interrupt: true });
+      return;
+    }
+    if (g === 'clock') { const secs = Math.trunc(this.timeLeft); this.tts.speak(`${secs} ${plural(secs, 'second')} remaining.`, { interrupt: true }); return; }
+    if (g !== 'enter') return;
+    const it = items[m.index];
+    if (it.key === 'leave') { this._pkMachineClose(); return; }
+    if (pk.held < it.cost) {
+      this.tts.speak(`Not enough tokens. ${it.label} needs ${it.cost}. You have ${pk.held}.`, { interrupt: true });
+      return;
+    }
+    pk.held -= it.cost;
+    // A token going in for each one spent, then the reward.
+    const coin = this._pkName(PK_COIN); const reward = this._pkName(PK_REWARD);
+    const n = Math.min(it.cost, 10);
+    const gap = Math.min(PK_TOKEN_CLICK_GAP, 1.2 / n);
+    if (coin) { this._pkPlay(coin, { keep: true }); for (let i = 1; i < n; i++) this._later(gap * i, coin); }
+    if (reward) this._later(gap * n + 0.2, reward);
+    let said = '';
+    if (it.key === 'time') { this._pkClock(it.secs); said = `${it.secs} more seconds.`; }
+    else if (it.key === 'reset') { this._pkClock(Math.max(0, (pk.clockFull || this.timeLeft) - this.timeLeft)); said = 'The clock is back to the start.'; }
+    else if (it.key === 'forgive') { pk.forgive += 1; said = `${pk.forgive} ${plural(pk.forgive, 'mistake')} forgiven waiting.`; }
+    else if (it.key === 'easier') { pk.easier += 1; said = `${pk.easier} easier ${plural(pk.easier, 'attraction')} waiting.`; }
+    this.tts.speak(`${said} ${pk.held} ${plural(pk.held, 'token')} left.`, { interrupt: true });
   },
 
   // Time off the clock (a run's own, or the chaos clock), or onto it.
@@ -785,6 +972,8 @@ const mixin = {
   updatePark(dt) {
     const pk = this.pk;
     if (!pk) return;
+    // (8.3.0) At the token machine the clock stops, and the park sounds on around you.
+    if (this.state === MACHINE_STATE) { if (!this.isPaused && pk.machine) this._pkMachineDeck(); return; }
     // (8.2.12) The rush down the slide is held with the ride (the page hidden mid-slide pauses
     // the game) and carries on with it. It used to play on to its end while the ride stood
     // still, so the rest of the ride, once resumed, was silent until the splash.
@@ -794,7 +983,11 @@ const mixin = {
     pk.clock += dt;
     // The clock: a park's own, which stops once the gate is open, or the chaos clock
     // (which waits while the exit is open: chaos.js _chaosExitOpen).
-    if (!(pk.exit && !pk.chaos)) {
+    if (pk.free) {
+      // (8.3.0) The Cursed Park's free park or finale keeps its own time (cursedpark.js).
+      if (!this.isPaused) { this.timeLeft -= dt; pk.free.tick.call(this, dt); }
+      if (this.pk !== pk || this.state !== STATE) return;
+    } else if (!(pk.exit && !pk.chaos)) {
       if (this._advanceTimer(dt)) return;
     }
     if (this.state !== STATE || this.pk !== pk) return;
@@ -864,8 +1057,14 @@ const mixin = {
   _pkReport() {
     const pk = this.pk;
     const tokens = pk.exit ? `All ${pk.count} found.` : `${pk.won} of ${pk.count} found.`;
+    if (pk.free) { pk.free.report.call(this); return; }
     if (pk.chaos) { this._report(tokens, true); return; }
-    this._report(`Level ${pk.park}. ${tokens}`, true);
+    // (8.3.0) The tokens held, and the rewards bought and waiting.
+    let more = ` ${pk.held} ${plural(pk.held, 'token')}.`;
+    if (pk.forgive > 0) more += ` ${pk.forgive} ${plural(pk.forgive, 'mistake')} forgiven waiting.`;
+    if (pk.easier > 0) more += ` ${pk.easier} easier ${plural(pk.easier, 'attraction')} waiting.`;
+    if (pk.machine) more += ' A token machine is in this park.';
+    this._report(`Level ${pk.park}. ${tokens}${more}`, true);
   },
 
   // Everything stopped (closing time, quitting); `forget` lets go of the run itself.
@@ -874,6 +1073,7 @@ const mixin = {
     if (pk.ride && pk.ride.rush) { pk.ride.rush.stop(); pk.ride.rush = null; }
     if (pk.at) { for (const k of ['under', 'ping']) if (pk.at[k]) { pk.at[k].stop(); pk.at[k] = null; } }
     if (pk.exit && pk.exit.voice) pk.exit.voice.stop();
+    if (pk.machine && pk.machine.voice) { pk.machine.voice.stop(); pk.machine.voice = null; }
     if (all) {
       if (pk.amb && pk.amb.voice) pk.amb.voice.stop();
       pk.amb = null;
@@ -893,14 +1093,16 @@ const mixin = {
 // ------------------------------------------------------------------ help
 const HELP_SECTIONS = [
   ['Water Park', [
-    { title: 'Water Park', sound: null, desc: 'Water Park is a mode of its own, new in 7.0.0. You are in a water park on a summer\'s day, a big one that rings like a huge hall, and its attractions are all around you, each found by its own sound, which you can hear from anywhere in the park. Every attraction holds one token. Win every token before closing time, and you go straight on to the next park, which is bigger. Nothing in the park can hurt you: only closing time ends your visit. The park has a fence all round it, a little beyond its farthest attraction: walk into it and it buzzes, as the edge of Battle Mode\'s arena does, and you stay put; meet it at a slant and you carry on along it. You turn and walk as in every walking mode (see General Turning). Double tap for the level, the tokens you have found, the seconds left and the way you are facing.' },
+    { title: 'Water Park', sound: null, desc: 'Water Park is a mode of its own, new in 7.0.0. You are in a water park on a summer\'s day, a big one that rings like a huge hall, and its attractions are all around you, each found by its own sound, which you can hear from anywhere in the park. Complete every attraction before closing time, and you go straight on to the next park, which is bigger. Each attraction you complete wins you tokens, which you can spend at a token machine, when a park has one (see Water Park Token Machine). Nothing in the park can hurt you: only closing time ends your visit. The park has a fence all round it, a little beyond its farthest attraction: walk into it and it buzzes, as the edge of Battle Mode\'s arena does, and you stay put; meet it at a slant and you carry on along it. You turn and walk as in every walking mode (see General Turning). Double tap for the level, the attractions you have completed, the tokens you hold, any rewards waiting, the seconds left and the way you are facing.' },
     { title: 'Water Park Water Slide', sound: null, desc: 'The water slide is found by its staircase beacon, Tower Mode\'s stairs: three short chimes rising, each with a footstep on metal stairs under it. Walk up to it and you climb the stairs by yourself, then ride straight down, the rush of the water building to the splash. The token is yours at the splash at the bottom, and you come up beside the slide. While you are on the slide you cannot walk or pause.' },
-    { title: 'Water Park Diving Pool', sound: null, desc: 'The diving pool is found by someone bouncing on its diving board, again and again, about once a second. Walk onto the board and you dive in. Under the water you hold your breath for fifteen seconds. The token lies on the bottom, well out across the pool, five to seven strokes away: you hear its bell ringing, so turn until it is centred and swim to it, each step a swimming stroke. Reach it and you come back up with it. With six seconds of breath left, the voice says Low air and the high beeps begin, faster and faster. Run out of breath and the lifeguard blows the whistle: you come back up at the board without the token, and it costs five seconds. Dive again to try once more.' },
+    { title: 'Water Park Diving Pool', sound: null, desc: 'The diving pool is found by someone bouncing on its diving board, again and again, about once a second. Walk onto the board and you dive in. Under the water you hold your breath for fifteen seconds. The token lies on the bottom, well out across the pool, five to seven strokes away: you hear its bell ringing, so turn until it is centred and swim to it, each step a swimming stroke. Reach it and you come back up with it. With six seconds of breath left, the voice says Low air and the high beeps begin, faster and faster. Run out of breath and the lifeguard blows the whistle: you come back up at the board without the token, and it costs ten seconds. Dive again to try once more.' },
     { title: 'Water Park Wave Pool', sound: null, desc: 'The wave pool is found by its waves: you hear them rolling, and a wave breaking at its edge every few seconds. Walk into it at its edge, and the token\'s bell rings from its far side. Wade toward it, one step at a time. Every few seconds a wave comes: you hear it rise ahead of you, and then break over you. Stand still as it breaks and you hold your ground. Take a step just as it breaks, and it carries you three steps back, and if that takes you out of the pool, you are back at its edge. Reach the far side and the token is yours. The waves come a little more often in every park, and the pool is a little longer.' },
-    { title: 'Water Park Tipping Bucket', sound: null, desc: 'The tipping bucket is found by the water filling it, louder and louder as it fills, until it tips and dumps its water with a crash. As the last of the water falls, a bell rings: that is your moment to run under it, before it fills again. The token is right under it. Dash in at the bell, and stay under it for a moment, a second, to take the token. Before the next dump the bell counts down: three bells, one second apart, and a second after the third the water comes down. If the bucket dumps while you are under it, or close beside it, you are caught: the lifeguard blows the whistle, you are pushed back from the bucket, and it costs five seconds. The bucket fills a little faster in every park.' },
+    { title: 'Water Park Tipping Bucket', sound: null, desc: 'The tipping bucket is found by the water filling it, louder and louder as it fills, until it tips and dumps its water with a crash. As the last of the water falls, a bell rings: that is your moment to run under it, before it fills again. The token is right under it. Dash in at the bell, and stay under it for a moment, a second, to take the token. Before the next dump the bell counts down: three bells, one second apart, and a second after the third the water comes down. If the bucket dumps while you are under it, or close beside it, you are caught: the lifeguard blows the whistle, you are pushed back from the bucket, and it costs ten seconds. The bucket fills a little faster in every park.' },
     { title: 'Water Park Duck Stand', sound: null, desc: 'The duck stand, new in 7.1.0, is found by its carnival organ music. Walk up to its counter and you take the air rifle: a ding says start shooting. Ducks fly in toward you from all around, two in the air at once, each quacking as it comes, louder as it nears. Turn until a duck is centred straight ahead of you and shoot, with a two-finger tap or Space: a hit knocks it down with a clang. A shot takes only a duck in front of you, but you need not be exact: a duck up to about 50 degrees either side of straight ahead is hit, the nearest first. There is no ammo to collect, but the rifle takes half a second to cock again between shots. You stay at the counter while you shoot, turning only. If a duck reaches you, it hits you: the lifeguard blows the whistle, it costs ten seconds, and another duck comes in its place. Shoot down every duck and the token is yours. The first park has four ducks, each taking seven seconds to reach you; every new park has one more duck, up to ten, and they always fly at that same speed.' },
-    { title: 'Water Park Closing Time and Score', sound: null, desc: 'Each park has its own clock: forty seconds, and thirty more for each attraction, with one second less for each attraction in every new park, never less than eighteen. The first park has three attractions, two minutes and ten seconds. Every token you win is announced with how many are left to go. When the last one is won, you go straight on to the next park, which has one more attraction: there is no gate to find. Time left over is not carried on. When closing time comes, the bell rings and your visit is over. Your score is the number of tokens you won, across every park of the visit, and Water Park has its own high score board.' },
-    { title: 'Water Park in Chaos Mode', sound: null, desc: 'Chaos Mode has water parks too, one park to a level, which you know by the busy pool and its children. A water park in chaos has three attractions the first time in a run, and one more each time after, at most six. There is no park clock there: each token you win adds ten seconds to the chaos clock, and a mistake takes its seconds off it. When the last token is won, the bell rings: that is your sign the exit is open, and nothing is said. The exit is heard over the park, which plays on, and the chaos clock waits until you walk through it. There, double tap for the tokens found, then your health, the clock and the points.' },
+    { title: 'Water Park Closing Time and Score', sound: null, desc: 'Each park has its own clock: forty seconds, and thirty more for each attraction, with one second less for each attraction in every new park, never less than eighteen. The first park has three attractions, two minutes and ten seconds. Every attraction you complete is announced with how many are left to go. When the last one is done, you go straight on to the next park, which has one more attraction: there is no gate to find. Time left over is not carried on. Every mistake costs ten seconds. When closing time comes, the bell rings and your visit is over. Your score is the number of attractions you complete, across every park of the visit, and Water Park has its own high score board. (Since 8.3.0; until then the score was the tokens you won, and the board started afresh.)' },
+    { title: 'Water Park Tokens', sound: null, desc: 'Each attraction wins you tokens when you complete it: the water slide and the tipping bucket one each, and the diving pool, the wave pool and the duck stand two each, three from the fifth park on. You hear a click for every token. The tokens you hold go with you from park to park for the whole visit, until you spend them.' },
+    { title: 'Water Park Token Machine', sound: null, desc: 'About one park in three, from the second park on, has a token machine, found by its own sound. Walk up to it and its menu opens: the voice says how many tokens you hold, then the rewards, each with its price. Swipe up and down to choose, double tap to buy, and triple tap to leave; the park\'s clock stops while you are at the machine. You hear a token go in for each one you spend. Next attraction easier, 5 tokens: the next attraction you start is easier, the duck stand with half its ducks, the wave pool\'s waves coming half as often, twenty-five seconds of breath under the diving pool, or a bucket filling half as fast. Mistake forgiven, 5 tokens: your next mistake costs no time; the lifeguard still blows the whistle, and the voice says Forgiven. Extra time, 10 tokens: sixty more seconds on the clock. Full time reset, 30 tokens: the clock goes back to the full time the park started with. Buy as often as your tokens allow, the same reward more than once included. Rewards you have bought wait until they are used, even into later parks, and they add up: a double tap tells you how many are waiting. If you have too few tokens, the voice says how many the reward needs and how many you have.' },
+    { title: 'Water Park in Chaos Mode', sound: null, desc: 'Chaos Mode has water parks too, one park to a level, which you know by the busy pool and its children. A water park in chaos has three attractions the first time in a run, and one more each time after, at most six. There is no park clock there: each attraction you complete adds ten seconds to the chaos clock, and a mistake takes ten seconds off it. There is no token machine in Chaos. When the last token is won, the bell rings: that is your sign the exit is open, and nothing is said. The exit is heard over the park, which plays on, and the chaos clock waits until you walk through it. There, double tap for the tokens found, then your health, the clock and the points.' },
   ]],
 ];
 
@@ -921,8 +1123,11 @@ const HELP_DEMOS = [
     { title: 'A Duck', sound: PK_QUACK, desc: 'A duck flying in toward you. Turn until it is centred, and shoot.' },
     { title: 'Air Rifle', sound: PK_RIFLE, desc: 'The air rifle\'s shot.' },
     { title: 'Duck Knocked Down', sound: PK_DUCK_DOWN, desc: 'A duck hit and knocked down.' },
-    { title: 'Lifeguard\'s Whistle', sound: PK_WHISTLE, desc: 'A mistake at an attraction: back to its edge, and five seconds off the clock.' },
-    { title: 'Token Won', sound: PK_TOKEN, desc: 'A token won.' },
+    { title: 'Lifeguard\'s Whistle', sound: PK_WHISTLE, desc: 'A mistake at an attraction: back to its edge, and ten seconds off the clock.' },
+    { title: 'Token Won', sound: PK_TOKEN, desc: 'A token won: one click for each token.' },
+    { title: 'Token Machine', sound: PK_MACHINE, desc: 'The token machine\'s sound: walk up to it to spend your tokens.' },
+    { title: 'A Token In', sound: PK_COIN, desc: 'A token going into the machine, one for each token you spend.' },
+    { title: 'A Reward Bought', sound: PK_REWARD, desc: 'The machine giving you your reward.' },
     { title: 'The Bell', sound: PK_BELL, desc: 'Closing time; and in Chaos Mode, every token won and the exit open.' },
   ]],
 ];
@@ -954,7 +1159,10 @@ function input(game, g) {
 
 export default {
   menu: [{ key: 'park', label: 'Water Park', select: (game) => game.startPark() }],
-  playStates: [STATE],
+  playStates: [STATE, MACHINE_STATE],
+  inputStates: { [MACHINE_STATE]: (game, g) => game._pkMachineInput(g) },
+  // (8.3.0) At the token machine the gestures are a menu's: a double tap buys, a triple tap leaves.
+  gestureMode(game) { return game.state === MACHINE_STATE ? 'menu' : null; },
   mixin,
   init(game) {
     game.pk = null;
@@ -966,10 +1174,11 @@ export default {
   finish(game) {
     const pk = game.pk;
     const parks = pk ? pk.parks : 0;
+    const done = pk ? pk.completed : 0;
     const tokens = pk ? pk.tokens : 0;
     if (game.audio.has(PK_BELL)) game.audio.play(PK_BELL, { keep: true });
     const opener = game.timeLeft <= 0 ? 'Closing time.' : 'Game Over.';
-    return { key: BOARD, score: tokens, message: `${opener} You won ${tokens} ${plural(tokens, 'token')} and finished ${parks} ${plural(parks, 'park')}. ` };
+    return { key: BOARD, score: done, message: `${opener} You completed ${done} ${plural(done, 'attraction')}, won ${tokens} ${plural(tokens, 'token')} and finished ${parks} ${plural(parks, 'park')}. ` };
   },
   room() { return PK_ROOM; },
   // On the slide the world does not turn; everywhere else it does.
@@ -993,8 +1202,10 @@ export default {
   status(game) {
     const pk = game.pk;
     if (!pk) return 'Water Park.';
-    return `Water Park. Level ${pk.park}. ${pk.won} of ${pk.count} tokens.`;
+    if (game.state === MACHINE_STATE) return `Water Park. Token machine. ${pk.held} tokens.`;
+    if (pk.free) return pk.free.status.call(game);
+    return `Water Park. Level ${pk.park}. ${pk.won} of ${pk.count} attractions. ${pk.held} tokens.`;
   },
-  boards: [{ key: BOARD, label: 'Water Park', fmt: (v) => `${v} ${v === 1 ? 'token' : 'tokens'}` }],
+  boards: [{ key: BOARD, label: 'Water Park', fmt: (v) => `${v} ${v === 1 ? 'attraction' : 'attractions'}` }],
   help: { sections: HELP_SECTIONS, demos: HELP_DEMOS },
 };
