@@ -264,7 +264,7 @@ const runOwner = (game) => MODES.find((m) => m.ownsRun && m.ownsRun(game)) || nu
 export const HELP_ORDER = [
   ['General', ['General']],
   ['Story Mode', ['Story Mode']],
-  ['Classic Modes', ['Standard Mode', 'Battle Mode', 'Toy Memory', 'Driving Mode', 'Volcanic Caves', 'Tower Mode', 'Island Mode', 'Water Park']],
+  ['Classic Modes', ['Standard Mode', 'Battle Mode', 'Toy Memory', 'Wizard', 'Driving Mode', 'Volcanic Caves', 'Tower Mode', 'Island Mode', 'Water Park']],
   ['Dark Modes', ['Find the Voice', 'The Abyss', 'The Edge', 'The Cursed Park', 'The Museum']],
   ['Ultimate Mode', ['Ultimate Mode']],
   ['Chaos Mode', ['Chaos Mode']],
@@ -1688,7 +1688,7 @@ export class Game {
     };
     // In the desktop's _score_lines order; a board it does not list goes after.
     // (8.2.0: Toy Memory, Battle's sub mode, right after Battle's board.)
-    const order = ['toymemory', 'chaos', 'tower', 'drive', 'drive_distance', 'volcanic', 'island', 'findvoice', 'abyss', 'edge', 'park_attractions', 'cursed', 'museum', 'ultimate'];
+    const order = ['toymemory', 'wizard', 'chaos', 'tower', 'drive', 'drive_distance', 'volcanic', 'island', 'findvoice', 'abyss', 'edge', 'park_attractions', 'cursed', 'museum', 'ultimate'];
     const rank = (b) => (order.includes(b.key) ? order.indexOf(b.key) : order.length);
     const boards = MODES.flatMap((md) => md.boards || []).map((b, i) => [b, i])
       .sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([b]) => b);

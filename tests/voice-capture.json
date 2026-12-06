@@ -5808,5 +5808,35 @@
   "text": "Level 14. 5 rides hunting. 3 to come. 1 life. 12 shots. Score 40.",
   "n": 1,
   "where": "cursed (report)"
+ },
+ {
+  "text": "Round 1. 5 hits to go. 3 lives. 10 shots. 0 rounds won.",
+  "n": 1,
+  "where": "wizard (report)"
+ },
+ {
+  "text": "Round 4. 1 hit to go. 1 life. 2 shots. 3 rounds won.",
+  "n": 1,
+  "where": "wizard (report)"
+ },
+ {
+  "text": "Round 2. Break, 18 seconds. 2 lives. 9 shots. 1 round won.",
+  "n": 1,
+  "where": "wizard (report)"
+ },
+ {
+  "text": "3 hits to go. 5 shots.",
+  "n": 1,
+  "where": "wizard (report)"
+ },
+ {
+  "text": "1 hit to go. 1 shot.",
+  "n": 1,
+  "where": "wizard (report)"
+ },
+ {
+  "text": "The wizard is down.",
+  "n": 1,
+  "where": "wizard (report)"
  }
 ]

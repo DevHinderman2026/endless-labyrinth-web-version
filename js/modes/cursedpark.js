@@ -29,25 +29,25 @@
 // a cartridge appears only while you hold two shots or fewer, one at a time, so you are never stuck.
 //
 // The wizard who cast the curse watches you (the mode only, never in Chaos). He gives the extra lives,
-// by chance, for play that catches his eye: a clean level (1 in 20), no wasted shots (1 in 16), a close
-// call (1 in 12: the slide struck mid-rush, the bucket during its count), a double strike (1 in 12: two
+// by chance, for play that catches his eye: a clean level (1 in 15), no wasted shots (1 in 12), a close
+// call (1 in 10: the slide struck mid-rush, the bucket during its count), a double strike (1 in 10: two
 // rides within three seconds). In every break he re-casts the curse: his incantation rises across the
 // twenty-five seconds, and ends in a crack of magic as the next rides wake. Every tenth level, while he is
 // free, he fights you himself: his magical aura marks where he is; he circles you, and each hit makes
 // him vanish with a crack and reappear elsewhere; every six seconds (8.3.2; eight until then) his incantation rises
 // for three and a bolt strikes where you stood when it began: be three steps away by then. Now and then a ride
-// hunts you too, one at a time. Five hits at level 10, two more each time he returns, and he is faster
-// each time (3, 3.5, 4 units a second), his distractions sooner. Each defeat: two more lives and ten
+// hunts you too, one at a time. Five hits at level 10, two more each time he returns until level 30, and he
+// is faster each time (3, 3.5, 4 units a second), his distractions sooner. Each defeat: two more lives and ten
 // shots, then the curse lifts for a free park of sixty seconds (the regular Water Park, nothing can
-// hurt you; two shots for each attraction, and a one in sixteen chance of a life, one at most); then he
+// hurt you; two shots for each attraction, and a one in twelve chance of a life, one at most); then he
 // returns, and the silence with him.
 //
-// Once a run, at a random moment in an ordinary level between 11 and 39, he holds the curse still and
-// confesses. Hold your fire for ten seconds to spare him: the curse breaks for good, and the run ends
-// with two minutes of the normal Water Park, each attraction worth five rides ("Curse broken"). Strike
-// him down: he is gone for good, and the curse runs wild until your lives run out: no warning in the
-// breaks, one more ride at once, rides that borrow one another's attacks, and every ride counts twice
-// ("Curse unbroken"). (The help does not tell this part.)
+// (8.4.0, Russell, 6 December 2026) There is no confession any more: he cannot be spared, there is no
+// wild curse and no finale. He returns every tenth level for as long as you last, growing until level
+// 30 (5, 7, 9 hits; 3, 3.5, 4 units a second) and the same from then on.
+//
+// Wizard (8.4.0), Battle's sub mode (js/modes/wizard.js), is played here too (cp.wz): every level is a
+// round against him, with a break of twenty-five seconds between rounds; and so is its Chaos stage.
 //
 // Chaos Mode has Cursed Park stages too (js/modes/chaos.js): no wizard at all, 1 ride the first time in
 // a run and one more each time, at most five; a hit costs 25 health; only a destroyed ride adds time,
@@ -98,7 +98,7 @@ export const CP_TAKE = 3.0;                    // units: near enough to take a c
 export const CP_BONUS_CHANCE = 1 / 5;          // a destroyed ride drops shots (1 in 3 until 8.3.2; Chaos too)
 export const CP_BONUS = [1, 2];                // (2 to 3 until 8.3.2)
 export const CP_DOUBLE = 3.0;                  // seconds: two rides this close together are a double strike
-export const CP_FEATS = { clean: 1 / 20, nowaste: 1 / 16, close: 1 / 12, double: 1 / 12 };   // (8.3.3, Russell: still too many; 1/10, 1/8, 1/6, 1/6 in 8.3.2; 1/4, 1/3, 1/2, 1/2 before), one life a level at most
+export const CP_FEATS = { clean: 1 / 15, nowaste: 1 / 12, close: 1 / 10, double: 1 / 10 };   // (8.4.0, Russell: a little more often; 1/20, 1/16, 1/12, 1/12 in 8.3.3; 1/10, 1/8, 1/6, 1/6 in 8.3.2; 1/4, 1/3, 1/2, 1/2 before), one life a level at most
 export const CP_TAUNT = 1 / 3;                 // a taunt on about one lost life in three
 // The slide.
 export const CP_SLIDE_CHARGE = 14.0;           // units: it rushes from this near
@@ -137,12 +137,21 @@ export const CP_PRIZE_LIVES = 2;
 export const CP_PRIZE_SHOTS = 10;
 export const CP_FREE_SECONDS = 60.0;
 export const CP_FREE_SHOTS = 2;
-export const CP_FREE_LIFE = 1 / 16;           // (1 in 8 in 8.3.2; 1 in 4 before)
+export const CP_FREE_LIFE = 1 / 12;           // (8.4.0; 1 in 16 in 8.3.3, 1 in 8 in 8.3.2, 1 in 4 before)
 export const CP_INCANT_LEVEL = 0.32;           // the incantation at its loudest: quiet, never over a beacon
-export const CP_CONFESS_FROM = [11, 39];
-export const CP_CONFESS_HOLD = 10.0;           // seconds of held fire that spare him
-export const CP_FINALE_SECONDS = 120.0;
-export const CP_FINALE_WORTH = 5;              // an attraction in the finale: as five rides
+export const CP_FIGHT_GROW = 2;                // (8.4.0) he grows through his third fight (level 30), then stays
+// Wizard (8.4.0, Battle's sub mode): rounds against him.
+export const WZ_STATE = 'wizard';
+export const WZ_BOARD = 'wizard';
+export const WZ_LIVES = 3;
+export const WZ_START_SHOTS = 10;
+export const WZ_LIFE = 1 / 4;                  // a round won: this chance of an extra life
+export const WZ_SPEED_MAX = 5.25;              // (as the rides at their fastest)
+export const WZ_DISTRACT_MIN = [6, 15];
+// Its Chaos stage: one quick round, 3 hits the first time and one more each time (at most 9), faster
+// by a quarter each time (at most 4), no distractions; each hit gives ten seconds.
+export const WZ_CHAOS_HITS = [3, 1, 9];
+export const WZ_CHAOS_SPEED = [3.0, 0.25, 4.0];
 // Chaos (no wizard).
 export const CP_CHAOS_RIDES = [1, 1, 5];
 export const CP_CHAOS_HURT = 25;
@@ -177,8 +186,6 @@ export const WIZARD_LINES = {
   taunt: ['Is that all?', 'The rides are hungry tonight.', 'Careful. You only have so many.'],
   fight: ['Enough. I will deal with you myself.', 'You have broken my rides. Now face their maker.', 'So, you have come this far. Let us see how far you fall.', 'My rides have failed me. I shall not.'],
   return: ['Did you think it would last? The curse returns.', 'I am never truly gone.', 'Silence, once more.'],
-  confess: ['Wait. I wanted power. The curse gave it to me, and then it took me too. I cannot stop casting it. Strike me down, or let me go.'],
-  spared: ['Mercy. I had forgotten what it sounds like. The curse is broken. Go, enjoy what I took from you.'],
 };
 // (Russell chose voice 6 of the samples by ear, 5 December 2026: Lewis, British, a little slower.)
 export const WIZARD_VOICE = 'bm_lewis';
@@ -205,10 +212,16 @@ export function speedFor(level) { return CP_SPEED[0] + CP_SPEED[1] * Math.max(0,
 export function bucketFillFor(level) { return Math.max(CP_COUNT + 1.5, 2 * fillFor(1) - 0.5 * Math.max(0, level - 1)); }
 export function waveGapFor(level) { return waveEveryFor(level); }
 export function isFightLevel(level) { return level > 0 && level % CP_FIGHT_EVERY === 0; }
-export function fightHits(k) { return CP_FIGHT_HITS[0] + CP_FIGHT_HITS[1] * k; }
-export function fightSpeed(k) { return CP_FIGHT_SPEED[0] + CP_FIGHT_SPEED[1] * k; }
-export function pickConfessLevel() {
-  for (;;) { const n = randint(CP_CONFESS_FROM[0], CP_CONFESS_FROM[1]); if (!isFightLevel(n)) return n; }
+export function fightHits(k) { return CP_FIGHT_HITS[0] + CP_FIGHT_HITS[1] * Math.min(k, CP_FIGHT_GROW); }
+export function fightSpeed(k) { return CP_FIGHT_SPEED[0] + CP_FIGHT_SPEED[1] * Math.min(k, CP_FIGHT_GROW); }
+// Wizard's rounds (k from 0): rounds 1 to 3 as his Cursed Park fights; then one more hit a round, a
+// quarter faster a round up to 5.25, and his distractions sooner, down to every 6 to 15 seconds.
+export function wzHits(k) { return k <= CP_FIGHT_GROW ? fightHits(k) : fightHits(CP_FIGHT_GROW) + (k - CP_FIGHT_GROW); }
+export function wzSpeed(k) { return k <= CP_FIGHT_GROW ? fightSpeed(k) : Math.min(WZ_SPEED_MAX, fightSpeed(CP_FIGHT_GROW) + 0.25 * (k - CP_FIGHT_GROW)); }
+export function wzDistract(k) {
+  if (k <= CP_FIGHT_GROW) return CP_DISTRACT[k];
+  const [a, b] = CP_DISTRACT[CP_FIGHT_GROW]; const n = k - CP_FIGHT_GROW;
+  return [Math.max(WZ_DISTRACT_MIN[0], a - n), Math.max(WZ_DISTRACT_MIN[1], b - 3 * n)];
 }
 // The kinds for a level: never the same kind twice at once.
 export function dealRides(n) {
@@ -278,7 +291,7 @@ const mixin = {
   },
 
   // A run (or, with chaos, a Chaos stage: cpChaos says how many rides).
-  _cpBegin({ chaos, rides = 1 }) {
+  _cpBegin({ chaos, rides = 1, wz = false }) {
     try { makeCursedSounds(this.audio); } catch (e) { /* made when the sounds are there */ }
     this.cpNames = new Map(this._cpNames());
     for (const [stem, name] of this.cpNames) if (name) this.audio.prepare(name, `cursed:${stem}`);
@@ -289,14 +302,26 @@ const mixin = {
     const prev = this.cp;
     if (prev) this._cpSilence(prev);
     this.cp = {
-      run: this.runId, chaos, level: 0, lives: CP_LIVES, shots: chaos ? (this.cpChaosShots ?? CP_CHAOS_SHOTS) : CP_START_SHOTS,
+      run: this.runId, chaos, level: 0, lives: wz ? WZ_LIVES : CP_LIVES, shots: chaos ? (this.cpChaosShots ?? CP_CHAOS_SHOTS) : (wz ? WZ_START_SHOTS : CP_START_SHOTS),
+      state: wz ? WZ_STATE : STATE,
       score: 0, destroyed: 0, rides: [], carts: [], brk: null, fight: null, fights: 0, defeats: 0,
-      wizard: chaos ? 'none' : 'free', confessAt: chaos ? 0 : pickConfessLevel(), confess: null, wild: false,
+      wizard: chaos && !wz ? 'none' : 'free', wz,
       grace: 0, clock: 0, lastStepAt: -1e9, lastKill: -1e9, under: null, wait: null, inPark: false, park: null,
       lvl: null, mark: '', incant: null, speaker: null, done: false, chaosRides: rides,
     };
-    if (chaos) { this._cpLevel(); return; }
     this._cpLevel();
+  },
+
+  // Wizard (8.4.0), Battle's sub mode: rounds against the wizard (js/modes/wizard.js).
+  startWizard() {
+    this.state = WZ_STATE;
+    this.resetGameState();
+    this.state = WZ_STATE;
+    this._syncRoom();
+    this._wake(true);
+    if (this.ambienceChannel) { this.ambienceChannel.stop(); this.ambienceChannel = null; }
+    if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
+    this._cpBegin({ chaos: false, wz: true });
   },
 
   _cpNames() {
@@ -322,8 +347,9 @@ const mixin = {
   // (8.3.5, Russell: at the end of a run a wave played on over Game Over) Every one-shot of the run
   // is kept, so that the run's end can stop it; only the hit itself, played straight, carries on.
   _cpPlay(name, opts = {}) {
-    const v = name && this.audio.has(name) ? this.audio.play(name, { send: PK_SEND, ...opts }) : null;
     const cp = this.cp;
+    if (cp && (cp.done || cp.stopped)) return null;     // (8.4.0) nothing of the run after its end
+    const v = name && this.audio.has(name) ? this.audio.play(name, { send: PK_SEND, ...opts }) : null;
     if (v && cp && !(opts.loops < 0)) {
       if (!cp.oneShots) cp.oneShots = [];
       if (cp.oneShots.length > 48) cp.oneShots = cp.oneShots.filter((x) => x.busy);
@@ -354,12 +380,11 @@ const mixin = {
     cp.brk = null;
     this._cpClearCarts();
     cp.lvl = { lost: false, missed: false, kills: 0 };
-    cp.confessIn = null;
+    if (cp.wz) { this._cpFightBegin(); return; }     // (Wizard: every level is a round against him)
     if (!cp.chaos && cp.wizard === 'free' && isFightLevel(cp.level)) { this._cpFightBegin(); return; }
     // (8.3.2) The level's rides wake one after another, never more hunting at once than its share.
     // (Chaos: its rides all at once, as before.)
     let atOnce = cp.chaos ? cp.chaosRides : ridesFor(cp.level);
-    if (cp.wild) atOnce = Math.min(CP_KINDS.length, atOnce + 1);
     const total = cp.chaos ? atOnce : Math.max(atOnce, levelRidesFor(cp.level));
     cp.lvl.queue = cp.chaos ? dealRides(total) : levelDeck(total);
     cp.lvl.atOnce = atOnce; cp.lvl.total = total; cp.lvl.nextIn = 0;
@@ -367,13 +392,12 @@ const mixin = {
     const first = cp.lvl.queue.splice(0, atOnce);
     first.forEach((kind, i) => this._cpWake(kind, base + i * TAU / first.length + uniform(-0.4, 0.4)));
     // (8.3.4, Russell: as immersive as can be) The voice no longer says the level: a double tap does.
-    if (!cp.chaos && cp.wizard === 'free' && cp.level === cp.confessAt) cp.confessIn = uniform(5.0, 12.0);
   },
 
   // A ride wakes and hunts you, from this bearing.
   _cpWake(kind, bearing = uniform(0, TAU), distract = false) {
     const cp = this.cp;
-    const pos = this._cpInside(at(this.playerPos, bearing, uniform(...CP_SPAWN)));
+    const pos = cp.chaos ? this._cpInside(at(this.playerPos, bearing, uniform(...CP_SPAWN))) : this._cpFarCorner();
     const r = { kind, attack: kind, pos, alive: true, voice: null, t: 0, phase: 'approach', distract, frozen: false };
     if (kind === 'dive') { r.reach = CP_POOL_START; r.lap = 0; r.bounce = uniform(0, PK_BOARD_EVERY); r.attack = 'dive'; }
     this._cpAttackBegin(r);
@@ -383,21 +407,47 @@ const mixin = {
 
   _cpInside(p) { const lim = CP_LIMIT - 2.0; return [clamp(p[0], -lim, lim), clamp(p[1], -lim, lim)]; },
 
-  // A ride's next attack: its own; in the wild curse, now and then another ride's (the diving pool
-  // cannot move, so it keeps its own).
+  // (8.4.0, Russell) Where a ride wakes in the mode: the corner of the park farthest from you that no
+  // ride already holds, or else a place along the far fence; so you have time to hear it and turn
+  // before it reaches you. (Chaos keeps 26 to 34 steps away, any way.)
+  _cpFarCorner() {
+    const lim = CP_LIMIT - 2.0;
+    const held = (p) => this._cpAlive().some((r) => dist2(r.pos, p) < 12.0);
+    const corners = [[-lim, -lim], [lim, -lim], [lim, lim], [-lim, lim]]
+      .sort((a, b) => dist2(b, this.playerPos) - dist2(a, this.playerPos));
+    for (const c of corners.slice(0, 3)) if (!held(c) && dist2(c, this.playerPos) >= CP_SPAWN[0]) return [...c];
+    // Along the fence on the far side from you, somewhere no ride holds.
+    for (let i = 0; i < 20; i++) {
+      const side = Math.abs(this.playerPos[0]) > Math.abs(this.playerPos[1])
+        ? [-Math.sign(this.playerPos[0] || 1) * lim, uniform(-lim, lim)]
+        : [uniform(-lim, lim), -Math.sign(this.playerPos[1] || 1) * lim];
+      if (!held(side) || i === 19) return side;
+    }
+    return [...corners[0]];
+  },
+
+  // A ride's next attack: its own. (8.3.0 to 8.3.6 the wild curse let rides borrow one another's.)
   _cpAttackBegin(r) {
     const cp = this.cp;
-    if (r.kind !== 'dive') r.attack = cp.wild && rand() < 0.5 ? choice(['slide', 'bucket', 'wave', 'duck']) : r.kind;
+    if (r.kind !== 'dive') r.attack = r.kind;
     r.t = 0;
     if (r.attack === 'slide') { r.phase = 'approach'; r.rest = r.rest || 0; }
     else if (r.attack === 'bucket') { r.phase = 'fill'; r.counted = 0; r.fill = bucketFillFor(this._cpHardness()); }
     else if (r.attack === 'wave') { r.phase = 'roll'; r.next = uniform(1.5, waveGapFor(this._cpHardness())); r.wave = null; }
-    else if (r.attack === 'duck') { r.phase = 'circle'; r.angle = Math.atan2(r.pos[0] - this.playerPos[0], -(r.pos[1] - this.playerPos[1])); r.quack = 0; }
+    else if (r.attack === 'duck') {
+      // (8.4.0) From its far corner it flies in first, then circles you.
+      r.phase = dist2(r.pos, this.playerPos) > CP_DUCK_FROM + 1 ? 'flyin' : 'circle';
+      r.angle = Math.atan2(r.pos[0] - this.playerPos[0], -(r.pos[1] - this.playerPos[1])); r.quack = 0;
+    }
   },
 
   // How hard the rides are: the level (in Chaos, by the stage, as a level three apart each time).
   // (8.3.3) In the mode, no harder than level 12. (Chaos as before.)
-  _cpHardness() { const cp = this.cp; return cp.chaos ? 1 + 3 * ((this.chaosCursedCount || 1) - 1) : Math.min(cp.level, CP_HARD_CAP); },
+  _cpHardness() {
+    const cp = this.cp;
+    if (cp.wz) return cp.chaos ? 10 : Math.min(CP_HARD_CAP, 9 + cp.level);     // (Wizard's distractions: as at level 10, and on)
+    return cp.chaos ? 1 + 3 * ((this.chaosCursedCount || 1) - 1) : Math.min(cp.level, CP_HARD_CAP);
+  },
   _cpSpeed() { return speedFor(this._cpHardness()); },
 
   _cpAlive() { return this.cp.rides.filter((r) => r.alive); },
@@ -439,7 +489,10 @@ const mixin = {
       else if (r.attack === 'wave') this._cpWave(r, dt, v, towards);
       else if (r.attack === 'duck') this._cpDuck(r, dt, v);
       else if (r.attack === 'dive') this._cpPool(r, dt, v);
-      if (this.cp !== cp || !r.alive) continue;
+      // (8.4.0, Russell: in the wild curse the sounds went on after Game Over) The run over, no other
+      // ride may go on this frame and start its sound again.
+      if (this.cp !== cp || cp.done || this.state !== cp.state) return;
+      if (!r.alive) continue;
       this._cpRideSound(r, dt);
     }
   },
@@ -553,11 +606,21 @@ const mixin = {
       this._cpHurt(r);
       if (!this.cp || !r.alive) return;
     }
-    if (t > PK_WAVE_BREAK + PK_WAVE_HIT[1]) { r.wave = null; if (cp.wild && r.kind !== 'wave') this._cpAttackBegin(r); }
+    if (t > PK_WAVE_BREAK + PK_WAVE_HIT[1]) r.wave = null;
   },
 
   // A duck: circles a moment, then flies straight at you.
   _cpDuck(r, dt, v) {
+    if (r.phase === 'flyin') {
+      const d = dist2(r.pos, this.playerPos);
+      const k = Math.min(v * dt, Math.max(0, d - CP_DUCK_FROM)) / Math.max(d, 1e-6);
+      r.pos = [r.pos[0] + (this.playerPos[0] - r.pos[0]) * k, r.pos[1] + (this.playerPos[1] - r.pos[1]) * k];
+      if (dist2(r.pos, this.playerPos) <= CP_DUCK_FROM + 0.05) {
+        r.phase = 'circle'; r.t = 0;
+        r.angle = Math.atan2(r.pos[0] - this.playerPos[0], -(r.pos[1] - this.playerPos[1]));
+      }
+      return;
+    }
     if (r.phase === 'circle') {
       r.angle += 0.4 * dt;
       r.pos = this._cpInside(at(this.playerPos, r.angle, CP_DUCK_FROM));
@@ -652,7 +715,7 @@ const mixin = {
     cp.lives -= 1;
     if (cp.lives <= 0) { cp.lives = 0; this._cpEnd(); return; }
     this.tts.speak(`${cp.lives} ${plural(cp.lives, 'life', 'lives')} left.`, { interrupt: true });
-    if (cp.wizard === 'free' && !cp.confess && rand() < CP_TAUNT) this._cpWizardSay('taunt', { delay: 1.2 });
+    if (cp.wizard === 'free' && !cp.chaos && !cp.speaker && rand() < CP_TAUNT) this._cpWizardSay('taunt', { delay: 1.2 });
   },
 
   _cpEnd() {
@@ -679,7 +742,6 @@ const mixin = {
     const targets = this._cpAlive().map((r) => ({ r, pos: r.pos }));
     const wz = cp.fight && !cp.fight.hidden && !cp.fight.down ? cp.fight : null;
     if (wz) targets.push({ wizard: wz, pos: wz.pos });
-    if (cp.confess && cp.confess.pos) targets.push({ confess: true, pos: cp.confess.pos });
     let best = null; let bestD = 1e9;
     for (const tg of targets) {
       const [side, ahead] = this._rel(tg.pos);
@@ -688,8 +750,6 @@ const mixin = {
       if (Math.abs(side / d) < CP_AIM && d < bestD) { best = tg; bestD = d; }
     }
     if (!best) { if (cp.lvl) cp.lvl.missed = true; return; }
-    if (best.confess) { if (cp.wizard === 'confessing') this._cpStrikeDown(); return; }
-    if (cp.confess) { return; }       // (the frozen rides: the curse holds them; a shot there is nothing)
     if (best.wizard) { this._cpWizardHit(); return; }
     this._cpDestroy(best.r);
   },
@@ -704,7 +764,7 @@ const mixin = {
     const thunder = AB_THUNDERS.filter((s) => this.audio.has(s));
     if (thunder.length) this._cpShot(choice(thunder), r.pos, 1.0, true);
     cp.destroyed += 1;
-    cp.score += cp.wild ? 2 : 1;
+    if (!cp.wz) cp.score += 1;     // (Wizard's score is rounds won)
     if (cp.lvl) cp.lvl.kills += 1;
     if (cp.chaos) { this._cpChaosDestroyed(); }
     const now = cp.clock;
@@ -733,7 +793,7 @@ const mixin = {
   // A feat that catches the wizard's eye: by chance, a life, and his grudging word.
   _cpFeat(kind) {
     const cp = this.cp;
-    if (cp.chaos || cp.wizard !== 'free' || cp.done) return false;
+    if (cp.chaos || cp.wz || cp.wizard !== 'free' || cp.done) return false;     // (Wizard: lives from rounds won only)
     if (cp.lvl && cp.lvl.lifeGiven) return false;     // (8.3.3) one extra life a level at most
     if (rand() >= CP_FEATS[kind]) return false;
     if (cp.lvl) cp.lvl.lifeGiven = true;
@@ -767,13 +827,13 @@ const mixin = {
   // ---------------------------------------------------------------- the break
   _cpBreak() {
     const cp = this.cp;
-    const fightNext = cp.wizard === 'free' && isFightLevel(cp.level + 1);
+    const fightNext = cp.wz || (cp.wizard === 'free' && isFightLevel(cp.level + 1));
     // (8.3.1, Russell: several at once were too many to find by ear) One cartridge at a time:
     // the next appears once you take the one before, as many as the break holds.
     const n = randint(...(fightNext ? CP_FIGHT_CARTS : CP_BREAK_CARTS));
     cp.brk = { t: CP_BREAK, cartsLeft: n - 1 };
     this._cpPlaceCart(CP_CART_NEAR);
-    // He re-casts the curse: his incantation rises across the break (not in the wild curse).
+    // He re-casts the curse: his incantation rises across the break.
     if (cp.wizard === 'free') this._cpIncantation(CP_BREAK);
   },
 
@@ -918,14 +978,23 @@ const mixin = {
     const cp = this.cp;
     const k = cp.fights;
     cp.fights += 1;
-    const range = CP_DISTRACT[Math.min(k, CP_DISTRACT.length - 1)];
+    // His hits, speed and distractions: in the Cursed Park, growing to level 30; in Wizard, round by
+    // round; in its Chaos stage, by the stage's count, with no distractions.
+    let need = fightHits(k); let speed = fightSpeed(k); let range = CP_DISTRACT[Math.min(k, CP_DISTRACT.length - 1)];
+    if (cp.wz && cp.chaos) {
+      const c = Math.max(0, (this.chaosWizardCount || 1) - 1);
+      need = Math.min(WZ_CHAOS_HITS[2], WZ_CHAOS_HITS[0] + WZ_CHAOS_HITS[1] * c);
+      speed = Math.min(WZ_CHAOS_SPEED[2], WZ_CHAOS_SPEED[0] + WZ_CHAOS_SPEED[1] * c);
+      range = [1e9, 1e9];
+    } else if (cp.wz) { need = wzHits(k); speed = wzSpeed(k); range = wzDistract(k); }
     cp.fight = {
-      k, hits: 0, need: fightHits(k), speed: fightSpeed(k), angle: uniform(0, TAU), pos: null, hidden: 0,
+      k, hits: 0, need, speed, angle: uniform(0, TAU), pos: null, hidden: 0,
       castIn: CP_CAST_EVERY - CP_CAST_RISE, cast: null, distractRange: range, distractIn: uniform(...range), ride: null,
       aura: null, stepIn: 0.5, down: false, starting: true,
     };
     cp.fight.pos = this._cpInside(at(this.playerPos, cp.fight.angle, CP_FIGHT_RADIUS));
-    this._cpWizardSay('fight', { delay: 0.6 });     // (8.3.4: no level said; his line alone)
+    // (8.3.4: no level said; his line alone. Wizard: his return lines from the second round.)
+    this._cpWizardSay(cp.wz && !cp.chaos && k > 0 ? 'return' : 'fight', { delay: 0.6 });
   },
 
   _cpUpdateFight(dt) {
@@ -1000,6 +1069,7 @@ const mixin = {
     const cp = this.cp; const f = cp.fight;
     f.hits += 1;
     if (f.cast) { f.cast = null; if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(150); cp.incant = null; } }
+    if (cp.chaos) this._cpChaosDestroyed();     // (Wizard's Chaos stage: ten seconds for every hit)
     if (f.hits >= f.need) { this._cpWizardDefeated(); return; }
     const cries = CP_CRIES.map((s) => this._cpName(s)).filter(Boolean);
     if (cries.length) this._cpShot(choice(cries), f.pos, 1.0, true);
@@ -1017,23 +1087,37 @@ const mixin = {
     for (const r of cp.rides) if (r.alive) { r.alive = false; if (r.voice) { r.voice.fadeout(300); r.voice = null; } if (r.rush && r.rush.voice) r.rush.voice.fadeout(200); }
     cp.rides = [];
     cp.defeats += 1;
+    // Wizard (8.4.0): a round won. In its Chaos stage the exit opens; in the mode, a break with
+    // cartridges, his incantation rising, and the next round; and now and then an extra life.
+    if (cp.wz) {
+      this._cpClearCarts();
+      cp.score += 1;
+      cp.wait = { t: 2.5, then: () => {
+        cp.fight = null;
+        if (cp.chaos) { this._cpChaosCleared(); return; }
+        if (rand() < WZ_LIFE) this._cpExtraLife();
+        this._cpBreak();
+      } };
+      return;
+    }
     cp.lives += CP_PRIZE_LIVES;
     cp.shots += CP_PRIZE_SHOTS;
     this._cpClearCarts();
     cp.wait = { t: 3.0, then: () => {
       this.tts.speak(`${CP_PRIZE_LIVES} more lives. ${CP_PRIZE_SHOTS} more shots. ${cp.lives} lives, ${cp.shots} shots.`, { interrupt: true });
       cp.fight = null;
-      this._cpFreePark(CP_FREE_SECONDS, false);
+      this._cpFreePark(CP_FREE_SECONDS);
     } };
     void v;
   },
 
-  // ---------------------------------------------------------------- the free park, and the finale
+  // ---------------------------------------------------------------- the free park
   // The curse lifts: the regular Water Park, exactly as it plays (js/modes/park.js, with `free`), its
-  // air fading in; nothing can hurt you. In the free park each attraction gives two shots and a one in
-  // four chance of a life (one at most); in the finale each is worth five rides.
-  _cpFreePark(seconds, finale) {
+  // air fading in; nothing can hurt you. Each attraction gives two shots and a small chance of a life
+  // (one at most). (The finale went with the confession, 8.4.0.)
+  _cpFreePark(seconds) {
     const cp = this.cp;
+    const finale = false;
     cp.inPark = true;
     cp.park = { finale, lifeGiven: false, done: 0, incanting: false };
     const game = this;
@@ -1042,7 +1126,6 @@ const mixin = {
       onDone() {
         const p = cp.park;
         p.done += 1;
-        if (finale) { cp.score += CP_FINALE_WORTH; game.tts.speak(`${p.done} ${plural(p.done, 'attraction')}.`, { interrupt: true }); return; }
         game._cpGainShots(CP_FREE_SHOTS);     // (8.3.2: the charge-up alone; the voice no longer says the shots)
         if (!p.lifeGiven && rand() < CP_FREE_LIFE) { p.lifeGiven = true; game._cpExtraLife(); }
       },
@@ -1055,15 +1138,14 @@ const mixin = {
       report() {
         const s = Math.max(0, Math.trunc(game.timeLeft));
         const pk = game.pk;
-        const text = finale ? `The curse is broken. ${cp.park.done} ${plural(cp.park.done, 'attraction')}. ${s} seconds.`
-          : `The curse is lifted. ${pk.won} of ${pk.count} attractions. ${s} seconds. ${cp.lives} lives, ${cp.shots} shots.`;
+        const text = `The curse is lifted. ${pk.won} of ${pk.count} attractions. ${s} seconds. ${cp.lives} lives, ${cp.shots} shots.`;
         game._report(text);
       },
-      status() { return finale ? `The Cursed Park. The curse is broken. ${Math.max(0, Math.trunc(game.timeLeft))} seconds.` : `The Cursed Park. Free park. ${Math.max(0, Math.trunc(game.timeLeft))} seconds.`; },
+      status() { return `The Cursed Park. Free park. ${Math.max(0, Math.trunc(game.timeLeft))} seconds.`; },
     };
     this.state = PK_STATE;
     this._syncRoom();
-    this._pkBegin({ chaos: false, park: finale ? 3 : 1 + cp.defeats, count: 5, free });
+    this._pkBegin({ chaos: false, park: 1 + cp.defeats, count: 5, free });
   },
 
   _cpFreeParkEnd() {
@@ -1077,12 +1159,7 @@ const mixin = {
     this.playerPos = [0.0, 0.0];
     this.arenaLimit = CP_LIMIT;
     this.stride = null;
-    if (p && p.finale) {
-      if (this.audio.has(PK_BELL)) this.audio.play(PK_BELL, { keep: true });
-      cp.mark = 'Curse broken';
-      this._cpEnd();
-      return;
-    }
+    void p;
     // He returns, the crack of magic, and the silence falls again.
     if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(300); cp.incant = null; }
     this._cpShot(this._cpName(CP_CRACK), this.playerPos, 0.9, true);
@@ -1090,75 +1167,6 @@ const mixin = {
     this._cpWizardSay('return', { delay: 0.5 });
     cp.wait = { t: 30.0, then: () => this._cpLevel() };     // (only should his line never end)
     if (cp.speaker) cp.speaker.after = () => { if (this.cp === cp && cp.wait) cp.wait.t = 0; };
-  },
-
-  // ---------------------------------------------------------------- the confession
-  _cpConfessBegin() {
-    const cp = this.cp;
-    cp.confessIn = null;
-    cp.wizard = 'confessing';
-    for (const r of cp.rides) {
-      r.frozen = true;
-      if (r.voice) { r.voice.fadeout(300); r.voice = null; }
-      if (r.rush && r.rush.voice) { r.rush.voice.fadeout(200); r.rush = null; }
-      if (r.bell) { try { r.bell.fadeout(200); } catch (e) { /* gone */ } r.bell = null; }
-      if (r.attack === 'slide' && r.phase !== 'approach') { r.phase = 'approach'; r.rest = CP_SLIDE_REST; }
-    }
-    const pos = this._cpInside(at(this.playerPos, uniform(0, TAU), 12.0));
-    cp.confess = { pos, t: 0, held: 0, aura: null, listening: false };
-    const ln = this._cpWizardSay('confess', { n: 1, delay: 1.0, pos });
-    void ln;
-  },
-
-  _cpUpdateConfess(dt) {
-    const cp = this.cp; const c = cp.confess;
-    if (cp.wizard !== 'confessing') return;      // (spared: his last words, then the finale)
-    c.t += dt;
-    // His dimmed aura, drawing nearer.
-    const d = dist2(c.pos, this.playerPos);
-    if (d > 6.0) { const k = Math.min(1.0 * dt, d - 6.0) / d; c.pos = [c.pos[0] + (this.playerPos[0] - c.pos[0]) * k, c.pos[1] + (this.playerPos[1] - c.pos[1]) * k]; }
-    if (cp.speaker) cp.speaker.pos = c.pos;
-    const name = this._cpName(CP_AURA);
-    if (name) {
-      if (!c.aura || !c.aura.busy) c.aura = this._cpPlay(name, { loops: -1, volume: 0.0, fadeMs: 300 });
-      const [l, r] = this._cpLevels(c.pos, 0.4, 60, 0.12);
-      if (c.aura) c.aura.setVolume(l, r, this._behind(c.pos));
-    }
-    if (this._cpWizardTalking()) return;
-    // Hold your fire for ten seconds, and he is spared.
-    c.held += dt;
-    if (c.held >= CP_CONFESS_HOLD) this._cpSpare();
-  },
-
-  _cpStrikeDown() {
-    const cp = this.cp; const c = cp.confess;
-    if (cp.speaker && cp.speaker.voice) cp.speaker.voice.stop();
-    cp.speaker = null;
-    if (c.aura) c.aura.fadeout(200);
-    const scream = this._cpName(CP_SCREAM);
-    if (scream) this._cpShot(scream, c.pos, 1.0, true);
-    cp.confess = null;
-    cp.wizard = 'struck';
-    cp.wild = true;
-    cp.mark = 'Curse unbroken';
-    for (const r of cp.rides) { r.frozen = false; if (r.alive) this._cpAttackBegin(r); }
-    cp.grace = 2.0;
-  },
-
-  _cpSpare() {
-    const cp = this.cp; const c = cp.confess;
-    cp.wizard = 'spared';
-    this._cpWizardSay('spared', { n: 1, pos: c.pos });
-    cp.speaker.after = () => {
-      if (!this.cp || this.cp !== cp) return;
-      if (c.aura) c.aura.fadeout(800);
-      cp.confess = null;
-      // The frozen rides collapse.
-      for (const r of cp.rides) if (r.alive) { r.alive = false; this._cpShot(PK_SPLASH, r.pos, 0.8, true); if (r.voice) { r.voice.fadeout(300); r.voice = null; } }
-      cp.rides = [];
-      this._cpClearCarts();
-      cp.wait = { t: 1.5, then: () => this._cpFreePark(CP_FINALE_SECONDS, true) };
-    };
   },
 
   // ---------------------------------------------------------------- Chaos (no wizard)
@@ -1197,13 +1205,13 @@ const mixin = {
   // ---------------------------------------------------------------- the frame
   updateCursed(dt) {
     const cp = this.cp;
-    if (!cp || this.isPaused || cp.done || this.state !== STATE) return;
+    if (!cp || this.isPaused || cp.done || this.state !== cp.state) return;
     cp.clock += dt;
     cp.grace = Math.max(0, cp.grace - dt);
     if (cp.chaos) {
       // The chaos clock (which waits once the exit is open: chaos.js _chaosExitOpen).
       if (this._advanceTimer(dt)) return;
-      if (this.state !== STATE || this.cp !== cp) return;
+      if (this.state !== cp.state || this.cp !== cp) return;
       if (cp.exit) { if (this._cpLevelExit() < 3.0) this._cpLeaveByExit(); return; }
     }
     this._cpUpdateSpeaker(dt);
@@ -1211,19 +1219,13 @@ const mixin = {
     // (8.3.4) An extra life's news, once the wizard has had his word.
     if (cp.lifeNews && !cp.speaker) { cp.lifeNews = false; this._cpExtraLife(true); }
     if (cp.wait) { cp.wait.t -= dt; if (cp.wait.t <= 0) { const f = cp.wait.then; cp.wait = null; f(); } return; }
-    if (cp.confess) { this._cpUpdateConfess(dt); return; }
     if (cp.under) { this._cpUpdateUnder(dt); return; }
     if (cp.brk) { this._cpUpdateCarts(); this._cpUpdateBreak(dt); return; }
     if (cp.fight) { this._cpUpdateFight(dt); if (this.cp !== cp || cp.done) return; }
     this._cpUpdateRides(dt);
-    if (this.cp !== cp || cp.done || this.state !== STATE) return;
+    if (this.cp !== cp || cp.done || this.state !== cp.state) return;
     this._cpNextRides(dt);
     this._cpUpdateCarts();
-    // The confession: once a run, in its chosen level, while a ride still hunts.
-    if (cp.confessIn !== null && cp.confessIn !== undefined && cp.wizard === 'free' && !cp.fight) {
-      cp.confessIn -= dt;
-      if (cp.confessIn <= 0 || (this._cpAlive().length <= 1 && !this._cpToCome())) this._cpConfessBegin();
-    }
   },
 
   _cpLeaveByExit() {
@@ -1237,7 +1239,6 @@ const mixin = {
   // A step: the fence stops you, buzzing; under the water, a swimming stroke.
   _cpWalk(g) {
     const cp = this.cp;
-    if (cp.confess && this._cpWizardTalking()) { /* you may move while he speaks */ }
     const f = this.playerFacing = this._forward();
     const dir = g === 'up' ? f : [-f[0], -f[1]];
     if (cp.under) {
@@ -1254,6 +1255,20 @@ const mixin = {
 
   _cpReport() {
     const cp = this.cp;
+    const f = cp.fight;
+    const toGo = f ? Math.max(0, f.need - f.hits) : 0;
+    if (cp.wz && cp.chaos) {
+      this._report(cp.exit || !f ? 'The wizard is down.' : `${toGo} ${plural(toGo, 'hit')} to go. ${cp.shots} ${plural(cp.shots, 'shot')}.`, true);
+      return;
+    }
+    if (cp.wz) {
+      let text = `Round ${cp.level}.`;
+      if (cp.brk) text += ` Break, ${Math.max(0, Math.ceil(cp.brk.t))} seconds.`;
+      else if (f && !f.down) text += ` ${toGo} ${plural(toGo, 'hit')} to go.`;
+      text += ` ${cp.lives} ${plural(cp.lives, 'life', 'lives')}. ${cp.shots} ${plural(cp.shots, 'shot')}. ${cp.score} ${plural(cp.score, 'round')} won.`;
+      this._report(text);
+      return;
+    }
     if (cp.chaos) {
       const left = this._cpAlive().length;
       this._report(cp.exit ? 'All rides down.' : `${left} ${plural(left, 'ride')} hunting. ${cp.shots} ${plural(cp.shots, 'shot')}.`, true);
@@ -1272,7 +1287,6 @@ const mixin = {
     for (const c of cp.carts) if (c.voice) c.voice.stop();
     if (cp.incant && cp.incant.voice) cp.incant.voice.stop();
     if (cp.fight && cp.fight.aura) cp.fight.aura.stop();
-    if (cp.confess && cp.confess.aura) cp.confess.aura.stop();
     if (cp.speaker && cp.speaker.voice) cp.speaker.voice.stop();
     if (cp.under) { if (cp.under.water) cp.under.water.stop(); if (cp.under.ping) cp.under.ping.stop(); }
     if (cp.exit && cp.exit.voice) cp.exit.voice.stop();
@@ -1295,8 +1309,8 @@ const HELP_SECTIONS = [
     { title: 'The Cursed Park', sound: null, desc: 'The Cursed Park, new in 8.3.0, is the Water Park\'s dark twin, under Dark Modes on the main menu. A wizard has cursed the park. The music, the splashing and the children are gone: there is only silence, and the rides have come alive to hunt you, each attacking the way it works in the Water Park. You carry a pistol that shoots lightning. One hit destroys a ride, with a clap of thunder. There is no clock: you have three lives, and every hit costs one. The park is endless, in levels, with more rides hunting you at once and faster in every level. A ride that is not hunting you makes no sound at all, so everything you hear is after you. A fence runs all around the park, and buzzes if you walk into it. You turn and walk as in every walking mode (see General Turning). Double tap for the level, the rides still hunting, your lives, your shots, your score and the way you are facing.' },
     { title: 'The Cursed Park The Lightning Pistol', sound: null, desc: 'Turn until a ride is centred, and fire with a two-finger tap or Space. A shot takes the nearest ride within about 50 degrees either side of straight ahead. A hit is the pistol\'s crackle, then a thunderclap where the ride stood: it is destroyed and never comes back. A miss is the crackle alone, and the shot is gone. You begin with five shots, and there is no limit to how many you can hold. Shots come in lightning cartridges, found by the game\'s usual cartridge beacon, each holding one or two shots: walk onto one to take it, and an electric charge-up tells you the shots are yours; the voice does not say how many you have, so double tap when you want to know. A destroyed ride sometimes leaves shots behind too. With no shots, the pistol clicks.' },
     { title: 'The Cursed Park The Rides', sound: null, desc: 'The water slide is heard by its staircase beacon. It closes in, then rushes at you down its chute: you hear its rush begin, and a moment later it comes. Step aside, one step to either side is enough, or shoot it first. The tipping bucket drifts toward you as it fills, louder as it fills. When it is nearly full it stops, and its bell counts down, three bells one second apart, and then it dumps: be well clear of it by then. On the first levels it fills slowly, about half as fast as in the Water Park. The wave pool rolls toward you and sends its waves: you hear each one rise, and then break. Stand still as it breaks, and it washes past; take a step just as it breaks, and it knocks you down. A duck circles you a moment, quacking, then flies straight at you: shoot it before it arrives. The diving pool cannot move, so its water spreads out toward you instead: you hear someone bouncing on its diving board at its centre, and the water lapping at its edge, the edge drawing closer. If it reaches you, you are pulled under. Hold your breath, listen for the bell, and swim up to it before your breath runs out, or lose a life. Shoot the pool\'s centre, its diving board, to destroy it.' },
-    { title: 'The Cursed Park Levels and Breaks', sound: null, desc: 'Level one has four rides to destroy, and every third level brings one more, with no limit. They do not all come at once: they wake one after another, the next a moment after you destroy one. On levels one to three one ride hunts you at a time, on levels four to six two at a time, seven to nine three, ten to twelve four, and from level thirteen five. The voice does not say when a new level begins, so that nothing breaks the silence: a double tap tells you the level, how many rides are hunting and how many are still to come. The rides grow faster every level up to level twelve, a little under a walk, and keep that speed from then on. When every ride of a level is down, a break of twenty-five seconds follows, with two or three cartridges, one at a time: a cartridge appears within about ten steps of you, and when you take it, the next appears, until the break has given all it holds. Collect what you can. There is no war horn. During a level, a cartridge appears only when you hold two shots or fewer, one at a time, somewhere you can reach away from the rides, so you are never left with nothing.' },
-    { title: 'The Cursed Park The Wizard', sound: null, desc: 'The wizard who cast the curse is always watching, and he is impressed by good play, despite himself. When something you do catches his eye, he may give you an extra life: he has a word or two of his own, and when he has finished you hear the heart and the voice says it with your lives, such as Extra life, 4 lives. It is rare, and never more than one in a level: a level with no life lost, a level with no shot wasted, a close call such as striking the slide in mid rush or the bucket during its countdown, or two rides destroyed within a few seconds of each other. Whether he gives it is down to chance. In every break he casts the curse again: you hear his incantation, quiet at first, rising across the twenty-five seconds, and when the crack of magic comes, the next rides wake. Every tenth level he deals with you himself. His magical aura marks where he is at all times: aim at it. He circles you, and every six seconds his incantation rises for three seconds and a bolt strikes the spot where you stood when it began: be at least three steps away by then. Each hit makes him cry out, vanish with a crack, and appear somewhere else, so find him again. Now and then a ride hunts you too, to distract you. The break before his fight has three or four cartridges, one at a time as in every break. Beat him and he gives you two lives and ten shots, and the curse lifts for a minute: the Water Park comes alive around you, and its attractions are as they always are, though nothing can hurt you. Each attraction you complete gives two shots, with the charge-up, and now and then a life. Then the curse returns, and so does he, stronger each time. Something else may happen in the park, once in a while. What you do then is up to you.' },
+    { title: 'The Cursed Park Levels and Breaks', sound: null, desc: 'Level one has four rides to destroy, and every third level brings one more, with no limit. They do not all come at once: they wake one after another, the next a moment after you destroy one, each in the corner of the park farthest from you, or along the far fence, so you have time to hear it and turn before it reaches you. Which ride comes next is down to chance, but every kind comes once before any comes again, and never two of a kind at once. On levels one to three one ride hunts you at a time, on levels four to six two at a time, seven to nine three, ten to twelve four, and from level thirteen five. The voice does not say when a new level begins, so that nothing breaks the silence: a double tap tells you the level, how many rides are hunting and how many are still to come. The rides grow faster every level up to level twelve, a little under a walk, and keep that speed from then on. When every ride of a level is down, a break of twenty-five seconds follows, with two or three cartridges, one at a time: a cartridge appears within about ten steps of you, and when you take it, the next appears, until the break has given all it holds. Collect what you can. There is no war horn. During a level, a cartridge appears only when you hold two shots or fewer, one at a time, somewhere you can reach away from the rides, so you are never left with nothing.' },
+    { title: 'The Cursed Park The Wizard', sound: null, desc: 'The wizard who cast the curse is always watching, and he is impressed by good play, despite himself. When something you do catches his eye, he may give you an extra life: he has a word or two of his own, and when he has finished you hear the heart and the voice says it with your lives, such as Extra life, 4 lives. It is rare, and never more than one in a level: a level with no life lost, a level with no shot wasted, a close call such as striking the slide in mid rush or the bucket during its countdown, or two rides destroyed within a few seconds of each other. Whether he gives it is down to chance. In every break he casts the curse again: you hear his incantation, quiet at first, rising across the twenty-five seconds, and when the crack of magic comes, the next rides wake. Every tenth level he deals with you himself. His magical aura marks where he is at all times: aim at it. He circles you, and every six seconds his incantation rises for three seconds and a bolt strikes the spot where you stood when it began: be at least three steps away by then. Each hit makes him cry out, vanish with a crack, and appear somewhere else, so find him again. Now and then a ride hunts you too, to distract you. The break before his fight has three or four cartridges, one at a time as in every break. Beat him and he gives you two lives and ten shots, and the curse lifts for a minute: the Water Park comes alive around you, and its attractions are as they always are, though nothing can hurt you. Each attraction you complete gives two shots, with the charge-up, and now and then a life. Then the curse returns, and so does he, every tenth level for as long as you last: stronger each time until level thirty, and from then on as strong as he gets.' },
     { title: 'The Cursed Park Score', sound: null, desc: 'Your score is the rides you destroy, and The Cursed Park has its own high score board. When your last life is gone, the run is over.' },
     { title: 'The Cursed Park in Chaos Mode', sound: null, desc: 'Chaos Mode has Cursed Park stages too, which you know by the silence and the rides coming at you. There is no wizard there. One ride hunts you the first time in a run, and one more each time the stage comes up, up to five. Each hit costs 25 health. The chaos clock runs, and only a destroyed ride adds time: ten seconds each. Your lightning shots are kept for the whole Chaos run, five to start, separate from every other kind of ammo, and cartridges work as in the mode. When the last ride is down, the bell rings, the exit sounds, and the chaos clock waits until you reach it. Double tap for the rides still hunting and your shots, then your health, the clock and the points.' },
   ]],
@@ -1330,7 +1344,7 @@ function reset(game) {
   game.cp = null;
 }
 
-function input(game, g) {
+export function cpInput(game, g) {
   const cp = game.cp;
   if (!cp) return;
   if (g === 'clock') {
@@ -1353,32 +1367,26 @@ export default {
   init(game) { game.cp = null; },
   reset,
   update(game, dt) { game.updateCursed(dt); },
-  input,
+  input: cpInput,
   stopAll(game) { if (game.cp) game._cpStopAll(); },
   // (The free park and the finale are the Water Park's own state: the run is still this mode's.)
   ownsRun(game) { return !!(game.cp && game.cp.inPark && !game.cp.chaos); },
   finish(game) {
     const cp = game.cp;
     const n = cp ? cp.score : 0;
-    const mark = cp && cp.mark ? ` ${cp.mark}.` : '';
-    if (cp && cp.mark && game.scores && game.scores.settings) {
-      const best = game.scores.scores[BOARD] || 0;
-      if (n > best) { game.scores.settings.cursedMark = cp.mark; try { game.scores.save(); } catch (e) { /* kept next time */ } }
-    }
-    const opener = cp && cp.mark === 'Curse broken' ? 'The park is free.' : 'Game Over.';
-    return { key: BOARD, score: n, message: `${opener}${mark} You destroyed ${cp ? cp.destroyed : 0} ${plural(cp ? cp.destroyed : 0, 'ride')} and reached level ${cp ? cp.level : 0}. Score ${n}. ` };
+    return { key: BOARD, score: n, message: `Game Over. You destroyed ${cp ? cp.destroyed : 0} ${plural(cp ? cp.destroyed : 0, 'ride')} and reached level ${cp ? cp.level : 0}. Score ${n}. ` };
   },
   room() { return PK_ROOM; },
   turns(game) { return game.state === STATE; },
   blockStride(game) { return !!(game.cp && (game.cp.wait || game.cp.done)); },
   surroundings(game, pos) { return game._arenaSurroundings(pos); },
-  strideSig(game) { const cp = game.cp; return cp ? `${cp.level}|${!!cp.brk}|${!!cp.under}|${!!cp.fight}|${!!cp.confess}` : ''; },
+  strideSig(game) { const cp = game.cp; return cp ? `${cp.level}|${!!cp.brk}|${!!cp.under}|${!!cp.fight}` : ''; },
   status(game) {
     const cp = game.cp;
     if (!cp) return 'The Cursed Park.';
     if (cp.inPark && game.pk && game.pk.free) return game.pk.free.status.call(game);
     return `The Cursed Park. Level ${cp.level}. ${cp.lives} lives. ${cp.shots} shots. Score ${cp.score}.`;
   },
-  boards: [{ key: BOARD, label: 'The Cursed Park', fmt: (v, game) => `${v} ${v === 1 ? 'ride' : 'rides'}${game && game.scores && game.scores.settings && game.scores.settings.cursedMark ? ', ' + game.scores.settings.cursedMark : ''}` }],
+  boards: [{ key: BOARD, label: 'The Cursed Park', fmt: (v) => `${v} ${v === 1 ? 'ride' : 'rides'}` }],
   help: { sections: HELP_SECTIONS, demos: HELP_DEMOS },
 };

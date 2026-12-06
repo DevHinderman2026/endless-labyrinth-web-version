@@ -74,7 +74,7 @@ const help = await page.evaluate(() => {
   out.open = t.last();
   g.input('down'); g.input('down'); out.classic = t.last();
   g.input('enter'); out.modes = t.last();
-  for (let i = 0; i < 7; i++) g.input('down');
+  for (let i = 0; i < 8; i++) g.input('down');     // (8.4.0: nine, with Wizard)
   out.park = t.last();
   g.input('enter'); out.topics = t.last();
   const items = g._helpSection()[1];
@@ -87,9 +87,9 @@ const help = await page.evaluate(() => {
   return out;
 });
 check(/^Help menu\. .*General\. \d+ topics\. Section 1 of 7\.$/.test(help.open), 'help opens on the groups: ' + help.open);
-check(/^Classic Modes\. 8 modes\. Section 3 of 7\.$/.test(help.classic), 'a group: how many modes: ' + help.classic);
-check(/^Classic Modes\. 8 modes\. Standard Mode\. \d+ topics\. 1 of 8\.$/.test(help.modes), 'opened, its modes: ' + help.modes);
-check(/^Water Park\. \d+ topics\. 8 of 8\.$/.test(help.park) && /^Water Park\. \d+ topics\. Water Park\./.test(help.topics) && help.demoIn, 'a mode opens onto its topics, its demos among them');
+check(/^Classic Modes\. 9 modes\. Section 3 of 7\.$/.test(help.classic), 'a group: how many modes: ' + help.classic);
+check(/^Classic Modes\. 9 modes\. Standard Mode\. \d+ topics\. 1 of 9\.$/.test(help.modes), 'opened, its modes: ' + help.modes);
+check(/^Water Park\. \d+ topics\. 9 of 9\.$/.test(help.park) && /^Water Park\. \d+ topics\. Water Park\./.test(help.topics) && help.demoIn, 'a mode opens onto its topics, its demos among them');
 check(/^Classic Modes\. Water Park\./.test(help.backModes) && /^Sections\. Classic Modes\./.test(help.backGroups), 'a triple tap steps back: to the modes, then the groups');
 check(help.story[0] && help.story[0][0] === 1 && /^Story Mode\. \d+ topics\. Story Mode\./.test(help.story[1]), 'a group of one mode opens straight onto its topics');
 check(help.left === 'menu', 'and out of help');

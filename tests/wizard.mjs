@@ -1,0 +1,151 @@
+// Wizard (web 8.4.0), Battle Mode's sub mode: its menu place, rounds against the wizard, the breaks,
+// his growth, its board and its Chaos stage. Run: serve the site folder, then
+//   node --import ./tests/github-stub.mjs tests/wizard.mjs http://localhost:8790
+// It cannot hear: it checks what plays, where, and what the game does.
+
+
+import { chromium } from 'playwright';
+
+const base = process.argv[2] || 'http://localhost:8790';
+let failures = 0;
+const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) failures += 1; };
+
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error' && !/api\.github|ERR_FAILED|CORS/.test(m.text())) errors.push(m.text()); });
+await page.goto(base + '/play.html?desktop=1');
+await page.evaluate(() => { window.__elNoChests = true; });
+await page.click('#start');
+await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 120000 });
+await page.keyboard.press('ArrowUp');
+await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
+await page.evaluate(() => {
+  const g = window.__el.game; const a = window.__el.audio;
+  const t = window.__t = { said: [], played: [], placed: [] };
+  const play = a.play.bind(a);
+  a.play = (name, opts) => { t.played.push(name); if (opts && opts.at) t.placed.push([name, [...opts.at]]); return play(name, opts); };
+  const speak = g.tts.speak.bind(g.tts);
+  g.tts.speak = (text, o) => { if (text) t.said.push(text); return speak(text, o); };
+  t.frames = async (seconds, dt = 1 / 30) => { for (let i = 0; i < Math.round(seconds / dt); i++) { g.frame(dt); if (i % 15 === 0) await new Promise((r) => setTimeout(r, 1)); } };
+  t.start = (key) => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } g.menuIndex = g._menuGoto(key); g.input('enter'); g.frame(1 / 30); };
+  t.face = (pos) => { g._turnStop(); g._face(Math.atan2(pos[0] - g.playerPos[0], -(pos[1] - g.playerPos[1])), true); };
+  t.clear = () => { const cp = g.cp; for (const r of cp.rides) { r.alive = false; if (r.voice) r.voice.stop(); } cp.rides = []; if (cp.lvl) cp.lvl.queue = []; g._cpLevelCleared(); };
+});
+
+// ------------------------------------------------------------------ the menu, the start
+const start = await page.evaluate(async () => {
+  const g = window.__el.game; const t = window.__t; const out = {};
+  out.noMain = !g._menuAllKeys().includes('wizard');
+  g.menuIndex = g._menuGoto('battle'); g.input('enter');
+  g.input('down'); g.input('down'); out.item = t.said[t.said.length - 1];
+  t.said.length = 0; g.input('enter'); g.frame(1 / 30);
+  const cp = g.cp;
+  out.state = g.state; out.lives = cp.lives; out.shots = cp.shots; out.wz = cp.wz;
+  out.fight = !!cp.fight && cp.level === 1 && cp.fight.need === 5 && cp.fight.speed === 3;
+  out.noRides = cp.rides.length === 0 && !(cp.lvl && cp.lvl.queue && cp.lvl.queue.length);
+  await t.frames(0.1);
+  out.line = /^cursed\.wizard\.fight\./.test(cp.speaker ? cp.speaker.ln.id : '');
+  out.boards = g._scoreLines().find((l) => /^Wizard/.test(l));
+  out.room = g._currentRoom();
+  return out;
+});
+check(start.noMain && start.item === 'Wizard', 'Wizard is on Battle Mode\'s own menu, not the main menu: ' + start.item);
+check(start.state === 'wizard' && start.wz && start.lives === 3 && start.shots === 10, `a run: three lives, ten shots (${start.lives}, ${start.shots})`);
+check(start.fight && start.noRides && start.line, 'round 1 is his fight at once: five hits, speed 3, no rides of the park; he says so');
+check(start.boards === 'Wizard: No score yet', 'its own high score board: ' + start.boards);
+
+// ------------------------------------------------------------------ a round won, the break, the next round
+const round = await page.evaluate(async () => {
+  const g = window.__el.game; const t = window.__t; const out = {};
+  const cp = g.cp; cp.lives = 40; cp.shots = 40;
+  for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 10)); }
+  const f = cp.fight; f.distractIn = 1e9;
+  t.said.length = 0; g._cpReport(); out.report = t.said[t.said.length - 1] || '';
+  for (let k = 0; k < 5; k++) {
+    for (let i = 0; i < 30 && f.hidden > 0; i++) await t.frames(0.1);
+    t.face(f.pos); t.played.length = 0; g.input('space');
+  }
+  out.down = f.down && cp.score === 1 && t.played.some((n) => /ed_scream|cp_scream/.test(n));
+  await t.frames(3.0);
+  out.brk = !!cp.brk && cp.brk.t > 23 && cp.carts.length === 1 && cp.brk.cartsLeft >= 2 && cp.brk.cartsLeft <= 3 && !!(cp.incant && cp.incant.voice);
+  t.said.length = 0; g._cpReport(); out.brkReport = t.said[t.said.length - 1] || '';
+  await t.frames(25.5);
+  out.next = cp.level === 2 && !!cp.fight && cp.fight.need === 7 && cp.fight.speed === 3.5;
+  await t.frames(0.1);
+  out.returnLine = /^cursed\.wizard\.return\./.test(cp.speaker ? cp.speaker.ln.id : '');
+  // A life now and then for a round won (one in four).
+  const { WZ_LIFE, wzHits, wzSpeed, wzDistract } = await import('./js/modes/cursedpark.js');
+  out.life = WZ_LIFE === 1 / 4;
+  out.grow = [0, 1, 2, 3, 4, 6, 12].map((k) => `${wzHits(k)}/${wzSpeed(k)}`).join();
+  out.distract = [0, 1, 2, 3, 5, 9].map((k) => wzDistract(k).join('-')).join();
+  // No feats here: lives only from rounds won.
+  out.noFeat = !g._cpFeat('clean');
+  // The run over.
+  cp.lives = 1; cp.grace = 0; g._cpHurt(null);
+  out.over = g.state === 'game_over' && t.said.some((s) => /^Game Over\. You won 1 round against the wizard\./.test(s));
+  out.board = g.scores.scores.wizard === 1;
+  return out;
+});
+check(/^Round 1\. 5 hits to go\. 40 lives\. 40 shots\. 0 rounds won\./.test(round.report), 'a double tap: the round, the hits he still needs, lives, shots, rounds won: ' + round.report);
+check(round.down, 'five hits: his scream, and the round is won');
+check(round.brk && /^Round 1\. Break, \d+ seconds\./.test(round.brkReport), 'then a break of twenty-five seconds, three or four cartridges one at a time, his incantation rising: ' + round.brkReport);
+check(round.next && round.returnLine, 'round 2: seven hits, a little faster, and his return line');
+check(round.life && round.noFeat, 'a one in four chance of a life for each round won, and no feats');
+check(round.grow === '5/3,7/3.5,9/4,10/4.25,11/4.5,13/5,19/5.25', `he grows as in his Cursed Park fights, then one hit and a quarter faster each round, up to 5.25: ${round.grow}`);
+check(round.distract === '20-40,15-35,10-30,9-27,7-21,6-15', `his distractions come sooner, down to every 6 to 15 seconds: ${round.distract}`);
+check(round.over && round.board, 'the last life lost ends the run, with the rounds won, on its board');
+
+// ------------------------------------------------------------------ the voice
+const voice = await page.evaluate(() => {
+  const b = window.__el.game.tts.bella;
+  const lines = ['Round 1. 5 hits to go. 3 lives. 10 shots. 0 rounds won.', 'Round 4. 1 hit to go. 1 life. 2 shots. 3 rounds won.', 'Round 2. Break, 18 seconds. 2 lives. 9 shots. 1 round won.', '3 hits to go. 5 shots.', 'The wizard is down.', 'Extra life, 4 lives.'];
+  return lines.map((l) => [l, b.canSay(l)]);
+});
+check(voice.every(([, ok]) => ok), 'every line Bella says in Wizard is a recording: ' + voice.filter(([, ok]) => !ok).map(([l]) => l).join(' | '));
+
+// ------------------------------------------------------------------ Chaos
+const chaos = await page.evaluate(async () => {
+  const g = window.__el.game; const t = window.__t; const out = {};
+  t.start('chaos'); await t.frames(0.1);
+  const pick = () => { g.chaosNext = 'wizard'; g._chaosClearEverything(); g._setupChaosLevel(); g.frame(1 / 30); };
+  pick();
+  const cp = g.cp;
+  out.stage = g.state === 'wizard' && cp.chaos && cp.wz && !!cp.fight && cp.fight.need === 3 && cp.fight.speed === 3 && cp.shots === 5;
+  for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 10)); }
+  const f = cp.fight; out.noDistract = f.distractIn > 1e6;
+  const hp = g.towerHp; cp.grace = 0; g._cpHurt(null); out.hurt = g.towerHp === hp - 25;
+  for (let i = 0; i < 30 && f.hidden > 0; i++) await t.frames(0.1);
+  const tl = g.timeLeft; t.face(f.pos); g.input('space'); out.time = Math.round(g.timeLeft - tl) === 10 && cp.shots === 4;
+  for (let k = 0; k < 2; k++) { for (let i = 0; i < 30 && f.hidden > 0; i++) await t.frames(0.1); t.face(f.pos); g.input('space'); }
+  out.down = f.down;
+  await t.frames(3.0);
+  out.exit = !!cp.exit && g._chaosExitOpen();
+  for (let i = 0; i < 10 && g.cp === cp && g.state === 'wizard'; i++) { if (cp.exit) g.playerPos = [...cp.exit.pos]; await t.frames(0.1); }
+  out.next = g.state !== 'wizard' || g.cp !== cp;
+  pick();
+  out.second = g.cp.fight && g.cp.fight.need === 4;
+  return out;
+});
+check(chaos.stage && chaos.noDistract, 'a Chaos stage: one round, three hits the first time, five lightning shots, no distractions');
+check(chaos.hurt, 'his bolt costs 25 health');
+check(chaos.time, 'every hit on him gives ten seconds');
+check(chaos.down && chaos.exit, 'when he falls, the exit opens');
+check(chaos.next && chaos.second, 'through the exit; the next Wizard stage needs one more hit');
+
+// ------------------------------------------------------------------ help
+const help = await page.evaluate(async () => {
+  const { HELP_GROUPS } = await import('./js/game.js');
+  const classic = HELP_GROUPS.find((x) => x.name === 'Classic Modes');
+  const names = classic.sections.map(([n]) => n);
+  const wz = classic.sections.find(([n]) => n === 'Wizard');
+  return { order: names.join(', '), topics: wz ? wz[1].map((i) => i.title) : [] };
+});
+check(/Battle Mode, Toy Memory, Wizard, Driving Mode/.test(help.order), 'its help comes after Toy Memory\'s, under Classic Modes: ' + help.order);
+check(help.topics.includes('Wizard Rounds') && help.topics.includes('Wizard in Chaos Mode') && help.topics.includes('His Aura'), 'its topics and its demos: ' + help.topics.join(', '));
+
+check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+await browser.close();
+console.log(failures ? `${failures} FAILED` : 'ALL PASSED');
+process.exit(failures ? 1 : 0);

@@ -503,7 +503,7 @@ const HELP_DEMOS = [
 // Web 8.2.0 (Russell, 27 November 2026): Battle Mode on the main menu opens a small menu
 // of its own, Battle or its sub mode Toy Memory, and Back (as The Abyss's, abyss.js).
 export const S_BATTLE_MENU = 'battle_menu';
-export const BATTLE_MENU = [['battle', 'Battle'], ['toymemory', 'Toy Memory'], ['back', 'Back to Classic Modes']];
+export const BATTLE_MENU = [['battle', 'Battle'], ['toymemory', 'Toy Memory'], ['wizard', 'Wizard'], ['back', 'Back to Classic Modes']];     // (8.4.0: Wizard)
 
 function battleMenuInput(game, g) {
   const toMain = () => {
@@ -524,6 +524,7 @@ function battleMenuInput(game, g) {
     game.audio.play('menu_move');
     if (k === 'back') toMain();
     else if (k === 'toymemory') game.startToyMemory();
+    else if (k === 'wizard') game.startWizard();
     else game.startGame('battle');
   }
 }

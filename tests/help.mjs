@@ -60,7 +60,7 @@ async function context(opts, { ranges = true } = {}) {
   const names = h.flat.map(([n]) => n);
   // (8.3.0, Russell: the help grouped as the main menu is, each mode's demos inside its own section.)
   check(h.groups.map(([g]) => g).join('|') === 'General|Story Mode|Classic Modes|Dark Modes|Ultimate Mode|Chaos Mode|Events', `the game's help is grouped as the main menu: ${h.groups.map(([g]) => g).join(', ')}`);
-  check(h.groups[2][1].join('|') === 'Standard Mode|Battle Mode|Toy Memory|Driving Mode|Volcanic Caves|Tower Mode|Island Mode|Water Park'
+  check(h.groups[2][1].join('|') === 'Standard Mode|Battle Mode|Toy Memory|Wizard|Driving Mode|Volcanic Caves|Tower Mode|Island Mode|Water Park'
     && h.groups[3][1].join('|') === 'Find the Voice|The Abyss|The Edge|The Cursed Park|The Museum', `Classic Modes and Dark Modes hold their modes, sub modes after their parents: ${h.groups[2][1].join(', ')} / ${h.groups[3][1].join(', ')}`);
   check(!names.some((n) => /^Demos/.test(n)) && names[names.length - 1] === 'Events', `no demos sections of their own any more, and Events last: ${names.join(', ')}`);
   const ev = h.flat.find(([n]) => n === 'Events')[1];
@@ -85,7 +85,7 @@ const HELP = await page.evaluate(async () => (await import('./js/game.js')).HELP
   check(topics.length === HELP.length + 1 && topics[0] === 'Frequently Asked Questions' && topics.slice(1).join('|') === HELP.map(([n]) => n).join('|'), `the topics: the questions first, then the game's ${HELP.length} in its order: ${topics.join(', ')}`);
   // (8.3.0) Grouped as the game's help: Classic Modes and Dark Modes are headings of their own, their modes under them.
   const heads = await page.evaluate(() => [...document.querySelectorAll('#topics h2, #topics h3')].filter((h) => !h.closest('.topic-panel')).map((h) => h.tagName + ' ' + h.textContent));
-  check(heads.includes('H2 Classic Modes (8 modes)') && heads.includes('H2 Dark Modes (5 modes)') && heads.includes('H3 The Cursed Park') && heads.includes('H2 Ultimate Mode'), `the page's headings: group, then mode: ${heads.join(', ')}`);
+  check(heads.includes('H2 Classic Modes (9 modes)') && heads.includes('H2 Dark Modes (5 modes)') && heads.includes('H3 The Cursed Park') && heads.includes('H2 Ultimate Mode'), `the page's headings: group, then mode: ${heads.join(', ')}`);
   const closed = await page.locator('section.help-topic button.topic-toggle[aria-expanded="false"]').count();
   const hidden = await page.locator('div.topic-panel[hidden]').count();
   check(closed === topics.length && hidden === topics.length, 'every topic starts closed');

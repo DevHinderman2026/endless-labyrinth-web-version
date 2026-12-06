@@ -91,14 +91,15 @@ const menu = await page.evaluate(() => {
   g.input('down'); const s2 = t.said[t.said.length - 1];
   g.input('down'); const s3 = t.said[t.said.length - 1];
   g.input('down'); const s4 = t.said[t.said.length - 1];
+  g.input('down'); const s5 = t.said[t.said.length - 1];
   g.input('back'); const st2 = g.state; const idx = g.menuKeys[g.menuIndex];
   g.menuIndex = g._menuGoto('battle'); g.input('enter'); g.input('enter'); const st3 = g.state;
   t.menu(); g.menuIndex = g._menuGoto('battle'); g.input('enter'); g.input('up'); g.input('enter'); const st5 = g.state;
   t.start(); const st4 = g.state; const said4 = t.said.slice(-2);
-  return { keys, st1, s1, s2, s3, s4, st2, idx, st3, st4, st5, said4, status, tmKey: keys.includes('toymemory') };
+  return { keys, st1, s1, s2, s3, s4, s5, st2, idx, st3, st4, st5, said4, status, tmKey: keys.includes('toymemory') };
 });
 check(menu.st1 === 'battle_menu' && /^Battle Mode\. Swipe up and down to choose, double tap to start\. Battle$/.test(menu.s1.join(' ')), 'Battle Mode on the main menu opens its own menu: ' + menu.s1.join(' | '));
-check(menu.s2 === 'Toy Memory' && menu.s3 === 'Back to Classic Modes' && menu.s4 === 'Battle', 'it offers Battle, Toy Memory, and Back');
+check(menu.s2 === 'Toy Memory' && menu.s3 === 'Wizard' && menu.s4 === 'Back to Classic Modes' && menu.s5 === 'Battle', 'it offers Battle, Toy Memory, Wizard (8.4.0), and Back');
 check(menu.status === 'Battle Mode: Battle', 'the screen shows where you are on it: ' + menu.status);
 check(menu.st2 === 'menu' && menu.idx === 'battle', 'Back (triple tap) returns to the main menu, on Battle Mode');
 check(menu.st3 === 'battle', 'Battle, chosen there, starts Battle as before');

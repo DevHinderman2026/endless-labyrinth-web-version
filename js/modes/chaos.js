@@ -88,7 +88,8 @@ export const CHAOS_FV_QUOTA_MAX = 8;
 // (Web 7.2.0: The Museum joins, as often as The Abyss, Russell, 23 November 2026.)
 // (Web 8.0.0: The Edge joins, as often as The Abyss, Russell, 25 November 2026.)
 export const CHAOS_STAGE_WEIGHTS = { standard: 1, battle: 1, tower: 1, drive: 1, island: 1, findvoice: 1, abyss: 1, edge: 1, park: 1, museum: 1, ultimate: 0.5,
-  toymemory: 1, volcanic: 1, cursed: 1 };
+  toymemory: 1, volcanic: 1, cursed: 1, wizard: 1 };
+// (Web 8.4.0: Wizard joins, one quick round against him, as often as The Cursed Park, Russell, 6 December 2026.)
 // (Web 8.3.0: The Cursed Park joins, as often as The Edge, Russell, 5 December 2026: no wizard there.)
 // (Web 8.2.0: Toy Memory and Volcanic Caves join, each as often as The Edge, Russell, 27 November 2026.)
 // The old level's air going as the new one comes.
@@ -125,6 +126,7 @@ const TOYMEMORY = 'toymemory';      // (8.2.0: toymemory.js)
 const PARK = 'park';
 const MUSEUM = 'museum';
 const CURSED = 'cursed';            // (8.3.0: cursedpark.js)
+const WIZARD = 'wizard';            // (8.4.0: wizard.js, played by cursedpark.js)
 const WORLD = 'ultimate';
 const STATE_CHAOS_GAP = 'chaos_gap';
 
@@ -220,6 +222,7 @@ const mixin = {
     // The Cursed Park (web 8.3.0): its count (one ride the first time, one more each time, at most
     // five), and its lightning shots, kept for the whole run (five to start).
     this.chaosCursedCount = 0;
+    this.chaosWizardCount = 0;     // (8.4.0: Wizard's stages, one more hit each time)
     this.cpChaosShots = CP_CHAOS_SHOTS;
     // Museums (web 7.2.0): their count, and the character a ride's preview chose.
     this.chaosMuseumCount = 0;
@@ -361,11 +364,11 @@ const mixin = {
   // drone, its stairwell air, its idling engine or its shore - so an elevator ride
   // can bring it in before the level begins.
   _chaosPreviewName(st) {
-    if (st === WORLD || st === CURSED) {
+    if (st === WORLD || st === CURSED || st === WIZARD) {
       // A world has no one sound to bring in ahead (it drops you anywhere in it), nor has The
       // Cursed Park, whose sound is its silence (8.3.0): after an island's ride up, something else
       // comes instead.
-      do { st = this._chaosPickNext(WORLD); } while (st === CURSED);
+      do { st = this._chaosPickNext(WORLD); } while (st === CURSED || st === WIZARD);
       this.chaosNext = st;
     }
     if (st === STANDARD || st === TOWER) {
@@ -459,6 +462,7 @@ const mixin = {
     if (this.state === PARK) { this._chaosSetupPark(); return; }
     if (this.state === MUSEUM) { this._chaosSetupMuseum(); return; }
     if (this.state === CURSED) { this._chaosSetupCursed(); return; }
+    if (this.state === WIZARD) { this._chaosSetupWizard(); return; }
     if (this.state === WORLD) { this._chaosSetupWorld(); return; }
     if (this.state === BATTLE) {
       this.battleLevel += 1;
@@ -700,6 +704,16 @@ const mixin = {
     this._cpBegin({ chaos: true, rides: n });
   },
 
+  // Wizard (wizard.js, web 8.4.0): one quick round against the wizard, no distractions; his hits and
+  // speed by this count (cursedpark.js _cpFightBegin); ten seconds for every hit, 25 health for his
+  // bolt, the exit when he falls. Its lightning shots are the Cursed Park stages'.
+  _chaosSetupWizard() {
+    this.chaosWizardCount += 1;
+    this.chaosAdopt = null;
+    this.cp = null;
+    this._cpBegin({ chaos: true, wz: true });
+  },
+
   // A world stage (ultimate.js _utChaosStart): a random world, for its own length.
   _chaosSetupWorld() {
     this.chaosWorldCount += 1;
@@ -780,7 +794,7 @@ const mixin = {
     // 8.0.0 to 8.0.3 it waited for the whole level.)
     if (st === PARK) return !!(this.pk && this.pk.exit);
     if (st === MUSEUM) return !!(this.mu && this.mu.door);
-    if (st === CURSED) return !!(this.cp && this.cp.exit);
+    if (st === CURSED || st === WIZARD) return !!(this.cp && this.cp.exit);
     return false;
   },
 
@@ -794,7 +808,7 @@ const mixin = {
     if (st === ABYSS) return this.ab && this.ab.exit ? this.ab.exit.pos : null;
     if (st === PARK) return this.pk && this.pk.exit ? this.pk.exit.pos : null;
     if (st === MUSEUM) return this.mu && this.mu.door ? this.mu.door.pos : null;
-    if (st === CURSED) return this.cp && this.cp.exit ? this.cp.exit.pos : null;
+    if (st === CURSED || st === WIZARD) return this.cp && this.cp.exit ? this.cp.exit.pos : null;
     return null;
   },
 
@@ -886,7 +900,7 @@ const mixin = {
 // gestures (T, a keyboard key, is kept as a keyboard's).
 const HELP_SECTIONS = [
   ["Chaos Mode", [
-    { title: "Chaos Mode", sound: null, desc: "Chaos mode is every mode at once, and the hardest one in the game. Each level is chosen at random from fourteen kinds: a labyrinth, a battle, one floor of a tower, a stretch of road, an island, a Find the Voice room, an abyss, the edge of an abyss, a water park, the cursed park, a museum, a volcanic cave, a toy memory floor, or, rarest of all, a world of Ultimate Mode. Nothing ever tells you which one you are in. You work it out from what you hear, the labyrinth's drone, the battle drums, the tower's thin stairwell air, your engine, the shore, the guide calling, the lightning of an abyss, which strikes the moment you arrive, the gravel underfoot and the buzzer at the edge of an abyss, the busy pool and children of a water park, the silence of the cursed park and its rides coming at you, a character introducing themselves over their own world in a museum, the bubbling of a volcanic cave with your engine idling and bombs ticking, a calm fountain and a soft music box marking a box to walk into, or a world's many places, and then you play it by that mode's rules. Finish a level and the next one begins at once, its air fading in over the old one; after a tower floor's stairs it waits until the climb is over and half a second more, with the floor's air still playing. That silence is the mark of a change of place: the stairs, an exit, a road's exit, and then quiet, and then somewhere new. The one exception is leaving an island: the elevator ride itself carries you across, and the next level's sound rises through its doors. Your score is points. Every level you finish that is not an island or a world is worth ten. Islands are worth the most: everything island mode pays for enemies, guardians, treasure and rescued divers, plus one hundred for finishing the island. A world pays as Ultimate Mode does, while you play it. There are no level numbers anywhere in chaos, only points, and when the run ends you hear your points. In the first five kinds of level the clock is the only thing that speaks, apart from the Low air warning on a seabed, which is kept because your air runs out there just as it does in island mode; a Find the Voice room, an abyss, a water park, a museum, a volcanic cave, a toy memory floor and a world speak as those modes do. The walking levels of chaos, its labyrinths, battles, tower floors, islands, Find the Voice rooms, abysses, edges, water parks, museums, toy memory floors and worlds, turn with you exactly as those modes do on their own: flick left or right to turn, swipe up to walk the way you face, and your facing carries from one walking level to the next. A road does not turn: there north is always ahead, as in driving mode, and the level after a road begins facing north. A volcanic cave turns with you as you drive, as Volcanic Caves does (see Volcanic Caves Driving and Turning)." },
+    { title: "Chaos Mode", sound: null, desc: "Chaos mode is every mode at once, and the hardest one in the game. Each level is chosen at random from fifteen kinds: a labyrinth, a battle, one floor of a tower, a stretch of road, an island, a Find the Voice room, an abyss, the edge of an abyss, a water park, the cursed park, a round against the wizard, a museum, a volcanic cave, a toy memory floor, or, rarest of all, a world of Ultimate Mode. Nothing ever tells you which one you are in. You work it out from what you hear, the labyrinth's drone, the battle drums, the tower's thin stairwell air, your engine, the shore, the guide calling, the lightning of an abyss, which strikes the moment you arrive, the gravel underfoot and the buzzer at the edge of an abyss, the busy pool and children of a water park, the silence of the cursed park and its rides coming at you, a character introducing themselves over their own world in a museum, the bubbling of a volcanic cave with your engine idling and bombs ticking, a calm fountain and a soft music box marking a box to walk into, or a world's many places, and then you play it by that mode's rules. Finish a level and the next one begins at once, its air fading in over the old one; after a tower floor's stairs it waits until the climb is over and half a second more, with the floor's air still playing. That silence is the mark of a change of place: the stairs, an exit, a road's exit, and then quiet, and then somewhere new. The one exception is leaving an island: the elevator ride itself carries you across, and the next level's sound rises through its doors. Your score is points. Every level you finish that is not an island or a world is worth ten. Islands are worth the most: everything island mode pays for enemies, guardians, treasure and rescued divers, plus one hundred for finishing the island. A world pays as Ultimate Mode does, while you play it. There are no level numbers anywhere in chaos, only points, and when the run ends you hear your points. In the first five kinds of level the clock is the only thing that speaks, apart from the Low air warning on a seabed, which is kept because your air runs out there just as it does in island mode; a Find the Voice room, an abyss, a water park, a museum, a volcanic cave, a toy memory floor and a world speak as those modes do. The walking levels of chaos, its labyrinths, battles, tower floors, islands, Find the Voice rooms, abysses, edges, water parks, museums, toy memory floors and worlds, turn with you exactly as those modes do on their own: flick left or right to turn, swipe up to walk the way you face, and your facing carries from one walking level to the next. A road does not turn: there north is always ahead, as in driving mode, and the level after a road begins facing north. A volcanic cave turns with you as you drive, as Volcanic Caves does (see Volcanic Caves Driving and Turning)." },
     { title: "Chaos Health", sound: null, desc: "In chaos mode you have one health bar for the whole run, starting at 100. Every level you finish, of any kind, gives you 10 more, up to 150 at most: no reward ever takes you past 150. Now and then, when a level's exit opens, a treasure chest lies a couple of steps from the exit, on your way to it, heard by its sparkling chime, in a battle, a tower floor, a Find the Voice room, an abyss, a water park or a museum: walk onto it to open it, for two of 30 more seconds, 25 health and 50 points. At 150 health it gives no health. Leave the level without it and it is gone. Everything that hurts you takes from it. In a battle or on an island, an enemy that reaches you costs 25 health and is gone, and the crowd of a battle groans; on an island the guardian's hit costs 40, and then it falls back for a few seconds. Run out of shots while it stands and it comes for you, but slower than you can run, so dash for the elevator: it will take you down to the seabed for more shots. If the seabed has none left, the guardian throws a cartridge somewhere on the island, with just the shots to finish it, and you have to reach it first. On a seabed, once your air runs out, you lose 10 health every second until you reach air again. A crash on a road costs 20 health as well as thirty seconds. In a Find the Voice room or an abyss, a creature catching you costs 25. On the edge of an abyss, a fall costs 35 health and 75 seconds, and you land on the glass floor of the abyss below, where a creature catching you costs 25 health and 10 seconds (see The Edge in Chaos Mode); if anything there leaves you no health, or the clock no time, the run is over. In a museum a creature only knocks you toward a pool, and a fall into a bottomless pool costs 50 health: you are pulled out, set down a couple of steps from it facing away, and for a few seconds no creature can reach you; with 50 or less left, the fall ends the run. In a volcanic cave, driving into a bomb head on costs 20 health and 15 seconds, and you drive on (see Volcanic Caves in Chaos Mode). On a toy memory floor, a wrong shot or a miss costs 15 health (see Toy Memory in Chaos Mode). In the cursed park, a ride that catches you costs 25 (see The Cursed Park in Chaos Mode). A tower's throws and a world's dangers take what they always take. A tower's health potion, or a world's rare full heal, brings you back to 100 if you are below it, and other rewards simply add, up to 150. When your health first falls to 35 or less, you hear three quick falling notes and the voice says Health low and how much you have left; heal above it and it can warn you again. When it reaches nothing, the run is over. Every double tap tells you your health." },
     { title: "Chaos Time Limit", sound: null, desc: "You get exactly five minutes for the whole run. Not a range, the same five minutes every time, so one run is worth comparing to another. The clock never resets between levels, so survive as many as you can before it runs out. Remaining time is announced every two minutes, and every double tap tells you it, just before your points, or on a keyboard you can press T at any point to check it. The clock stops for the moment of silence between levels and for every elevator ride on an island level. It also stops once a level is won and only its exit is left: from the moment a battle's Morse exit sounds, a road's exit comes into hearing, a tower floor's stairs appear, or the exit of a Find the Voice room, an abyss or a water park, or a museum's door, sounds, until you reach it. On the edge of an abyss the clock keeps running, as in a labyrinth, since the buzzer is the whole level; reaching it puts thirty seconds on the clock, or sixty if you fell during that crossing. A fall costs seventy-five seconds, the clock keeps running on the floor of the abyss below, a creature's catch there takes ten seconds, and the elevator back up gives no time; the clock stops for that ride, as for an island's (see The Edge in Chaos Mode). In a volcanic cave, on a toy memory floor and in the cursed park the clock keeps running too, until the cursed park's exit sounds, and each ride destroyed there puts 10 seconds on it; in a cave it waits only while you drop down a hole, and each hole puts 5 seconds on it. In a world of Ultimate Mode the clock runs all the time. A credit already lying in that level stays where it is, its beacon still sounding, and you can still take it for its time; so does a cartridge already out in a battle. No new credit or cartridge appears once the level is won. A labyrinth's clock never stops, because there the exit is the whole level." },
     { title: "Chaos Ammo", sound: null, desc: "In chaos mode, each kind of level that shoots keeps its own ammo: battles, islands and roads each have their own inventory, starting at eight shots, and the worlds of Ultimate Mode have theirs (see Chaos Worlds). Shots you have left at the end of a battle wait for you in the next battle, and the same for islands and for roads. Ammo you collect in one kind of level is never added to another, and you never spend one kind's shots in another. A double tap, in each kind of level, tells you that level's own count. Tower floors use items, not ammo, and keep their own stock as well. A Find the Voice room, an abyss, the edge of an abyss, a water park, a museum and a volcanic cave have nothing to shoot. A toy memory floor's laser needs no ammo. The cursed park's lightning pistol has its own shots, kept for the whole run, five to start, and never shared with any other kind of level." },
