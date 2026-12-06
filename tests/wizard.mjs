@@ -64,7 +64,13 @@ const round = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const out = {};
   const cp = g.cp; cp.lives = 40; cp.shots = 40;
   for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 10)); }
-  const f = cp.fight; f.distractIn = 1e9;
+  const f = cp.fight;
+  // (8.4.11) A distracting ride wakes 26 to 34 steps away, not in a far corner, so it reaches you
+  // before the round is over.
+  f.distractIn = 0.01; await t.frames(0.1);
+  { const r = f.ride; out.rideNear = !!r && r.distract && Math.hypot(r.pos[0] - g.playerPos[0], r.pos[1] - g.playerPos[1]) <= 34.5;
+    if (r) { r.alive = false; if (r.voice) r.voice.stop(); cp.rides = cp.rides.filter((x) => x.alive); f.ride = null; } }
+  f.distractIn = 1e9;
   // (8.4.8) His incantation begins the moment he appears.
   await t.frames(0.1); out.castAtOnce = !f.starting && !f.cast && f.castIn > 2.5;     // (8.4.9: three quiet seconds first, as before 8.4.8)
   t.said.length = 0; g._cpReport(); out.report = t.said[t.said.length - 1] || '';
@@ -110,6 +116,7 @@ const round = await page.evaluate(async () => {
   return out;
 });
 check(/^Round 1\. 5 hits to go\. 40 lives\. 40 shots\. 0 rounds won\./.test(round.report), 'a double tap: the round, the hits he still needs, lives, shots, rounds won: ' + round.report);
+check(round.rideNear, '(8.4.11) a distracting ride wakes 26 to 34 steps away, not in a far corner');
 check(round.castAtOnce && round.castOnReturn, '(8.4.9) three quiet seconds before his incantation when he appears and when he reappears, as before 8.4.8');
 check(round.down && round.thunderNear, 'five hits, each with a thunderclap close to you: his scream, and the round is won');
 check(round.cartOpen, '(8.4.6) near the fence, a break\'s cartridge lies on the open side, three to seven steps away');
