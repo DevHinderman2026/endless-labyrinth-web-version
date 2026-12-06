@@ -9,7 +9,6 @@ import { Game } from './game.js';
 import { deviceKind, isApple, isComputer, keyboardDevice, screenReaderName, deviceWord, windowsOnly } from './device.js';
 import { keyWords } from './keywords.js';
 import { applyDisplay, followDisplay } from './display.js';
-import { freshen, refreshNow, LOADED } from './version.js';
 import { Braille } from './braille.js';
 import { GameVoice } from './voice.js';
 
@@ -90,6 +89,7 @@ function offInstructions() {
 async function start() {
   if (audio) return;
   $('start').disabled = true;
+  document.body.dataset.playing = '1';   // (8.4.19: js/play-guard.js leaves Refresh alone from now on)
   // Sound and speech are both started inside the press itself: phones allow them
   // to begin only straight from a touch.
   speech.speak('Endless Labyrinth. Loading sounds.', { now: true });
@@ -128,6 +128,7 @@ async function start() {
     // one running, and a phone allows only a few.
     try { audio.ctx.close(); } catch (err) { /* closed already */ }
     audio = null;
+    delete document.body.dataset.playing;
     return;
   }
   setText('progress', '');
@@ -265,19 +266,10 @@ $('intro').addEventListener('keydown', (e) => {
 });
 
 $('start').addEventListener('click', start);
-// (7.1.4) Refresh and check for updates, at the top of the play page.
-if ($('refresh')) {
-  if (LOADED) $('refresh-note').textContent = `Version ${LOADED}.`;
-  $('refresh').addEventListener('click', () => {
-    if (audio) return;            // (the button is on the start screen only)
-    $('refresh').disabled = true;
-    refreshNow((text) => { $('refresh-note').textContent = text; }).then((going) => { if (!going) $('refresh').disabled = false; });
-  });
-}
-
-// An old kept copy of the play page opens itself afresh once, and only while Start
-// has not been pressed (js/version.js); the saved scores are never touched.
-freshen({ stillOk: () => !audio });
+// (7.1.4) Refresh and check for updates, and (8.4.19) the update check as the page opens, are
+// wired up by js/play-guard.js, loaded on its own before this file, so that they work even
+// when a file of the game cannot load. This file says when the game is ready to start.
+document.body.dataset.ready = '1';
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (game) game.autoPause(); }
