@@ -76,6 +76,17 @@ const round = await page.evaluate(async () => {
   await t.frames(3.0);
   out.brk = !!cp.brk && cp.brk.t > 23 && cp.carts.length === 1 && cp.brk.cartsLeft >= 2 && cp.brk.cartsLeft <= 3 && !cp.incant;     // (8.4.1: a quiet break, no incantation)
   t.said.length = 0; g._cpReport(); out.brkReport = t.said[t.said.length - 1] || '';
+  // (8.4.6) Near the fence, a break's cartridge lies on the open side of you, three to seven steps
+  // away, never against the fence.
+  {
+    const ok = [];
+    for (let i = 0; i < 12; i++) {
+      g.playerPos = [40, 40]; for (const c of cp.carts) if (c.voice) c.voice.stop(); cp.carts = []; g._cpPlaceCart([9, 30]);
+      const c = cp.carts[0].pos; const d = Math.hypot(c[0] - 40, c[1] - 40);
+      ok.push(d >= 7 && d <= 21.01 && Math.abs(c[0]) <= 41.01 && Math.abs(c[1]) <= 41.01 && Math.hypot(c[0], c[1]) < Math.hypot(40, 40));
+    }
+    out.cartOpen = ok.every(Boolean); g.playerPos = [0, 0];
+  }
   // (8.4.3) The break never runs out of cartridges: take eight, and there is still one.
   { let took = 0; for (let i = 0; i < 8 && cp.brk && cp.carts.length === 1; i++) { g.playerPos = [...cp.carts[0].pos]; await t.frames(0.05); took += 1; } out.endless = took === 8 && cp.brk && cp.carts.length === 1; g.playerPos = [0, 0]; }
   await t.frames(25.5);
@@ -97,6 +108,7 @@ const round = await page.evaluate(async () => {
 });
 check(/^Round 1\. 5 hits to go\. 40 lives\. 40 shots\. 0 rounds won\./.test(round.report), 'a double tap: the round, the hits he still needs, lives, shots, rounds won: ' + round.report);
 check(round.down && round.thunderNear, 'five hits, each with a thunderclap close to you: his scream, and the round is won');
+check(round.cartOpen, '(8.4.6) near the fence, a break\'s cartridge lies on the open side, three to seven steps away');
 check(round.endless, '(8.4.3) the break gives cartridges one at a time for as long as it lasts');
 check(round.brk && /^Round 1\. Break, \d+ seconds\./.test(round.brkReport), 'then a quiet break of twenty-five seconds, three or four cartridges one at a time, no incantation: ' + round.brkReport);
 check(round.next && round.returnLine, 'round 2: seven hits, a little faster, and his return line');
