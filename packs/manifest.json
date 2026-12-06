@@ -84,9 +84,13 @@
    "file": "cursed-voice-95d04bb00c.elpack",
    "bytes": 271984
   },
+  "cursed": {
+   "file": "cursed-97aa5ffdae.elpack",
+   "bytes": 641273
+  },
   "voice-bella": {
-   "file": "voice-bella-69dd6cccce.elpack",
-   "bytes": 13948320
+   "file": "voice-bella-bc992f83c5.elpack",
+   "bytes": 13959986
   },
   "voice-guide": {
    "file": "voice-guide-d4899f01ed.elpack",
@@ -107,10 +111,6 @@
   "voice-cast4": {
    "file": "voice-cast4-bbc3279a26.elpack",
    "bytes": 8728794
-  },
-  "cursed": {
-   "file": "cursed-97aa5ffdae.elpack",
-   "bytes": 641273
   }
  }
 }

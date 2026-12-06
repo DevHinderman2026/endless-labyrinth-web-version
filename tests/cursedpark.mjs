@@ -31,7 +31,7 @@ await page.evaluate(() => {
   t.frames = async (seconds, dt = 1 / 30) => { for (let i = 0; i < Math.round(seconds / dt); i++) { g.frame(dt); if (i % 15 === 0) await new Promise((r) => setTimeout(r, 1)); } };
   t.start = (key) => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } g.menuIndex = g._menuGoto(key); g.input('enter'); g.frame(1 / 30); };
   t.face = (pos) => { g._turnStop(); g._face(Math.atan2(pos[0] - g.playerPos[0], -(pos[1] - g.playerPos[1])), true); };
-  t.clear = () => { const cp = g.cp; for (const r of cp.rides) { r.alive = false; if (r.voice) r.voice.stop(); } cp.rides = []; g._cpLevelCleared(); };
+  t.clear = () => { const cp = g.cp; for (const r of cp.rides) { r.alive = false; if (r.voice) r.voice.stop(); } cp.rides = []; if (cp.lvl) cp.lvl.queue = []; g._cpLevelCleared(); };
 });
 
 // ------------------------------------------------------------------ the menu and a level
@@ -67,14 +67,30 @@ const pistol = await page.evaluate(async () => {
   // A hit: the crackle, then a thunderclap where it stood; one hit is enough.
   t.face(r.pos); t.played.length = 0; t.placed.length = 0; g.input('space');
   out.hit = !r.alive && t.placed.some((p) => /^ab_thunder_/.test(p[0]) && Math.hypot(p[1][0] - r.pos[0], p[1][1] - r.pos[1]) < 0.01) && cp.score === 1;
-  out.brk = !!cp.brk && cp.brk.t > 14 && cp.carts.length === 1 && cp.brk.cartsLeft >= 1 && cp.brk.cartsLeft <= 3;     // (8.3.1: one at a time, two to four in all)
+  // (8.3.2) Level 1 has four rides, one hunting at a time: the next wakes a moment later.
+  out.queue = cp.lvl.total === 4 && cp.lvl.atOnce === 1 && cp.lvl.queue.length === 3 && !cp.brk && cp.rides.filter((x) => x.alive).length === 0;
+  await t.frames(0.5); out.notYet = cp.rides.filter((x) => x.alive).length === 0;
+  await t.frames(1.2); out.next = cp.rides.filter((x) => x.alive).length === 1 && cp.lvl.queue.length === 2;
+  t.said.length = 0; g._cpReport(); out.report = t.said.some((x) => /^Level 1\. 1 ride hunting\. 2 to come\. 3 lives\. 3 shots\. Score 1\./.test(x));
+  // The rest of them, one after another, and only then the break.
+  cp.shots = 10; cp.lives = 40;
+  for (let k = 0; k < 12 && !cp.brk; k++) {
+    for (let i = 0; i < 40 && !cp.rides.some((x) => x.alive); i++) await t.frames(0.1);
+    const x = cp.rides.find((y) => y.alive); if (!x) break;
+    out.oneAtATime = (out.oneAtATime ?? true) && cp.rides.filter((y) => y.alive).length === 1;
+    t.face(x.pos); t.played.length = 0; g.input('space');
+    if (x.alive) await t.frames(0.1);
+  }
+  out.brk = !!cp.brk && cp.brk.t > 13 && cp.carts.length === 1 && cp.brk.cartsLeft >= 1 && cp.brk.cartsLeft <= 2;     // (8.3.1: one at a time; 8.3.2: two or three in all)
+  out.brkWhy = JSON.stringify({ brk: cp.brk, carts: cp.carts.length, alive: cp.rides.filter((x) => x.alive).length, queue: cp.lvl && cp.lvl.queue && cp.lvl.queue.length, level: cp.level, shots: cp.shots });
   out.incant = !!(cp.incant && cp.incant.voice) && t.played.some((n) => /ghost_whispers|magic_spell|cp_incantation/.test(n));
   out.cartNear = cp.carts.every((c) => Math.hypot(c.pos[0] - g.playerPos[0], c.pos[1] - g.playerPos[1]) <= 31);
   out.noHorn = !t.played.some((n) => /horn/.test(n));
   // A cartridge: walk onto it; the charge-up, not the usual pickup sound.
   const c = cp.carts[0]; const s0 = cp.shots;
-  g.playerPos = [...c.pos]; t.played.length = 0; await t.frames(0.1);
-  out.cart = cp.shots === s0 + c.shots && !t.played.includes('ammo') && t.played.some((n) => n === 'cp_charge' || n === 'evt_power_up' || /power_up/.test(n));
+  g.playerPos = [...c.pos]; t.played.length = 0; t.said.length = 0; await t.frames(0.1);
+  out.cart = cp.shots === s0 + c.shots && c.shots >= 1 && c.shots <= 2 && !t.played.includes('ammo') && t.played.some((n) => n === 'cp_charge' || n === 'evt_power_up' || /power_up/.test(n));
+  out.cartQuiet = !t.said.some((x) => /shots?\.$/.test(x));     // (8.3.2: the voice no longer says your shots)
   // (8.3.1) Taken: the next of the break's cartridges appears, still one at a time.
   out.nextCart = cp.carts.length === 1 && cp.carts[0] !== c && Math.hypot(cp.carts[0].pos[0] - g.playerPos[0], cp.carts[0].pos[1] - g.playerPos[1]) <= 31;
   // No shots: the click.
@@ -82,14 +98,17 @@ const pistol = await page.evaluate(async () => {
   out.empty = t.played.includes('empty_click') && t.said.includes('No shots.');
   cp.shots = keep;
   await t.frames(15.5);
-  out.level2 = cp.level === 2 && cp.rides.length === 1 && !cp.brk;
+  out.level2 = cp.level === 2 && cp.rides.length === 1 && cp.lvl.queue.length === 3 && !cp.brk;
   out.crack = t.played.some((n) => /magic_wand|cp_crack/.test(n));
   return out;
 });
 check(pistol.miss, 'a miss: the crackle alone, and the shot is gone');
 check(pistol.hit, 'a hit: the crackle, then a thunderclap where the ride stood; one hit destroys it');
-check(pistol.brk && pistol.cartNear && pistol.noHorn, 'every ride down: a break of fifteen seconds, two to four cartridges one at a time, each within about ten steps, no war horn');
-check(pistol.cart, 'a cartridge walked onto: its shots, with the charge-up, not the usual pickup sound');
+check(pistol.queue && pistol.notYet && pistol.next && pistol.oneAtATime, '(8.3.2) level 1 has four rides, one hunting at a time: the next wakes a moment after one is destroyed');
+check(pistol.report, '(8.3.2) a double tap says the rides hunting and the rides still to come');
+check(pistol.brk && pistol.cartNear && pistol.noHorn, 'every ride down: a break of fifteen seconds, two or three cartridges one at a time, each within about ten steps, no war horn' + (pistol.brk ? '' : ' ' + pistol.brkWhy));
+check(pistol.cartQuiet, '(8.3.2) taking a cartridge, the voice does not say your shots');
+check(pistol.cart, 'a cartridge walked onto: its one or two shots, with the charge-up, not the usual pickup sound');
 check(pistol.nextCart, '(8.3.1) a break\'s cartridges come one at a time: take one and the next appears nearby');
 check(pistol.empty, 'no shots: the click, and the voice says so');
 check(pistol.level2 && pistol.incant && pistol.crack, 'the wizard\'s incantation over the break, its crack of magic, then level 2');
@@ -102,7 +121,7 @@ const rides = await page.evaluate(async () => {
   out.speed = [speedFor(1), speedFor(15)];
   out.fill = bucketFillFor(1);
   const cp = g.cp; cp.lives = 40;
-  const only = async (kind) => { for (const r of cp.rides) { r.alive = false; if (r.voice) r.voice.stop(); } cp.rides = []; cp.grace = 0; return g._cpWake(kind, 0); };
+  const only = async (kind) => { for (const r of cp.rides) { r.alive = false; if (r.voice) r.voice.stop(); } cp.rides = []; if (cp.lvl) cp.lvl.queue = []; cp.grace = 0; return g._cpWake(kind, 0); };
   // The bucket: drifts, then counts three bells a second apart, then dumps; under it, a life.
   let r = await only('bucket'); r.pos = [0, -6]; r.t = r.fill - 3.2; t.played.length = 0;
   const lives0 = cp.lives;
@@ -149,9 +168,17 @@ const feats = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const out = {};
   const cp = g.cp;
   // A feat (a clean level, here): by chance, a life, and his word for it.
-  let got = false; let tries = 0; const l0 = cp.lives;
-  for (; tries < 60 && !got; tries++) got = g._cpFeat('clean');
+  let got = false; let tries = 0; const l0 = cp.lives; t.said.length = 0; t.played.length = 0;
+  for (; tries < 200 && !got; tries++) got = g._cpFeat('clean');
   out.feat = got && cp.lives === l0 + 1 && /^cursed\.wizard\.impressed\./.test(cp.speaker ? cp.speaker.ln.id : '') && tries > 0;
+  // (8.3.2) As in The Abyss: the heart, and the voice says it with your lives.
+  out.featSaid = t.said.includes(`Extra life, ${cp.lives} lives.`) && t.played.includes('event_pickup_heart');
+  // ... and rare now: about one clean level in ten.
+  const { CP_FEATS, CP_FREE_LIFE, CP_CAST_EVERY, CP_BREAK_CARTS, CP_FIGHT_CARTS, CP_CART_SHOTS, CP_BONUS_CHANCE, CP_BONUS, levelRidesFor } = await import('./js/modes/cursedpark.js');
+  out.odds = JSON.stringify([CP_FEATS.clean, CP_FEATS.nowaste, CP_FEATS.close, CP_FEATS.double, CP_FREE_LIFE]) === JSON.stringify([1 / 10, 1 / 8, 1 / 6, 1 / 6, 1 / 8]);
+  out.ammo = JSON.stringify([CP_BREAK_CARTS, CP_FIGHT_CARTS, CP_CART_SHOTS, CP_BONUS_CHANCE, CP_BONUS]) === JSON.stringify([[2, 3], [3, 4], [1, 2], 1 / 5, [1, 2]]);
+  out.cast = CP_CAST_EVERY === 6;
+  out.levelRides = [1, 3, 4, 7, 10, 13, 30].map(levelRidesFor).join();
   await t.frames(6);
   // Lives run out: the run is over.
   cp.lives = 1; cp.grace = 0; g._cpHurt(null);
@@ -159,6 +186,11 @@ const feats = await page.evaluate(async () => {
   return out;
 });
 check(feats.feat, 'a feat catches the wizard\'s eye: by chance, a life, and he says so');
+check(feats.featSaid, '(8.3.2) an extra life: the heart, and the voice says Extra life, with your lives');
+check(feats.odds, '(8.3.2) extra lives are rarer: 1 in 10, 1 in 8, 1 in 6, 1 in 6; the free park 1 in 8');
+check(feats.ammo, '(8.3.2) less ammo: two or three cartridges a break (three or four before the wizard), one or two shots each; bonus shots 1 or 2, one ride in five');
+check(feats.cast, '(8.3.2) the wizard casts every six seconds');
+check(feats.levelRides === '4,4,5,6,7,8,13', `(8.3.2) rides in a level: four on level 1, one more every three levels: ${feats.levelRides}`);
 check(feats.over, 'the last life lost ends the run, with the rides destroyed, the level and the score');
 
 // ------------------------------------------------------------------ the wizard's fight and the free park
@@ -167,7 +199,7 @@ const fight = await page.evaluate(async () => {
   t.start('cursed'); await t.frames(0.2);
   const cp = g.cp; cp.lives = 40; cp.shots = 20;
   cp.level = 9; t.clear();
-  out.richBreak = cp.carts.length === 1 && cp.brk.cartsLeft >= 3 && cp.brk.cartsLeft <= 5;     // (8.3.1: one at a time, four to six in all)
+  out.richBreak = cp.carts.length === 1 && cp.brk.cartsLeft >= 2 && cp.brk.cartsLeft <= 3;     // (8.3.1: one at a time; 8.3.2: three or four in all)
   await t.frames(15.5);
   const f = cp.fight;
   if (f) f.distractIn = 1e9;     // (no distracting rides for this part)
@@ -204,7 +236,7 @@ const fight = await page.evaluate(async () => {
   out.level11 = cp.level === 11 && cp.rides.length === 4;
   return out;
 });
-check(fight.richBreak, 'the break before his fight has four to six cartridges, one at a time');
+check(fight.richBreak, 'the break before his fight has three or four cartridges, one at a time');
 check(fight.fight && fight.line && fight.aura, 'level 10: the wizard himself, five hits, half a walk; he says so; his aura marks him');
 check(fight.dodged && fight.struck, 'his bolt strikes where you stood: three steps away, safe; still there, a life');
 check(fight.down && fight.prize, 'five hits: his scream; two more lives and ten shots');
@@ -253,7 +285,7 @@ check(conf.wild && conf.double && conf.noIncant && conf.more && conf.noFight && 
 // ------------------------------------------------------------------ the voice
 const voice = await page.evaluate(() => {
   const b = window.__el.game.tts.bella;
-  const lines = ['Level 1.', 'Level 14.', '2 lives left.', '1 life left.', 'No shots.', '4 shots.', 'Low air.', '2 more lives. 10 more shots. 6 lives, 19 shots.', '2 more shots.', '2 more shots. One more life.', 'Level 3. 2 rides hunting. 3 lives. 5 shots. Score 4.', 'Break, 12 seconds.', 'No clock here. 3 lives.'];
+  const lines = ['Level 1.', 'Level 14.', '2 lives left.', '1 life left.', 'No shots.', 'Low air.', '2 more lives. 10 more shots. 6 lives, 19 shots.', 'Extra life, 4 lives.', 'Extra life, 12 lives.', 'Level 3. 1 ride hunting. 3 to come. 3 lives. 5 shots. Score 4.', 'Level 13. 5 rides hunting. 3 to come. 3 lives. 5 shots. Score 40.', 'Level 3. 2 rides hunting. 3 lives. 5 shots. Score 4.', 'Break, 12 seconds.', 'No clock here. 3 lives.'];
   return lines.map((l) => [l, b.canSay(l)]);
 });
 check(voice.every(([, ok]) => ok), 'every line Bella says in the park is a recording: ' + voice.filter(([, ok]) => !ok).map(([l]) => l).join(' | '));
