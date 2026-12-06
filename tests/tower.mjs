@@ -147,7 +147,7 @@ const run = await page.evaluate(() => {
   const snap = () => ({
     hp: g.towerHp, items: g.towerItems, floor: g.towerFloor, number: g.towerNumber, height: g.towerHeight, level: g.level,
     drone: g.ambienceChannel ? g.ambienceChannel.name : null, enemy: !!g.towerEnemy,
-    enemyFresh: g.towerEnemy ? g.towerEnemy.hitsTaken === 0 && g.towerEnemy.items === 0 : false, item: !!g.towerItem,
+    enemyFresh: g.towerEnemy ? g.towerEnemy.hitsTaken === 0 && g.towerEnemy.items === 2 : false, item: !!g.towerItem,
   });
   const origNext = g._towerNextFloor.bind(g);
   g._towerNextFloor = () => {
