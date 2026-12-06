@@ -54,7 +54,7 @@ const start = await page.evaluate(async () => {
   return out;
 });
 check(start.noMain && start.item === 'Wizard', 'Wizard is on Battle Mode\'s own menu, not the main menu: ' + start.item);
-check(start.state === 'wizard' && start.wz && start.lives === 3 && start.shots === 10, `a run: three lives, ten shots (${start.lives}, ${start.shots})`);
+check(start.state === 'wizard' && start.wz && start.lives === 3 && start.shots === 4, `a run: three lives, four shots (8.4.22) (${start.lives}, ${start.shots})`);
 check(start.fight && start.noRides && start.line, 'round 1 is his fight at once: five hits, speed 3, no rides of the park; he says so');
 check(start.speaking, '(8.4.2) while he speaks, no aura, and the pistol only clicks');
 check(start.boards === 'Wizard: No score yet', 'its own high score board: ' + start.boards);
@@ -136,7 +136,7 @@ check(round.over && round.board, 'the last life lost ends the run, with the roun
 // ------------------------------------------------------------------ the voice
 const voice = await page.evaluate(() => {
   const b = window.__el.game.tts.bella;
-  const lines = ['Round 1. 5 hits to go. 3 lives. 10 shots. 0 rounds won.', 'Round 4. 1 hit to go. 1 life. 2 shots. 3 rounds won.', 'Round 2. Break, 18 seconds. 2 lives. 9 shots. 1 round won.', '3 hits to go. 5 shots.', 'The wizard is down.', 'Extra life, 4 lives.'];
+  const lines = ['Round 1. 5 hits to go. 3 lives. 4 shots. 0 rounds won.', 'Round 4. 1 hit to go. 1 life. 2 shots. 3 rounds won.', 'Round 2. Break, 18 seconds. 2 lives. 9 shots. 1 round won.', '3 hits to go. 5 shots.', 'The wizard is down.', 'Extra life, 4 lives.'];
   return lines.map((l) => [l, b.canSay(l)]);
 });
 check(voice.every(([, ok]) => ok), 'every line Bella says in Wizard is a recording: ' + voice.filter(([, ok]) => !ok).map(([l]) => l).join(' | '));
