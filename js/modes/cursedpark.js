@@ -913,7 +913,9 @@ const mixin = {
     }
     cp.carts = cp.carts.filter((c) => !c.taken);
     // In a break, the next of its cartridges once the last is taken.
-    if (cp.brk && !cp.carts.length && cp.brk.cartsLeft > 0) { cp.brk.cartsLeft -= 1; this._cpPlaceCart(CP_CART_NEAR); }
+    // (8.4.3, Russell) In Wizard the break never runs out of them: one at a time for the whole break,
+    // so the room is never left silent.
+    if (cp.brk && !cp.carts.length && (cp.brk.cartsLeft > 0 || (cp.wz && !cp.chaos))) { cp.brk.cartsLeft -= 1; this._cpPlaceCart(CP_CART_NEAR); }
     // During a level or a fight: never stuck, one cartridge at a time while you hold two shots or fewer.
     if (!cp.brk && !cp.confess && cp.shots <= CP_LOW && !cp.carts.length && !cp.under) {
       const avoid = cp.fight && cp.fight.cast ? [cp.fight.cast.target] : [];

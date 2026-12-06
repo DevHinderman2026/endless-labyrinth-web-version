@@ -76,6 +76,8 @@ const round = await page.evaluate(async () => {
   await t.frames(3.0);
   out.brk = !!cp.brk && cp.brk.t > 23 && cp.carts.length === 1 && cp.brk.cartsLeft >= 2 && cp.brk.cartsLeft <= 3 && !cp.incant;     // (8.4.1: a quiet break, no incantation)
   t.said.length = 0; g._cpReport(); out.brkReport = t.said[t.said.length - 1] || '';
+  // (8.4.3) The break never runs out of cartridges: take eight, and there is still one.
+  { let took = 0; for (let i = 0; i < 8 && cp.brk && cp.carts.length === 1; i++) { g.playerPos = [...cp.carts[0].pos]; await t.frames(0.05); took += 1; } out.endless = took === 8 && cp.brk && cp.carts.length === 1; g.playerPos = [0, 0]; }
   await t.frames(25.5);
   out.next = cp.level === 2 && !!cp.fight && cp.fight.need === 7 && cp.fight.speed === 3.5;
   await t.frames(0.1);
@@ -95,6 +97,7 @@ const round = await page.evaluate(async () => {
 });
 check(/^Round 1\. 5 hits to go\. 40 lives\. 40 shots\. 0 rounds won\./.test(round.report), 'a double tap: the round, the hits he still needs, lives, shots, rounds won: ' + round.report);
 check(round.down && round.thunderNear, 'five hits, each with a thunderclap close to you: his scream, and the round is won');
+check(round.endless, '(8.4.3) the break gives cartridges one at a time for as long as it lasts');
 check(round.brk && /^Round 1\. Break, \d+ seconds\./.test(round.brkReport), 'then a quiet break of twenty-five seconds, three or four cartridges one at a time, no incantation: ' + round.brkReport);
 check(round.next && round.returnLine, 'round 2: seven hits, a little faster, and his return line');
 check(round.life && round.noFeat, 'a one in four chance of a life for each round won, and no feats');
