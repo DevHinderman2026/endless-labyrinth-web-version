@@ -189,7 +189,7 @@ const help = await page.evaluate(async () => {
   return { order: names.join(', '), topics: wz ? wz[1].map((i) => i.title) : [] };
 });
 check(/Battle Mode, Toy Memory, Wizard, Driving Mode/.test(help.order), 'its help comes after Toy Memory\'s, under Classic Modes: ' + help.order);
-check(help.topics.includes('Wizard Rounds') && help.topics.includes('Wizard in Chaos Mode') && help.topics.includes('His Aura'), 'its topics and its demos: ' + help.topics.join(', '));
+check(['Wizard Rounds', 'Wizard Dodging His Bolts', 'Wizard His Rides', 'Wizard The Diving Pool', 'Wizard in Chaos Mode', 'His Aura', 'Wizard The Way Up'].every((x) => help.topics.includes(x)), 'its topics and its demos: ' + help.topics.join(', '));
 
 check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
