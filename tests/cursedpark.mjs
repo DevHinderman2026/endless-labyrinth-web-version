@@ -169,13 +169,18 @@ const feats = await page.evaluate(async () => {
   const cp = g.cp;
   // A feat (a clean level, here): by chance, a life, and his word for it.
   let got = false; let tries = 0; const l0 = cp.lives; t.said.length = 0; t.played.length = 0;
+  if (cp.lvl) cp.lvl.lifeGiven = false;
   for (; tries < 200 && !got; tries++) got = g._cpFeat('clean');
   out.feat = got && cp.lives === l0 + 1 && /^cursed\.wizard\.impressed\./.test(cp.speaker ? cp.speaker.ln.id : '') && tries > 0;
   // (8.3.2) As in The Abyss: the heart, and the voice says it with your lives.
   out.featSaid = t.said.includes(`Extra life, ${cp.lives} lives.`) && t.played.includes('event_pickup_heart');
   // ... and rare now: about one clean level in ten.
   const { CP_FEATS, CP_FREE_LIFE, CP_CAST_EVERY, CP_BREAK_CARTS, CP_FIGHT_CARTS, CP_CART_SHOTS, CP_BONUS_CHANCE, CP_BONUS, levelRidesFor } = await import('./js/modes/cursedpark.js');
-  out.odds = JSON.stringify([CP_FEATS.clean, CP_FEATS.nowaste, CP_FEATS.close, CP_FEATS.double, CP_FREE_LIFE]) === JSON.stringify([1 / 10, 1 / 8, 1 / 6, 1 / 6, 1 / 8]);
+  out.odds = JSON.stringify([CP_FEATS.clean, CP_FEATS.nowaste, CP_FEATS.close, CP_FEATS.double, CP_FREE_LIFE]) === JSON.stringify([1 / 20, 1 / 16, 1 / 12, 1 / 12, 1 / 16]);
+  // (8.3.3) One extra life a level at most: a second feat in the same level gives nothing.
+  { const l1 = cp.lives; let more = false; for (let i = 0; i < 300 && !more; i++) more = g._cpFeat('double'); out.onePerLevel = !more && cp.lives === l1; }
+  // (8.3.3) The rides stop growing faster at level 12 (Chaos as before).
+  { const lv = cp.level; const sp = []; for (const L of [1, 10, 12, 13, 20, 40]) { cp.level = L; sp.push(g._cpSpeed()); } cp.level = lv; out.speedCap = sp.join(); }
   out.ammo = JSON.stringify([CP_BREAK_CARTS, CP_FIGHT_CARTS, CP_CART_SHOTS, CP_BONUS_CHANCE, CP_BONUS]) === JSON.stringify([[2, 3], [3, 4], [1, 2], 1 / 5, [1, 2]]);
   out.cast = CP_CAST_EVERY === 6;
   out.levelRides = [1, 3, 4, 7, 10, 13, 30].map(levelRidesFor).join();
@@ -187,7 +192,9 @@ const feats = await page.evaluate(async () => {
 });
 check(feats.feat, 'a feat catches the wizard\'s eye: by chance, a life, and he says so');
 check(feats.featSaid, '(8.3.2) an extra life: the heart, and the voice says Extra life, with your lives');
-check(feats.odds, '(8.3.2) extra lives are rarer: 1 in 10, 1 in 8, 1 in 6, 1 in 6; the free park 1 in 8');
+check(feats.odds, '(8.3.3) extra lives are rarer: 1 in 20, 1 in 16, 1 in 12, 1 in 12; the free park 1 in 16');
+check(feats.onePerLevel, '(8.3.3) never more than one extra life in a level');
+check(feats.speedCap === '2.5,4.75,5.25,5.25,5.25,5.25', `(8.3.3) ride speed: as before up to level 12, then no faster: ${feats.speedCap}`);
 check(feats.ammo, '(8.3.2) less ammo: two or three cartridges a break (three or four before the wizard), one or two shots each; bonus shots 1 or 2, one ride in five');
 check(feats.cast, '(8.3.2) the wizard casts every six seconds');
 check(feats.levelRides === '4,4,5,6,7,8,13', `(8.3.2) rides in a level: four on level 1, one more every three levels: ${feats.levelRides}`);
@@ -310,7 +317,7 @@ const chaos = await page.evaluate(async () => {
   out.time = Math.round(g.timeLeft - tl) === 10 && g.cpChaosShots === cp.shots && cp.shots >= 4;     // (a destroyed ride may leave shots)
   out.exit = !!cp.exit && g._chaosExitOpen();
   const tl2 = g.timeLeft; await t.frames(1.0); out.waits = Math.abs(g.timeLeft - tl2) < 0.01;
-  g.playerPos = [...cp.exit.pos]; await t.frames(0.3);
+  for (let i = 0; i < 10 && g.cp === cp && g.state === 'cursed'; i++) { if (cp.exit) g.playerPos = [...cp.exit.pos]; await t.frames(0.1); }
   out.next = g.state !== 'cursed' || g.cp !== cp;
   const left = g.cpChaosShots;
   pick();
