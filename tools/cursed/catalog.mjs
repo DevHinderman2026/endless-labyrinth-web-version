@@ -7,12 +7,14 @@
 // than the usual speed, from the phonemes of Bella's dictionary (js/bella-lexicon.js), under the kind
 // 'cast' (the characters' loudness). tools/cursed/pack_lines.py puts them in packs/cursed-voice-*.elpack.
 import { toPhonemes, toTokens, sentences, MAX_TOKENS } from '../../js/bella-words.js';
-import { WIZARD_LINES, wizardLine, WIZARD_VOICE, WIZARD_SPEED } from '../../js/modes/cursedpark.js';
+import { WIZARD_LINES, wizardLine, WIZARD_DUEL_LINES, duelLine, WIZARD_VOICE, WIZARD_SPEED } from '../../js/modes/cursedpark.js';
 
 const out = [];
-for (const [type, list] of Object.entries(WIZARD_LINES)) {
+// (8.4.1: and his lines in Wizard, Battle's sub mode, WIZARD_DUEL_LINES.)
+const sets = [[WIZARD_LINES, wizardLine], [WIZARD_DUEL_LINES, duelLine]];
+for (const [lines, lineOf] of sets) for (const [type, list] of Object.entries(lines)) {
   list.forEach((_, i) => {
-    const ln = wizardLine(type, i + 1);
+    const ln = lineOf(type, i + 1);
     const ph = sentences(ln.text).map((s) => { const r = toPhonemes(s); if (!r.phonemes) throw new Error(`${ln.id}: no pronunciation for ${r.missing.join(', ')}`); return r.phonemes; }).join(' ');
     const ids = toTokens(ph);
     if (ids.length >= MAX_TOKENS) throw new Error('too long: ' + ln.id);

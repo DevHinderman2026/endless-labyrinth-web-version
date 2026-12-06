@@ -667,6 +667,8 @@ export const LEXICON = Object.freeze({
   "hmm": "hˈʌm", "hungry": "hˈʌŋɡɹi", "impressive": "ɪmpɹˈɛsɪv", "mistake": "mɪstˈAk",
   "mistakes": "mɪstˈAks", "myself": "mIsˈɛlf", "shall": "ʃˈæl", "strike": "stɹˈIk",
   "tokens": "tˈOkənz", "tonight": "tənˈIt", "us": "ˈʌs", "watching": "wˈɑʧɪŋ", "wizard": "wˈɪzəɹd",
+  // Web 8.4.1: the wizard's lines in Wizard.
+  "luck": "lˈʌk",
 });
 
 // Words said differently by what comes next (see bella-words.js): "the" and "to"

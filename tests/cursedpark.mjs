@@ -66,7 +66,8 @@ const pistol = await page.evaluate(async () => {
   out.miss = t.played.includes('cp_crackle') && !t.played.some((n) => /^ab_thunder_/.test(n)) && cp.shots === 4 && r.alive && cp.lvl.missed;
   // A hit: the crackle, then a thunderclap where it stood; one hit is enough.
   t.face(r.pos); t.played.length = 0; t.placed.length = 0; g.input('space');
-  out.hit = !r.alive && t.placed.some((p) => /^ab_thunder_/.test(p[0]) && Math.hypot(p[1][0] - r.pos[0], p[1][1] - r.pos[1]) < 0.01) && cp.score === 1;
+  // (8.4.1) Its thunderclap close to you, toward the ride, however far away the ride is.
+  out.hit = !r.alive && t.placed.some((p) => /^ab_thunder_/.test(p[0]) && Math.hypot(p[1][0] - g.playerPos[0], p[1][1] - g.playerPos[1]) <= 5.01 && Math.hypot(p[1][0] - r.pos[0], p[1][1] - r.pos[1]) < Math.hypot(g.playerPos[0] - r.pos[0], g.playerPos[1] - r.pos[1])) && cp.score === 1;
   // (8.3.2) Level 1 has four rides, one hunting at a time: the next wakes a moment later.
   out.queue = cp.lvl.total === 4 && cp.lvl.atOnce === 1 && cp.lvl.queue.length === 3 && !cp.brk && cp.rides.filter((x) => x.alive).length === 0;
   await t.frames(0.5); out.notYet = cp.rides.filter((x) => x.alive).length === 0;
@@ -103,7 +104,7 @@ const pistol = await page.evaluate(async () => {
   return out;
 });
 check(pistol.miss, 'a miss: the crackle alone, and the shot is gone');
-check(pistol.hit, 'a hit: the crackle, then a thunderclap where the ride stood; one hit destroys it');
+check(pistol.hit, 'a hit: the crackle, then a thunderclap close to you, toward the ride (8.4.1); one hit destroys it');
 check(pistol.queue && pistol.notYet && pistol.next && pistol.oneAtATime, '(8.3.2) level 1 has four rides, one hunting at a time: the next wakes a moment after one is destroyed');
 check(pistol.report, '(8.3.2) a double tap says the rides hunting and the rides still to come');
 check(pistol.brk && pistol.cartNear && pistol.noHorn, 'every ride down: a break of twenty-five seconds (8.3.6), two or three cartridges one at a time, each within about ten steps, no war horn' + (pistol.brk ? '' : ' ' + pistol.brkWhy));
@@ -293,6 +294,15 @@ const late = await page.evaluate(async () => {
   // His fifth fight (level 50): as strong as at level 30, and no stronger.
   cp.fights = 4; cp.level = 49; t.clear(); await t.frames(25.5);
   out.fifth = cp.level === 50 && !!cp.fight && cp.fight.need === 9 && cp.fight.speed === 4;
+  // (8.4.1, Russell) The lightning reaches across the whole park: the diving pool in the far corner,
+  // faced from the opposite one, is destroyed.
+  {
+    for (const r of cp.rides) { r.alive = false; if (r.voice) r.voice.stop(); } cp.rides = []; if (cp.lvl) cp.lvl.queue = [];
+    if (cp.fight && cp.fight.aura) cp.fight.aura.stop(); cp.fight = null; cp.under = null; cp.shots = 10;
+    g.playerPos = [-42, -42]; const pool = g._cpWake('dive'); pool.pos = [43, 43];
+    t.face(pool.pos); const s0 = cp.score; g.input('space');
+    out.farShot = !pool.alive && cp.score === s0 + 1;
+  }
   // The run's end in the middle of the rides: a ride takes your last life, and no other ride may
   // start its sound again after everything was stopped.
   t.start('cursed'); await t.frames(0.2);
@@ -310,6 +320,7 @@ check(late.noLines && late.noConfess, '(8.4.0) no confession: no sparing, no wil
 check(late.corner, '(8.4.0) a ride wakes in the corner of the park farthest from you: ' + late.cornerWhy);
 check(late.ordinary && late.stillOrdinary, '(8.4.0) the levels between his fights are ordinary levels, whatever their number');
 check(late.grow === '5/3,7/3.5,9/4,9/4,9/4' && late.fifth, `(8.4.0) he grows until level 30 (5, 7, 9 hits; 3, 3.5, 4), then stays: ${late.grow}`);
+check(late.farShot, '(8.4.1) faced, a ride is hit however far away it is: the diving pool from the opposite corner');
 check(late.endQuiet, `(8.4.0) a ride takes the last life: the run ends, and no other ride starts its sound again (${late.endState})`);
 
 // ------------------------------------------------------------------ the voice

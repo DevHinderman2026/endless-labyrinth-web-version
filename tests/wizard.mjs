@@ -46,7 +46,7 @@ const start = await page.evaluate(async () => {
   out.fight = !!cp.fight && cp.level === 1 && cp.fight.need === 5 && cp.fight.speed === 3;
   out.noRides = cp.rides.length === 0 && !(cp.lvl && cp.lvl.queue && cp.lvl.queue.length);
   await t.frames(0.1);
-  out.line = /^cursed\.wizard\.fight\./.test(cp.speaker ? cp.speaker.ln.id : '');
+  out.line = /^wizard\.duel\.fight\./.test(cp.speaker ? cp.speaker.ln.id : '');     // (8.4.1: his own lines here)
   out.boards = g._scoreLines().find((l) => /^Wizard/.test(l));
   out.room = g._currentRoom();
   return out;
@@ -68,13 +68,15 @@ const round = await page.evaluate(async () => {
     t.face(f.pos); t.played.length = 0; g.input('space');
   }
   out.down = f.down && cp.score === 1 && t.played.some((n) => /ed_scream|cp_scream/.test(n));
+  // (8.4.1) Every hit a thunderclap close to you, toward him.
+  out.thunderNear = t.placed.some((p) => /^ab_thunder_/.test(p[0]) && Math.hypot(p[1][0] - g.playerPos[0], p[1][1] - g.playerPos[1]) <= 5.01);
   await t.frames(3.0);
-  out.brk = !!cp.brk && cp.brk.t > 23 && cp.carts.length === 1 && cp.brk.cartsLeft >= 2 && cp.brk.cartsLeft <= 3 && !!(cp.incant && cp.incant.voice);
+  out.brk = !!cp.brk && cp.brk.t > 23 && cp.carts.length === 1 && cp.brk.cartsLeft >= 2 && cp.brk.cartsLeft <= 3 && !cp.incant;     // (8.4.1: a quiet break, no incantation)
   t.said.length = 0; g._cpReport(); out.brkReport = t.said[t.said.length - 1] || '';
   await t.frames(25.5);
   out.next = cp.level === 2 && !!cp.fight && cp.fight.need === 7 && cp.fight.speed === 3.5;
   await t.frames(0.1);
-  out.returnLine = /^cursed\.wizard\.return\./.test(cp.speaker ? cp.speaker.ln.id : '');
+  out.returnLine = /^wizard\.duel\.return\./.test(cp.speaker ? cp.speaker.ln.id : '');
   // A life now and then for a round won (one in four).
   const { WZ_LIFE, wzHits, wzSpeed, wzDistract } = await import('./js/modes/cursedpark.js');
   out.life = WZ_LIFE === 1 / 4;
@@ -89,8 +91,8 @@ const round = await page.evaluate(async () => {
   return out;
 });
 check(/^Round 1\. 5 hits to go\. 40 lives\. 40 shots\. 0 rounds won\./.test(round.report), 'a double tap: the round, the hits he still needs, lives, shots, rounds won: ' + round.report);
-check(round.down, 'five hits: his scream, and the round is won');
-check(round.brk && /^Round 1\. Break, \d+ seconds\./.test(round.brkReport), 'then a break of twenty-five seconds, three or four cartridges one at a time, his incantation rising: ' + round.brkReport);
+check(round.down && round.thunderNear, 'five hits, each with a thunderclap close to you: his scream, and the round is won');
+check(round.brk && /^Round 1\. Break, \d+ seconds\./.test(round.brkReport), 'then a quiet break of twenty-five seconds, three or four cartridges one at a time, no incantation: ' + round.brkReport);
 check(round.next && round.returnLine, 'round 2: seven hits, a little faster, and his return line');
 check(round.life && round.noFeat, 'a one in four chance of a life for each round won, and no feats');
 check(round.grow === '5/3,7/3.5,9/4,10/4.25,11/4.5,13/5,19/5.25', `he grows as in his Cursed Park fights, then one hit and a quarter faster each round, up to 5.25: ${round.grow}`);
@@ -104,6 +106,16 @@ const voice = await page.evaluate(() => {
   return lines.map((l) => [l, b.canSay(l)]);
 });
 check(voice.every(([, ok]) => ok), 'every line Bella says in Wizard is a recording: ' + voice.filter(([, ok]) => !ok).map(([l]) => l).join(' | '));
+
+// ------------------------------------------------------------------ (8.4.1) his own lines here
+const lines = await page.evaluate(async () => {
+  const { WIZARD_DUEL_LINES, duelLine } = await import('./js/modes/cursedpark.js');
+  const lib = window.__el.game.tts.bella.library;
+  const ids = Object.entries(WIZARD_DUEL_LINES).flatMap(([type, list]) => list.map((_, i) => duelLine(type, i + 1).id));
+  const all = Object.values(WIZARD_DUEL_LINES).flat();
+  return { n: ids.length, missing: ids.filter((id) => !lib.has('vc_' + id)), park: all.filter((l) => /park|ride|curse/i.test(l)) };
+});
+check(lines.n === 9 && lines.missing.length === 0 && lines.park.length === 0, `his 9 lines in Wizard are recordings, none about the park: ${lines.missing.join(', ') || 'none missing'} ${lines.park.join(' | ')}`);
 
 // ------------------------------------------------------------------ Chaos
 const chaos = await page.evaluate(async () => {

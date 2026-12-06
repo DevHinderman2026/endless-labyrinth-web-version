@@ -8,7 +8,7 @@
 // seconds every six, then a bolt where you stood: three steps away is safe; each hit a cry, a crack,
 // and he is somewhere else; now and then a ride hunts you too, to distract you). Beat him and the
 // round is won: his scream, then a break of twenty-five seconds with three or four cartridges, one at
-// a time, his incantation rising across it, and a one in four chance of an extra life. Then the next
+// a time (quiet since 8.4.1: no incantation; he simply appears again), and a one in four chance of an extra life. Then the next
 // round. Rounds 1 to 3 as his Cursed Park fights (5, 7, 9 hits; 3, 3.5, 4 units a second); after that
 // one more hit a round and a quarter faster a round, up to 5.25, his distractions sooner, down to
 // every 6 to 15 seconds. The score is rounds won, on its own board.
@@ -27,8 +27,8 @@ const plural = (n, one, many = one + 's') => (n === 1 ? one : many);
 const HELP_SECTIONS = [
   ['Wizard', [
     { title: 'Wizard', sound: null, desc: 'Wizard, new in 8.4.0, is Battle Mode\'s sub mode: choose Battle Mode on the main menu, then Wizard. The wizard of The Cursed Park fights you in rounds, and you stay alive as long as you can. You have three lives and the lightning pistol: turn until he is centred and fire with a two-finger tap or Space. You begin with ten shots; whenever you hold two or fewer, a lightning cartridge appears somewhere you can reach, found by the cartridge beacon: walk onto it for one or two shots. You turn and walk as in every walking mode (see General Turning). Double tap for the round, the hits he still needs, your lives, your shots and the rounds you have won.' },
-    { title: 'Wizard The Fight', sound: null, desc: 'His magical aura marks where he is at all times: aim at it. You hear his footsteps as he circles you. Every six seconds his incantation rises for three seconds, and then a bolt strikes the spot where you stood when it began: be at least three steps away by then, or lose a life. Each hit makes him cry out, vanish with a crack, and appear somewhere else, so find him again. Now and then a ride from The Cursed Park hunts you too, to distract you: one shot destroys it.' },
-    { title: 'Wizard Rounds', sound: null, desc: 'The first round he needs five hits, the second seven, the third nine, and after that one more each round. He moves faster each round, up to a little under a walk, and his distracting rides come sooner. When you land the last hit, he screams and the round is yours. A break of twenty-five seconds follows, with three or four cartridges, one at a time: a cartridge appears within about ten steps of you, and when you take it, the next appears. His incantation rises across the break, and with a crack of magic the next round begins. Each round you win has a one in four chance of an extra life: you hear the heart, and the voice says it with your lives.' },
+    { title: 'Wizard The Fight', sound: null, desc: 'His magical aura marks where he is at all times: aim at it. You hear his footsteps as he circles you. Every six seconds his incantation rises for three seconds, and then a bolt strikes the spot where you stood when it began: be at least three steps away by then, or lose a life. Each hit is a thunderclap close by, and makes him cry out, vanish with a crack, and appear somewhere else, so find him again. Now and then a ride from The Cursed Park hunts you too, to distract you: one shot destroys it.' },
+    { title: 'Wizard Rounds', sound: null, desc: 'The first round he needs five hits, the second seven, the third nine, and after that one more each round. He moves faster each round, up to a little under a walk, and his distracting rides come sooner. When you land the last hit, he screams and the round is yours. A break of twenty-five seconds follows, with three or four cartridges, one at a time: a cartridge appears within about ten steps of you, and when you take it, the next appears. The break is quiet: no incantation, and when it ends he simply appears again for the next round. Each round you win has a one in four chance of an extra life: you hear the heart, and the voice says it with your lives.' },
     { title: 'Wizard Score', sound: null, desc: 'Your score is the rounds you win, and Wizard has its own high score board. When your last life is gone, the run is over.' },
     { title: 'Wizard in Chaos Mode', sound: null, desc: 'Chaos Mode has Wizard stages too: one quick round against him, with no distracting rides. The first time he needs three hits, and one more each time the stage comes up, up to nine, and he is a little faster each time. Every hit on him gives you ten seconds; his bolt costs 25 health. When he falls, the bell rings, the exit sounds, and the chaos clock waits until you reach it. Your lightning shots are the same ones as the Cursed Park stages\', kept for the whole run.' },
   ]],
@@ -39,7 +39,7 @@ const HELP_DEMOS = [
     { title: 'Wizard Demos', sound: null, desc: 'The sounds of the wizard.' },
     { title: 'His Aura', sound: CP_AURA, desc: 'The wizard himself, where he stands: aim at it.' },
     { title: 'His Steps', sound: CP_STEPS[0], desc: 'His footsteps as he circles you.' },
-    { title: 'His Incantation', sound: CP_INCANT, desc: 'Rising for three seconds before each bolt, and across every break.' },
+    { title: 'His Incantation', sound: CP_INCANT, desc: 'Rising for three seconds before each of his bolts.' },
     { title: 'A Crack of Magic', sound: CP_CRACK, desc: 'His bolt striking, and the wizard vanishing or coming back.' },
     { title: 'He Is Hit', sound: CP_CRIES[0], desc: 'Your lightning hit him: his cry, then he vanishes.' },
     { title: 'The Round Won', sound: CP_SCREAM, desc: 'His scream at the last hit of a round.' },
