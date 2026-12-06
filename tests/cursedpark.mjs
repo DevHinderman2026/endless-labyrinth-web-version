@@ -67,7 +67,7 @@ const pistol = await page.evaluate(async () => {
   // A hit: the crackle, then a thunderclap where it stood; one hit is enough.
   t.face(r.pos); t.played.length = 0; t.placed.length = 0; g.input('space');
   out.hit = !r.alive && t.placed.some((p) => /^ab_thunder_/.test(p[0]) && Math.hypot(p[1][0] - r.pos[0], p[1][1] - r.pos[1]) < 0.01) && cp.score === 1;
-  out.brk = !!cp.brk && cp.brk.t > 14 && cp.carts.length >= 2 && cp.carts.length <= 4;
+  out.brk = !!cp.brk && cp.brk.t > 14 && cp.carts.length === 1 && cp.brk.cartsLeft >= 1 && cp.brk.cartsLeft <= 3;     // (8.3.1: one at a time, two to four in all)
   out.incant = !!(cp.incant && cp.incant.voice) && t.played.some((n) => /ghost_whispers|magic_spell|cp_incantation/.test(n));
   out.cartNear = cp.carts.every((c) => Math.hypot(c.pos[0] - g.playerPos[0], c.pos[1] - g.playerPos[1]) <= 31);
   out.noHorn = !t.played.some((n) => /horn/.test(n));
@@ -75,6 +75,8 @@ const pistol = await page.evaluate(async () => {
   const c = cp.carts[0]; const s0 = cp.shots;
   g.playerPos = [...c.pos]; t.played.length = 0; await t.frames(0.1);
   out.cart = cp.shots === s0 + c.shots && !t.played.includes('ammo') && t.played.some((n) => n === 'cp_charge' || n === 'evt_power_up' || /power_up/.test(n));
+  // (8.3.1) Taken: the next of the break's cartridges appears, still one at a time.
+  out.nextCart = cp.carts.length === 1 && cp.carts[0] !== c && Math.hypot(cp.carts[0].pos[0] - g.playerPos[0], cp.carts[0].pos[1] - g.playerPos[1]) <= 31;
   // No shots: the click.
   const keep = cp.shots; cp.shots = 0; t.played.length = 0; t.said.length = 0; g.input('space');
   out.empty = t.played.includes('empty_click') && t.said.includes('No shots.');
@@ -86,8 +88,9 @@ const pistol = await page.evaluate(async () => {
 });
 check(pistol.miss, 'a miss: the crackle alone, and the shot is gone');
 check(pistol.hit, 'a hit: the crackle, then a thunderclap where the ride stood; one hit destroys it');
-check(pistol.brk && pistol.cartNear && pistol.noHorn, 'every ride down: a break of fifteen seconds, two to four cartridges within about ten steps, no war horn');
+check(pistol.brk && pistol.cartNear && pistol.noHorn, 'every ride down: a break of fifteen seconds, two to four cartridges one at a time, each within about ten steps, no war horn');
 check(pistol.cart, 'a cartridge walked onto: its shots, with the charge-up, not the usual pickup sound');
+check(pistol.nextCart, '(8.3.1) a break\'s cartridges come one at a time: take one and the next appears nearby');
 check(pistol.empty, 'no shots: the click, and the voice says so');
 check(pistol.level2 && pistol.incant && pistol.crack, 'the wizard\'s incantation over the break, its crack of magic, then level 2');
 
@@ -164,7 +167,7 @@ const fight = await page.evaluate(async () => {
   t.start('cursed'); await t.frames(0.2);
   const cp = g.cp; cp.lives = 40; cp.shots = 20;
   cp.level = 9; t.clear();
-  out.richBreak = cp.carts.length >= 4 && cp.carts.length <= 6;
+  out.richBreak = cp.carts.length === 1 && cp.brk.cartsLeft >= 3 && cp.brk.cartsLeft <= 5;     // (8.3.1: one at a time, four to six in all)
   await t.frames(15.5);
   const f = cp.fight;
   if (f) f.distractIn = 1e9;     // (no distracting rides for this part)
@@ -201,7 +204,7 @@ const fight = await page.evaluate(async () => {
   out.level11 = cp.level === 11 && cp.rides.length === 4;
   return out;
 });
-check(fight.richBreak, 'the break before his fight has four to six cartridges');
+check(fight.richBreak, 'the break before his fight has four to six cartridges, one at a time');
 check(fight.fight && fight.line && fight.aura, 'level 10: the wizard himself, five hits, half a walk; he says so; his aura marks him');
 check(fight.dodged && fight.struck, 'his bolt strikes where you stood: three steps away, safe; still there, a life');
 check(fight.down && fight.prize, 'five hits: his scream; two more lives and ten shots');
