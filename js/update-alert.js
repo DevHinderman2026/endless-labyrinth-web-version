@@ -106,16 +106,20 @@ export function buildAlert(release) {
 // (Web 6.0.0: now for Windows 4.0.0. Windows 3.1.0 was never released; its fixes went
 // into 4.0.0. Version 2.0.0 and newer update themselves from the game's main menu.)
 // (Web 8.2.31, Russell, 3 December 2026: its words say that 4.0.0 is out and that the
-// Windows game is now completely up to date with the website.)
+// Windows game is now completely up to date with the website. Web 8.4.15, Russell, 6 December 2026: the
+// website has new modes again, so it says 4.0.0 has every mode up to web 8.2.30 and names the new web-only
+// ones: The Cursed Park, Wizard and the Water Park's token machine.)
 export const RELEASE_ALERT = {
   version: '4.0.0',
   days: 15,                                   // from the day GitHub says 4.0.0 was published
   heading: 'Windows players, please update: ',
-  text: 'Endless Labyrinth 4.0.0 for Windows is out now, and the Windows game is now completely up to date with the '
-    + 'website: every mode, Bella\'s voice during play, true 3D sound for headphones, turning in the walking modes, and '
-    + 'every fix. We strongly urge every Windows player to install it. Every mode\'s high score board starts fresh in '
-    + '4.0.0; your Event High Scores and settings are kept. If you have version 2.0.0 or '
-    + 'newer, the game updates itself when you ask it to: choose Check for Updates on the main menu, then press Y. ',
+  text: 'Endless Labyrinth 4.0.0 for Windows is out now, with every mode the website had up to version 8.2.30, '
+    + 'Bella\'s voice during play, true 3D sound for headphones, turning in the walking modes, and every fix. We strongly '
+    + 'urge every Windows player to install it. Every mode\'s high score board starts fresh in 4.0.0; your Event High '
+    + 'Scores and settings are kept. If you have version 2.0.0 or newer, the game updates itself when you ask it to: '
+    + 'choose Check for Updates on the main menu, then press Y. Since then, the website has gained new modes again: The '
+    + 'Cursed Park, and Wizard inside Battle Mode, as well as the Water Park\'s token machine. They are on the website '
+    + 'only for now and will come to Windows in a later update; you can play them here today. ',
 };
 
 // [major, minor, patch] of a version such as '4.0.0', for comparing.
