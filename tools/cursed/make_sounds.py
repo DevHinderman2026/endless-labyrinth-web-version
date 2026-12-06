@@ -15,7 +15,7 @@ format (js/packs.js) and packs/manifest.json names it (any older cursed pack rem
 The game uses these names when they are there (js/modes/cursedpark.js CP_*, js/modes/park.js
 PK_MACHINE, PK_COIN, PK_REWARD), and its stand-ins otherwise.
 """
-import hashlib, json, os, struct, subprocess, sys
+import hashlib, json, os, re, struct, subprocess, sys
 import numpy as np
 
 RATE = 44100
@@ -114,8 +114,9 @@ def main():
     body = MAGIC + struct.pack('<I', len(header)) + header + b''.join(blobs)
     fname = 'cursed-' + hashlib.sha1(body).hexdigest()[:10] + '.elpack'
     packs = os.path.join(repo, 'packs')
+    # (Only an older cursed-<fingerprint>.elpack: never the wizard's cursed-voice pack.)
     for old in os.listdir(packs):
-        if old.startswith('cursed-') and old.endswith('.elpack') and old != fname:
+        if re.fullmatch(r'cursed-[0-9a-f]{10}\.elpack', old) and old != fname:
             os.remove(os.path.join(packs, old))
     open(os.path.join(packs, fname), 'wb').write(body)
     # (The manifest is read and written at once, so another pack written meanwhile is kept.)
