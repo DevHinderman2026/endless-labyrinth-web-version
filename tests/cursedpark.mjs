@@ -233,6 +233,8 @@ const fight = await page.evaluate(async () => {
   if (f) f.distractIn = 1e9;     // (no distracting rides for this part)
   out.fight = cp.level === 10 && !!f && f.need === 5 && f.speed === 3;
   out.line = /^cursed\.wizard\.fight\./.test(cp.speaker ? cp.speaker.ln.id : '');
+  // (8.4.2) While he speaks: no aura, and the pistol only clicks.
+  if (f && f.starting) { const s0 = cp.shots; t.played.length = 0; g.input('space'); out.speaking = cp.shots === s0 && t.played.includes('empty_click') && !t.played.includes('cp_crackle') && !(f.aura && f.aura.busy); } else out.speaking = false;
   await t.frames(6);
   out.aura = t.played.some((n) => /energy_hum|cp_aura/.test(n));
   // His bolt: the incantation, then where you stood; three steps away is safe.
@@ -268,6 +270,7 @@ const fight = await page.evaluate(async () => {
   return out;
 });
 check(fight.richBreak, 'the break before his fight has three or four cartridges, one at a time');
+check(fight.speaking, '(8.4.2) while he speaks before his fight, no aura, and the pistol only clicks');
 check(fight.fight && fight.line && fight.aura, 'level 10: the wizard himself, five hits, half a walk; he says so; his aura marks him');
 check(fight.dodged && fight.struck, 'his bolt strikes where you stood: three steps away, safe; still there, a life');
 check(fight.down && fight.prize, 'five hits: his scream; two more lives and ten shots');

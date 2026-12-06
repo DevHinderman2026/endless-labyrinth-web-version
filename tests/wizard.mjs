@@ -47,6 +47,8 @@ const start = await page.evaluate(async () => {
   out.noRides = cp.rides.length === 0 && !(cp.lvl && cp.lvl.queue && cp.lvl.queue.length);
   await t.frames(0.1);
   out.line = /^wizard\.duel\.fight\./.test(cp.speaker ? cp.speaker.ln.id : '');     // (8.4.1: his own lines here)
+  // (8.4.2) While he speaks: no aura, and the pistol only clicks.
+  { const f = cp.fight; const s0 = cp.shots; t.played.length = 0; g.input('space'); out.speaking = f.starting && cp.shots === s0 && t.played.includes('empty_click') && !(f.aura && f.aura.busy); }
   out.boards = g._scoreLines().find((l) => /^Wizard/.test(l));
   out.room = g._currentRoom();
   return out;
@@ -54,6 +56,7 @@ const start = await page.evaluate(async () => {
 check(start.noMain && start.item === 'Wizard', 'Wizard is on Battle Mode\'s own menu, not the main menu: ' + start.item);
 check(start.state === 'wizard' && start.wz && start.lives === 3 && start.shots === 10, `a run: three lives, ten shots (${start.lives}, ${start.shots})`);
 check(start.fight && start.noRides && start.line, 'round 1 is his fight at once: five hits, speed 3, no rides of the park; he says so');
+check(start.speaking, '(8.4.2) while he speaks, no aura, and the pistol only clicks');
 check(start.boards === 'Wizard: No score yet', 'its own high score board: ' + start.boards);
 
 // ------------------------------------------------------------------ a round won, the break, the next round
