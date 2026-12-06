@@ -63,8 +63,12 @@ check(start.boards === 'Wizard: No score yet', 'its own high score board: ' + st
 const round = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const out = {};
   const cp = g.cp; cp.lives = 40; cp.shots = 40;
+  t.played.length = 0;
   for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 10)); }
+  await t.frames(0.1);
   const f = cp.fight;
+  // (8.4.13) As his line ends he appears with the shimmering spell.
+  out.appearSpell = t.played.some((n) => /magic_wand|cp_crack/.test(n));
   // (8.4.11) A distracting ride wakes 26 to 34 steps away, not in a far corner, so it reaches you
   // before the round is over.
   f.distractIn = 0.01; await t.frames(0.1);
@@ -116,6 +120,7 @@ const round = await page.evaluate(async () => {
   return out;
 });
 check(/^Round 1\. 5 hits to go\. 40 lives\. 40 shots\. 0 rounds won\./.test(round.report), 'a double tap: the round, the hits he still needs, lives, shots, rounds won: ' + round.report);
+check(round.appearSpell, '(8.4.13) when his line ends, he appears with the shimmering spell');
 check(round.rideNear, '(8.4.11) a distracting ride wakes 26 to 34 steps away, not in a far corner');
 check(round.castAtOnce && round.castOnReturn, '(8.4.9) three quiet seconds before his incantation when he appears and when he reappears, as before 8.4.8');
 check(round.down && round.thunderNear, 'five hits, each with a thunderclap close to you: his scream, and the round is won');
