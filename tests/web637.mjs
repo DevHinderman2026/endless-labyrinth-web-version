@@ -29,7 +29,7 @@ const out = await page.evaluate(() => {
   const chaosWorld = () => {
     menu();
     g._chaosPickNext = () => 'ultimate';
-    g.menuIndex = g.menuKeys.indexOf('chaos'); g.input('enter'); g.frame(1 / 30);
+    g.menuIndex = g._menuGoto('chaos'); g.input('enter'); g.frame(1 / 30);
   };
   // One ride down a slide, start to splash, with the clock kept from running so only
   // the slide's own time is measured.
@@ -59,7 +59,7 @@ const out = await page.evaluate(() => {
   r.newWorld = ride(fakeSlide(g.ut));
   // Ultimate Mode itself: no chaos clock, no time.
   menu();
-  g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter'); g.frame(1 / 30);
+  g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); g.frame(1 / 30);
   if (g.ut && !g.ut.chaos) r.ultimate = ride(fakeSlide(g.ut));
   menu();
   return r;

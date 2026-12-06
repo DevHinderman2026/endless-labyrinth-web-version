@@ -50,7 +50,7 @@ const toMenu = async () => { await page.evaluate(() => { const g = window.__el.g
 const start = async (mode, ms = 1500) => {
   await page.evaluate((mode) => {
     const g = window.__el.game;
-    g.menuIndex = g.menuKeys.indexOf(mode); g.input('enter');
+    g.menuIndex = g._menuGoto(mode); g.input('enter');
     for (let i = 0; i < 3 && /_menu$/.test(g.state); i++) g.input('enter');   // (Battle's and Driving's own menus: their first item)
   }, mode);
   await page.waitForTimeout(ms);

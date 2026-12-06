@@ -41,7 +41,7 @@ await page.evaluate(() => {
   g._chaosPickNext = (w) => (t.seq.length ? t.seq[t.pick++ % t.seq.length] : pick(w));
   t.frames = (seconds, dt = 1 / 30) => { for (let i = 0; i < Math.round(seconds / dt); i++) g.frame(dt); };
   t.menu = () => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } };
-  t.start = (key, seq = []) => { t.menu(); t.seq = seq; t.pick = 0; t.said.length = 0; g.menuIndex = g.menuKeys.indexOf(key); g.input('enter'); if (g.state === 'abyss_menu') { t.said.length = 0; g.input('enter'); } g.frame(1 / 30); };   // (8.0.0: The Abyss's own menu, The Abyss first)
+  t.start = (key, seq = []) => { t.menu(); t.seq = seq; t.pick = 0; t.said.length = 0; g.menuIndex = g._menuGoto(key); g.input('enter'); if (g.state === 'abyss_menu') { t.said.length = 0; g.input('enter'); } g.frame(1 / 30); };   // (8.0.0: The Abyss's own menu, The Abyss first)
   t.loops = () => [...a.live].filter((v) => v.loop && v.busy && !v.fadingOut).map((v) => v.name);
   // A quiet abyss to test in: no lightning due, every creature and case placed by hand.
   t.calm = () => { const ab = g.ab; ab.nextStrike = 1e9; ab.cover = 0; ab.grace = 0; if (g.timeLeft < 900) g.timeLeft = 999; };
@@ -53,12 +53,12 @@ await page.evaluate(() => {
 // ------------------------------------------------------------------ menu, board, help
 const setup = await page.evaluate(async () => {
   const g = window.__el.game;
-  const { HELP } = await import('./js/game.js');
-  return { menu: g.menuOptions.slice(), keys: g.menuKeys.slice(), lines: g._scoreLines(), names: HELP.map(([n]) => n),
+  const { HELP_RAW: HELP } = await import('./js/game.js');   // (8.3.0: the sections as the modes give them)
+  return { menu: g._menuAllKeys().map((k) => g._menuLabel(k)), keys: g._menuAllKeys(), lines: g._scoreLines(), names: HELP.map(([n]) => n),
     demos: (HELP.find(([n]) => n === 'Demos, The Abyss') || [0, []])[1].map((i) => i.sound).filter((s) => s) };
 });
 const mi = (k) => setup.keys.indexOf(k);
-check(mi('abyss') === mi('findvoice') + 1 && mi('park') === mi('abyss') + 1 && mi('museum') === mi('park') + 1 && mi('story') === 0 && mi('ultimate') === mi('museum') + 1 && mi('chaos') === mi('ultimate') + 1, 'The Abyss comes after Find the Voice on the main menu: ' + setup.menu.join(', '));
+check(mi('abyss') === mi('findvoice') + 1 && mi('cursed') === mi('abyss') + 1 && mi('museum') === mi('cursed') + 1 && mi('story') === 0 && mi('ultimate') === mi('museum') + 1 && mi('chaos') === mi('ultimate') + 1, 'The Abyss comes after Find the Voice in Dark Modes (8.3.0): ' + setup.menu.join(', '));
 check(setup.lines.some((l) => /^The Abyss: No score yet$/.test(l)), 'The Abyss has its own high score board');
 check(setup.names.includes('The Abyss') && setup.names.includes('Demos, The Abyss'), 'help has a section for The Abyss and its demos');
 const demoOk = await page.evaluate((sounds) => sounds.map((s) => [s, window.__el.audio.has(s)]), setup.demos);

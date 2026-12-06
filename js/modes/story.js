@@ -34,6 +34,7 @@ import { TM_AMBIENCE, TM_BEACON, TM_OPEN, TM_WRONG, TM_VANISH, TM_AIM_DEG, TM_EN
 import { VC_AIR, VC_LAVA, VC_TICK, VC_TOCK, VC_ROCK, VC_POP, VC_LAND, VC_ACCEL, VC_COAST, VC_ENGINE_BANDS, VC_ENGINE_BLEND, VC_ENGINE_LEVEL, VC_TICK_EVERY, VC_LAND_AT, VC_AIR_LEVEL, lavaLevel } from './volcanic.js';
 import { ED_STEPS, ED_GLASS_STONE, ED_GLASS_WHOOSH, ED_GLASS_BELOW, ED_KICK, ED_DROP_DELAY, ED_DROP_LEVEL, ED_THROW_GAP, ED_BACKGROUND, ED_BUZZ_GAIN, ED_BUZZ_RANGE, ED_BUZZ_FLOOR, mainOf } from './edge.js';
 import { MU_BUZZER, MU_BUZZ_GAP, MU_BUZZ_LEN } from './museum.js';
+import { CP_CRACKLE, CP_AIM, makeCursedSounds } from './cursedpark.js';
 import { COMPASS_DIRS } from '../turning.js';
 import { STORY_LINES } from '../storymode-lines.js';
 import { RULES } from '../sound-rules.js';
@@ -129,6 +130,8 @@ export const SM_CAVE_EDGE = SM_HALF - 1.0;
 // The Edge's chapter: the stone under the buzzer, and the door beyond it at the far side's end.
 export const SM_EDGE_GOAL = [6.0, -27.0];
 export const SM_EDGE_DOOR = [6.0, -39.0];        // (four steps past the buzzer: a door never opens nearer)
+// The Cursed Park's chapter (8.3.0): the slide closes in this slowly, and stops two steps away.
+export const SM_CURSED_SPEED = 1.2;
 
 const RATE = 44100;
 // Chapter 20's Mother Hazel: lines she already says in Ultimate Mode (js/data/story-lines.json),
@@ -148,39 +151,53 @@ const VOICE_ROOMS = ['lab', 'tower', 'battle', 'cathedral', 'hall'];
 
 // The chapters, as the chapter list names them, and each room's echo (web 7.4.0: the
 // new Story Mode, about how the game works; Russell, 25 November 2026).
+// (8.3.0, Russell, 5 December 2026) Walking comes right after Turning, at the very beginning, and
+// The Cursed Park has a chapter right after Water Park's: twenty-seven chapters. A chapter's `key`
+// names its room (SETUP) and its lines (story.<key>.story, ...), so the lines already recorded keep
+// their names when a chapter moves; `n` is its place in the story.
 export const CHAPTERS = [
-  { n: 1, title: 'Welcome', room: 'lab' },
-  { n: 2, title: 'Turning', room: 'lab' },
-  { n: 3, title: 'In front and behind', room: 'battle' },
-  { n: 4, title: 'Walking', room: 'battle' },
-  { n: 5, title: 'Running and walking backwards', room: 'battle' },
-  { n: 6, title: 'Walls and edges', room: 'lab' },
-  { n: 7, title: 'Echo', room: 'lab' },
-  { n: 8, title: 'The report', room: 'lab' },
-  { n: 9, title: 'Standard Mode', room: 'lab' },
-  { n: 10, title: 'Battle Mode', room: 'battle' },
+  { n: 1, key: 1, title: 'Welcome', room: 'lab' },
+  { n: 2, key: 2, title: 'Turning', room: 'lab' },
+  { n: 3, key: 4, title: 'Walking', room: 'battle' },
+  { n: 4, key: 3, title: 'In front and behind', room: 'battle' },
+  { n: 5, key: 5, title: 'Running and walking backwards', room: 'battle' },
+  { n: 6, key: 6, title: 'Walls and edges', room: 'lab' },
+  { n: 7, key: 7, title: 'Echo', room: 'lab' },
+  { n: 8, key: 8, title: 'The report', room: 'lab' },
+  { n: 9, key: 9, title: 'Standard Mode', room: 'lab' },
+  { n: 10, key: 10, title: 'Battle Mode', room: 'battle' },
   // (8.2.27, Russell, 29 November 2026: "for story mode, make sure you add the new modes like the
   // volcanic cave and so on": Toy Memory, Volcanic Caves and The Edge, each after the mode it is
-  // found inside. Twenty-six chapters.)
-  { n: 11, title: 'Toy Memory', room: 'battle' },
-  { n: 12, title: 'Driving Mode', room: null },
-  { n: 13, title: 'Volcanic Caves', room: 'lab' },
-  { n: 14, title: 'Tower Mode', room: 'tower' },
-  { n: 15, title: 'Island Mode', room: null },
-  { n: 16, title: 'Find the Voice', room: 'battle' },
-  { n: 17, title: 'The Abyss', room: 'battle' },
-  { n: 18, title: 'The Edge', room: null },
-  { n: 19, title: 'Water Park', room: 'hall' },
-  { n: 20, title: 'The Museum', room: 'hall' },
-  { n: 21, title: 'Ultimate Mode', room: 'lab' },
-  { n: 22, title: 'The compass', room: 'battle' },
-  { n: 23, title: 'Safe zones and characters', room: 'lab' },
-  { n: 24, title: 'Chaos Mode', room: 'battle' },
-  { n: 25, title: 'Events', room: 'battle' },
-  { n: 26, title: 'Help and settings', room: 'lab' },
+  // found inside.)
+  { n: 11, key: 11, title: 'Toy Memory', room: 'battle' },
+  { n: 12, key: 12, title: 'Driving Mode', room: null },
+  { n: 13, key: 13, title: 'Volcanic Caves', room: 'lab' },
+  { n: 14, key: 14, title: 'Tower Mode', room: 'tower' },
+  { n: 15, key: 15, title: 'Island Mode', room: null },
+  { n: 16, key: 16, title: 'Find the Voice', room: 'battle' },
+  { n: 17, key: 17, title: 'The Abyss', room: 'battle' },
+  { n: 18, key: 18, title: 'The Edge', room: null },
+  { n: 19, key: 19, title: 'Water Park', room: 'hall' },
+  { n: 20, key: 'cursed', title: 'The Cursed Park', room: 'hall' },
+  { n: 21, key: 20, title: 'The Museum', room: 'hall' },
+  { n: 22, key: 21, title: 'Ultimate Mode', room: 'lab' },
+  { n: 23, key: 22, title: 'The compass', room: 'battle' },
+  { n: 24, key: 23, title: 'Safe zones and characters', room: 'lab' },
+  { n: 25, key: 24, title: 'Chaos Mode', room: 'battle' },
+  { n: 26, key: 25, title: 'Events', room: 'battle' },
+  { n: 27, key: 26, title: 'Help and settings', room: 'lab' },
 ];
+export const chapterOf = (key) => CHAPTERS.find((c) => c.key === key) || null;
+// (8.3.0) Seconds from a task's door opening to Bella saying the task is done, and of quiet after a
+// door closes behind you before the next chapter begins (Russell: the door opened only after her
+// line, which said it was already open).
+export const SM_SAY_AFTER_DOOR = 2.0;
+export const SM_QUIET_AFTER_DOOR = 3.0;
+// (8.3.0) Lines rewritten since they were recorded have new names, so the old recording is not
+// played over the new words (the device's voice says them until they are recorded).
+export const LINE_IDS = { 'story.1.story': 'story.1.story.b', 'story.4.story': 'story.4.story.b', 'story.19.story': 'story.19.story.b', 'story.26.story': 'story.26.story.b' };
 export const SM_CHAPTERS = CHAPTERS.length;
-export const SM_TWIST_AFTER = 13;               // the twist comes after this chapter's door (Volcanic Caves, midway; until 8.2.27, Driving's)
+export const SM_TWIST_AFTER = 13;               // the twist comes after this chapter's door (Volcanic Caves, midway; until 8.2.27, Driving's): its place in the story
 // The setting that says the story has been walked to its end. (7.4.0: a new one, so
 // every player walks the new, longer story in order before the chapter list opens.)
 export const SM_DONE_KEY = 'storyDone2';
@@ -199,9 +216,11 @@ const at = (from, bearing, d) => [from[0] + Math.sin(bearing) * d, from[1] - Mat
 export function storyLine(id) { return STORY_LINES[id] ? { id, text: STORY_LINES[id] } : null; }
 
 // The lines a chapter says as you arrive, and when its task is done.
-function linesOf(n) {
-  if (n === CHAPTERS.length) return { arrive: [`story.${n}.story`, `story.${n}.end`], done: [] };
-  return { arrive: [`story.${n}.story`, `story.${n}.task`], done: [`story.${n}.done`] };
+// (By the chapter's key.)
+function linesOf(key) {
+  const id = (x) => LINE_IDS[x] || x;
+  if (key === CHAPTERS[CHAPTERS.length - 1].key) return { arrive: [id(`story.${key}.story`), id(`story.${key}.end`)], done: [] };
+  return { arrive: [id(`story.${key}.story`), id(`story.${key}.task`)], done: [id(`story.${key}.done`)] };
 }
 
 // ------------------------------------------------------------------ the game's methods
@@ -249,7 +268,7 @@ const mixin = {
     this._wake(true);
     if (this.ambienceChannel) { this.ambienceChannel.stop(); this.ambienceChannel = null; }
     if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
-    this.sm = { run: this.runId, chapter: 0, twistDone: n > SM_TWIST_AFTER, room: null, say: { queue: [], voice: null, until: 0, line: null, waitSince: 0 }, sounds: [], extra: [], phase: 'story', door: null };
+    this.sm = { run: this.runId, chapter: 0, later: null, twistDone: n > SM_TWIST_AFTER, room: null, say: { queue: [], voice: null, until: 0, line: null, waitSince: 0 }, sounds: [], extra: [], phase: 'story', door: null };
     this._smChapter(n);
   },
 
@@ -279,7 +298,7 @@ const mixin = {
 
   _smTalking() {
     const say = this.sm.say;
-    return !!(say.voice && say.voice.busy) || say.until > 0 || !!say.line || say.queue.length > 0;
+    return !!(say.voice && say.voice.busy) || say.until > 0 || !!say.line || say.queue.length > 0 || !!this.sm.later;
   },
 
   _smHush() {
@@ -457,15 +476,16 @@ const mixin = {
     this.arenaLimit = SM_HALF;
     this.stride = null;
     this._face(0, true);
-    const room = sm.room = { n, held: 0, step: 0, ok: null, steps: SM_STEPS_STONE };
+    const key = CHAPTERS[n - 1].key;
+    const room = sm.room = { n: key, held: 0, step: 0, ok: null, steps: SM_STEPS_STONE };
     this._syncRoom();
     const p0 = [0, 0];
-    const set = SETUP[n];
+    const set = SETUP[key];
     if (set) set.call(this, room, p0);
     this._syncRoom();
-    const { arrive } = linesOf(n);
+    const { arrive } = linesOf(key);
     arrive.forEach((id, i) => this._smQueue(id, { after: i === arrive.length - 1 ? () => this._smTaskBegins() : null }));
-    for (const id of [...linesOf(n).done, `story.${n}.task2`]) this._smPrefetch(id);
+    for (const id of [...linesOf(key).done, `story.${key}.task2`]) this._smPrefetch(id);
   },
 
   // A task in two parts (chapters 2 and 5): the first part done, a soft click; Bella's
@@ -513,7 +533,10 @@ const mixin = {
     if (room && room.onLive) room.onLive.call(this, room);
   },
 
-  // A task done: the chime, Bella's line, and the door opens.
+  // A task done: the chime, and the door opens; about two seconds later Bella says it is done (8.3.0,
+  // Russell, 5 December 2026: until then the door opened only once her line was over, and most of
+  // those lines say the door is open). A room whose goal was its door (The Abyss's chapter) opens
+  // it again farther away, so you still walk to it (until 8.3.0 it opened where you stood).
   _smTaskDone() {
     const sm = this.sm; const room = sm.room;
     if (sm.phase !== 'task') return;
@@ -521,11 +544,10 @@ const mixin = {
     if (sm.twist) { this._smTwistDone(); return; }
     this.audio.play(SM_DONE, { volume: 0.8, keep: true });
     if (room.onDone) room.onDone.call(this, room);
-    const { done } = linesOf(sm.chapter);
-    // (A room whose goal is where its door stands opens the door at once: you are there.)
-    const here = room.doorHere;
-    done.forEach((id, i) => this._smQueue(id, { after: i === done.length - 1 && !here ? () => this._smOpenDoor(room.doorAt || null) : null }));
-    if (here) this._smOpenDoor(sm.door ? sm.door.pos : room.doorAt);
+    this._smOpenDoor(room.doorHere ? null : (room.doorAt || null));
+    const { done } = linesOf(room.n);
+    const chapter = sm.chapter;
+    sm.later = { t: SM_SAY_AFTER_DOOR, then: () => { if (this.sm === sm && sm.chapter === chapter) for (const id of done) this._smQueue(id); } };
   },
 
   // The door: it opens, and sounds where it stands until you walk through it.
@@ -560,15 +582,22 @@ const mixin = {
     return d;
   },
 
-  // Through the door: the next chapter (after chapter 10, the twist, once); after the
-  // last, the menu.
+  // Through the door: it closes behind you, the room goes quiet, and after three seconds of quiet
+  // (8.3.0, Russell) the next chapter begins (after chapter 13, the twist, once); after the last, the
+  // menu.
   _smThroughDoor() {
     const sm = this.sm;
     this.audio.play(SM_DOOR_CLOSE, { volume: 0.8, keep: true });
     const n = sm.chapter;
     if (n >= SM_CHAPTERS) { this._smFinish(); return; }
-    if (n === SM_TWIST_AFTER && !sm.twistDone) { this._smTwist(); return; }
-    this._smChapter(n + 1);
+    this._smClearRoom(400);
+    this._smHush();
+    sm.phase = 'between';
+    sm.later = { t: SM_QUIET_AFTER_DOOR, then: () => {
+      if (this.sm !== sm) return;
+      if (n === SM_TWIST_AFTER && !sm.twistDone) { this._smTwist(); return; }
+      this._smChapter(n + 1);
+    } };
   },
 
   _smFinish() {
@@ -667,6 +696,7 @@ const mixin = {
     if (room && room.edge && sm.live && !t) { this._smGlass(room); return; }
     if (sm.phase !== 'task' || !room) return;
     if (!t && room.fire === 'toy') { this._smToyShot(room); return; }
+    if (!t && room.fire === 'cursed') { this._smLightning(room); return; }
     let kind = t ? t.kind : room.fire;
     if (!kind) return;
     const list = t ? t.targets : (room.targets || []);
@@ -732,6 +762,22 @@ const mixin = {
     if (wrong) this._smShot(wrong, best ? best.pos : [this.playerPos[0] + f[0] * SM_STEP, this.playerPos[1] + f[1] * SM_STEP], 0.8, true);
   },
 
+  // (8.3.0) The Cursed Park's chapter: the lightning pistol, with no shots to count. A hit is the
+  // crackle, then a thunderclap where the ride stood; a miss, the crackle alone.
+  _smLightning(room) {
+    this.audio.play(this.audio.has(CP_CRACKLE) ? CP_CRACKLE : 'laser', { keep: true });
+    const ride = room.ride && this.sm.sounds.includes(room.ride) ? room.ride : null;
+    if (!ride) return;
+    const [side, ahead] = this._rel(ride.pos);
+    const d = dist2(ride.pos, this.playerPos);
+    if (!(d > 0 && ahead > 0 && Math.abs(side) / d < CP_AIM)) return;
+    const thunder = AB_THUNDERS.find((n) => this.audio.has(n));
+    if (thunder) this._smShot(thunder, ride.pos, 1.0, true);
+    this._smUnplace(ride, 80);
+    room.ride = null;
+    this._smTaskDone();
+  },
+
   // Volcanic Caves' chapter: the engine's note, by the car's speed.
   _smCaveEngine(room) {
     const frac = Math.max(0, Math.min(1, room.speed / SM_CAVE_SPEED));
@@ -775,6 +821,11 @@ const mixin = {
     if (!sm || this.isPaused || this.state !== STATE) return;
     this._smUpdateSay(dt);
     if (this.sm !== sm || this.state !== STATE) return;
+    // (8.3.0) What waits a moment: Bella's line after a door opens, the next chapter after one closes.
+    if (sm.later) {
+      sm.later.t -= dt;
+      if (sm.later.t <= 0) { const f = sm.later.then; sm.later = null; f(); if (this.sm !== sm) return; }
+    }
     // A sound heard out before what comes next (the twist's thunder).
     if (sm.waitFor && !(sm.waitFor.voice && sm.waitFor.voice.busy)) { const f = sm.waitFor.then; sm.waitFor = null; f(); if (this.sm !== sm) return; }
     const room = sm.room;
@@ -881,7 +932,8 @@ const mixin = {
     if (sm.twist) return sm.twist.kind === 'guardian' ? null : 'battle';
     const room = sm.room;
     if (room.roomAt) return room.roomAt.call(this, room);
-    return CHAPTERS[room.n - 1].room;
+    const c = chapterOf(room.n);
+    return c ? c.room : 'lab';
   },
 
   // Enter's report: the chapter, and whether its door is open. (Chapter 7's task.)
@@ -1353,6 +1405,22 @@ const SETUP = {
     room.frame = function (r, dt) { for (const s of r.shots) { s.t -= dt; if (s.t <= 0) { s.t += s.every; this._smShot(s.name, s.pos, s.volume); } } };
     room.check = function (r) { if (dist2(r.board, this.playerPos) <= 5.0) this._smTaskDone(); };
   },
+  // The Cursed Park (8.3.0, Russell, 5 December 2026): silence, and one slow ride hunting you, the
+  // water slide by its staircase beacon. It cannot hurt you here: it stops a couple of steps away. Shoot
+  // it down with the lightning pistol: its crackle, and a thunderclap where it stood.
+  cursed(room, p0) {
+    try { makeCursedSounds(this.audio); } catch (e) { /* the laser stands in */ }
+    room.fire = 'cursed';
+    room.ride = this._smPlace('stairs_beacon', at(p0, uniform(0, TAU), 24.0), { gain: 1.0, range: 50, floor: 0.2 });
+    room.targets = room.ride ? [room.ride] : [];
+    room.frame = function (r, dt) {
+      if (!r.ride || this.sm.phase !== 'task') return;
+      const d = dist2(r.ride.pos, this.playerPos);
+      if (d <= 6.0) return;
+      const k = Math.min(SM_CURSED_SPEED * dt, d - 6.0) / d;
+      r.ride.pos = [r.ride.pos[0] + (this.playerPos[0] - r.ride.pos[0]) * k, r.ride.pos[1] + (this.playerPos[1] - r.ride.pos[1]) * k];
+    };
+  },
   // 20. The Museum: follow the memory's tune; then a glass case hums: smash it.
   20(room, p0) {
     if (!this.audio.has('event_beacon_story_tune')) addMade(this.audio, 'event_beacon_story_tune', tuneSound([0, 2, 4, 5, 4, 2]));
@@ -1505,10 +1573,10 @@ const SETUP = {
 // ------------------------------------------------------------------ help
 const HELP_SECTIONS = [
   ['Story Mode', [
-    { title: 'Story Mode', sound: null, desc: 'Story Mode, new in 7.3.0, is a walk through how Endless Labyrinth works, in twenty-six chapters, told by Bella, the game\'s own voice. The first chapters are the basics: headphones and centring a sound, turning with a flick and with a held slide, telling in front from behind, walking, running and walking backwards, walls and edges, echo, and the report. Then there is a chapter for every mode, from Standard Mode to Chaos Mode, the modes found inside others among them, each after the mode it is inside (Toy Memory after Battle, Volcanic Caves after Driving and The Edge after The Abyss, added in 8.2.27), with three for Ultimate Mode: the world, the compass, and the safe zones and their characters. Then Events, and last of all help and settings. Each chapter is a room with one small task: as you arrive, Bella tells you about it, then gives you the task. Only the room\'s background plays while she talks; everything you play with starts once she has finished. Nothing can hurt you, there is no clock, and no task can be failed: take as long as you like. You turn and walk as in every walking mode (see General Turning), except on the road in the Driving chapter and in the Events chapter, where north stays ahead, as it does in those modes. In the Volcanic Caves chapter you drive as in that mode: slide a finger up and hold it, or hold the up arrow, to accelerate, lift it and flick left or right to turn, and swipe down to brake. In The Edge\'s chapter a tap with two fingers, or the spacebar, throws glass, and no step can take you over the edge. About 40 minutes from start to finish. Double tap for the chapter you are in and whether its door is open, and the way you are facing.' },
-    { title: 'Story Mode Doors', sound: null, desc: 'When a chapter\'s task is done you hear a chime, Bella says so, and a door opens somewhere in the room: it sounds like a battle exit\'s Morse signal. Find it by ear and walk through it into the next chapter. You can stay in a room as long as you like first. Through the last door, after chapter 23, you are back at the main menu.' },
+    { title: 'Story Mode', sound: null, desc: 'Story Mode, new in 7.3.0, is a walk through how Endless Labyrinth works, in twenty-seven chapters, told by Bella, the game\'s own voice. The first chapters are the basics: headphones and centring a sound, turning with a flick and with a held slide, walking, telling in front from behind, running and walking backwards, walls and edges, echo, and the report. Then there is a chapter for every mode, from Standard Mode to Chaos Mode, the modes found inside others among them, each after the mode it is inside (Toy Memory after Battle, Volcanic Caves after Driving and The Edge after The Abyss, added in 8.2.27), and The Cursed Park right after Water Park (added in 8.3.0), with three for Ultimate Mode: the world, the compass, and the safe zones and their characters. Then Events, and last of all help and settings. Each chapter is a room with one small task: as you arrive, Bella tells you about it, then gives you the task. Only the room\'s background plays while she talks; everything you play with starts once she has finished. Nothing can hurt you, there is no clock, and no task can be failed: take as long as you like. You turn and walk as in every walking mode (see General Turning), except on the road in the Driving chapter and in the Events chapter, where north stays ahead, as it does in those modes. In the Volcanic Caves chapter you drive as in that mode: slide a finger up and hold it, or hold the up arrow, to accelerate, lift it and flick left or right to turn, and swipe down to brake. In The Edge\'s chapter a tap with two fingers, or the spacebar, throws glass, and no step can take you over the edge. In The Cursed Park\'s chapter the same tap, or the spacebar, fires the lightning pistol, and the ride hunting you cannot hurt you. About 40 minutes from start to finish. Double tap for the chapter you are in and whether its door is open, and the way you are facing.' },
+    { title: 'Story Mode Doors', sound: null, desc: 'When a chapter\'s task is done you hear a chime, and a door opens somewhere in the room, always a few steps away: it sounds like a battle exit\'s Morse signal. About two seconds later Bella tells you the task is done. Find the door by ear and walk through it: it closes behind you, everything goes quiet for about three seconds, and then the next chapter begins. You can stay in a room as long as you like first. Through the last door, after chapter 27, you are back at the main menu.' },
     { title: 'Story Mode The Twist', sound: null, desc: 'Once, midway through the story, not everything is so easy. You will find out when you get there. Whatever happens, nothing there can hurt you either.' },
-    { title: 'Story Mode Chapters', sound: null, desc: 'The first time, the chapters come in order. Once you have walked the story to its end, Story Mode opens with a list of the chapters: choose one and the story carries on from there to the end. (In 7.4.0 the story became a tour of how the game works, and everyone started again from chapter 1; 7.5.0 made it twenty-three chapters, and 8.2.27 twenty-six: if you had already walked it to its end, you keep your place, and the three new chapters are in the list.) With the Speech setting turned Off, Bella\'s lines go to your Braille display.' },
+    { title: 'Story Mode Chapters', sound: null, desc: 'The first time, the chapters come in order. Once you have walked the story to its end, Story Mode opens with a list of the chapters: choose one and the story carries on from there to the end. (In 7.4.0 the story became a tour of how the game works, and everyone started again from chapter 1; 7.5.0 made it twenty-three chapters, 8.2.27 twenty-six, and 8.3.0 twenty-seven, with Walking moved up to chapter 3, right after Turning: if you had already walked it to its end, you keep your place, and the new chapters are in the list.) With the Speech setting turned Off, Bella\'s lines go to your Braille display.' },
   ]],
 ];
 

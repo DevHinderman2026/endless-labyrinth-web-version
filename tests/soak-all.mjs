@@ -74,7 +74,7 @@ const toMenu = async () => {
 // A game: start the mode, play a while with random swipes and shots at full
 // health, then end it.
 const playGame = async (key, seconds) => {
-  await page.evaluate((k) => { const g = window.__el.game; g.menuIndex = g.menuKeys.indexOf(k); g.input('enter'); }, key);
+  await page.evaluate((k) => { const g = window.__el.game; g.menuIndex = g._menuGoto(k); g.input('enter'); }, key);
   await new Promise((r) => setTimeout(r, 1500));
   const started = await page.evaluate(() => window.__el.game.state);
   const dirs = ['up', 'right', 'down', 'left'];

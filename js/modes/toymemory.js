@@ -35,6 +35,11 @@
 
 import { aliasRecording } from './events/sounds.js';
 import { AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
+
+// (8.3.0, Russell, 5 December 2026: the fountain is a bit too loud.) Toy Memory's own level, about
+// 15 percent under the other backgrounds' AMBIENCE_LEVEL (0.8), in the mode and in Chaos's Toy Memory
+// floors, which play the same fountain.
+export const TM_AMB_LEVEL = Math.round(AMBIENCE_LEVEL * 0.85 * 100) / 100;
 import { forwardOf, TURN_STEP, TURN_STEPS } from '../turning.js';
 
 export const STATE = 'toymemory';
@@ -223,10 +228,10 @@ const mixin = {
     let voice = null;
     // (8.2.14: one brought in by Chaos's elevator is kept only if it turns with you; one that
     // began while nothing turned, during a ride, would stay fixed between your ears.)
-    if (adopt && adopt.busy && adopt.name === name && adopt.wide) { voice = adopt; voice.setVolume(AMBIENCE_LEVEL); }
+    if (adopt && adopt.busy && adopt.name === name && adopt.wide) { voice = adopt; voice.setVolume(TM_AMB_LEVEL); }
     else {
       if (adopt) adopt.fadeout(400);
-      voice = name ? this.audio.play(name, { loops: -1, volume: AMBIENCE_LEVEL, fadeMs: 400, send: BACKGROUND_SEND }) : null;
+      voice = name ? this.audio.play(name, { loops: -1, volume: TM_AMB_LEVEL, fadeMs: 400, send: BACKGROUND_SEND }) : null;
     }
     tm.amb = { name, voice };
   },
@@ -498,13 +503,13 @@ const HELP_DEMOS = [
 // Web 8.2.0 (Russell, 27 November 2026): Battle Mode on the main menu opens a small menu
 // of its own, Battle or its sub mode Toy Memory, and Back (as The Abyss's, abyss.js).
 export const S_BATTLE_MENU = 'battle_menu';
-export const BATTLE_MENU = [['battle', 'Battle'], ['toymemory', 'Toy Memory'], ['back', 'Back to the main menu']];
+export const BATTLE_MENU = [['battle', 'Battle'], ['toymemory', 'Toy Memory'], ['back', 'Back to Classic Modes']];
 
 function battleMenuInput(game, g) {
   const toMain = () => {
     game.state = 'menu';
     game._refreshMenu();
-    game.tts.speak('Main Menu. ' + game.menuOptions[game.menuIndex], { interrupt: true });
+    game.tts.speak(game._menuPlace() + game.menuOptions[game.menuIndex], { interrupt: true });
   };
   if (g === 'back') { toMain(); return; }
   if (g === 'up' || g === 'down') {

@@ -63,7 +63,7 @@ async function session(phone) {
     });
   };
   const playGame = async (key, seconds) => {
-    await page.evaluate((k) => { const g = window.__el.game; g.menuIndex = g.menuKeys.indexOf(k); g.input('enter'); }, key);
+    await page.evaluate((k) => { const g = window.__el.game; g.menuIndex = g._menuGoto(k); g.input('enter'); if (/_menu$/.test(g.state)) g.input('enter'); }, key);
     await new Promise((r) => setTimeout(r, 1500));
     for (let t = 0; t < seconds * 4; t++) {
       await page.evaluate(() => {
@@ -124,7 +124,10 @@ async function session(phone) {
     await new Promise((r) => setTimeout(r, 600));
     await toMenu();
   };
-  const modes = await page.evaluate(() => window.__el.game.menuKeys.filter((k) => !['scores', 'event_score', 'practice', 'rate', 'leave', 'braille', 'speech', 'keytest', 'events'].includes(k)));
+  // (8.3.0: the main menu is grouped; every item in order. CAPTURE_MODES=park,cursed: only those.)
+  const only = process.env.CAPTURE_MODES ? process.env.CAPTURE_MODES.split(',') : null;
+  const modes = (await page.evaluate(() => window.__el.game._menuAllKeys().filter((k) => !['scores', 'event_score', 'practice', 'rate', 'leave', 'braille', 'speech', 'keytest', 'events'].includes(k))))
+    .filter((k) => !only || only.includes(k));
   return { browser, page, playGame, playEvent, modes };
 }
 
@@ -135,7 +138,7 @@ for (const phone of [true, false].filter((p) => SESSIONS.includes(p ? 'phone' : 
   const s = await session(phone);
   console.log(phone ? 'phone' : 'computer', 'modes:', s.modes.join(', '));
   for (const key of s.modes) for (let n = 0; n < (phone ? 3 : 1); n++) { await s.playGame(key, key === 'ultimate' ? SECS * 2 : SECS); console.log(`  ${key} ${n + 1}: ${lines.size} lines so far`); }
-  if (phone) for (const f of files) await s.playEvent(f, Math.max(6, SECS / 2));
+  if (phone && !process.env.CAPTURE_MODES) for (const f of files) await s.playEvent(f, Math.max(6, SECS / 2));
   console.log(`  events: ${lines.size} lines so far`);
   await s.browser.close();
 }

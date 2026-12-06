@@ -109,7 +109,7 @@ await page.evaluate(() => { window.__tapNow = false; });
 const start = async (mode, ms = 2500) => {
   await page.evaluate((mode) => {
     const g = window.__el.game;
-    g.menuIndex = g.menuKeys.indexOf(mode); g.input('enter');
+    g.menuIndex = g._menuGoto(mode); g.input('enter');
     for (let i = 0; i < 3 && /_menu$/.test(g.state); i++) g.input('enter');
   }, mode);
   await page.waitForTimeout(ms);

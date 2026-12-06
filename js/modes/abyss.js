@@ -1153,7 +1153,7 @@ function input(game, g) {
 // Web 8.0.0 (Russell, 25 November 2026): The Abyss on the main menu opens a small menu
 // of its own, The Abyss or its sub mode The Edge (js/modes/edge.js), and Back.
 export const S_ABYSS_MENU = 'abyss_menu';
-export const ABYSS_MENU = [['abyss', 'The Abyss'], ['edge', 'The Edge'], ['back', 'Back to the main menu']];
+export const ABYSS_MENU = [['abyss', 'The Abyss'], ['edge', 'The Edge'], ['back', 'Back to Dark Modes']];
 
 function openAbyssMenu(game) {
   game.state = S_ABYSS_MENU;
@@ -1165,7 +1165,7 @@ function abyssMenuInput(game, g) {
   const toMain = () => {
     game.state = 'menu';
     game._refreshMenu();
-    game.tts.speak('Main Menu. ' + game.menuOptions[game.menuIndex], { interrupt: true });
+    game.tts.speak(game._menuPlace() + game.menuOptions[game.menuIndex], { interrupt: true });
   };
   if (g === 'back') { toMain(); return; }
   if (g === 'up' || g === 'down') {

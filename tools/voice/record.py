@@ -59,7 +59,11 @@ def shape(x, rms):
 
 
 def fingerprint(kind, c):
-    h = hashlib.sha1(f"{MAKER}|{kind}|{c['voice']}|{c['phonemes']}|{RMS[kind]:.5f}".encode('utf-8')).hexdigest()
+    # (8.3.0) A line made at another speed (the Cursed Park's wizard, a little slower) says so; at
+    # the usual speed the fingerprint is as it always was, so no recording is made again.
+    speed = float(c.get('speed', 1.0))
+    extra = f"|speed {speed:.3f}" if abs(speed - 1.0) > 1e-9 else ''
+    h = hashlib.sha1(f"{MAKER}|{kind}|{c['voice']}|{c['phonemes']}|{RMS[kind]:.5f}{extra}".encode('utf-8')).hexdigest()
     return h[:16]
 
 
@@ -90,7 +94,7 @@ def main():
             for ids in parts:
                 toks = np.array([[0] + list(ids) + [0]], dtype=np.int64)
                 style = style_table[min(len(ids), len(style_table) - 1)].reshape(1, -1).astype(np.float32)
-                feed = {names[0]: toks, names[1]: style, names[2]: np.array([1.0], dtype=np.float32)}
+                feed = {names[0]: toks, names[1]: style, names[2]: np.array([float(c.get('speed', 1.0))], dtype=np.float32)}
                 wav = sess.run(None, feed)[0].reshape(-1)
                 pieces.append(wav)
             y = shape(np.concatenate(pieces), RMS[kind])

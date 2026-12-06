@@ -59,7 +59,7 @@ const waitSilent = () => page.waitForFunction(() => window.__el.speech.bella.pla
 
 // ------------------------------------------------------------------ a run: a line, then the reset
 // A run of Standard Mode, standing still (the game's own frames are not run: only the voice).
-await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g.menuKeys.indexOf('standard'); g.input('enter'); });
+await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g._menuGoto('standard'); g.input('enter'); });
 await page.waitForFunction(() => window.__el.game.state === 'standard');
 await waitSilent();
 await page.waitForTimeout(400);

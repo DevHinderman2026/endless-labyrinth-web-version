@@ -181,7 +181,11 @@ footer.site .share-status { min-height: 1.4em; }
 
 /* The Help page: each topic a button that opens and closes it. */
 section.help-topic { margin: 0.6rem 0; }
-section.help-topic h2 { margin: 0; font-size: 1.15rem; }
+section.help-topic h2, section.help-topic h3.topic-head { margin: 0; font-size: 1.15rem; }
+/* (8.3.0) A group of modes on the Help page: its own heading, its modes under it. */
+section.help-group { margin: 1.4rem 0 0.6rem; }
+section.help-group > h2 { font-size: 1.25rem; margin: 0 0 0.4rem; }
+section.help-group section.help-topic > h3 { margin: 0; font-size: 1.1rem; }
 button.topic-toggle {
   display: block; width: 100%; text-align: left;
   background: var(--panel); color: var(--text);
@@ -190,7 +194,7 @@ button.topic-toggle {
 }
 button.topic-toggle[aria-expanded="true"] { border-color: var(--accent); border-radius: 12px 12px 0 0; }
 div.topic-panel { border: 1px solid var(--accent); border-top: 0; border-radius: 0 0 12px 12px; padding: 0.4rem 1.1rem 1rem; }
-div.topic-panel h3 { margin: 1.3rem 0 0.35rem; }
+div.topic-panel h3, div.topic-panel h4 { margin: 1.3rem 0 0.35rem; font-size: 1.05rem; color: inherit; }
 button.play { background: transparent; color: var(--link); border: 1px solid var(--link); border-radius: 8px; font: inherit; padding: 0.35rem 0.8rem; cursor: pointer; }
 html[data-contrast="high"] button.topic-toggle, html[data-contrast="high"] div.topic-panel { border: 2px solid #fff; }
 

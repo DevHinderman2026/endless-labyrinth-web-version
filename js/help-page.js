@@ -10,7 +10,7 @@
 // The wording matches the device, as the game's does: gestures on a phone or
 // tablet, keys on a computer (Windows included, which reads the site).
 
-import { HELP, helpRoomFor } from './game.js';
+import { HELP, HELP_GROUPS, helpRoomFor } from './game.js';
 import { keyWords } from './keywords.js';
 import { deviceKind, isComputer } from './device.js';
 import { AudioEngine } from './audio.js';
@@ -61,7 +61,9 @@ function setOpen(section, open) {
 
 function isOpen(section) { return section.querySelector('button.topic-toggle').getAttribute('aria-expanded') === 'true'; }
 
-function topicSection(name, items) {
+// (8.3.0) A topic's heading level: 2 for a group of one mode (General, Story Mode, Ultimate Mode, Chaos
+// Mode, Events), 3 for a mode inside Classic Modes or Dark Modes, under the group's own heading.
+function topicSection(name, items, level = 2) {
   const id = 'help-' + slug(name);
   const panelId = id + '-panel';
   const hintId = id + '-hint';
@@ -75,7 +77,7 @@ function topicSection(name, items) {
     let sid = slug(name) + '--' + slug(item.title);
     while (seen.has(sid)) sid += '-2';
     seen.add(sid);
-    panel.append(el('h3', { id: sid, tabindex: '-1', text: words(item.title) }));
+    panel.append(el('h' + (level + 1), { id: sid, tabindex: '-1', text: words(item.title) }));
     panel.append(el('p', { text: words(item.desc) }));
     if (item.sound) {
       const play = el('button', { class: 'play', type: 'button', 'aria-describedby': 'play-hint', 'data-sound': item.sound, 'data-section': name, text: `Play: ${words(item.title)}` });
@@ -83,7 +85,7 @@ function topicSection(name, items) {
       panel.append(el('p', {}, [play]));
     }
   }
-  const section = el('section', { class: 'help-topic', id }, [el('h2', {}, [button]), hint, panel]);
+  const section = el('section', { class: 'help-topic', id }, [el('h' + level, {}, [button]), hint, panel]);
   button.addEventListener('click', () => setOpen(section, !isOpen(section)));
   return section;
 }
@@ -157,7 +159,16 @@ async function playDemo(button, section, item) {
 // ------------------------------------------------------------ the page
 export function buildHelp() {
   const topics = $('topics');
-  for (const [name, items] of HELP) topics.append(topicSection(name, items));
+  // (8.3.0) Grouped as the game's help and its main menu are: a group of several modes is a heading of
+  // its own (Classic Modes, Dark Modes), with each mode's topic under it; each mode's demos are inside
+  // its own topic.
+  for (const g of HELP_GROUPS) {
+    if (g.sections.length === 1) { topics.append(topicSection(g.sections[0][0], g.sections[0][1], 2)); continue; }
+    const gid = 'help-group-' + slug(g.name);
+    const wrap = el('section', { class: 'help-group', id: gid }, [el('h2', { text: `${g.name} (${g.sections.length} modes)` })]);
+    for (const [name, items] of g.sections) wrap.append(topicSection(name, items, 3));
+    topics.append(wrap);
+  }
 
   // The frequently asked questions, already on the page: its hint's numbers.
   const faqHint = $('faq-hint');
@@ -190,7 +201,7 @@ export function buildHelp() {
     const section = target.closest('section.help-topic');
     if (section && !isOpen(section)) setOpen(section, true);
     const focus = target.matches('section') ? target.querySelector('button.topic-toggle') : target;
-    if (focus.tagName === 'H3' && !focus.hasAttribute('tabindex')) focus.setAttribute('tabindex', '-1');
+    if (/^H[34]$/.test(focus.tagName) && !focus.hasAttribute('tabindex')) focus.setAttribute('tabindex', '-1');
     focus.focus();
     target.scrollIntoView();
   };

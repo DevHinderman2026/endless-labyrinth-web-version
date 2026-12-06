@@ -18,7 +18,7 @@ const out = await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio;
   const res = {};
   const start = () => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); }
-    g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter'); g.frame(1 / 30); };
+    g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); g.frame(1 / 30); };
   const frames = (s) => { for (let i = 0; i < Math.round(s * 30); i++) g.frame(1 / 30); };
   // ---- 1: time added in the last two seconds
   start();

@@ -41,7 +41,7 @@ await page.evaluate(() => {
 // ------------------------------------------------------------------ 1. no unplugging in a labyrinth
 await page.evaluate(() => {
   const g = window.__el.game;
-  g.menuIndex = g.menuKeys.indexOf('standard'); g.input('enter');
+  g.menuIndex = g._menuGoto('standard'); g.input('enter');
   g.grid.clear(); g.playerPos = [0, 0]; g.exitPos = [7, 9]; g.timeCredit = null;
   window.__keep = setInterval(() => { g.timeLeft = Math.max(g.timeLeft || 0, 500); }, 200);
 });
@@ -75,14 +75,14 @@ const modes = await page.evaluate(async () => {
   for (const m of ['standard', 'battle', 'tower', 'island', 'findvoice', 'abyss', 'chaos']) {
     t.menu();
     if (m === 'chaos') g._chaosPickNext = () => 'standard';
-    g.menuIndex = g.menuKeys.indexOf(m); g.input('enter'); if (g.state === 'abyss_menu') g.input('enter');
+    g.menuIndex = g._menuGoto(m); g.input('enter'); if (g.state === 'abyss_menu') g.input('enter');
     if (g.state === 'battle_menu') g.input('enter');   // (8.2.0: Battle Mode's menu, then Battle)
     await new Promise((r) => setTimeout(r, 2500));
     const loops = [...a.live].filter((v) => v.loop && v.dry);
     out[m] = { turns: !!(a.turnsNow ? a.turnsNow() : a.turns), flat: loops.filter((v) => !v.dry.wide && !v.dry.panner).map((v) => v.name), n: loops.length };
   }
   // One of the four, in a labyrinth: it plays as a wide pair, which turns.
-  t.menu(); g.menuIndex = g.menuKeys.indexOf('standard'); g.input('enter');
+  t.menu(); g.menuIndex = g._menuGoto('standard'); g.input('enter');
   await new Promise((r) => setTimeout(r, 500));
   await a.prepare('lab_01_cavewind');
   const v = a.play('lab_01_cavewind', { loops: -1, volume: 0.5 });
@@ -102,7 +102,7 @@ check(modes.cave, 'the cave wind, one of the four, now turns with you in a labyr
 const isle = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const mod = await import('./js/modes/ultimate.js');
   const out = { trims: [mod.ISLAND_AIR_TRIM, mod.SEABED_WATER_TRIM, mod.HUM_LEVEL, mod.RIDE_LEVEL] };
-  t.menu(); g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter');
+  t.menu(); g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
   let a = g.ut.world.areas.find((x) => x.kind === 'island');
   for (let k = 0; !a && k < 20; k++) { g._utNewWorld(); a = g.ut.world.areas.find((x) => x.kind === 'island'); }
   if (!a) return out;

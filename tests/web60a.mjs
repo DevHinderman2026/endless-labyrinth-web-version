@@ -86,7 +86,7 @@ check(mono.wide.plan === 'mix' && near(mono.wide.ratio, 1) && mono.wide.lossDb <
 check(mono.single, 'a recording already one channel is used as it is');
 
 // ------------------------------------------------------------------ 2. Battle Mode: placed sounds, and the arena crowd
-await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g.menuKeys.indexOf('battle'); g.input('enter'); g.input('enter'); });   // (8.2.0: Battle Mode's menu, then Battle)
+await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g._menuGoto('battle'); g.input('enter'); g.input('enter'); });   // (8.2.0: Battle Mode's menu, then Battle)
 await page.waitForFunction(() => window.__el.game.state === 'battle');
 await sleep(2500);   // the crowd's long recording is decoded when it is first played
 const bat = await page.evaluate(async () => {
@@ -174,7 +174,7 @@ check(!bat.react && bat.over === 'game_over' && !bat.crowdAfter, '6.1.0: an enem
 // ------------------------------------------------------------------ 2b. (6.0.3) Louder beacons, and the crowd going wild as a wave begins
 await page.evaluate(() => { window.__el.game.input('enter'); });
 await page.waitForFunction(() => window.__el.game.state === 'menu');
-await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g.menuKeys.indexOf('battle'); g.input('enter'); g.input('enter'); });   // (8.2.0: Battle Mode's menu, then Battle)
+await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g._menuGoto('battle'); g.input('enter'); g.input('enter'); });   // (8.2.0: Battle Mode's menu, then Battle)
 await page.waitForFunction(() => window.__el.game.state === 'battle');
 await sleep(1500);
 const wave = await page.evaluate(async () => {
@@ -230,7 +230,7 @@ await page.evaluate(() => { const g = window.__el.game; g.input('enter'); });
 await page.waitForFunction(() => window.__el.game.state === 'menu');
 const chaos = await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio;
-  g.menuIndex = g.menuKeys.indexOf('chaos'); g.input('enter');
+  g.menuIndex = g._menuGoto('chaos'); g.input('enter');
   const out = { first: g.state };
   g.chaosNext = 'battle';
   g._chaosBeginGap(); g.chaosGap = 0; g.updateChaosGap(0.01);
@@ -257,7 +257,7 @@ check(chaos.gap.state !== 'battle' && chaos.gap.busy && chaos.gap.fading && !cha
 // ------------------------------------------------------------------ 4. Ultimate Mode
 await page.evaluate(() => { const g = window.__el.game; g.input('enter'); });
 await page.waitForFunction(() => window.__el.game.state === 'menu');
-await page.evaluate(() => { const g = window.__el.game; g.scores.settings.turnTold = true; g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter'); });
+await page.evaluate(() => { const g = window.__el.game; g.scores.settings.turnTold = true; g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); });
 await sleep(1500);
 const ult = await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio; const u = g.ut;

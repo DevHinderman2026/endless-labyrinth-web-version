@@ -22,6 +22,8 @@ const SENTENCES = [
   [/and in an event each swipe up, down, left or right is one step that way\./g, 'and in an event each press of an arrow key is one step that way.'],
   [/Double tap to choose, like Enter\. In menus, triple tap goes back, and four taps open help\./g, 'Press Enter to choose. In menus, Escape goes back, and H opens help.'],
   [/The main menu has a Gesture Practice, which says the name of every gesture it feels, running, walking backwards, turning and the held finger included\. /g, ''],
+  // (8.3.0: in Settings now.)
+  [/Settings, on the main menu, have a Gesture Practice, which says the name of every gesture it feels, running, walking backwards, turning and the held finger included\. /g, ''],
   [/Flick left or right for a quick turn of 30 degrees, so three flicks are a quarter turn, from one main direction to the next, and six turn you right round\./g,
     'Press the left or right arrow for a quick turn of 30 degrees, so three presses are a quarter turn, from one main direction to the next, and six turn you right round.'],
   [/Slide left or right and keep your finger down to keep turning; lift to stop exactly there\./g, 'Hold the left or right arrow down to keep turning; let go to stop exactly there.'],
@@ -89,6 +91,7 @@ const SENTENCES = [
   [/\bwith a two-finger tap\b/g, 'with Space'],
   // Gesture Practice is not offered on a computer; these are only for safety.
   [/New here\? Try Gesture Practice, on this menu\. /g, ''],
+  [/Try Gesture Practice, in Settings on this menu, to learn the gestures\. /g, ''],
   // Ultimate Mode (web 2.0.0): the compass is C on a keyboard.
   [/To turn it on, put one finger on the screen and hold it still for about one second; hold again to turn it off\. This works in Ultimate Mode only: in every other mode a still finger does nothing\./g,
     'To turn it on, press C; press C again to turn it off. This works in Ultimate Mode only.'],
@@ -137,6 +140,12 @@ const PHRASES = [
   // (8.2.23, Russell, 29 November 2026: on a computer, choosing a mode inside Battle, Driving or The
   // Abyss said "Swipe up and down to choose, press Enter to start": the swipe had no rule here.)
   [/\bSwipe up and down to choose, double tap to start\b/g, 'Use the up and down arrows to choose, press Enter to start'],
+  // (8.3.0: the main menu's groups, Classic Modes, Dark Modes and Settings.)
+  [/\bSwipe up and down to choose, double tap to select\b/g, 'Use the up and down arrows to choose, press Enter to select'],
+  [/\bTriple tap to go back\b/g, 'Press Escape to go back'],
+  // (8.3.0: the Water Park's token machine.)
+  [/\bSwipe up and down to choose, double tap to buy, and triple tap to leave\b/g, 'Use the up and down arrows to choose, press Enter to buy, and Escape to leave'],
+  [/\bSwipe up and down to choose, double tap to buy, triple tap to leave\b/g, 'Use the up and down arrows to choose, press Enter to buy, Escape to leave'],
   [/\bSwipe up and down to choose a section, double tap to open it, triple tap to leave\b/g,
     'Use the up and down arrows to choose a section, Enter to open it, Escape to leave'],
   [/\bSwipe up and down to move along that list, double tap a section to open it, and triple tap to come back out\b/g,

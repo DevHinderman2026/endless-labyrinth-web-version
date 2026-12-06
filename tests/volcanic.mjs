@@ -116,18 +116,18 @@ await page.evaluate(async () => {
 const menu = await page.evaluate(() => {
   const g = window.__el.game; const t = window.__t;
   const keys = g.menuKeys.slice();
-  g.menuIndex = g.menuKeys.indexOf('drive'); t.said.length = 0; g.input('enter');
+  g.menuIndex = g._menuGoto('drive'); t.said.length = 0; g.input('enter');
   const st1 = g.state; const s1 = t.said.slice();
   g.input('down'); const s2 = t.said[t.said.length - 1];
   g.input('down'); const s3 = t.said[t.said.length - 1];
   g.input('down'); const s4 = t.said[t.said.length - 1];
   g.input('back'); const st2 = g.state;
-  g.menuIndex = g.menuKeys.indexOf('drive'); g.input('enter'); g.input('enter'); const st3 = g.state;
-  t.menu(); g.menuIndex = g.menuKeys.indexOf('drive'); g.input('enter'); g.input('down'); t.said.length = 0; g.input('enter'); const st4 = g.state;
+  g.menuIndex = g._menuGoto('drive'); g.input('enter'); g.input('enter'); const st3 = g.state;
+  t.menu(); g.menuIndex = g._menuGoto('drive'); g.input('enter'); g.input('down'); t.said.length = 0; g.input('enter'); const st4 = g.state;
   return { keys, st1, s1, s2, s3, s4, st2, st3, st4, said4: t.said.slice(), vcKey: keys.includes('volcanic') };
 });
 check(menu.st1 === 'drive_menu' && /Driving\. Swipe up and down/.test(menu.s1.join(' ')), 'Driving Mode on the main menu opens its own menu: ' + menu.s1.join(' | '));
-check(menu.s2 === 'Volcanic Caves' && menu.s3 === 'Back to the main menu' && menu.s4 === 'Driving Mode', 'it offers Driving Mode, Volcanic Caves, and Back');
+check(menu.s2 === 'Volcanic Caves' && menu.s3 === 'Back to Classic Modes' && menu.s4 === 'Driving Mode', 'it offers Driving Mode, Volcanic Caves, and Back');
 check(menu.st2 === 'menu', 'Back (triple tap) returns to the main menu');
 check(menu.st3 === 'drive', 'Driving Mode, chosen there, starts the road as before');
 check(menu.st4 === 'volcanic' && menu.said4.length === 0, 'Volcanic Caves, chosen there, starts Volcanic Caves at once, with no announcement: ' + JSON.stringify(menu.said4));
@@ -356,7 +356,7 @@ check(chaos.won >= 10, `the second wins the level (${chaos.won} points, now ${ch
 // when the beeping starts"; and the car's top speed 1.7 times faster, the acceleration as it was.)
 const echo = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const a = window.__el.audio; const V = await import('./js/modes/volcanic.js');
-  t.menu(); g.menuIndex = g.menuKeys.indexOf('drive'); g.startVolcanic();
+  t.menu(); g.menuIndex = g._menuGoto('drive'); g.startVolcanic();
   t.frames(0.5);
   const out = {};
   const into = () => { const vc = g.vc; t.straight(); g.playerPos = [0, -44]; vc.speed = 6; g.input('accel_on'); for (let i = 0; i < 40 && !vc.drop; i++) g._f(1 / 30); g.input('accel_off'); return vc; };

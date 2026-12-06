@@ -44,30 +44,6 @@
    "file": "ultimate-ed016cda70.elpack",
    "bytes": 3043767
   },
-  "voice-bella": {
-   "file": "voice-bella-4b5e2c4efb.elpack",
-   "bytes": 13444885
-  },
-  "voice-guide": {
-   "file": "voice-guide-d4899f01ed.elpack",
-   "bytes": 2916750
-  },
-  "voice-cast": {
-   "file": "voice-cast-134dba91e5.elpack",
-   "bytes": 23138282
-  },
-  "voice-cast2": {
-   "file": "voice-cast2-a91c67f1ff.elpack",
-   "bytes": 23144937
-  },
-  "voice-cast3": {
-   "file": "voice-cast3-6626f8e898.elpack",
-   "bytes": 23136578
-  },
-  "voice-cast4": {
-   "file": "voice-cast4-bbc3279a26.elpack",
-   "bytes": 8728794
-  },
   "abyss": {
    "file": "abyss-8f37f14cdc.elpack",
    "bytes": 644535
@@ -89,8 +65,8 @@
    "bytes": 9667803
   },
   "story-voice": {
-   "file": "story-voice-b4eb7edc04.elpack",
-   "bytes": 5449735
+   "file": "story-voice-cb7ff25623.elpack",
+   "bytes": 5706542
   },
   "edge": {
    "file": "edge-4c98217e17.elpack",
@@ -103,6 +79,38 @@
   "volcanic": {
    "file": "volcanic-81d60fb9da.elpack",
    "bytes": 753553
+  },
+  "cursed-voice": {
+   "file": "cursed-voice-95d04bb00c.elpack",
+   "bytes": 271984
+  },
+  "voice-bella": {
+   "file": "voice-bella-69dd6cccce.elpack",
+   "bytes": 13948320
+  },
+  "voice-guide": {
+   "file": "voice-guide-d4899f01ed.elpack",
+   "bytes": 2916750
+  },
+  "voice-cast": {
+   "file": "voice-cast-134dba91e5.elpack",
+   "bytes": 23138282
+  },
+  "voice-cast2": {
+   "file": "voice-cast2-a91c67f1ff.elpack",
+   "bytes": 23144937
+  },
+  "voice-cast3": {
+   "file": "voice-cast3-6626f8e898.elpack",
+   "bytes": 23136578
+  },
+  "voice-cast4": {
+   "file": "voice-cast4-bbc3279a26.elpack",
+   "bytes": 8728794
+  },
+  "cursed": {
+   "file": "cursed-97aa5ffdae.elpack",
+   "bytes": 641273
   }
  }
 }

@@ -1,0 +1,1308 @@
+// The Cursed Park (web 8.3.0, Russell's design, 5 December 2026; website only).
+//
+// The Water Park's dark twin, its own entry under Dark Modes on the main menu. A wizard has cursed the
+// park: there is no park air at all, only silence, and the rides have come alive and hunt you, each
+// attacking with its own Water Park mechanic. You carry a pistol that shoots lightning: one hit destroys
+// a ride (the pistol's crackle, then a thunderclap); a miss is the crackle alone, and the shot is gone.
+// There is no clock: you have lives, three to start, and any hit costs one. Endless, in levels.
+//
+// How each ride hunts you:
+//   the water slide    heard by its staircase beacon; it closes in, then rushes at you down its chute
+//                      (its rush): sidestep it, a step to either side, or shoot it first.
+//   the tipping bucket drifts toward you as it fills, louder as it fills; then stops, and its bell
+//                      counts three, two, one, a second apart, and it dumps: be clear of it by then. On
+//                      the first levels it fills at about half the regular park's speed.
+//   the wave pool      sends waves at you: you hear each rise before it breaks; stand still as it breaks.
+//   the ducks          a duck flies straight at you, quacking, as at the Duck Stand; shoot it first.
+//   the diving pool    cannot move, so its water spreads toward you, its lapping edge drawing closer. If
+//                      it reaches you, you are pulled under: find the way up by its bell before your breath
+//                      runs out, or lose a life. Shoot its centre (the diving board) to destroy it.
+// Sleeping rides make no sound at all: you hear only what is hunting you. Rides hunting at once: 1 on
+// levels 1 to 3, 2 on 4 to 6, 3 on 7 to 9, 4 on 10 to 12, all 5 from level 13. Their speed: 2.5 units a
+// second on level 1, a quarter more each level, with no limit (a walk is about 6).
+//
+// After every ride of a level is down, a break of fifteen seconds, with no war horn, to collect lightning
+// cartridges (the game's usual cartridge beacon; a new electric charge-up as you take one). During a level
+// a cartridge appears only while you hold two shots or fewer, one at a time, so you are never stuck.
+//
+// The wizard who cast the curse watches you (the mode only, never in Chaos). He gives the extra lives,
+// by chance, for play that catches his eye: a clean level (1 in 4), no wasted shots (1 in 3), a close
+// call (1 in 2: the slide struck mid-rush, the bucket during its count), a double strike (1 in 2: two
+// rides within three seconds). In every break he re-casts the curse: his incantation rises across the
+// fifteen seconds, and ends in a crack of magic as the next rides wake. Every tenth level, while he is
+// free, he fights you himself: his magical aura marks where he is; he circles you, and each hit makes
+// him vanish with a crack and reappear elsewhere; every eight seconds his incantation rises for three
+// and a bolt strikes where you stood when it began: be three steps away by then. Now and then a ride
+// hunts you too, one at a time. Five hits at level 10, two more each time he returns, and he is faster
+// each time (3, 3.5, 4 units a second), his distractions sooner. Each defeat: two more lives and ten
+// shots, then the curse lifts for a free park of sixty seconds (the regular Water Park, nothing can
+// hurt you; two shots for each attraction, and a one in four chance of a life, one at most); then he
+// returns, and the silence with him.
+//
+// Once a run, at a random moment in an ordinary level between 11 and 39, he holds the curse still and
+// confesses. Hold your fire for ten seconds to spare him: the curse breaks for good, and the run ends
+// with two minutes of the normal Water Park, each attraction worth five rides ("Curse broken"). Strike
+// him down: he is gone for good, and the curse runs wild until your lives run out: no warning in the
+// breaks, one more ride at once, rides that borrow one another's attacks, and every ride counts twice
+// ("Curse unbroken"). (The help does not tell this part.)
+//
+// Chaos Mode has Cursed Park stages too (js/modes/chaos.js): no wizard at all, 1 ride the first time in
+// a run and one more each time, at most five; a hit costs 25 health; only a destroyed ride adds time,
+// ten seconds; lightning shots are kept for the whole Chaos run, five to start.
+//
+// The new sounds (the pistol's crackle, the charge-up, the wizard's incantation, magic crack, aura,
+// footsteps, cries and scream) are Pixabay recordings in the cursed pack (tools/cursed/make_sounds.py,
+// credits.html). Should that pack not be there, the nearest sounds the game has stand in for them
+// (CP_STAND_INS), and the crackle is made by the game. The wizard's lines are Kokoro recordings
+// (vc_<id>, the cursed-voice pack); without them the device's voice says them.
+
+import { aliasRecording, addMade } from './events/sounds.js';
+import { CastVoices } from '../voice.js';
+import { RULES } from '../sound-rules.js';
+import { AB_THUNDERS } from './abyss.js';
+import {
+  PK_STAIRS, PK_RUSH, PK_BUCKET_FILL, PK_BUCKET_DUMP, PK_BUCKET_BELL, PK_WAVES_LOOP, PK_WAVE, PK_QUACK, PK_BOARD,
+  PK_PING, PK_SPLASH, PK_WADE, PK_STROKES, PK_BELL, PK_DUCK_AIM, PK_WAVE_BREAK, PK_WAVE_HIT, PK_DRENCH, PK_BREATH,
+  PK_BREATH_WARN, PK_TAKE, PK_BOARD_EVERY, PK_ROOM, PK_SEND, STATE as PK_STATE, fillFor, waveEveryFor,
+} from './park.js';
+
+export const STATE = 'cursed';
+export const BOARD = 'cursed';
+
+// ------------------------------------------------------------------ constants
+export const CP_STEP = 3.0;
+export const CP_LIMIT = 45.0;                   // the fence: this far each way from the middle
+export const CP_LIVES = 3;
+export const CP_START_SHOTS = 5;
+export const CP_KINDS = ['slide', 'bucket', 'wave', 'duck', 'dive'];
+export const CP_RIDES = [[1, 1], [4, 2], [7, 3], [10, 4], [13, 5]];   // from level, rides hunting at once
+export const CP_SPEED = [2.5, 0.25];           // units a second on level 1, and more each level
+export const CP_SPAWN = [26.0, 34.0];          // a ride wakes this far from you
+export const CP_AIM = PK_DUCK_AIM;             // a shot takes what is within about 50 degrees of straight ahead
+export const CP_RANGE = 75.0;                  // ... and this near
+export const CP_HURT_GRACE = 2.0;              // seconds after a hit before another can land
+export const CP_BREAK = 15.0;                  // seconds of break between levels
+export const CP_BREAK_CARTS = [2, 4];          // cartridges in a break
+export const CP_FIGHT_CARTS = [4, 6];          // ... in the break before the wizard's fight
+export const CP_CART_SHOTS = [1, 3];
+export const CP_CART_NEAR = [9.0, 30.0];       // a break's cartridges: within about ten steps
+export const CP_LOW = 2;                       // shots or fewer: a cartridge appears during a level
+export const CP_TAKE = 3.0;                    // units: near enough to take a cartridge
+export const CP_BONUS_CHANCE = 1 / 3;          // a destroyed ride drops shots
+export const CP_BONUS = [2, 3];
+export const CP_DOUBLE = 3.0;                  // seconds: two rides this close together are a double strike
+export const CP_FEATS = { clean: 1 / 4, nowaste: 1 / 3, close: 1 / 2, double: 1 / 2 };
+export const CP_TAUNT = 1 / 3;                 // a taunt on about one lost life in three
+// The slide.
+export const CP_SLIDE_CHARGE = 14.0;           // units: it rushes from this near
+export const CP_SLIDE_WINDUP = 0.7;            // seconds of its rush heard before it moves
+export const CP_SLIDE_RUSH = 18.0;             // units a second down its chute
+export const CP_SLIDE_PAST = 10.0;             // it rushes on this far past where you stood
+export const CP_SLIDE_HIT = 2.5;               // units: caught by it
+export const CP_SLIDE_REST = 2.5;              // seconds before it can rush again
+// The bucket.
+export const CP_BUCKET_DRIFT = 0.6;            // of the ride speed
+export const CP_COUNT = 3;                     // its bell's count before the dump
+// The wave pool.
+export const CP_WAVE_KEEP = 8.0;               // it comes no nearer than this
+export const CP_WAVE_REACH = 35.0;             // its waves reach you from this near
+// The ducks.
+export const CP_DUCK_FROM = 24.0;
+export const CP_DUCK_CIRCLE = 2.0;             // seconds circling before it flies at you
+export const CP_DUCK_QUACK = 1.0;
+export const CP_DUCK_HIT = 1.5;
+// The diving pool.
+export const CP_POOL_START = 3.0;              // its water's reach as it wakes, and again after you surface
+export const CP_POOL_RATE = 0.35;              // of the ride speed: how fast its water spreads
+export const CP_LAP_EVERY = 0.7;               // seconds between the laps of its edge
+export const CP_UP_FROM = [12.0, 18.0];        // under the water: the way up is this far off
+// The wizard.
+export const CP_FIGHT_EVERY = 10;
+export const CP_FIGHT_HITS = [5, 2];           // hits to defeat him: at level 10, and more each return
+export const CP_FIGHT_SPEED = [3.0, 0.5];
+export const CP_FIGHT_RADIUS = 15.0;
+export const CP_CAST_EVERY = 8.0;              // seconds from one cast to the next
+export const CP_CAST_RISE = 3.0;               // his incantation before the bolt
+export const CP_BOLT_SAFE = 3 * CP_STEP;       // three steps away from the bolt is safe
+export const CP_VANISH = 1.5;                  // seconds gone after a hit
+export const CP_DISTRACT = [[20, 40], [15, 35], [10, 30]];
+export const CP_PRIZE_LIVES = 2;
+export const CP_PRIZE_SHOTS = 10;
+export const CP_FREE_SECONDS = 60.0;
+export const CP_FREE_SHOTS = 2;
+export const CP_FREE_LIFE = 1 / 4;
+export const CP_INCANT_LEVEL = 0.32;           // the incantation at its loudest: quiet, never over a beacon
+export const CP_CONFESS_FROM = [11, 39];
+export const CP_CONFESS_HOLD = 10.0;           // seconds of held fire that spare him
+export const CP_FINALE_SECONDS = 120.0;
+export const CP_FINALE_WORTH = 5;              // an attraction in the finale: as five rides
+// Chaos (no wizard).
+export const CP_CHAOS_RIDES = [1, 1, 5];
+export const CP_CHAOS_HURT = 25;
+export const CP_CHAOS_TIME = 10.0;
+export const CP_CHAOS_SHOTS = 5;
+// Sounds.
+export const CP_CRACKLE = 'cp_crackle';        // the pistol (the cursed pack; made by the game without it)
+export const CP_CHARGE = 'cp_charge';          // a lightning shot gained
+export const CP_INCANT = 'cp_incantation';     // the wizard re-casting the curse, and before each bolt
+export const CP_CRACK = 'cp_crack';            // a crack of magic
+export const CP_AURA = 'cp_aura';              // the wizard, where he stands (looped)
+export const CP_STEPS = ['cp_step_1', 'cp_step_2', 'cp_step_3'];
+export const CP_CRIES = ['cp_cry_1', 'cp_cry_2', 'cp_cry_3'];
+export const CP_SCREAM = 'cp_scream';
+export const CP_CART = 'ammo_beacon';          // the game's usual cartridge beacon
+export const CP_HURT = 'player_hit';
+export const CP_STAND_INS = {
+  [CP_CHARGE]: ['evt_power_up', 'ammo'],
+  [CP_INCANT]: ['evt_ghost_whispers', 'evt_magic_spell'],
+  [CP_CRACK]: ['evt_magic_wand', 'evt_magic_twinkle'],
+  [CP_AURA]: ['evt_energy_hum', 'evt_crystal_hum'],
+  cp_step_1: ['step_stone_1'], cp_step_2: ['step_stone_2'], cp_step_3: ['step_stone_3'],
+  cp_cry_1: ['evt_ghost_moan'], cp_cry_2: ['evt_zombie_groan'], cp_cry_3: ['evt_ghost_moan'],
+  [CP_SCREAM]: ['ed_scream', 'evt_ghost_moan'],
+};
+export const CP_RECORDINGS = [CP_CHARGE, CP_INCANT, CP_CRACK, CP_AURA, ...CP_STEPS, ...CP_CRIES, CP_SCREAM];
+
+// The wizard's lines (Russell chose each one in the selector, 5 December 2026). Recorded in his own
+// Kokoro voice (bm_lewis, at 0.88), in the cursed-voice pack; the device's voice without it.
+export const WIZARD_LINES = {
+  impressed: ['Not bad. Take this, before I change my mind.', 'Impressive. Annoyingly so.', 'Clever. Very clever.'],
+  taunt: ['Is that all?', 'The rides are hungry tonight.', 'Careful. You only have so many.'],
+  fight: ['Enough. I will deal with you myself.', 'You have broken my rides. Now face their maker.', 'So, you have come this far. Let us see how far you fall.', 'My rides have failed me. I shall not.'],
+  return: ['Did you think it would last? The curse returns.', 'I am never truly gone.', 'Silence, once more.'],
+  confess: ['Wait. I wanted power. The curse gave it to me, and then it took me too. I cannot stop casting it. Strike me down, or let me go.'],
+  spared: ['Mercy. I had forgotten what it sounds like. The curse is broken. Go, enjoy what I took from you.'],
+};
+// (Russell chose voice 6 of the samples by ear, 5 December 2026: Lewis, British, a little slower.)
+export const WIZARD_VOICE = 'bm_lewis';
+export const WIZARD_SPEED = 0.88;
+export function wizardLine(type, n) { const t = WIZARD_LINES[type]; return t && t[n - 1] ? { id: `cursed.wizard.${type}.${n}`, text: t[n - 1] } : null; }
+
+const RATE = 44100;
+
+// ------------------------------------------------------------------ helpers
+const rand = Math.random;
+const uniform = (a, b) => a + (b - a) * rand();
+const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
+const choice = (arr) => arr[Math.floor(rand() * arr.length)];
+const plural = (n, word, many = word + 's') => (n === 1 ? word : many);
+const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const TAU = Math.PI * 2;
+const at = (from, bearing, d) => [from[0] + Math.sin(bearing) * d, from[1] - Math.cos(bearing) * d];
+
+export function ridesFor(level) { let n = 1; for (const [from, k] of CP_RIDES) if (level >= from) n = k; return n; }
+export function speedFor(level) { return CP_SPEED[0] + CP_SPEED[1] * Math.max(0, level - 1); }
+// The bucket: about half the regular park's speed at first (12 seconds), quicker each level.
+export function bucketFillFor(level) { return Math.max(CP_COUNT + 1.5, 2 * fillFor(1) - 0.5 * Math.max(0, level - 1)); }
+export function waveGapFor(level) { return waveEveryFor(level); }
+export function isFightLevel(level) { return level > 0 && level % CP_FIGHT_EVERY === 0; }
+export function fightHits(k) { return CP_FIGHT_HITS[0] + CP_FIGHT_HITS[1] * k; }
+export function fightSpeed(k) { return CP_FIGHT_SPEED[0] + CP_FIGHT_SPEED[1] * k; }
+export function pickConfessLevel() {
+  for (;;) { const n = randint(CP_CONFESS_FROM[0], CP_CONFESS_FROM[1]); if (!isFightLevel(n)) return n; }
+}
+// The kinds for a level: never the same kind twice at once.
+export function dealRides(n) {
+  const deck = [...CP_KINDS];
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  return deck.slice(0, Math.min(n, deck.length));
+}
+
+// ------------------------------------------------------------------ the game's own sound
+// The pistol's crackle, should its Pixabay recording not be there: a short burst of electric
+// snaps over a fizzing hiss, brighter than any thunder.
+export function crackleSound() {
+  const n = Math.floor(RATE * 0.45);
+  const L = new Float64Array(n); const Rr = new Float64Array(n);
+  let seed = 11;
+  const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
+  let hp = 0; let last = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    const x = noise();
+    hp = 0.6 * (hp + x - last); last = x;
+    const env = Math.exp(-t / 0.12) * Math.min(1, t / 0.004);
+    const v = hp * 0.35 * env;
+    L[i] = v; Rr[i] = v;
+  }
+  for (let k = 0; k < 14; k++) {
+    const start = Math.floor(RATE * (0.002 + Math.pow(rand(), 1.6) * 0.32));
+    const len = Math.floor(RATE * uniform(0.002, 0.008));
+    const amp = uniform(0.4, 0.9) * Math.exp(-start / RATE / 0.2);
+    const pan = uniform(0.6, 1.0);
+    for (let j = 0; j < len && start + j < n; j++) {
+      const s = noise() * amp * (1 - j / len);
+      L[start + j] += s * (k % 2 ? pan : 1); Rr[start + j] += s * (k % 2 ? 1 : pan);
+    }
+  }
+  for (let i = 0; i < n; i++) { L[i] = clamp(L[i], -1, 1) * 30000; Rr[i] = clamp(Rr[i], -1, 1) * 30000; }
+  return [L, Rr];
+}
+
+export function makeCursedSounds(audio) {
+  if (!audio.has(CP_CRACKLE)) addMade(audio, CP_CRACKLE, crackleSound());
+}
+
+// ------------------------------------------------------------------ the game's methods
+const mixin = {
+  startCursedPark() {
+    this.state = STATE;
+    this.resetGameState();
+    this.state = STATE;
+    this._syncRoom();
+    this._wake(true);
+    if (this.ambienceChannel) { this.ambienceChannel.stop(); this.ambienceChannel = null; }
+    if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
+    this._cpBegin({ chaos: false });
+  },
+
+  // A run (or, with chaos, a Chaos stage: cpChaos says how many rides).
+  _cpBegin({ chaos, rides = 1 }) {
+    try { makeCursedSounds(this.audio); } catch (e) { /* made when the sounds are there */ }
+    this.cpNames = new Map(this._cpNames());
+    for (const [stem, name] of this.cpNames) if (name) this.audio.prepare(name, `cursed:${stem}`);
+    for (const n of [PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH]) if (this.audio.has(n)) this.audio.prepare(n, `cursed:${n}`);
+    this.playerPos = [0.0, 0.0];
+    this.arenaLimit = CP_LIMIT;
+    this.stride = null;
+    const prev = this.cp;
+    if (prev) this._cpSilence(prev);
+    this.cp = {
+      run: this.runId, chaos, level: 0, lives: CP_LIVES, shots: chaos ? (this.cpChaosShots ?? CP_CHAOS_SHOTS) : CP_START_SHOTS,
+      score: 0, destroyed: 0, rides: [], carts: [], brk: null, fight: null, fights: 0, defeats: 0,
+      wizard: chaos ? 'none' : 'free', confessAt: chaos ? 0 : pickConfessLevel(), confess: null, wild: false,
+      grace: 0, clock: 0, lastStepAt: -1e9, lastKill: -1e9, under: null, wait: null, inPark: false, park: null,
+      lvl: null, mark: '', incant: null, speaker: null, done: false, chaosRides: rides,
+    };
+    if (chaos) { this._cpLevel(); return; }
+    this._cpLevel();
+  },
+
+  _cpNames() {
+    const a = this.audio;
+    const pick = (name) => {
+      if (a.has(name)) return name;
+      for (const s of CP_STAND_INS[name] || []) {
+        if (a.has(s)) return s;
+        const al = aliasRecording(a, s, `event_sfx_file_${s}`);
+        if (al) return al;
+      }
+      return null;
+    };
+    return [[CP_CRACKLE, a.has(CP_CRACKLE) ? CP_CRACKLE : null], ...CP_RECORDINGS.map((n) => [n, pick(n)])];
+  },
+
+  _cpName(stem) {
+    if (!this.cpNames) this.cpNames = new Map(this._cpNames());
+    return this.cpNames.get(stem) || null;
+  },
+
+  // A sound of the park (in its hall's echo, as the Water Park's), from a place if given.
+  _cpPlay(name, opts = {}) { return name && this.audio.has(name) ? this.audio.play(name, { send: PK_SEND, ...opts }) : null; },
+
+  // How loud a thing is from where you are: [left, right, distance], never under `floor`.
+  _cpLevels(pos, gain, range = 70.0, floor = 0.12) {
+    const dx = pos[0] - this.playerPos[0]; const dy = pos[1] - this.playerPos[1];
+    const d = Math.hypot(dx, dy);
+    const pan = d > 0 ? dx / d : 0.0;
+    const v = Math.min(1.0, Math.max(floor, 1.0 - d / range) * gain);
+    return [v * (1.0 - Math.max(0.0, pan)), v * (1.0 - Math.max(0.0, -pan)), d];
+  },
+
+  _cpShot(name, pos, gain = 1.0, keep = true) {
+    if (!name) return null;
+    const [l, r] = this._cpLevels(pos, gain);
+    return this._cpPlay(name, { at: pos, volume: Math.max(l, r), keep });
+  },
+
+  // ---------------------------------------------------------------- levels
+  _cpLevel() {
+    const cp = this.cp;
+    cp.level += 1;
+    cp.brk = null;
+    this._cpClearCarts();
+    cp.lvl = { lost: false, missed: false, kills: 0 };
+    cp.confessIn = null;
+    if (!cp.chaos && cp.wizard === 'free' && isFightLevel(cp.level)) { this._cpFightBegin(); return; }
+    let n = cp.chaos ? cp.chaosRides : ridesFor(cp.level);
+    if (cp.wild) n = Math.min(CP_KINDS.length, n + 1);
+    const kinds = dealRides(n);
+    const base = uniform(0, TAU);
+    kinds.forEach((kind, i) => this._cpWake(kind, base + i * TAU / kinds.length + uniform(-0.4, 0.4)));
+    if (!cp.chaos) this.tts.speak(`Level ${cp.level}.`, { interrupt: true });
+    if (!cp.chaos && cp.wizard === 'free' && cp.level === cp.confessAt) cp.confessIn = uniform(5.0, 12.0);
+  },
+
+  // A ride wakes and hunts you, from this bearing.
+  _cpWake(kind, bearing = uniform(0, TAU), distract = false) {
+    const cp = this.cp;
+    const pos = this._cpInside(at(this.playerPos, bearing, uniform(...CP_SPAWN)));
+    const r = { kind, attack: kind, pos, alive: true, voice: null, t: 0, phase: 'approach', distract, frozen: false };
+    if (kind === 'dive') { r.reach = CP_POOL_START; r.lap = 0; r.bounce = uniform(0, PK_BOARD_EVERY); r.attack = 'dive'; }
+    this._cpAttackBegin(r);
+    cp.rides.push(r);
+    return r;
+  },
+
+  _cpInside(p) { const lim = CP_LIMIT - 2.0; return [clamp(p[0], -lim, lim), clamp(p[1], -lim, lim)]; },
+
+  // A ride's next attack: its own; in the wild curse, now and then another ride's (the diving pool
+  // cannot move, so it keeps its own).
+  _cpAttackBegin(r) {
+    const cp = this.cp;
+    if (r.kind !== 'dive') r.attack = cp.wild && rand() < 0.5 ? choice(['slide', 'bucket', 'wave', 'duck']) : r.kind;
+    r.t = 0;
+    if (r.attack === 'slide') { r.phase = 'approach'; r.rest = r.rest || 0; }
+    else if (r.attack === 'bucket') { r.phase = 'fill'; r.counted = 0; r.fill = bucketFillFor(cp.chaos ? 1 + 3 * ((this.chaosCursedCount || 1) - 1) : cp.level); }
+    else if (r.attack === 'wave') { r.phase = 'roll'; r.next = uniform(1.5, waveGapFor(this._cpHardness())); r.wave = null; }
+    else if (r.attack === 'duck') { r.phase = 'circle'; r.angle = Math.atan2(r.pos[0] - this.playerPos[0], -(r.pos[1] - this.playerPos[1])); r.quack = 0; }
+  },
+
+  // How hard the rides are: the level (in Chaos, by the stage, as a level three apart each time).
+  _cpHardness() { const cp = this.cp; return cp.chaos ? 1 + 3 * ((this.chaosCursedCount || 1) - 1) : cp.level; },
+  _cpSpeed() { return speedFor(this._cpHardness()); },
+
+  _cpAlive() { return this.cp.rides.filter((r) => r.alive); },
+
+  // ---------------------------------------------------------------- the rides
+  _cpUpdateRides(dt) {
+    const cp = this.cp;
+    const v = this._cpSpeed();
+    for (const r of cp.rides) {
+      if (!r.alive) continue;
+      if (r.frozen) { this._cpRideSound(r, 0); continue; }
+      r.t += dt;
+      const towards = (speed, keep = 0) => {
+        const d = dist2(r.pos, this.playerPos);
+        if (d <= keep + 0.01) return d;
+        const k = Math.min(speed * dt, d - keep) / d;
+        r.pos = this._cpInside([r.pos[0] + (this.playerPos[0] - r.pos[0]) * k, r.pos[1] + (this.playerPos[1] - r.pos[1]) * k]);
+        return dist2(r.pos, this.playerPos);
+      };
+      if (r.attack === 'slide') this._cpSlide(r, dt, v, towards);
+      else if (r.attack === 'bucket') this._cpBucket(r, dt, v, towards);
+      else if (r.attack === 'wave') this._cpWave(r, dt, v, towards);
+      else if (r.attack === 'duck') this._cpDuck(r, dt, v);
+      else if (r.attack === 'dive') this._cpPool(r, dt, v);
+      if (this.cp !== cp || !r.alive) continue;
+      this._cpRideSound(r, dt);
+    }
+  },
+
+  // A ride's own sound, from where it is: the slide's staircase beacon, the bucket filling, the wave
+  // pool's waves, a duck's quacks, the diving board's bounces. Frozen: silent.
+  _cpRideSound(r, dt) {
+    if (r.frozen || !r.alive) { if (r.voice) { r.voice.fadeout(200); r.voice = null; } return; }
+    const loop = { slide: PK_STAIRS, bucket: PK_BUCKET_FILL, wave: PK_WAVES_LOOP }[r.kind];
+    if (loop && this.audio.has(loop)) {
+      if (r.rush && r.kind === 'slide') { if (r.voice) { r.voice.fadeout(120); r.voice = null; } }
+      else {
+        if (!r.voice || !r.voice.busy) r.voice = this._cpPlay(loop, { loops: -1, volume: 0.0, fadeMs: 200 });
+        let gain = 1.0;
+        if (r.kind === 'bucket') gain = r.attack === 'bucket' && r.phase === 'fill' ? 0.6 + 0.4 * clamp(r.t / r.fill, 0, 1) : 0.75;
+        const [l, rr] = this._cpLevels(r.pos, gain);
+        if (r.voice) r.voice.setVolume(l, rr, this._behind(r.pos));
+      }
+    }
+    if (r.rush && r.rush.voice) { const [l, rr] = this._cpLevels(r.pos, 1.0, 60, 0.3); r.rush.voice.setVolume(l, rr, this._behind(r.pos)); }
+    if (r.kind === 'duck') {
+      r.quack -= dt;
+      if (r.quack <= 0) { r.quack = CP_DUCK_QUACK * uniform(0.85, 1.15); this._cpShot(PK_QUACK, r.pos, 1.0, false); }
+    }
+    if (r.kind === 'dive') {
+      r.bounce -= dt;
+      if (r.bounce <= 0) { r.bounce = PK_BOARD_EVERY; this._cpShot(PK_BOARD, r.pos, 1.0, false); }
+    }
+  },
+
+  // The slide: closes in, then rushes down its chute at where you stood.
+  _cpSlide(r, dt, v, towards) {
+    r.rest = Math.max(0, (r.rest || 0) - dt);
+    if (r.phase === 'approach') {
+      const d = towards(v, 2.0);
+      if (d <= CP_SLIDE_CHARGE && r.rest <= 0) {
+        r.phase = 'windup'; r.t = 0;
+        r.target = [...this.playerPos];
+        const voice = this.audio.has(PK_RUSH) ? this._cpPlay(PK_RUSH, { volume: 0.0, keep: true }) : null;
+        r.rush = { voice };
+      }
+      return;
+    }
+    if (r.phase === 'windup') {
+      if (r.t < CP_SLIDE_WINDUP) return;
+      r.phase = 'rush'; r.t = 0;
+      const dx = r.target[0] - r.pos[0]; const dy = r.target[1] - r.pos[1];
+      const d = Math.hypot(dx, dy) || 1;
+      r.dir = [dx / d, dy / d];
+      r.left = d + CP_SLIDE_PAST;
+      r.caught = false;
+      return;
+    }
+    if (r.phase === 'rush') {
+      const step = Math.min(r.left, CP_SLIDE_RUSH * dt);
+      r.left -= step;
+      r.pos = this._cpInside([r.pos[0] + r.dir[0] * step, r.pos[1] + r.dir[1] * step]);
+      if (!r.caught && dist2(r.pos, this.playerPos) < CP_SLIDE_HIT) { r.caught = true; this._cpHurt(r); if (!r.alive || !this.cp) return; }
+      if (r.left <= 0.01) {
+        if (r.rush && r.rush.voice) r.rush.voice.fadeout(200);
+        r.rush = null;
+        this._cpShot(PK_SPLASH, r.pos, 0.7, false);
+        r.rest = CP_SLIDE_REST;
+        this._cpAttackBegin(r);
+      }
+    }
+  },
+
+  // The bucket: drifts toward you as it fills; at three seconds to go it stops and counts; then dumps.
+  _cpBucket(r, dt, v, towards) {
+    if (r.phase === 'fill') {
+      if (r.t < r.fill - CP_COUNT) towards(v * CP_BUCKET_DRIFT, 0.5);
+      const due = CP_COUNT - Math.ceil(r.fill - r.t - 1e-9) + 1;
+      if (due >= 1 && due <= CP_COUNT && r.counted < due) {
+        r.counted = due;
+        if (r.bell) { try { r.bell.fadeout(250); } catch (e) { /* gone */ } }
+        r.bell = this._cpShot(PK_BUCKET_BELL, r.pos, 1.0, true);
+      }
+      if (r.t >= r.fill) {
+        if (r.bell) { try { r.bell.fadeout(250); } catch (e) { /* gone */ } r.bell = null; }
+        this._cpShot(PK_BUCKET_DUMP, r.pos, 1.0, true);
+        const d = dist2(r.pos, this.playerPos);
+        if (d < PK_DRENCH) this._cpHurt(r);
+        if (this.cp && r.alive) this._cpAttackBegin(r);
+      }
+    }
+  },
+
+  _cpBucketCounting(r) { return r.attack === 'bucket' && r.phase === 'fill' && r.t >= r.fill - CP_COUNT; },
+
+  // The wave pool: rolls toward you, keeping its distance, and sends its waves.
+  _cpWave(r, dt, v, towards) {
+    const d = towards(v * 0.5, CP_WAVE_KEEP);
+    if (!r.wave) {
+      r.next -= dt;
+      if (r.next <= 0 && d <= CP_WAVE_REACH) {
+        r.next = waveGapFor(this._cpHardness());
+        const toward = d > 0 ? [(r.pos[0] - this.playerPos[0]) / d, (r.pos[1] - this.playerPos[1]) / d] : [0, -1];
+        const from = [this.playerPos[0] + toward[0] * Math.min(6.0, d), this.playerPos[1] + toward[1] * Math.min(6.0, d)];
+        r.wave = { t: 0, hit: false };
+        this._cpPlay(PK_WAVE, { at: from, volume: 1.0, keep: true });
+      }
+      return;
+    }
+    r.wave.t += dt;
+    const t = r.wave.t; const cp = this.cp;
+    if (!r.wave.hit && cp.lastStepAt >= cp.clock - dt - 1e-6 && t >= PK_WAVE_BREAK - PK_WAVE_HIT[0] && t <= PK_WAVE_BREAK + PK_WAVE_HIT[1]) {
+      r.wave.hit = true;
+      this._cpShot(PK_SPLASH, this.playerPos, 0.8, true);
+      this._cpHurt(r);
+      if (!this.cp || !r.alive) return;
+    }
+    if (t > PK_WAVE_BREAK + PK_WAVE_HIT[1]) { r.wave = null; if (cp.wild && r.kind !== 'wave') this._cpAttackBegin(r); }
+  },
+
+  // A duck: circles a moment, then flies straight at you.
+  _cpDuck(r, dt, v) {
+    if (r.phase === 'circle') {
+      r.angle += 0.4 * dt;
+      r.pos = this._cpInside(at(this.playerPos, r.angle, CP_DUCK_FROM));
+      if (r.t >= CP_DUCK_CIRCLE) {
+        r.phase = 'dive'; r.t = 0; r.from = [...r.pos];
+        if (r.kind !== 'duck') this._cpShot(PK_QUACK, r.pos, 1.0, false);     // (a borrowed flight still quacks as it sets off)
+      }
+      return;
+    }
+    if (r.phase === 'dive') {
+      const speed = v + 1.0;
+      const d = dist2(r.pos, this.playerPos);
+      const k = Math.min(speed * dt, d) / Math.max(d, 1e-6);
+      r.pos = [r.pos[0] + (this.playerPos[0] - r.pos[0]) * k, r.pos[1] + (this.playerPos[1] - r.pos[1]) * k];
+      if (dist2(r.pos, this.playerPos) < CP_DUCK_HIT) {
+        this._cpHurt(r);
+        if (!this.cp || !r.alive) return;
+        r.angle = uniform(0, TAU);
+        r.pos = this._cpInside(at(this.playerPos, r.angle, CP_DUCK_FROM));
+        this._cpAttackBegin(r);
+      }
+    }
+  },
+
+  // The diving pool: its water spreads toward you; its edge laps at the spot nearest you.
+  _cpPool(r, dt, v) {
+    const cp = this.cp;
+    r.reach += v * CP_POOL_RATE * dt;
+    const d = dist2(r.pos, this.playerPos);
+    r.lap -= dt;
+    if (r.lap <= 0) {
+      r.lap = CP_LAP_EVERY;
+      const dir = d > 0 ? [(this.playerPos[0] - r.pos[0]) / d, (this.playerPos[1] - r.pos[1]) / d] : [0, 1];
+      const edge = [r.pos[0] + dir[0] * r.reach, r.pos[1] + dir[1] * r.reach];
+      const bank = PK_WADE.filter((n) => this.audio.has(n));
+      if (bank.length) this._cpShot(choice(bank), edge, 0.9, false);
+    }
+    if (d <= r.reach && !cp.under && cp.grace <= 0) this._cpPulledUnder(r);
+  },
+
+  // Pulled under: hold your breath and find the way up, by its bell. Everything else waits.
+  _cpPulledUnder(r) {
+    const cp = this.cp;
+    this.stride = null;
+    this._cpShot(PK_SPLASH, this.playerPos, 1.0, true);
+    const a = uniform(0, TAU);
+    let up = at(this.playerPos, a, uniform(...CP_UP_FROM));
+    if (dist2(up, r.pos) < CP_POOL_START + 6) up = at(r.pos, Math.atan2(up[0] - r.pos[0], -(up[1] - r.pos[1])), CP_POOL_START + 8 + uniform(0, 6));
+    cp.under = { pool: r, breath: PK_BREATH, warned: false, beepIn: 0, up: this._cpInside(up), ping: null,
+      water: this.audio.has('underwater') ? this.audio.play('underwater', { loops: -1, volume: 0.7, fadeMs: 300 }) : null };
+    for (const x of cp.rides) if (x.voice) { x.voice.fadeout(200); x.voice = null; }
+  },
+
+  _cpUpdateUnder(dt) {
+    const cp = this.cp; const u = cp.under;
+    u.breath -= dt;
+    if (u.breath <= 0) { this._cpSurface(false); return; }
+    if (u.breath <= PK_BREATH_WARN) {
+      if (!u.warned) { u.warned = true; this.tts.speak('Low air.'); }
+      u.beepIn -= dt;
+      if (u.beepIn <= 0) { u.beepIn = Math.max(0.15, 1.0 * u.breath / PK_BREATH_WARN); this.audio.play('countdown_high'); }
+    }
+    if (this.audio.has(PK_PING)) {
+      if (!u.ping || !u.ping.busy) u.ping = this.audio.play(PK_PING, { loops: -1, volume: 0.0 });
+      const [l, r] = this._cpLevels(u.up, 1.0, 30.0, 0.15);
+      if (u.ping) u.ping.setVolume(l, r, this._behind(u.up));
+    }
+    if (dist2(u.up, this.playerPos) < PK_TAKE + 0.5) this._cpSurface(true);
+  },
+
+  _cpSurface(made) {
+    const cp = this.cp; const u = cp.under;
+    if (u.water) u.water.fadeout(300);
+    if (u.ping) u.ping.stop();
+    cp.under = null;
+    this._cpShot(PK_SPLASH, this.playerPos, 0.8, true);
+    if (u.pool) u.pool.reach = CP_POOL_START;     // its water draws back
+    cp.grace = Math.max(cp.grace, 1.0);
+    if (!made) this._cpHurt(u.pool, true);
+  },
+
+  // ---------------------------------------------------------------- hits
+  _cpHurt(r, force = false) {
+    const cp = this.cp;
+    if (!cp || cp.done) return;
+    if (cp.grace > 0 && !force) return;
+    cp.grace = CP_HURT_GRACE;
+    this.stride = null;
+    this.audio.play(CP_HURT, { keep: true });
+    if (cp.lvl) cp.lvl.lost = true;
+    if (cp.chaos) { this._chaosHurt(CP_CHAOS_HURT, 'cursed'); return; }
+    cp.lives -= 1;
+    if (cp.lives <= 0) { cp.lives = 0; this._cpEnd(); return; }
+    this.tts.speak(`${cp.lives} ${plural(cp.lives, 'life', 'lives')} left.`, { interrupt: true });
+    if (cp.wizard === 'free' && !cp.confess && rand() < CP_TAUNT) this._cpWizardSay('taunt', { delay: 1.2 });
+  },
+
+  _cpEnd() {
+    const cp = this.cp;
+    cp.done = true;
+    this.triggerGameOver();
+  },
+
+  // ---------------------------------------------------------------- the pistol
+  _cpFire() {
+    const cp = this.cp;
+    if (cp.under || cp.inPark) { this.audio.play('empty_click'); return; }
+    if (cp.shots <= 0) {
+      this.audio.play('empty_click');
+      const now = performance.now();
+      if (now - (cp.noShotsAt || 0) > 2500) { cp.noShotsAt = now; this.tts.speak('No shots.', { interrupt: true }); }
+      return;
+    }
+    cp.shots -= 1;
+    if (cp.chaos) this.cpChaosShots = cp.shots;
+    const crackle = this._cpName(CP_CRACKLE);
+    if (crackle) this.audio.play(crackle, { volume: 0.9, keep: true });
+    // What is in the line of fire: the nearest ride, or the wizard, within the aim.
+    const targets = this._cpAlive().map((r) => ({ r, pos: r.pos }));
+    const wz = cp.fight && !cp.fight.hidden && !cp.fight.down ? cp.fight : null;
+    if (wz) targets.push({ wizard: wz, pos: wz.pos });
+    if (cp.confess && cp.confess.pos) targets.push({ confess: true, pos: cp.confess.pos });
+    let best = null; let bestD = 1e9;
+    for (const tg of targets) {
+      const [side, ahead] = this._rel(tg.pos);
+      const d = Math.hypot(side, ahead);
+      if (d <= 0 || ahead <= 0 || d > CP_RANGE) continue;
+      if (Math.abs(side / d) < CP_AIM && d < bestD) { best = tg; bestD = d; }
+    }
+    if (!best) { if (cp.lvl) cp.lvl.missed = true; return; }
+    if (best.confess) { if (cp.wizard === 'confessing') this._cpStrikeDown(); return; }
+    if (cp.confess) { return; }       // (the frozen rides: the curse holds them; a shot there is nothing)
+    if (best.wizard) { this._cpWizardHit(); return; }
+    this._cpDestroy(best.r);
+  },
+
+  _cpDestroy(r) {
+    const cp = this.cp;
+    const close = (r.attack === 'slide' && (r.phase === 'windup' || r.phase === 'rush')) || this._cpBucketCounting(r);
+    r.alive = false;
+    if (r.voice) { r.voice.fadeout(150); r.voice = null; }
+    if (r.rush && r.rush.voice) { r.rush.voice.fadeout(150); r.rush = null; }
+    if (r.bell) { try { r.bell.fadeout(200); } catch (e) { /* gone */ } r.bell = null; }
+    const thunder = AB_THUNDERS.filter((s) => this.audio.has(s));
+    if (thunder.length) this._cpShot(choice(thunder), r.pos, 1.0, true);
+    cp.destroyed += 1;
+    cp.score += cp.wild ? 2 : 1;
+    if (cp.lvl) cp.lvl.kills += 1;
+    if (cp.chaos) { this._cpChaosDestroyed(); }
+    const now = cp.clock;
+    const double = now - cp.lastKill <= CP_DOUBLE;
+    cp.lastKill = now;
+    // A destroyed ride now and then leaves shots behind.
+    if (rand() < CP_BONUS_CHANCE) this._cpGainShots(randint(...CP_BONUS));
+    if (!cp.chaos && cp.wizard === 'free') {
+      if (close) this._cpFeat('close');
+      else if (double) this._cpFeat('double');
+    }
+    if (r.distract && cp.fight) { cp.fight.distractIn = uniform(...cp.fight.distractRange); cp.fight.ride = null; }
+    cp.rides = cp.rides.filter((x) => x.alive);
+    if (!cp.fight && !this._cpAlive().length) this._cpLevelCleared();
+  },
+
+  _cpGainShots(n) {
+    const cp = this.cp;
+    cp.shots += n;
+    if (cp.chaos) this.cpChaosShots = cp.shots;
+    const charge = this._cpName(CP_CHARGE);
+    if (charge) this.audio.play(charge, { volume: 0.8, keep: true });
+  },
+
+  // A feat that catches the wizard's eye: by chance, a life, and his grudging word.
+  _cpFeat(kind) {
+    const cp = this.cp;
+    if (cp.chaos || cp.wizard !== 'free' || cp.done) return false;
+    if (rand() >= CP_FEATS[kind]) return false;
+    cp.lives += 1;
+    this._cpWizardSay('impressed', { delay: 0.6 });
+    return true;
+  },
+
+  // Every ride of the level down: the feats of a whole level, then the break.
+  _cpLevelCleared() {
+    const cp = this.cp;
+    if (cp.chaos) { this._cpChaosCleared(); return; }
+    if (cp.wizard === 'free' && cp.lvl && cp.lvl.kills > 0) {
+      if (!cp.lvl.lost && this._cpFeat('clean')) { /* one life for the level is enough */ }
+      else if (!cp.lvl.missed) this._cpFeat('nowaste');
+    }
+    this._cpBreak();
+  },
+
+  // ---------------------------------------------------------------- the break
+  _cpBreak() {
+    const cp = this.cp;
+    const fightNext = cp.wizard === 'free' && isFightLevel(cp.level + 1);
+    cp.brk = { t: CP_BREAK };
+    const n = randint(...(fightNext ? CP_FIGHT_CARTS : CP_BREAK_CARTS));
+    for (let i = 0; i < n; i++) this._cpPlaceCart(CP_CART_NEAR);
+    // He re-casts the curse: his incantation rises across the break (not in the wild curse).
+    if (cp.wizard === 'free') this._cpIncantation(CP_BREAK);
+  },
+
+  _cpUpdateBreak(dt) {
+    const cp = this.cp; const b = cp.brk;
+    b.t -= dt;
+    this._cpLevelIncantation(dt);
+    if (b.t > 0) return;
+    cp.brk = null;
+    if (cp.incant) { cp.incant.voice && cp.incant.voice.fadeout(300); cp.incant = null; if (cp.wizard === 'free') this._cpShot(this._cpName(CP_CRACK), this.playerPos, 0.9, true); }
+    this._cpLevel();
+  },
+
+  // The incantation, rising from nothing to CP_INCANT_LEVEL over `seconds` (looped while it lasts).
+  _cpIncantation(seconds, pos = null) {
+    const cp = this.cp;
+    const name = this._cpName(CP_INCANT);
+    if (cp.incant && cp.incant.voice) cp.incant.voice.fadeout(200);
+    cp.incant = { t: 0, len: seconds, pos, voice: name ? this.audio.play(name, { loops: -1, volume: 0.0, send: PK_SEND }) : null };
+  },
+
+  _cpLevelIncantation(dt = 1 / 30) {
+    const inc = this.cp.incant;
+    if (!inc || !inc.voice) return;
+    inc.t += dt;
+    const v = CP_INCANT_LEVEL * clamp(inc.t / inc.len, 0.05, 1);
+    if (inc.pos) { const [l, r] = this._cpLevels(inc.pos, v / CP_INCANT_LEVEL * 0.9); inc.voice.setVolume(l, r, this._behind(inc.pos)); }
+    else inc.voice.setVolume(v);
+  },
+
+  // ---------------------------------------------------------------- cartridges
+  _cpPlaceCart(range, avoid = []) {
+    const cp = this.cp;
+    let pos = null;
+    for (let i = 0; i < 80 && !pos; i++) {
+      const p = this._cpInside(at(this.playerPos, uniform(0, TAU), uniform(...range)));
+      if (dist2(p, this.playerPos) < range[0] * 0.8) continue;
+      if (this._cpAlive().some((r) => dist2(r.pos, p) < 10.0)) continue;
+      if (avoid.some((q) => dist2(q, p) < CP_BOLT_SAFE + 3)) continue;
+      if (cp.carts.some((c) => dist2(c.pos, p) < 6.0)) continue;
+      pos = p;
+    }
+    if (!pos) pos = this._cpInside(at(this.playerPos, uniform(0, TAU), range[0]));
+    cp.carts.push({ pos, shots: randint(...CP_CART_SHOTS), voice: null });
+  },
+
+  _cpUpdateCarts() {
+    const cp = this.cp;
+    for (const c of cp.carts) {
+      if (!c.voice || !c.voice.busy) c.voice = this.audio.has(CP_CART) ? this._cpPlay(CP_CART, { loops: -1, volume: 0.0 }) : null;
+      if (c.voice) { const [l, r] = this._cpLevels(c.pos, 0.9, 60, 0.15); c.voice.setVolume(l, r, this._behind(c.pos)); }
+      if (dist2(c.pos, this.playerPos) < CP_TAKE) {
+        if (c.voice) c.voice.stop();
+        c.taken = true;
+        this._cpGainShots(c.shots);
+        this.tts.speak(`${cp.shots} ${plural(cp.shots, 'shot')}.`, { interrupt: true });
+      }
+    }
+    cp.carts = cp.carts.filter((c) => !c.taken);
+    // During a level or a fight: never stuck, one cartridge at a time while you hold two shots or fewer.
+    if (!cp.brk && !cp.confess && cp.shots <= CP_LOW && !cp.carts.length && !cp.under) {
+      const avoid = cp.fight && cp.fight.cast ? [cp.fight.cast.target] : [];
+      this._cpPlaceCart([12.0, 25.0], avoid);
+    }
+  },
+
+  _cpClearCarts() {
+    const cp = this.cp;
+    for (const c of cp.carts) if (c.voice) c.voice.stop();
+    cp.carts = [];
+  },
+
+  // ---------------------------------------------------------------- the wizard's voice
+  _cpVoices() {
+    if (!this.castVoices) this.castVoices = new CastVoices(this.tts && this.tts.bella ? this.tts.bella.library : null);
+    return this.castVoices;
+  },
+
+  // One of his lines, picked at random (never the same twice running), unplaced unless `pos`.
+  _cpWizardSay(type, { n = null, delay = 0, pos = null } = {}) {
+    const cp = this.cp;
+    const list = WIZARD_LINES[type] || [];
+    if (!list.length) return null;
+    cp.lastLine = cp.lastLine || {};
+    let k = n;
+    if (!k) { const pool = [...list.keys()].map((i) => i + 1).filter((i) => list.length < 2 || i !== cp.lastLine[type]); k = choice(pool); }
+    cp.lastLine[type] = k;
+    const ln = wizardLine(type, k);
+    cp.speaker = { ln, delay, pos, voice: null, until: 0, started: false, waitSince: 0 };
+    return ln;
+  },
+
+  // Whether he is still speaking (a line waiting to start counts).
+  _cpWizardTalking() { const sp = this.cp.speaker; return !!sp && (!sp.started || (sp.voice && sp.voice.busy && sp.left > 0) || sp.until > 0); },
+
+  _cpUpdateSpeaker(dt) {
+    const cp = this.cp; const sp = cp.speaker;
+    if (!sp) return;
+    if (!sp.started) {
+      sp.delay -= dt;
+      if (sp.delay > 0) return;
+      let silent = false; try { silent = !!(this.tts && this.tts.muted && this.tts.muted()); } catch (e) { /* no */ }
+      const cv = this._cpVoices();
+      if (!silent && cv.has(sp.ln)) {
+        const buf = cv.peek(sp.ln);
+        if (!buf) {
+          const now = performance.now();
+          if (!sp.waitSince) sp.waitSince = now;
+          if (!cv.failed(sp.ln) && now - sp.waitSince < 2500) return;
+        } else {
+          const name = 'cp_wizard_line';
+          this.audio.entries.set(name, { dry: { frames: 0, made: true } });
+          RULES.FAMILY[name] = 'speech';
+          RULES.ROOMS[name] = ['hall', 'lab', 'battle'];
+          this.audio.buffers.set('dry:' + name, buf);
+          this.audio.buffers.delete('dull:' + name);
+          sp.voice = this.audio.play(name, { volume: sp.pos ? 0.0 : 1.0, send: 0.15, keep: true });
+          sp.left = (buf.duration || 4) + 0.5;     // (on the game's clock: never waits on a stuck voice)
+          sp.started = true;
+          return;
+        }
+      }
+      this.tts.speak(sp.ln.text, { interrupt: true });
+      sp.until = 0.6 + sp.ln.text.length * 0.065;
+      sp.started = true;
+      return;
+    }
+    if (sp.voice && sp.voice.busy && sp.pos) { const [l, r] = this._cpLevels(sp.pos, 1.0, 50, 0.4); sp.voice.setVolume(l, r, this._behind(sp.pos)); }
+    if (sp.until > 0) sp.until -= dt;
+    if (sp.left > 0) sp.left -= dt;
+    if ((!sp.voice || !sp.voice.busy || !(sp.left > 0)) && sp.until <= 0) {
+      if (sp.voice && sp.voice.busy) sp.voice.fadeout(150);
+      try { this._cpVoices().done(sp.ln); } catch (e) { /* nothing held */ }
+      cp.speaker = null;
+      if (sp.after) sp.after();
+    }
+  },
+
+  // ---------------------------------------------------------------- the wizard's fight
+  _cpFightBegin() {
+    const cp = this.cp;
+    const k = cp.fights;
+    cp.fights += 1;
+    const range = CP_DISTRACT[Math.min(k, CP_DISTRACT.length - 1)];
+    cp.fight = {
+      k, hits: 0, need: fightHits(k), speed: fightSpeed(k), angle: uniform(0, TAU), pos: null, hidden: 0,
+      castIn: CP_CAST_EVERY - CP_CAST_RISE, cast: null, distractRange: range, distractIn: uniform(...range), ride: null,
+      aura: null, stepIn: 0.5, down: false, starting: true,
+    };
+    cp.fight.pos = this._cpInside(at(this.playerPos, cp.fight.angle, CP_FIGHT_RADIUS));
+    this.tts.speak(`Level ${cp.level}.`, { interrupt: true });
+    this._cpWizardSay('fight', { delay: 1.0 });
+  },
+
+  _cpUpdateFight(dt) {
+    const cp = this.cp; const f = cp.fight;
+    if (f.down) return;
+    // He speaks first; then the fight is on.
+    if (f.starting) { if (this._cpWizardTalking()) { this._cpAura(f); return; } f.starting = false; }
+    if (f.hidden > 0) {
+      f.hidden -= dt;
+      if (f.hidden <= 0) {
+        f.hidden = 0;
+        f.angle = uniform(0, TAU);
+        f.pos = this._cpInside(at(this.playerPos, f.angle, CP_FIGHT_RADIUS + uniform(-3, 5)));
+        f.castIn = CP_CAST_EVERY - CP_CAST_RISE;
+        this._cpShot(this._cpName(CP_CRACK), f.pos, 0.8, true);
+      }
+    } else {
+      // He circles you at a distance.
+      f.angle += (f.speed / CP_FIGHT_RADIUS) * dt;
+      const want = this._cpInside(at(this.playerPos, f.angle, CP_FIGHT_RADIUS));
+      const d = dist2(want, f.pos);
+      const k = d > 0 ? Math.min(1, (f.speed * 1.6 * dt) / d) : 1;
+      f.pos = [f.pos[0] + (want[0] - f.pos[0]) * k, f.pos[1] + (want[1] - f.pos[1]) * k];
+      f.stepIn -= dt;
+      if (f.stepIn <= 0) {
+        f.stepIn = clamp(1.8 / f.speed, 0.35, 0.8);
+        const steps = CP_STEPS.map((s) => this._cpName(s)).filter(Boolean);
+        if (steps.length) this._cpShot(choice(steps), f.pos, 0.55, false);
+      }
+      // His spell: every eight seconds, three of them rising, then the bolt where you stood.
+      if (!f.cast) {
+        f.castIn -= dt;
+        if (f.castIn <= 0) {
+          f.cast = { t: CP_CAST_RISE, target: [...this.playerPos] };
+          this._cpIncantation(CP_CAST_RISE, f.pos);
+        }
+      } else {
+        if (this.cp.incant) this.cp.incant.pos = f.pos;
+        f.cast.t -= dt;
+        if (f.cast.t <= 0) {
+          const target = f.cast.target;
+          f.cast = null;
+          f.castIn = CP_CAST_EVERY - CP_CAST_RISE;
+          if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(150); cp.incant = null; }
+          this._cpShot(this._cpName(CP_CRACK), target, 1.0, true);
+          const thunder = AB_THUNDERS.filter((s) => this.audio.has(s));
+          if (thunder.length) this._cpShot(thunder[0], target, 0.8, true);
+          if (dist2(target, this.playerPos) < CP_BOLT_SAFE) { this._cpHurt(null); if (!this.cp || this.cp.done) return; }
+        }
+      }
+      this._cpLevelIncantation(dt);
+    }
+    this._cpAura(f);
+    // Now and then a ride hunts you too, never more than one at a time.
+    if (!f.ride || !f.ride.alive) {
+      f.ride = null;
+      f.distractIn -= dt;
+      if (f.distractIn <= 0) { f.ride = this._cpWake(choice(CP_KINDS), uniform(0, TAU), true); f.distractIn = uniform(...f.distractRange); }
+    }
+  },
+
+  _cpAura(f) {
+    const name = this._cpName(CP_AURA);
+    if (!name) return;
+    if (f.hidden > 0 || f.down) { if (f.aura) { f.aura.fadeout(150); f.aura = null; } return; }
+    if (!f.aura || !f.aura.busy) f.aura = this._cpPlay(name, { loops: -1, volume: 0.0, fadeMs: 200 });
+    const [l, r] = this._cpLevels(f.pos, 0.9, 60, 0.2);
+    if (f.aura) f.aura.setVolume(l, r, this._behind(f.pos));
+  },
+
+  _cpWizardHit() {
+    const cp = this.cp; const f = cp.fight;
+    f.hits += 1;
+    if (f.cast) { f.cast = null; if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(150); cp.incant = null; } }
+    if (f.hits >= f.need) { this._cpWizardDefeated(); return; }
+    const cries = CP_CRIES.map((s) => this._cpName(s)).filter(Boolean);
+    if (cries.length) this._cpShot(choice(cries), f.pos, 1.0, true);
+    this._cpShot(this._cpName(CP_CRACK), f.pos, 0.9, true);
+    f.hidden = CP_VANISH;
+    if (f.aura) { f.aura.fadeout(100); f.aura = null; }
+  },
+
+  _cpWizardDefeated() {
+    const cp = this.cp; const f = cp.fight;
+    f.down = true;
+    if (f.aura) { f.aura.fadeout(400); f.aura = null; }
+    const scream = this._cpName(CP_SCREAM);
+    const v = scream ? this._cpShot(scream, f.pos, 1.0, true) : null;
+    for (const r of cp.rides) if (r.alive) { r.alive = false; if (r.voice) { r.voice.fadeout(300); r.voice = null; } if (r.rush && r.rush.voice) r.rush.voice.fadeout(200); }
+    cp.rides = [];
+    cp.defeats += 1;
+    cp.lives += CP_PRIZE_LIVES;
+    cp.shots += CP_PRIZE_SHOTS;
+    this._cpClearCarts();
+    cp.wait = { t: 3.0, then: () => {
+      this.tts.speak(`${CP_PRIZE_LIVES} more lives. ${CP_PRIZE_SHOTS} more shots. ${cp.lives} lives, ${cp.shots} shots.`, { interrupt: true });
+      cp.fight = null;
+      this._cpFreePark(CP_FREE_SECONDS, false);
+    } };
+    void v;
+  },
+
+  // ---------------------------------------------------------------- the free park, and the finale
+  // The curse lifts: the regular Water Park, exactly as it plays (js/modes/park.js, with `free`), its
+  // air fading in; nothing can hurt you. In the free park each attraction gives two shots and a one in
+  // four chance of a life (one at most); in the finale each is worth five rides.
+  _cpFreePark(seconds, finale) {
+    const cp = this.cp;
+    cp.inPark = true;
+    cp.park = { finale, lifeGiven: false, done: 0, incanting: false };
+    const game = this;
+    const free = {
+      seconds,
+      onDone() {
+        const p = cp.park;
+        p.done += 1;
+        if (finale) { cp.score += CP_FINALE_WORTH; game.tts.speak(`${p.done} ${plural(p.done, 'attraction')}.`, { interrupt: true }); return; }
+        game._cpGainShots(CP_FREE_SHOTS);
+        let said = `${CP_FREE_SHOTS} more shots.`;
+        if (!p.lifeGiven && rand() < CP_FREE_LIFE) { p.lifeGiven = true; cp.lives += 1; said += ' One more life.'; }
+        game.tts.speak(said, { interrupt: true });
+      },
+      tick(dt) {
+        const p = cp.park;
+        if (!finale && cp.wizard === 'free' && !p.incanting && game.timeLeft <= CP_BREAK) { p.incanting = true; game._cpIncantation(Math.max(1, game.timeLeft)); }
+        if (p.incanting) game._cpLevelIncantation(dt);
+        if (game.timeLeft <= 0) game._cpFreeParkEnd();
+      },
+      report() {
+        const s = Math.max(0, Math.trunc(game.timeLeft));
+        const pk = game.pk;
+        const text = finale ? `The curse is broken. ${cp.park.done} ${plural(cp.park.done, 'attraction')}. ${s} seconds.`
+          : `The curse is lifted. ${pk.won} of ${pk.count} attractions. ${s} seconds. ${cp.lives} lives, ${cp.shots} shots.`;
+        game._report(text);
+      },
+      status() { return finale ? `The Cursed Park. The curse is broken. ${Math.max(0, Math.trunc(game.timeLeft))} seconds.` : `The Cursed Park. Free park. ${Math.max(0, Math.trunc(game.timeLeft))} seconds.`; },
+    };
+    this.state = PK_STATE;
+    this._syncRoom();
+    this._pkBegin({ chaos: false, park: finale ? 3 : 1 + cp.defeats, count: 5, free });
+  },
+
+  _cpFreeParkEnd() {
+    const cp = this.cp;
+    const p = cp.park;
+    if (this.pk) { this._pkStopAll(); this.pk = null; }
+    this.state = STATE;
+    this._syncRoom();
+    cp.inPark = false;
+    cp.park = null;
+    this.playerPos = [0.0, 0.0];
+    this.arenaLimit = CP_LIMIT;
+    this.stride = null;
+    if (p && p.finale) {
+      if (this.audio.has(PK_BELL)) this.audio.play(PK_BELL, { keep: true });
+      cp.mark = 'Curse broken';
+      this._cpEnd();
+      return;
+    }
+    // He returns, the crack of magic, and the silence falls again.
+    if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(300); cp.incant = null; }
+    this._cpShot(this._cpName(CP_CRACK), this.playerPos, 0.9, true);
+    this._cpWizardSay('return', { delay: 0.5 });
+    cp.wait = { t: 4.0, then: () => this._cpLevel() };
+  },
+
+  // ---------------------------------------------------------------- the confession
+  _cpConfessBegin() {
+    const cp = this.cp;
+    cp.confessIn = null;
+    cp.wizard = 'confessing';
+    for (const r of cp.rides) {
+      r.frozen = true;
+      if (r.voice) { r.voice.fadeout(300); r.voice = null; }
+      if (r.rush && r.rush.voice) { r.rush.voice.fadeout(200); r.rush = null; }
+      if (r.bell) { try { r.bell.fadeout(200); } catch (e) { /* gone */ } r.bell = null; }
+      if (r.attack === 'slide' && r.phase !== 'approach') { r.phase = 'approach'; r.rest = CP_SLIDE_REST; }
+    }
+    const pos = this._cpInside(at(this.playerPos, uniform(0, TAU), 12.0));
+    cp.confess = { pos, t: 0, held: 0, aura: null, listening: false };
+    const ln = this._cpWizardSay('confess', { n: 1, delay: 1.0, pos });
+    void ln;
+  },
+
+  _cpUpdateConfess(dt) {
+    const cp = this.cp; const c = cp.confess;
+    if (cp.wizard !== 'confessing') return;      // (spared: his last words, then the finale)
+    c.t += dt;
+    // His dimmed aura, drawing nearer.
+    const d = dist2(c.pos, this.playerPos);
+    if (d > 6.0) { const k = Math.min(1.0 * dt, d - 6.0) / d; c.pos = [c.pos[0] + (this.playerPos[0] - c.pos[0]) * k, c.pos[1] + (this.playerPos[1] - c.pos[1]) * k]; }
+    if (cp.speaker) cp.speaker.pos = c.pos;
+    const name = this._cpName(CP_AURA);
+    if (name) {
+      if (!c.aura || !c.aura.busy) c.aura = this._cpPlay(name, { loops: -1, volume: 0.0, fadeMs: 300 });
+      const [l, r] = this._cpLevels(c.pos, 0.4, 60, 0.12);
+      if (c.aura) c.aura.setVolume(l, r, this._behind(c.pos));
+    }
+    if (this._cpWizardTalking()) return;
+    // Hold your fire for ten seconds, and he is spared.
+    c.held += dt;
+    if (c.held >= CP_CONFESS_HOLD) this._cpSpare();
+  },
+
+  _cpStrikeDown() {
+    const cp = this.cp; const c = cp.confess;
+    if (cp.speaker && cp.speaker.voice) cp.speaker.voice.stop();
+    cp.speaker = null;
+    if (c.aura) c.aura.fadeout(200);
+    const scream = this._cpName(CP_SCREAM);
+    if (scream) this._cpShot(scream, c.pos, 1.0, true);
+    cp.confess = null;
+    cp.wizard = 'struck';
+    cp.wild = true;
+    cp.mark = 'Curse unbroken';
+    for (const r of cp.rides) { r.frozen = false; if (r.alive) this._cpAttackBegin(r); }
+    cp.grace = 2.0;
+  },
+
+  _cpSpare() {
+    const cp = this.cp; const c = cp.confess;
+    cp.wizard = 'spared';
+    this._cpWizardSay('spared', { n: 1, pos: c.pos });
+    cp.speaker.after = () => {
+      if (!this.cp || this.cp !== cp) return;
+      if (c.aura) c.aura.fadeout(800);
+      cp.confess = null;
+      // The frozen rides collapse.
+      for (const r of cp.rides) if (r.alive) { r.alive = false; this._cpShot(PK_SPLASH, r.pos, 0.8, true); if (r.voice) { r.voice.fadeout(300); r.voice = null; } }
+      cp.rides = [];
+      this._cpClearCarts();
+      cp.wait = { t: 1.5, then: () => this._cpFreePark(CP_FINALE_SECONDS, true) };
+    };
+  },
+
+  // ---------------------------------------------------------------- Chaos (no wizard)
+  _cpChaosDestroyed() {
+    this.timeLeft += CP_CHAOS_TIME;
+    this.thirtySecAnnounced = this.timeLeft <= 30.0;
+    const step = this._announceStep();
+    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
+    this.lastBeepSecond = -1;
+  },
+
+  _cpChaosCleared() {
+    const cp = this.cp;
+    this._cpClearCarts();
+    cp.exit = this._cpOpenExit();
+  },
+
+  _cpOpenExit() {
+    if (this.audio.has(PK_BELL)) this._cpPlay(PK_BELL, { keep: true });
+    let pos = null;
+    for (let i = 0; i < 40 && !pos; i++) {
+      const p = this._cpInside(at(this.playerPos, uniform(0, TAU), uniform(15, 28)));
+      if (dist2(p, this.playerPos) >= 15 || i === 39) pos = p;
+    }
+    return { pos, voice: this._cpPlay('exit_morse', { loops: -1, volume: 0.0 }) };
+  },
+
+  _cpLevelExit() {
+    const ex = this.cp.exit;
+    if (!ex || !ex.voice) return 1e9;
+    const [l, r, d] = this._battleLevels(ex.pos, 0.9);
+    ex.voice.setVolume(l, r, this._behind(ex.pos));
+    return d;
+  },
+
+  // ---------------------------------------------------------------- the frame
+  updateCursed(dt) {
+    const cp = this.cp;
+    if (!cp || this.isPaused || cp.done || this.state !== STATE) return;
+    cp.clock += dt;
+    cp.grace = Math.max(0, cp.grace - dt);
+    if (cp.chaos) {
+      // The chaos clock (which waits once the exit is open: chaos.js _chaosExitOpen).
+      if (this._advanceTimer(dt)) return;
+      if (this.state !== STATE || this.cp !== cp) return;
+      if (cp.exit) { if (this._cpLevelExit() < 3.0) this._cpLeaveByExit(); return; }
+    }
+    this._cpUpdateSpeaker(dt);
+    if (this.cp !== cp) return;
+    if (cp.wait) { cp.wait.t -= dt; if (cp.wait.t <= 0) { const f = cp.wait.then; cp.wait = null; f(); } return; }
+    if (cp.confess) { this._cpUpdateConfess(dt); return; }
+    if (cp.under) { this._cpUpdateUnder(dt); return; }
+    if (cp.brk) { this._cpUpdateCarts(); this._cpUpdateBreak(dt); return; }
+    if (cp.fight) { this._cpUpdateFight(dt); if (this.cp !== cp || cp.done) return; }
+    this._cpUpdateRides(dt);
+    if (this.cp !== cp || cp.done || this.state !== STATE) return;
+    this._cpUpdateCarts();
+    // The confession: once a run, in its chosen level, while a ride still hunts.
+    if (cp.confessIn !== null && cp.confessIn !== undefined && cp.wizard === 'free' && !cp.fight) {
+      cp.confessIn -= dt;
+      if (cp.confessIn <= 0 || this._cpAlive().length <= 1) this._cpConfessBegin();
+    }
+  },
+
+  _cpLeaveByExit() {
+    const cp = this.cp;
+    if (cp.exit && cp.exit.voice) cp.exit.voice.stop();
+    cp.exit = null;
+    cp.done = true;
+    this.nextLevel();
+  },
+
+  // A step: the fence stops you, buzzing; under the water, a swimming stroke.
+  _cpWalk(g) {
+    const cp = this.cp;
+    if (cp.confess && this._cpWizardTalking()) { /* you may move while he speaks */ }
+    const f = this.playerFacing = this._forward();
+    const dir = g === 'up' ? f : [-f[0], -f[1]];
+    if (cp.under) {
+      const to = this._cpInside([this.playerPos[0] + dir[0] * CP_STEP, this.playerPos[1] + dir[1] * CP_STEP]);
+      this.playerPos = to;
+      const bank = PK_STROKES.filter((n) => this.audio.has(n));
+      if (bank.length) this.audio.play(choice(bank));
+      return;
+    }
+    if (!this._walkArena(dir, CP_STEP, CP_LIMIT)) { this.stride = null; return; }
+    cp.lastStepAt = cp.clock;
+    if (cp.exit && this._cpLevelExit() < 3.0) this._cpLeaveByExit();
+  },
+
+  _cpReport() {
+    const cp = this.cp;
+    if (cp.chaos) {
+      const left = this._cpAlive().length;
+      this._report(cp.exit ? 'All rides down.' : `${left} ${plural(left, 'ride')} hunting. ${cp.shots} ${plural(cp.shots, 'shot')}.`, true);
+      return;
+    }
+    let text = `Level ${cp.level}.`;
+    if (cp.brk) text += ` Break, ${Math.max(0, Math.ceil(cp.brk.t))} seconds.`;
+    else if (cp.fight) text += ' The wizard.';
+    else { const left = this._cpAlive().length; text += ` ${left} ${plural(left, 'ride')} hunting.`; }
+    text += ` ${cp.lives} ${plural(cp.lives, 'life', 'lives')}. ${cp.shots} ${plural(cp.shots, 'shot')}. Score ${cp.score}.`;
+    this._report(text);
+  },
+
+  _cpSilence(cp) {
+    for (const r of cp.rides) { if (r.voice) r.voice.stop(); if (r.rush && r.rush.voice) r.rush.voice.stop(); if (r.bell) { try { r.bell.stop(); } catch (e) { /* gone */ } } }
+    for (const c of cp.carts) if (c.voice) c.voice.stop();
+    if (cp.incant && cp.incant.voice) cp.incant.voice.stop();
+    if (cp.fight && cp.fight.aura) cp.fight.aura.stop();
+    if (cp.confess && cp.confess.aura) cp.confess.aura.stop();
+    if (cp.speaker && cp.speaker.voice) cp.speaker.voice.stop();
+    if (cp.under) { if (cp.under.water) cp.under.water.stop(); if (cp.under.ping) cp.under.ping.stop(); }
+    if (cp.exit && cp.exit.voice) cp.exit.voice.stop();
+  },
+
+  _cpStopAll() {
+    const cp = this.cp;
+    if (!cp) return;
+    this._cpSilence(cp);
+    cp.stopped = true;
+    for (const stem of [...CP_RECORDINGS, PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH]) this.audio.pins.delete(`cursed:${stem}`);
+  },
+};
+
+// ------------------------------------------------------------------ help
+const HELP_SECTIONS = [
+  ['The Cursed Park', [
+    { title: 'The Cursed Park', sound: null, desc: 'The Cursed Park, new in 8.3.0, is the Water Park\'s dark twin, under Dark Modes on the main menu. A wizard has cursed the park. The music, the splashing and the children are gone: there is only silence, and the rides have come alive to hunt you, each attacking the way it works in the Water Park. You carry a pistol that shoots lightning. One hit destroys a ride, with a clap of thunder. There is no clock: you have three lives, and every hit costs one. The park is endless, in levels, with more rides hunting you at once and faster in every level. A ride that is not hunting you makes no sound at all, so everything you hear is after you. A fence runs all around the park, and buzzes if you walk into it. You turn and walk as in every walking mode (see General Turning). Double tap for the level, the rides still hunting, your lives, your shots, your score and the way you are facing.' },
+    { title: 'The Cursed Park The Lightning Pistol', sound: null, desc: 'Turn until a ride is centred, and fire with a two-finger tap or Space. A shot takes the nearest ride within about 50 degrees either side of straight ahead. A hit is the pistol\'s crackle, then a thunderclap where the ride stood: it is destroyed and never comes back. A miss is the crackle alone, and the shot is gone. You begin with five shots, and there is no limit to how many you can hold. Shots come in lightning cartridges, found by the game\'s usual cartridge beacon, each holding one to three shots: walk onto one to take it, and an electric charge-up tells you the shots are yours. A destroyed ride sometimes leaves shots behind too. With no shots, the pistol clicks.' },
+    { title: 'The Cursed Park The Rides', sound: null, desc: 'The water slide is heard by its staircase beacon. It closes in, then rushes at you down its chute: you hear its rush begin, and a moment later it comes. Step aside, one step to either side is enough, or shoot it first. The tipping bucket drifts toward you as it fills, louder as it fills. When it is nearly full it stops, and its bell counts down, three bells one second apart, and then it dumps: be well clear of it by then. On the first levels it fills slowly, about half as fast as in the Water Park. The wave pool rolls toward you and sends its waves: you hear each one rise, and then break. Stand still as it breaks, and it washes past; take a step just as it breaks, and it knocks you down. A duck circles you a moment, quacking, then flies straight at you: shoot it before it arrives. The diving pool cannot move, so its water spreads out toward you instead: you hear someone bouncing on its diving board at its centre, and the water lapping at its edge, the edge drawing closer. If it reaches you, you are pulled under. Hold your breath, listen for the bell, and swim up to it before your breath runs out, or lose a life. Shoot the pool\'s centre, its diving board, to destroy it.' },
+    { title: 'The Cursed Park Levels and Breaks', sound: null, desc: 'Levels one to three have one ride hunting you, levels four to six two, seven to nine three, ten to twelve four, and from level thirteen all five at once. The rides grow faster every level, with no limit, so every run ends sooner or later. When every ride of a level is down, a break of fifteen seconds follows, with two to four cartridges nearby, all within about ten steps: collect what you can. There is no war horn. During a level, a cartridge appears only when you hold two shots or fewer, one at a time, somewhere you can reach away from the rides, so you are never left with nothing.' },
+    { title: 'The Cursed Park The Wizard', sound: null, desc: 'The wizard who cast the curse is always watching, and he is impressed by good play, despite himself. When something you do catches his eye, he may give you an extra life, and he will tell you so: a level with no life lost, a level with no shot wasted, a close call such as striking the slide in mid rush or the bucket during its countdown, or two rides destroyed within a few seconds of each other. Whether he gives it is down to chance. In every break he casts the curse again: you hear his incantation, quiet at first, rising across the fifteen seconds, and when the crack of magic comes, the next rides wake. Every tenth level he deals with you himself. His magical aura marks where he is at all times: aim at it. He circles you, and every eight seconds his incantation rises for three seconds and a bolt strikes the spot where you stood when it began: be at least three steps away by then. Each hit makes him cry out, vanish with a crack, and appear somewhere else, so find him again. Now and then a ride hunts you too, to distract you. The break before his fight has four to six cartridges. Beat him and he gives you two lives and ten shots, and the curse lifts for a minute: the Water Park comes alive around you, and its attractions are as they always are, though nothing can hurt you. Each attraction you complete gives two shots, and maybe a life. Then the curse returns, and so does he, stronger each time. Something else may happen in the park, once in a while. What you do then is up to you.' },
+    { title: 'The Cursed Park Score', sound: null, desc: 'Your score is the rides you destroy, and The Cursed Park has its own high score board. When your last life is gone, the run is over.' },
+    { title: 'The Cursed Park in Chaos Mode', sound: null, desc: 'Chaos Mode has Cursed Park stages too, which you know by the silence and the rides coming at you. There is no wizard there. One ride hunts you the first time in a run, and one more each time the stage comes up, up to five. Each hit costs 25 health. The chaos clock runs, and only a destroyed ride adds time: ten seconds each. Your lightning shots are kept for the whole Chaos run, five to start, separate from every other kind of ammo, and cartridges work as in the mode. When the last ride is down, the bell rings, the exit sounds, and the chaos clock waits until you reach it. Double tap for the rides still hunting and your shots, then your health, the clock and the points.' },
+  ]],
+];
+
+const HELP_DEMOS = [
+  ['Demos, The Cursed Park', [
+    { title: 'The Cursed Park Demos', sound: null, desc: 'The sounds of The Cursed Park.' },
+    { title: 'Lightning Pistol', sound: CP_CRACKLE, desc: 'The pistol\'s crackle: a shot fired.' },
+    { title: 'A Ride Destroyed', sound: AB_THUNDERS[0], desc: 'A thunderclap: your lightning hit, and the ride is gone.' },
+    { title: 'Lightning Cartridge', sound: CP_CART, desc: 'The cartridge beacon: walk onto it for one to three shots.' },
+    { title: 'Charge Up', sound: CP_CHARGE, desc: 'Lightning shots gained.' },
+    { title: 'The Slide Rushing', sound: PK_RUSH, desc: 'The water slide rushing at you: step aside.' },
+    { title: 'The Bucket\'s Count', sound: PK_BUCKET_BELL, desc: 'The bucket\'s bell, counting three, two, one before it dumps.' },
+    { title: 'A Wave Breaking', sound: PK_WAVE, desc: 'A wave rising and breaking: stand still as it breaks.' },
+    { title: 'A Duck', sound: PK_QUACK, desc: 'A duck flying at you.' },
+    { title: 'The Diving Board', sound: PK_BOARD, desc: 'The diving pool\'s centre: aim here.' },
+    { title: 'A Life Lost', sound: CP_HURT, desc: 'A ride caught you.' },
+    { title: 'The Wizard\'s Incantation', sound: CP_INCANT, desc: 'The wizard re-casting the curse in a break, and rising before each of his bolts.' },
+    { title: 'A Crack of Magic', sound: CP_CRACK, desc: 'His bolt striking, and the wizard vanishing or coming back.' },
+    { title: 'The Wizard\'s Aura', sound: CP_AURA, desc: 'The wizard himself, where he stands in his fight: aim at it.' },
+    { title: 'The Wizard\'s Steps', sound: CP_STEPS[0], desc: 'His footsteps as he circles you.' },
+    { title: 'The Wizard Hit', sound: CP_CRIES[0], desc: 'Your lightning hit him: his cry, then he vanishes.' },
+    { title: 'The Wizard Defeated', sound: CP_SCREAM, desc: 'His scream at the last hit.' },
+  ]],
+];
+
+// ------------------------------------------------------------------ the mode
+function reset(game) {
+  if (game.cp) game._cpStopAll();
+  game.cp = null;
+}
+
+function input(game, g) {
+  const cp = game.cp;
+  if (!cp) return;
+  if (g === 'clock') {
+    if (cp.chaos) { const s = Math.trunc(game.timeLeft); game.tts.speak(`${s} second${s === 1 ? '' : 's'} remaining.`, { interrupt: true }); return; }
+    if (cp.brk) { const s = Math.max(0, Math.ceil(cp.brk.t)); game.tts.speak(`Break, ${s} seconds.`, { interrupt: true }); return; }
+    game.tts.speak(`No clock here. ${cp.lives} ${plural(cp.lives, 'life', 'lives')}.`, { interrupt: true });
+    return;
+  }
+  if (g === 'enter') { game._cpReport(); return; }
+  if (g === 'space') { game._cpFire(); return; }
+  if (g === 'left' || g === 'right') { game._turnQuick(g === 'right' ? 1 : -1); return; }
+  if (g === 'up' || g === 'down') game._cpWalk(g);
+}
+
+export default {
+  menu: [{ key: 'cursed', label: 'The Cursed Park', select: (game) => game.startCursedPark() }],
+  statKey: 'cursed',
+  playStates: [STATE],
+  mixin,
+  init(game) { game.cp = null; },
+  reset,
+  update(game, dt) { game.updateCursed(dt); },
+  input,
+  stopAll(game) { if (game.cp) game._cpStopAll(); },
+  // (The free park and the finale are the Water Park's own state: the run is still this mode's.)
+  ownsRun(game) { return !!(game.cp && game.cp.inPark && !game.cp.chaos); },
+  finish(game) {
+    const cp = game.cp;
+    const n = cp ? cp.score : 0;
+    const mark = cp && cp.mark ? ` ${cp.mark}.` : '';
+    if (cp && cp.mark && game.scores && game.scores.settings) {
+      const best = game.scores.scores[BOARD] || 0;
+      if (n > best) { game.scores.settings.cursedMark = cp.mark; try { game.scores.save(); } catch (e) { /* kept next time */ } }
+    }
+    const opener = cp && cp.mark === 'Curse broken' ? 'The park is free.' : 'Game Over.';
+    return { key: BOARD, score: n, message: `${opener}${mark} You destroyed ${cp ? cp.destroyed : 0} ${plural(cp ? cp.destroyed : 0, 'ride')} and reached level ${cp ? cp.level : 0}. Score ${n}. ` };
+  },
+  room() { return PK_ROOM; },
+  turns(game) { return game.state === STATE; },
+  blockStride(game) { return !!(game.cp && (game.cp.wait || game.cp.done)); },
+  surroundings(game, pos) { return game._arenaSurroundings(pos); },
+  strideSig(game) { const cp = game.cp; return cp ? `${cp.level}|${!!cp.brk}|${!!cp.under}|${!!cp.fight}|${!!cp.confess}` : ''; },
+  status(game) {
+    const cp = game.cp;
+    if (!cp) return 'The Cursed Park.';
+    if (cp.inPark && game.pk && game.pk.free) return game.pk.free.status.call(game);
+    return `The Cursed Park. Level ${cp.level}. ${cp.lives} lives. ${cp.shots} shots. Score ${cp.score}.`;
+  },
+  boards: [{ key: BOARD, label: 'The Cursed Park', fmt: (v, game) => `${v} ${v === 1 ? 'ride' : 'rides'}${game && game.scores && game.scores.settings && game.scores.settings.cursedMark ? ', ' + game.scores.settings.cursedMark : ''}` }],
+  help: { sections: HELP_SECTIONS, demos: HELP_DEMOS },
+};

@@ -38,7 +38,7 @@ await page.waitForFunction(() => window.__el.game && window.__el.game.state === 
 await page.evaluate(() => {
   const g = window.__el.game;
   window.toMenu = () => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } };
-  window.startMode = (key) => { window.toMenu(); g.menuIndex = g.menuKeys.indexOf(key); g.input('enter'); g.frame(1 / 30); };
+  window.startMode = (key) => { window.toMenu(); g.menuIndex = g._menuGoto(key); g.input('enter'); g.frame(1 / 30); };
   window.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 });
 

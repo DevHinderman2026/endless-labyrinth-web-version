@@ -38,7 +38,7 @@ await page.evaluate(() => {
   t.start = (seq) => {
     if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); }
     t.seq = seq; t.pick = 0; t.said.length = 0;
-    g.menuIndex = g.menuKeys.indexOf('chaos'); g.input('enter'); g.frame(1 / 30);
+    g.menuIndex = g._menuGoto('chaos'); g.input('enter'); g.frame(1 / 30);
   };
   t.loops = () => [...a.live].filter((v) => v.loop && v.busy && !v.fadingOut).map((v) => v.name);
   // Find her, wherever she is calling from (the floor cleared of glass first).
@@ -72,8 +72,8 @@ const weights = await page.evaluate(async () => {
   return { n, w: CHAOS_STAGE_WEIGHTS, noWorld };
 });
 const share = (k) => weights.n[k] / 40000;
-// (8.2.0: thirteen kinds now, with Toy Memory and Volcanic Caves; was 11.)
-check(Object.keys(weights.n).length === 13 &&Math.abs(share('abyss') - share('island')) < 0.02 && Math.abs(share('edge') - share('island')) < 0.02 && Math.abs(share('park') - share('island')) < 0.02 && Math.abs(share('museum') - share('island')) < 0.02 && Math.abs(share('findvoice') - share('island')) < 0.02 && share('ultimate') < share('island') * 0.65 && share('ultimate') > 0.03,   // (8.2.12: with thirteen kinds a world's share is 0.04 itself, so 'over 0.04' failed every other time)
+// (8.2.0: thirteen kinds now, with Toy Memory and Volcanic Caves; was 11. 8.3.0: fourteen, with The Cursed Park.)
+check(Object.keys(weights.n).length === 14 && Math.abs(share('cursed') - share('island')) < 0.02 &&Math.abs(share('abyss') - share('island')) < 0.02 && Math.abs(share('edge') - share('island')) < 0.02 && Math.abs(share('park') - share('island')) < 0.02 && Math.abs(share('museum') - share('island')) < 0.02 && Math.abs(share('findvoice') - share('island')) < 0.02 && share('ultimate') < share('island') * 0.65 && share('ultimate') > 0.03,   // (8.2.12: with thirteen kinds a world's share is 0.04 itself, so 'over 0.04' failed every other time)
   'every kind comes up; Find the Voice and The Abyss as often as an island, a world the rarest: ' + JSON.stringify(weights.n));
 check(weights.noWorld === 0, 'a kind can be kept from coming next (no world straight after an island\'s ride up)');
 

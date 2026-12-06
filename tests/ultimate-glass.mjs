@@ -25,7 +25,7 @@ await page.keyboard.press('ArrowUp');
 await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-await page.evaluate(() => { const g = window.__el.game; g.scores.settings.turnTold = true; g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter'); });
+await page.evaluate(() => { const g = window.__el.game; g.scores.settings.turnTold = true; g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); });
 await sleep(800);
 
 await page.evaluate(async () => {

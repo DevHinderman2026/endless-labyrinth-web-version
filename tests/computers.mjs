@@ -64,8 +64,9 @@ async function computer(name, [ua, kind, srHint]) {
   await page.keyboard.press('y'); await page.waitForTimeout(400);
   st = await g();
   check(!st.playing && st.state === 'menu', `${name}: Escape then Y returns to the menu`);
-  // Battle: down one, Enter, fire with Space, report with Enter.
-  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(150);
+  // Battle: (8.3.0) down one to Classic Modes, Enter, down to Battle Mode, Enter, Enter (Battle, in its own
+  // menu), fire with Space, report with Enter.
+  for (const k of ['ArrowDown', 'Enter', 'ArrowDown', 'Enter']) { await page.keyboard.press(k); await page.waitForTimeout(150); }
   await page.keyboard.press('Enter'); await page.waitForTimeout(600);
   st = await g();
   check(st.playing, `${name}: Battle mode starts`);
@@ -106,13 +107,15 @@ for (const [name, spec] of Object.entries(UA)) await computer(name, spec);
   const w = await page.evaluate(async () => {
     const g = window.__el.game;
     const { gameHelp, HELP } = await import('./js/game.js');
-    return { menu: g.menuOptions.slice(), said: document.getElementById('said').textContent, help: gameHelp().map(([n]) => n), all: HELP.length, brailleTopic: gameHelp()[0][1].some((t) => /Braille Keyboard and Display/.test(t.title)) && !HELP[0][1].some((t) => /Braille Keyboard and Display/.test(t.title)) };
+    // (8.3.0: the menu and the help are grouped; every item, every section, in order.)
+    const sections = gameHelp().flatMap((gr) => gr.sections);
+    return { menu: g._menuAllKeys().map((k) => g._menuLabel(k)), said: document.getElementById('said').textContent, help: sections.map(([n]) => n), all: HELP.length, brailleTopic: sections[0][1].some((t) => /Braille Keyboard and Display/.test(t.title)) && !HELP[0][1].some((t) => /Braille Keyboard and Display/.test(t.title)) };
   });
-  check(JSON.stringify(w.menu.map((m) => m.replace(/:.*/, ''))) === JSON.stringify(['Story Mode', 'Standard Mode', 'Battle Mode', 'Driving Mode', 'Tower Mode', 'Island Mode', 'Find the Voice', 'The Abyss', 'Water Park', 'The Museum', 'Ultimate Mode', 'Chaos Mode', 'Events', 'Event High Scores', 'High Scores', 'Speech', 'Braille Key Test', 'Speech Rate', 'Leave Game']), 'Windows: the menu is every mode and the events (5.0.0), then High Scores, Speech, the Braille Key Test, Speech Rate, Leave Game: ' + w.menu.join(', '));
+  check(JSON.stringify(w.menu.map((m) => m.replace(/:.*/, ''))) === JSON.stringify(['Story Mode', 'Standard Mode', 'Battle Mode', 'Driving Mode', 'Tower Mode', 'Island Mode', 'Water Park', 'Find the Voice', 'The Abyss', 'The Cursed Park', 'The Museum', 'Ultimate Mode', 'Chaos Mode', 'Events', 'Event High Scores', 'High Scores', 'Speech Rate', 'Speech', 'Braille Key Test', 'Leave Game']), 'Windows: the menu is every mode and the events (5.0.0), then High Scores, Speech, the Braille Key Test, Speech Rate, Leave Game: ' + w.menu.join(', '));
   check(!/Windows version/.test(w.said) && !/Ultimate Mode/.test(w.said) && /arrow/.test(w.said) && !/Swipe/.test(w.said), 'Windows: the welcome is the one every computer hears, in the keyboard\'s words (5.0.0: nothing sends you elsewhere)');
   check(w.help.length === w.all && w.all > 3 && w.brailleTopic, 'Windows: the game\'s help is all of it (5.0.0), with the Braille topic in General');
   // Enter on Ultimate Mode starts it; the compass is C; Escape then Y quits.
-  await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g.menuKeys.indexOf('ultimate'); });
+  await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g._menuGoto('ultimate'); });
   await page.keyboard.press('Enter');
   await page.waitForTimeout(800);
   const run = await page.evaluate(() => ({ state: window.__el.game.state, spatial: window.__el.audio.spatial }));

@@ -1,7 +1,7 @@
 [
  {
   "text": "Level 1.",
-  "n": 8,
+  "n": 28,
   "where": "standard (standard)"
  },
  {
@@ -46,7 +46,7 @@
  },
  {
   "text": "Level 2.",
-  "n": 1,
+  "n": 14,
   "where": "standard (standard)"
  },
  {
@@ -2726,7 +2726,7 @@
  },
  {
   "text": "5 shots.",
-  "n": 1,
+  "n": 2,
   "where": "event shattered-heaven.json (event)"
  },
  {
@@ -4363,5 +4363,1440 @@
   "text": "100 health, 0 items, 1 to go. Clock 287 seconds. 0 points total. Facing north-north-west.",
   "n": 1,
   "where": "chaos (tower)"
+ },
+ {
+  "text": "Token machine. You have 37 tokens. Swipe up and down to choose, double tap to buy, triple tap to leave. Next attraction easier: 5 tokens.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Mistake forgiven: 5 tokens.",
+  "n": 8,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "1 mistake forgiven waiting. 32 tokens left.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Extra time, 60 seconds: 10 tokens.",
+  "n": 8,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "60 more seconds. 22 tokens left.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Full time reset: 30 tokens.",
+  "n": 8,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Not enough tokens. Full time reset needs 30. You have 22.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Leave the machine.",
+  "n": 8,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Back in the park.",
+  "n": 8,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 22 tokens. 1 mistake forgiven waiting. A token machine is in this park. Clock 189 seconds. Facing north.",
+  "n": 12,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Resuming.",
+  "n": 8,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Forgiven.",
+  "n": 4,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Missed.",
+  "n": 14,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 22 tokens. A token machine is in this park. Clock 179 seconds. Facing north.",
+  "n": 2,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Made easier.",
+  "n": 16,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 22 tokens. 1 easier attraction waiting. A token machine is in this park. Clock 179 seconds. Facing north.",
+  "n": 2,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "2 to go.",
+  "n": 9,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "1 to go.",
+  "n": 8,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 2. 0 of 4 found. 27 tokens. Clock 156 seconds. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Token machine. You have 12 tokens. Swipe up and down to choose, double tap to buy, triple tap to leave. Next attraction easier: 5 tokens.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "1 mistake forgiven waiting. 7 tokens left.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Not enough tokens. Extra time, 60 seconds needs 10. You have 7.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Not enough tokens. Full time reset needs 30. You have 7.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 7 tokens. 1 mistake forgiven waiting. A token machine is in this park. Clock 129 seconds. Facing north.",
+  "n": 12,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 7 tokens. A token machine is in this park. Clock 119 seconds. Facing north.",
+  "n": 2,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 7 tokens. 1 easier attraction waiting. A token machine is in this park. Clock 119 seconds. Facing north.",
+  "n": 2,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 2. 0 of 4 found. 13 tokens. Clock 156 seconds. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Token machine. You have 3 tokens. Swipe up and down to choose, double tap to buy, triple tap to leave. Next attraction easier: 5 tokens.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Not enough tokens. Mistake forgiven needs 5. You have 3.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Not enough tokens. Extra time, 60 seconds needs 10. You have 3.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Not enough tokens. Full time reset needs 30. You have 3.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 3 tokens. A token machine is in this park. Clock 129 seconds. Facing north.",
+  "n": 12,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 3 tokens. A token machine is in this park. Clock 109 seconds. Facing north.",
+  "n": 2,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 3 tokens. 1 easier attraction waiting. A token machine is in this park. Clock 109 seconds. Facing north.",
+  "n": 2,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 2. 0 of 4 found. 7 tokens. Clock 156 seconds. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Token machine. You have 1 token. Swipe up and down to choose, double tap to buy, triple tap to leave. Next attraction easier: 5 tokens.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Not enough tokens. Mistake forgiven needs 5. You have 1.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Not enough tokens. Extra time, 60 seconds needs 10. You have 1.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Not enough tokens. Full time reset needs 30. You have 1.",
+  "n": 2,
+  "where": "8.3.0 script (park_machine)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 1 token. A token machine is in this park. Clock 129 seconds. Facing north.",
+  "n": 12,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 1 token. A token machine is in this park. Clock 109 seconds. Facing north.",
+  "n": 2,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 1 token. 1 easier attraction waiting. A token machine is in this park. Clock 109 seconds. Facing north.",
+  "n": 2,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 2. 0 of 4 found. 6 tokens. Clock 156 seconds. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 1. 1 ride hunting. 3 lives. 5 shots. Score 0. Facing north.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "No clock here. 3 lives.",
+  "n": 8,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "2 lives left.",
+  "n": 17,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "1 life left.",
+  "n": 8,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "No shots.",
+  "n": 36,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 15 seconds. 1 life. 0 shots. Score 0. Facing north.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Break, 15 seconds.",
+  "n": 32,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "2 shots.",
+  "n": 11,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 2. 1 ride hunting. 4 lives. 2 shots. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "No clock here. 4 lives.",
+  "n": 8,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "3 lives left.",
+  "n": 17,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 2. Break, 15 seconds. 2 lives. 0 shots. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 3.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 3. 1 ride hunting. 5 lives. 2 shots. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "No clock here. 5 lives.",
+  "n": 8,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "4 lives left.",
+  "n": 16,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 3. Break, 15 seconds. 3 lives. 0 shots. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 4.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 4. 2 rides hunting. 6 lives. 2 shots. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "No clock here. 6 lives.",
+  "n": 8,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "5 lives left.",
+  "n": 8,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 4. Break, 15 seconds. 4 lives. 0 shots. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 5.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 5. 2 rides hunting. 3 lives. 2 shots. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 5. Break, 15 seconds. 1 life. 0 shots. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "1 shot.",
+  "n": 9,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 6.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 6. 2 rides hunting. 4 lives. 1 shot. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 6. Break, 15 seconds. 3 lives. 0 shots. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 7.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 7. 3 rides hunting. 5 lives. 1 shot. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 7. Break, 15 seconds. 3 lives. 0 shots. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 8.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "49 lives left.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 8. 3 rides hunting. 6 lives. 1 shot. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 8. Break, 15 seconds. 6 lives. 1 shot. Score 1. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 9.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 9. 3 rides hunting. 3 lives. 2 shots. Score 1. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 9. Break, 15 seconds. 1 life. 2 shots. Score 2. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "3 shots.",
+  "n": 7,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 10.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "2 more lives. 10 more shots. 52 lives, 13 shots.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "The curse is lifted. 0 of 5 attractions. 59 seconds. 52 lives, 13 shots. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "2 more shots.",
+  "n": 4,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "2 more shots. One more life.",
+  "n": 2,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "The curse is lifted. 3 of 5 attractions. 59 seconds. 53 lives, 19 shots. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 11.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 11. 4 rides hunting. 4 lives. 19 shots. Score 2. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 11. Break, 15 seconds. 2 lives. 0 shots. Score 2. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 12.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 12. 4 rides hunting. 5 lives. 1 shot. Score 2. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 12. Break, 15 seconds. 4 lives. 1 shot. Score 3. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 13.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 13. 5 rides hunting. 6 lives. 3 shots. Score 3. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 13. Break, 15 seconds. 4 lives. 2 shots. Score 5. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "4 shots.",
+  "n": 4,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 14.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 14. 5 rides hunting. 3 lives. 4 shots. Score 5. Facing north.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 14. Break, 15 seconds. 2 lives. 0 shots. Score 5. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 15.",
+  "n": 3,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 15. 5 rides hunting. 4 lives. 3 shots. Score 5. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 15. Break, 15 seconds. 2 lives. 2 shots. Score 6. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 16.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 16. 5 rides hunting. 5 lives. 4 shots. Score 6. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 16. Break, 15 seconds. 3 lives. 2 shots. Score 8. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 17.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 17. 5 rides hunting. 6 lives. 4 shots. Score 8. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 17. Break, 15 seconds. 5 lives. 0 shots. Score 8. Facing north.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 18.",
+  "n": 2,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 2. 0 of 4 found. 26 tokens. A token machine is in this park. Clock 156 seconds. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 2. 0 of 4 found. 12 tokens. Clock 156 seconds. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 2. 0 of 4 found. 8 tokens. Clock 156 seconds. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 2. 0 of 4 found. 6 tokens. A token machine is in this park. Clock 156 seconds. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 2. 1 ride hunting. 4 lives. 1 shot. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 2. Break, 15 seconds. 3 lives. 0 shots. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 3. 1 ride hunting. 5 lives. 1 shot. Score 0. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 3. Break, 15 seconds. 3 lives. 3 shots. Score 1. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "6 shots.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 4. 2 rides hunting. 6 lives. 6 shots. Score 1. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 4. Break, 15 seconds. 4 lives. 0 shots. Score 1. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 5. 2 rides hunting. 3 lives. 2 shots. Score 1. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 5. Break, 15 seconds. 1 life. 0 shots. Score 1. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 6. 2 rides hunting. 4 lives. 3 shots. Score 1. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 6. Break, 15 seconds. 3 lives. 0 shots. Score 1. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 7. 3 rides hunting. 5 lives. 1 shot. Score 1. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 7. Break, 15 seconds. 3 lives. 0 shots. Score 1. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 8. 3 rides hunting. 6 lives. 3 shots. Score 1. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 8. Break, 15 seconds. 4 lives. 2 shots. Score 2. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 9. 3 rides hunting. 3 lives. 5 shots. Score 2. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 9. Break, 15 seconds. 1 life. 0 shots. Score 3. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "2 more lives. 10 more shots. 52 lives, 12 shots.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "The curse is lifted. 0 of 5 attractions. 59 seconds. 52 lives, 12 shots. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "The curse is lifted. 3 of 5 attractions. 59 seconds. 53 lives, 18 shots. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (park)"
+ },
+ {
+  "text": "Level 11. 4 rides hunting. 4 lives. 18 shots. Score 3. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 11. Break, 15 seconds. 2 lives. 0 shots. Score 3. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 12. 4 rides hunting. 5 lives. 1 shot. Score 3. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 12. Break, 15 seconds. 4 lives. 0 shots. Score 4. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 13. 5 rides hunting. 6 lives. 2 shots. Score 4. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 13. Break, 15 seconds. 5 lives. 3 shots. Score 5. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 14. Break, 15 seconds. 1 life. 0 shots. Score 5. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 15. 5 rides hunting. 4 lives. 2 shots. Score 5. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 15. Break, 15 seconds. 3 lives. 0 shots. Score 6. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 16. 5 rides hunting. 5 lives. 3 shots. Score 6. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 16. Break, 15 seconds. 4 lives. 0 shots. Score 8. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 17. 5 rides hunting. 6 lives. 2 shots. Score 8. Facing north.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 37.",
+  "n": 1,
+  "where": "8.3.0 script (cursed)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 127 seconds. Facing east-north-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 126 seconds. Facing east-north-east.",
+  "n": 4,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 124 seconds. Facing west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 123 seconds. Facing west-south-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 122 seconds. Facing south-south-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 122 seconds. Facing south.",
+  "n": 4,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 120 seconds. Facing south-south-west.",
+  "n": 4,
+  "where": "park (park)"
+ },
+ {
+  "text": "2 minutes left.",
+  "n": 4,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 119 seconds. Facing west-south-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 118 seconds. Facing south-south-east.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 118 seconds. Facing east.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 117 seconds. Facing south-south-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 117 seconds. Facing east-south-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 116 seconds. Facing south-south-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 116 seconds. Facing south.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 115 seconds. Facing south-south-east.",
+  "n": 3,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 113 seconds. Facing east.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 112 seconds. Facing north-north-east.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 111 seconds. Facing north.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 111 seconds. Facing north-north-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 110 seconds. Facing north.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 110 seconds. Facing south-south-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 109 seconds. Facing south.",
+  "n": 3,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 128 seconds. Facing north.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 127 seconds. Facing west-south-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 126 seconds. Facing north.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 124 seconds. Facing east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 121 seconds. Facing west-north-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 120 seconds. Facing north.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 119 seconds. Facing north-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 119 seconds. Facing north.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 118 seconds. Facing north.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 118 seconds. Facing north-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 118 seconds. Facing north-north-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 117 seconds. Facing north-north-west.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 117 seconds. Facing north.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 116 seconds. Facing west-north-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 115 seconds. Facing east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 113 seconds. Facing west-north-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 112 seconds. Facing north-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 111 seconds. Facing west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 110 seconds. Facing west-south-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 125 seconds. Facing east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 124 seconds. Facing east-north-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 123 seconds. Facing east.",
+  "n": 3,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 122 seconds. Facing east-south-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 121 seconds. Facing south-south-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 121 seconds. Facing south-south-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 120 seconds. Facing west-south-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 119 seconds. Facing south-south-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 117 seconds. Facing south.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 115 seconds. Facing east-north-east.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 114 seconds. Facing east-north-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 113 seconds. Facing east-north-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 101 seconds. Facing north-north-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 101 seconds. Facing east-north-east.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 99 seconds. Facing east-north-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 99 seconds. Facing east-south-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. Break, 15 seconds. 3 lives. 1 shot. Score 1. Facing east-south-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 14 seconds. 3 lives. 0 shots. Score 1. Facing north-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 12 seconds. 3 lives. 0 shots. Score 1. Facing south-west.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 11 seconds. 3 lives. 0 shots. Score 1. Facing south-south-west.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 11 seconds. 3 lives. 0 shots. Score 1. Facing south.",
+  "n": 3,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 10 seconds. 3 lives. 0 shots. Score 1. Facing south.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 10 seconds. 3 lives. 0 shots. Score 1. Facing east-south-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 7 seconds. 3 lives. 0 shots. Score 1. Facing south-south-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 7 seconds. 3 lives. 0 shots. Score 1. Facing east-south-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 5 seconds. 3 lives. 0 shots. Score 1. Facing south-south-west.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 4 seconds. 3 lives. 0 shots. Score 1. Facing south-south-east.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 3 seconds. 3 lives. 0 shots. Score 1. Facing east-south-east.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 1 seconds. 3 lives. 0 shots. Score 1. Facing east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 2. 1 ride hunting. 3 lives. 0 shots. Score 1. Facing north-north-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 2. 1 ride hunting. 2 lives. 0 shots. Score 1. Facing south-south-east.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. 1 ride hunting. 3 lives. 3 shots. Score 0. Facing north.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 15 seconds. 4 lives. 5 shots. Score 1. Facing east-north-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 13 seconds. 4 lives. 0 shots. Score 1. Facing east-north-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 13 seconds. 4 lives. 0 shots. Score 1. Facing east.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 12 seconds. 4 lives. 0 shots. Score 1. Facing south-south-east.",
+  "n": 3,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 12 seconds. 4 lives. 0 shots. Score 1. Facing east-south-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 9 seconds. 4 lives. 0 shots. Score 1. Facing north-north-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 8 seconds. 4 lives. 0 shots. Score 1. Facing west-north-west.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 8 seconds. 4 lives. 0 shots. Score 1. Facing west.",
+  "n": 3,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 7 seconds. 4 lives. 0 shots. Score 1. Facing south.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 6 seconds. 4 lives. 0 shots. Score 1. Facing east.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 6 seconds. 4 lives. 0 shots. Score 1. Facing east-north-east.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 5 seconds. 4 lives. 0 shots. Score 1. Facing north-north-west.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 4 seconds. 4 lives. 0 shots. Score 1. Facing south.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 3 seconds. 4 lives. 0 shots. Score 1. Facing south-south-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 3 seconds. 4 lives. 0 shots. Score 1. Facing east-south-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 2 seconds. 4 lives. 0 shots. Score 1. Facing east-north-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 2 seconds. 4 lives. 0 shots. Score 1. Facing east.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 2 seconds. 4 lives. 0 shots. Score 1. Facing east-south-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 1 seconds. 4 lives. 0 shots. Score 1. Facing east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 2. 1 ride hunting. 4 lives. 0 shots. Score 1. Facing south-south-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 2. 1 ride hunting. 4 lives. 0 shots. Score 1. Facing south-south-west.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 2. 1 ride hunting. 4 lives. 0 shots. Score 1. Facing west-north-west.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 2. 1 ride hunting. 4 lives. 0 shots. Score 1. Facing north-north-west.",
+  "n": 3,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 11 seconds. 4 lives. 0 shots. Score 1. Facing east-south-east.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 9 seconds. 4 lives. 0 shots. Score 1. Facing south.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 9 seconds. 4 lives. 0 shots. Score 1. Facing south-south-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 8 seconds. 4 lives. 0 shots. Score 1. Facing south-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 8 seconds. 4 lives. 0 shots. Score 1. Facing east-south-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 7 seconds. 4 lives. 0 shots. Score 1. Facing east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 5 seconds. 4 lives. 0 shots. Score 1. Facing north-north-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 4 seconds. 4 lives. 0 shots. Score 1. Facing north-north-west.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 3 seconds. 4 lives. 0 shots. Score 1. Facing north-north-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 1 seconds. 4 lives. 0 shots. Score 1. Facing north.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 1 seconds. 4 lives. 0 shots. Score 1. Facing north-north-west.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. Break, 1 seconds. 4 lives. 0 shots. Score 1. Facing west-north-west.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 2. 1 ride hunting. 4 lives. 0 shots. Score 1. Facing north.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 2. 1 ride hunting. 4 lives. 0 shots. Score 1. Facing west-south-west.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 128 seconds. Facing north-north-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 127 seconds. Facing north-north-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 127 seconds. Facing east.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 122 seconds. Facing south-south-east.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 120 seconds. Facing west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 119 seconds.",
+  "n": 2,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 118 seconds.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 116 seconds.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 0 of 3 found. 0 tokens. Clock 115 seconds.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 1 of 3 found. 1 token. Clock 114 seconds. Facing west-north-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 1 of 3 found. 1 token. Clock 111 seconds. Facing west-north-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 1 of 3 found. 1 token. Clock 110 seconds. Facing north-north-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 1 of 3 found. 1 token. Clock 109 seconds. Facing north-west.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 1 of 3 found. 1 token. Clock 109 seconds. Facing north-north-east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 1 of 3 found. 1 token. Clock 108 seconds. Facing east.",
+  "n": 1,
+  "where": "park (park)"
+ },
+ {
+  "text": "Level 1. 1 ride hunting. 3 lives. 0 shots. Score 0. Facing north.",
+  "n": 3,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. 1 ride hunting. 3 lives. 0 shots. Score 0. Facing north-north-west.",
+  "n": 4,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. 1 ride hunting. 3 lives. 0 shots. Score 0. Facing east-north-east.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. 1 ride hunting. 3 lives. 0 shots. Score 0. Facing east-south-east.",
+  "n": 4,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. 1 ride hunting. 3 lives. 0 shots. Score 0. Facing south.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. 1 ride hunting. 3 lives. 0 shots. Score 0. Facing north-north-east.",
+  "n": 3,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. 1 ride hunting. 3 lives. 0 shots. Score 0. Facing west.",
+  "n": 2,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. 1 ride hunting. 3 lives. 0 shots. Score 0. Facing west-north-west.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "Level 1. 1 ride hunting. 3 lives. 0 shots. Score 0. Facing west-south-west.",
+  "n": 1,
+  "where": "cursed (cursed)"
+ },
+ {
+  "text": "The clock is back to the start. 0 tokens left.",
+  "n": 1,
+  "where": "park (token machine)"
+ },
+ {
+  "text": "2 mistakes forgiven waiting. 4 tokens left.",
+  "n": 1,
+  "where": "park (token machine)"
+ },
+ {
+  "text": "Made easier. 3 tokens left.",
+  "n": 1,
+  "where": "park (token machine)"
  }
 ]

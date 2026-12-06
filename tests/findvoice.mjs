@@ -29,7 +29,7 @@ await page.evaluate(() => {
   const g = window.__el.game; const a = window.__el.audio;
   window.T = {
     frames: (seconds, dt = 1 / 30) => { for (let i = 0; i < Math.round(seconds / dt); i++) g.frame(dt); },
-    start: (key) => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } g.menuIndex = g.menuKeys.indexOf(key); g.input('enter'); g.frame(1 / 30); },
+    start: (key) => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } g.menuIndex = g._menuGoto(key); g.input('enter'); g.frame(1 / 30); },
     said: () => document.getElementById('said').textContent,
     heard: () => {
       const names = []; const at = []; const op = a.play.bind(a);
@@ -45,12 +45,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ------------------------------------------------------------------ menu, boards, help
 const setup = await page.evaluate(async () => {
   const g = window.__el.game;
-  const { HELP } = await import('./js/game.js');
-  return { menu: g.menuOptions.slice(), keys: g.menuKeys.slice(), lines: g._scoreLines(), names: HELP.map(([n]) => n),
+  const { HELP_RAW: HELP } = await import('./js/game.js');   // (8.3.0: the sections as the modes give them)
+  return { menu: g._menuAllKeys().map((k) => g._menuLabel(k)), keys: g._menuAllKeys(), lines: g._scoreLines(), names: HELP.map(([n]) => n),
     demos: (HELP.find(([n]) => n === 'Demos, Find the Voice') || [0, []])[1].map((i) => i.sound) };
 });
 const mi = (k) => setup.keys.indexOf(k);
-check(mi('findvoice') === mi('island') + 1 && mi('abyss') === mi('findvoice') + 1 && mi('ultimate') === mi('abyss') + 3 && mi('story') === 0 && mi('chaos') === mi('ultimate') + 1 && mi('events') === mi('chaos') + 1 && mi('event_score') === mi('chaos') + 2 && mi('scores') === mi('chaos') + 3,
+check(mi('findvoice') === mi('park') + 1 && mi('abyss') === mi('findvoice') + 1 && mi('ultimate') === mi('abyss') + 3 && mi('story') === 0 && mi('chaos') === mi('ultimate') + 1 && mi('events') === mi('chaos') + 1 && mi('event_score') === mi('chaos') + 2 && mi('scores') === mi('chaos') + 3,
   'the main menu ends its modes with Find the Voice, The Abyss (6.2.0), Ultimate Mode, then Chaos Mode (the Water Park and The Museum between; Story Mode first, 7.5.0): ' + setup.menu.join(', '));
 check(setup.lines.some((l) => /^Find the Voice: No score yet$/.test(l)), 'Find the Voice has its own high score board');
 check(setup.names.includes('Find the Voice') && setup.names.includes('Demos, Find the Voice'), 'help has a Find the Voice section and its demos');

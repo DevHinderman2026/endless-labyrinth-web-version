@@ -68,7 +68,7 @@ await page.evaluate(async () => {
   t.frames = async (seconds, dt = 1 / 30) => { const t0 = performance.now(); for (let i = 0; i < Math.round(seconds / dt); i++) { g._f(dt); const ahead = t0 + (i + 1) * dt * 1000 - performance.now(); await new Promise((r) => setTimeout(r, Math.max(0, ahead))); } };
   t.start = (key) => {
     if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); }
-    g.menuIndex = g.menuKeys.indexOf(key); g.input('enter'); g._f(1 / 30);
+    g.menuIndex = g._menuGoto(key); g.input('enter'); g._f(1 / 30);
   };
   // Clear the way: no pools, creatures asleep far off (for the checks that are not about them).
   t.calm = () => { const mu = g.mu; for (const p of mu.pools) if (p.voice) { p.voice.stop(); p.voice = null; } mu.pools = []; mu.can = () => true; for (const c of mu.creatures) { c.x = 40; c.y = -40; c.mode = 'sleep'; } };
@@ -93,8 +93,8 @@ await page.evaluate(async () => {
 });
 
 // ------------------------------------------------------------------ the menu and the start
-const menu = await page.evaluate(() => window.__el.game.menuKeys);
-check(menu.indexOf('museum') === menu.indexOf('park') + 1 && menu.indexOf('museum') < menu.indexOf('ultimate'), 'The Museum is on the main menu after the Water Park: ' + menu.join(', '));
+const menu = await page.evaluate(() => window.__el.game._menuAllKeys());
+check(menu.indexOf('museum') === menu.indexOf('cursed') + 1 && menu.indexOf('museum') < menu.indexOf('ultimate'), 'The Museum is last of Dark Modes, after The Cursed Park (8.3.0): ' + menu.join(', '));
 const start = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t;
   t.start('museum');

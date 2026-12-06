@@ -106,18 +106,18 @@ await page.evaluate(async () => {
 const menu = await page.evaluate(() => {
   const g = window.__el.game; const t = window.__t;
   const keys = g.menuKeys.slice();
-  g.menuIndex = g.menuKeys.indexOf('abyss'); t.said.length = 0; g.input('enter');
+  g.menuIndex = g._menuGoto('abyss'); t.said.length = 0; g.input('enter');
   const st1 = g.state; const s1 = t.said.slice();
   g.input('down'); const s2 = t.said[t.said.length - 1];
   g.input('down'); const s3 = t.said[t.said.length - 1];
   g.input('down'); const s4 = t.said[t.said.length - 1];
   g.input('back'); const st2 = g.state;
-  g.menuIndex = g.menuKeys.indexOf('abyss'); g.input('enter'); g.input('enter'); const st3 = g.state;
-  t.menu(); g.menuIndex = g.menuKeys.indexOf('abyss'); g.input('enter'); g.input('down'); g.input('enter'); const st4 = g.state;
+  g.menuIndex = g._menuGoto('abyss'); g.input('enter'); g.input('enter'); const st3 = g.state;
+  t.menu(); g.menuIndex = g._menuGoto('abyss'); g.input('enter'); g.input('down'); g.input('enter'); const st4 = g.state;
   return { keys, st1, s1, s2, s3, s4, st2, st3, st4, edgeKey: keys.includes('edge') };
 });
 check(menu.st1 === 'abyss_menu' && /The Abyss\. Swipe up and down/.test(menu.s1.join(' ')), 'The Abyss on the main menu opens its own menu: ' + menu.s1.join(' | '));
-check(menu.s2 === 'The Edge' && menu.s3 === 'Back to the main menu' && menu.s4 === 'The Abyss', 'it offers The Abyss, The Edge, and Back');
+check(menu.s2 === 'The Edge' && menu.s3 === 'Back to Dark Modes' && menu.s4 === 'The Abyss', 'it offers The Abyss, The Edge, and Back');
 check(menu.st2 === 'menu', 'Back (triple tap) returns to the main menu');
 check(menu.st3 === 'abyss', 'The Abyss, chosen there, starts The Abyss as before');
 check(menu.st4 === 'edge', 'The Edge, chosen there, starts The Edge');
@@ -240,7 +240,7 @@ check(fall.said.some((s) => /You fell into the abyss\. You finished 0 crossings\
 const cross = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t;
   const E = await import('./js/modes/edge.js');
-  t.menu(); g.menuIndex = g.menuKeys.indexOf('abyss'); g.input('enter'); g.input('down'); g.input('enter'); t.frames(0.2);
+  t.menu(); g.menuIndex = g._menuGoto('abyss'); g.input('enter'); g.input('down'); g.input('enter'); t.frames(0.2);
   const ed = g.ed;
   // Find the way by breadth-first search over the stones, then walk it, facing each step.
   const goal = ed.exit.join();
@@ -271,7 +271,7 @@ check(rep.length === 2 && /^Crossing 2\. Crossed: 1\. Clock \d+ seconds\. Facing
 // ------------------------------------------------------------------ 8.1.4: time credits on the path
 const cred = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const E = await import('./js/modes/edge.js');
-  t.menu(); g.menuIndex = g.menuKeys.indexOf('abyss'); g.input('enter'); g.input('down'); g.input('enter'); t.frames(0.2);
+  t.menu(); g.menuIndex = g._menuGoto('abyss'); g.input('enter'); g.input('down'); g.input('enter'); t.frames(0.2);
   let have = 0; const vals = { 20: 0, 30: 0, 40: 0 }; let onLedge = true;
   for (let i = 0; i < 400; i++) {
     g._edBegin({ chaos: false, crossing: 1 }); const cr = g.ed.credit;
@@ -321,7 +321,7 @@ const chaos = await page.evaluate(async () => {
   const pick = g._chaosPickNext;
   const seq = ['edge', 'standard', 'standard'];
   g._chaosPickNext = () => seq.shift() || 'standard';
-  g.menuIndex = g.menuKeys.indexOf('chaos'); g.input('enter'); t.frames(0.2);
+  g.menuIndex = g._menuGoto('chaos'); g.input('enter'); t.frames(0.2);
   const ed = g.ed;
   const r = { state: g.state, chaos: ed && ed.chaos, bends: ed && ed.bends, clock0: g.timeLeft, hp0: g.towerHp };
   r.quotas = [1, 2, 3, 4, 5, 6, 7, 10, 13, 20].map((k) => E.belowQuota(k));
@@ -434,7 +434,7 @@ const chaos2 = await page.evaluate(async () => {
   const seq = ['edge', 'standard', 'standard'];
   g._chaosPickNext = () => seq.shift() || 'standard';
   // Facing east when the level begins: the crossing lies to the east.
-  g.menuIndex = g.menuKeys.indexOf('chaos'); g.input('enter');
+  g.menuIndex = g._menuGoto('chaos'); g.input('enter');
   const ed0 = g.ed; t.face(1);
   g.ed = null; g._edBegin({ chaos: true, crossing: 1 }); const ed = g.ed;
   const east = ed.exit[0] > 2;
@@ -464,7 +464,7 @@ check(chaos2.gainedAfterFall === 60 && chaos2.saidAfterFall.includes('60 more se
 // ------------------------------------------------------------------ time up (8.0.4)
 const tup = await page.evaluate(() => {
   const g = window.__el.game; const t = window.__t;
-  t.menu(); g.menuIndex = g.menuKeys.indexOf('abyss'); g.input('enter'); g.input('down'); g.input('enter'); t.frames(0.2);
+  t.menu(); g.menuIndex = g._menuGoto('abyss'); g.input('enter'); g.input('down'); g.input('enter'); t.frames(0.2);
   g.timeLeft = 1.0; t.said.length = 0; t.frames(1.5);
   return { state: g.state, said: t.said.slice() };
 });

@@ -154,7 +154,7 @@ check(again.made + again.reused <= 20 && again.made <= 8 && again.reused >= 10, 
 // ------------------------------------------------------------------ 4. a labyrinth: no panner unplugged, few made
 await page.evaluate(() => {
   const g = window.__el.game;
-  g.menuIndex = g.menuKeys.indexOf('standard'); g.input('enter');
+  g.menuIndex = g._menuGoto('standard'); g.input('enter');
   g.grid.clear(); g.playerPos = [0, 0]; g.exitPos = [7, 9]; g.timeCredit = null;
   window.__keep = setInterval(() => { g.timeLeft = Math.max(g.timeLeft || 0, 500); }, 200);
 });
@@ -183,7 +183,7 @@ await page.evaluate(() => { clearInterval(window.__keep); const g = window.__el.
 // ------------------------------------------------------------------ 5. Ultimate: three chasers at once
 const crowd = await page.evaluate(async () => {
   const g = window.__el.game;
-  g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter');
+  g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
   const u = g.ut; const M = await import('./js/modes/ultimate.js');
   for (let n = 0; n < 12 && !u.world.areas.some((x) => x.kind === 'battle'); n++) {
     u.worldTime = 0.05; for (let i = 0; i < 60; i++) g.updateUltimateMode(1 / 30);
@@ -248,7 +248,7 @@ await page.evaluate(() => { const g = window.__el.game; g._stopRunSounds(); g.ru
 const abyss = await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio;
   const AB = await import('./js/modes/abyss.js'); const UT = await import('./js/modes/ultimate.js');
-  g.menuIndex = g.menuKeys.indexOf('abyss'); g.input('enter'); if (g.state === 'abyss_menu') g.input('enter');
+  g.menuIndex = g._menuGoto('abyss'); g.input('enter'); if (g.state === 'abyss_menu') g.input('enter');
   const ab = g.ab;
   // The odds, over many cases.
   const roll = (chaos) => { ab.chaos = chaos; let l = 0; let life = 0; const n = 4000; for (let i = 0; i < n; i++) { const c = g._abNewCase(); if (c.lightning) l += 1; if (c.life) life += 1; ab.cases.splice(ab.cases.indexOf(c), 1); } ab.chaos = false; return { l: l / n, life: life / n }; };

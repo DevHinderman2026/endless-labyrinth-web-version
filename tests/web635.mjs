@@ -74,7 +74,7 @@ const evs = { total: 120, events: { 'pumpkin-hunt-2026': { name: 'Pumpkin Hunt',
   await page.keyboard.press('ArrowUp'); await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
   const r = await page.evaluate(async () => {
     const g = window.__el.game; const a = window.__el.audio; const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
-    g.menuIndex = g.menuKeys.indexOf('standard'); g.input('enter'); await sleep(2000);
+    g.menuIndex = g._menuGoto('standard'); g.input('enter'); await sleep(2000);
     const beeps = []; const op = a.play.bind(a);
     a.play = (name, opts) => { const v = op(name, opts); if (/^prox_/.test(name)) beeps.push({ at: !!(opts && opts.at), exact: !!(opts && opts.at && opts.at[0] === g.exitPos[0] && opts.at[1] === g.exitPos[1]), dirFirst: !!(v && v.atRel) }); return v; };
     for (let i = 0; i < 24; i++) { g.timeLeft = 500; g.input(i % 3 ? 'up' : 'left'); await sleep(250); }

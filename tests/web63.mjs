@@ -49,9 +49,9 @@ await page.evaluate(() => {
   t.chaosWorld = () => {
     t.menu();
     g._chaosPickNext = () => 'ultimate';
-    g.menuIndex = g.menuKeys.indexOf('chaos'); g.input('enter'); g.frame(1 / 30);
+    g.menuIndex = g._menuGoto('chaos'); g.input('enter'); g.frame(1 / 30);
   };
-  t.ultimate = () => { t.menu(); g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter'); g.frame(1 / 30); };
+  t.ultimate = () => { t.menu(); g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); g.frame(1 / 30); };
   // Stand in an area of the given kind (out of any safe zone, or in one).
   t.standIn = (kind) => {
     const u = g.ut; const a = u.world.areas.find((x) => x.kind === kind);

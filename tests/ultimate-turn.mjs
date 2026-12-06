@@ -38,7 +38,7 @@ const startRun = async () => {
   await page.evaluate(async () => {
     const g = window.__el.game; const a = window.__el.audio;
     if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); }
-    g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter');
+    g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
     const mod = await import('./js/modes/ultimate.js');
     const world = await import('./js/modes/ultimate/world.js');
     const Q = Math.PI / 2;
@@ -79,7 +79,7 @@ const notice = await page.evaluate(async () => {
   const g = window.__el.game;
   const mod = await import('./js/modes/ultimate.js');
   if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); }
-  g.menuIndex = g.menuKeys.indexOf('ultimate'); g.input('enter');
+  g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
   const out = { safe: g.ut.safe, SAFE: mod.SAFE_SECONDS, said: document.getElementById('said').textContent, has: 'TURN_NOTICE' in mod };
   g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu();
   return out;
