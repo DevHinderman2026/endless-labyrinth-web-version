@@ -15,6 +15,8 @@ Kinds, for each character:
   memory   8  said as each memory is found, the first to the eighth, in order
   open     1  said when every memory is found: go to the door
   goodbye  1  said as you walk out of the door: they are free
+  fell     2  (8.4.42) said in a Chaos museum when you fall into a pool and are pulled out,
+              before the game's voice says what it cost; then they carry on with their memory
 
 Line ids are museum.<character>.<kind>.<n> (n from 1), stable: new lines go at the end.
 tools/museum/make_lines.py turns these into js/data/museum-lines.json, with phonemes.
@@ -38,6 +40,7 @@ LINES = {
         ],
         'open': ["That's all of me, dearie. The door is buzzing. Go on, walk out, and take me with you."],
         'goodbye': ["Free! Oh, it's lovely out here. Thank you, dearie. Mind how you go."],
+        'fell': ['Oh, dearie, no! Up you come!', 'Goodness! Out of there, quick!'],
     },
     'gravekeeper': {
         'intro': ["Hello, friend. It's Mortimer. I seem to be kept in this museum now. If you could find my memories, I could rest at last."],
@@ -56,6 +59,7 @@ LINES = {
         ],
         'open': ["That's every one, friend. Hear the buzzer? Walk out the door, and I'll be at peace."],
         'goodbye': ["I'm free. It feels like spring. Thank you, friend. Rest well."],
+        'fell': ["Oh no. In you went. Let's get you out.", "Easy, friend. I've got you."],
     },
     'ghost': {
         'intro': ["Hi! It's Pell! Somebody locked me in a museum! I'm a ghost, I should be able to float out, but I can't. Find my memories? Please?"],
@@ -74,6 +78,7 @@ LINES = {
         ],
         'open': ["You found all of me! The door is buzzing! Go, go, go!"],
         'goodbye': ["I'm free! I'm going home! Bye! You're the best!"],
+        'fell': ['Aaah! You fell in! Grab on!', 'Oh no, oh no! Get out, get out!'],
     },
     'fiddler': {
         'intro': ["Hey hey! It's Jangles! They hung me up in a museum like an old picture! Find my memories, friend, and let's get this skeleton dancing again!"],
@@ -92,6 +97,7 @@ LINES = {
         ],
         'open': ["That's the whole song, friend! The door's buzzing! Dance on out!"],
         'goodbye': ["I'm free! And the band plays on! Thanks, friend!"],
+        'fell': ['Whoa! Down you went! Up you come!', "Oh, friend! That's a nasty dip!"],
     },
     'merchant': {
         'intro': ["Hello, love! It's Marigold. Somebody's put me on display, would you believe it? Find my memories, and I'll give you the best rumour I know."],
@@ -110,6 +116,7 @@ LINES = {
         ],
         'open': ["That's me, all of me! Hear the buzzer, love? Out the door you go!"],
         'goodbye': ["Free as a bird! Thank you, love! Come by the stall any time!"],
+        'fell': ["Oh, love! You've gone and fallen in!", 'Oh no! Out you come, love!'],
     },
     'watchman': {
         'intro': ["Evening, young walker. Tobias here. Seems someone's locked the night watchman up for once. Find my memories, would you, and I'll be on my rounds again."],
@@ -128,6 +135,7 @@ LINES = {
         ],
         'open': ["That's all of them. The door's buzzing. Out you go, and I'll be right behind you."],
         'goodbye': ["Free. The night's mine again. Thank you, young walker. All is well."],
+        'fell': ['Man in the water! Up you get.', "Steady. I've got you. Out you come."],
     },
     'clockmaker': {
         'intro': ["Ah, you're here. Mister Pendle. I have been kept in this museum for exactly too long. Find my memories, quickly, and on time, please."],
@@ -146,6 +154,7 @@ LINES = {
         ],
         'open': ["That is all of them! The door is buzzing! Off you go, and do not be late!"],
         'goodbye': ["Free, and exactly on time! Thank you! Thank you very much!"],
+        'fell': ['Oh dear! That was not on the timetable!', 'Goodness! Out of there, at once!'],
     },
     'chef': {
         'intro': ["Hey, hon! It's Chef Rosalind! They put me in a museum, can you believe it? No kitchen! Find my memories and get me back to my stove!"],
@@ -164,6 +173,7 @@ LINES = {
         ],
         'open': ["That's everything, hon! The door's buzzing! Out you go, I've got cooking to do!"],
         'goodbye': ["Free! Kitchen's open! Thanks, hon! Come by for pie!"],
+        'fell': ['Oh, hon! You fell right in!', 'Oh no! Out of the pot, hon!'],
     },
     'barista': {
         'intro': ["Hi! It's Juniper! Somebody put me on a shelf in this museum! Can you find my memories? I'll make you the best coffee ever!"],
@@ -182,6 +192,7 @@ LINES = {
         ],
         'open': ["You found them all! The door's buzzing! Go on out!"],
         'goodbye': ["I'm free! Coffee's on me! Thank you!"],
+        'fell': ['Oh no! You fell in!', 'Whoa! Grab my hand!'],
     },
     'storyteller': {
         'intro': ["Ho ho! Hello, young one. It's Grandpa Hollis. Here's a story for you. An old man, locked in a museum. Will he ever get out? Find my memories, and we'll see."],
@@ -200,6 +211,7 @@ LINES = {
         ],
         'open': ["That's the whole story, young one! The door's buzzing! Off you go!"],
         'goodbye': ["Ho ho! Free! And they all lived happily ever after. Thank you!"],
+        'fell': ['Ho! In you went, young one! Out you come.', 'Oh dear, oh dear. Up you get.'],
     },
     'cinder': {
         'intro': ["Name's Cinder. Somebody stuck me in a museum. Me! Find my memories, walker, and I'll put on a show you'll never forget."],
@@ -218,6 +230,7 @@ LINES = {
         ],
         'open': ["That's all of them! Hear the buzzer? Get out that door!"],
         'goodbye': ["Free! Time for the big show! Thanks, walker!"],
+        'fell': ['Oi! You fell in! Get out!', 'Watch it! Up you come!'],
     },
     'organist': {
         'intro': ["Hello. It's Ambrose. I am held in this museum, with no music at all. If you would find my memories, I might play again."],
@@ -236,6 +249,7 @@ LINES = {
         ],
         'open': ["That is all of me. The door is buzzing. Please, walk out, and I will follow."],
         'goodbye': ["I am free. The music is back. Thank you, truly."],
+        'fell': ['Oh no. You fell in. Let me help.', 'Oh, dear. Out of the water, please.'],
     },
     'librarian': {
         'intro': ["Hello. Prudence Quill. I appear to have been filed in this museum. Most improper. If you would find my memories, quietly, I could leave."],
@@ -254,6 +268,7 @@ LINES = {
         ],
         'open': ["That is everything. The door is buzzing. You may go, and so may I."],
         'goodbye': ["Free. How lovely. Thank you. Do return your books."],
+        'fell': ['Oh my. You fell in. Quickly now.', 'Oh dear. Let us get you out.'],
     },
     'captain': {
         'intro': ["Ahoy, sailor. Captain Brine here. Some landlubber's put me in a museum. Find my memories, and I'll be back on the open sea."],
@@ -272,6 +287,7 @@ LINES = {
         ],
         'open': ["That's all of them, sailor! The door's buzzing! Off you go, and fair winds!"],
         'goodbye': ["Free! Back to the sea! Thank you, sailor. Fair winds!"],
+        'fell': ['Man overboard! Haul away!', 'Into the deep! Grab the line, sailor!'],
     },
     'ferry': {
         'intro': ["Hey there! It's Willa. I've washed up in a museum, of all places. Find my memories, and I'll float right out of here."],
@@ -290,6 +306,7 @@ LINES = {
         ],
         'open': ["That's all of them! Hear the buzzer? Out the door!"],
         'goodbye': ["I'm free! Back to the river! Thanks!"],
+        'fell': ['Oh no! You fell in! Here, take my hand!', "Whoa! That water doesn't let go easy!"],
     },
     'marsh': {
         'intro': ["Hey! It's Fennick! Someone's put me in a museum, and there's not a single frog in here! Find my memories, and let's get back to the marsh!"],
@@ -308,6 +325,7 @@ LINES = {
         ],
         'open': ["You found them all! The door's buzzing! Go, go!"],
         'goodbye': ["I'm free! Admiral, I'm coming! Thank you!"],
+        'fell': ['Oh no! In you went! Even the frogs saw that!', 'Splash! Out you come!'],
     },
     'caver': {
         'intro': ["Hello. It's Petra. I'm held in this museum. It's quiet, like a cave, but I can't find the way out. Find my memories, and I can."],
@@ -326,6 +344,7 @@ LINES = {
         ],
         'open': ["That's all of them. The door is buzzing. Walk out, and I'll be free."],
         'goodbye': ["I'm free. I can see the light. Thank you."],
+        'fell': ['Oh no. You fell in. Hold on.', "Easy. I've got you. Out you come."],
     },
     'ranger': {
         'intro': ["Hey there, friend. Rowan here. Somebody planted me in this museum. Find my memories, and I'll get back to my trees."],
@@ -344,6 +363,7 @@ LINES = {
         ],
         'open': ["That's all of them, friend. The door's buzzing. Head on out."],
         'goodbye': ["Free. I can smell the pines. Thank you, friend."],
+        'fell': ['Whoa! You fell in, friend. Up you come.', "Hold on. I've got you."],
     },
     'explorer': {
         'intro': ["Hello, explorer! It's Ivy! I've been found and put in a museum! Me! Find my memories, and I'll get back to the edge of the map!"],
@@ -362,6 +382,7 @@ LINES = {
         ],
         'open': ["You found them all! The door's buzzing! Let's go!"],
         'goodbye': ["Free! New places to find! Thank you, explorer!"],
+        'fell': ['Oh no! You fell in! Grab on!', 'Whoa! That was close to the bottom!'],
     },
     'birdwatcher': {
         'intro': ["Hello! It's Wren! I've been put in a museum, like a stuffed bird! Find my memories, please, and I'll fly out of here!"],
@@ -380,6 +401,7 @@ LINES = {
         ],
         'open': ["That's all of them! The door's buzzing! Off you go!"],
         'goodbye': ["Free! I can hear the birds! Thank you!"],
+        'fell': ["Oh no! You've fallen in!", 'Oh dear! Out you come, quickly!'],
     },
     'beekeeper': {
         'intro': ["Hey there, sugar! It's Clover! Somebody put me in a museum, and my bees must be missing me something awful. Find my memories, sugar?"],
@@ -398,6 +420,7 @@ LINES = {
         ],
         'open': ["That's all of them, sugar! The door's buzzing! Out you go!"],
         'goodbye': ["I'm free! Back to my bees! Thank you, sugar!"],
+        'fell': ['Oh, sugar! You fell right in!', 'Oh no! Out of there, sugar!'],
     },
     'wanderer': {
         'intro': ["Hey, traveler. It's Sol. I walked into this museum, and I can't walk out. Find my memories, and I'll be on the road again."],
@@ -416,6 +439,7 @@ LINES = {
         ],
         'open': ["That's all of them. The door's buzzing. Walk on out."],
         'goodbye': ["Free. The road is waiting. Thank you, traveler."],
+        'fell': ['Oh no. You fell in, traveler. Up you come.', 'Easy now. Out of the water.'],
     },
     'icelady': {
         'intro': ["Hello, little traveller. I am Lady Rime. Someone has frozen me in this museum. Find my memories, my dear, and I shall thaw."],
@@ -434,6 +458,7 @@ LINES = {
         ],
         'open': ["That is all of me. The door is buzzing. Go, my dear, and I shall follow."],
         'goodbye': ["I am free. How warm it is. Thank you, little traveller."],
+        'fell': ['Oh, my dear! You fell in.', 'Goodness. Out of there, my dear.'],
     },
     'mountain': {
         'intro': ["Oi! Corbin here. Some fool has penned me up in a museum like a lost sheep. Find my memories, and I'll get back up my mountain."],
@@ -452,6 +477,7 @@ LINES = {
         ],
         'open': ["That's all of them! The door's buzzing! Off you go!"],
         'goodbye': ["Free! Back up the mountain! Thank you, friend!"],
+        'fell': ['Oi! In you went! Up you come!', 'Whoa there! Grab my hand!'],
     },
     'engineer': {
         'intro': ["Hey! Mister Sprocket here! Somebody switched me off and put me in a museum! Find my memories, walker, and switch me back on!"],
@@ -470,6 +496,7 @@ LINES = {
         ],
         'open': ["That's all of them! The door's buzzing! Out you go!"],
         'goodbye': ["Switched back on! Free! Thank you, walker!"],
+        'fell': ['Oh no! You fell in! Pulling you out!', 'Whoa! Grab on!'],
     },
     'astronaut': {
         'intro': ["Hello, cadet! Commander Vega here! I've landed in a museum, and I can't take off! Find my memories, cadet, and we'll get this mission going!"],
@@ -488,7 +515,8 @@ LINES = {
         ],
         'open': ["That's all of them, cadet! The door's buzzing! Go, go, go!"],
         'goodbye': ["Free! Mission complete! Thank you, cadet!"],
+        'fell': ['Cadet down! Pulling you out!', 'Oh no, cadet! Grab on!'],
     },
 }
 
-KINDS = {'intro': 1, 'call': 4, 'pool': 3, 'fiery': 2, 'memory': 8, 'open': 1, 'goodbye': 1}
+KINDS = {'intro': 1, 'call': 4, 'pool': 3, 'fiery': 2, 'memory': 8, 'open': 1, 'goodbye': 1, 'fell': 2}

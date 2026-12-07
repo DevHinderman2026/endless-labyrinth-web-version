@@ -164,6 +164,22 @@
    "phonemes": "fɹˈi! ˈO, ɪts lˈʌvli ˈWt hˈɪɹ. θˈæŋk ju, dˈɪɹi. mˈInd hˌW ju ɡˈO."
   },
   {
+   "id": "museum.witch.fell.1",
+   "character": "witch",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh, dearie, no! Up you come!",
+   "phonemes": "ˈO, dˈɪɹi, nˈO! ˈʌp ju kˈʌm!"
+  },
+  {
+   "id": "museum.witch.fell.2",
+   "character": "witch",
+   "type": "fell",
+   "n": 2,
+   "text": "Goodness! Out of there, quick!",
+   "phonemes": "ɡˈʊdnəs! ˈWt ʌv ðɛɹ, kwˈɪk!"
+  },
+  {
    "id": "museum.gravekeeper.intro.1",
    "character": "gravekeeper",
    "type": "intro",
@@ -322,6 +338,22 @@
    "n": 1,
    "text": "I'm free. It feels like spring. Thank you, friend. Rest well.",
    "phonemes": "ˈIm fɹˈi. ɪt fˈilz lˈIk spɹˈɪŋ. θˈæŋk ju, fɹˈɛnd. ɹˈɛst wˈɛl."
+  },
+  {
+   "id": "museum.gravekeeper.fell.1",
+   "character": "gravekeeper",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh no. In you went. Let's get you out.",
+   "phonemes": "ˈO nˈO. ɪn ju wˈɛnt. lˈɛts ɡˈɛt ju ˈWt."
+  },
+  {
+   "id": "museum.gravekeeper.fell.2",
+   "character": "gravekeeper",
+   "type": "fell",
+   "n": 2,
+   "text": "Easy, friend. I've got you.",
+   "phonemes": "ˈizi, fɹˈɛnd. ˈIv ɡˈɑt ju."
   },
   {
    "id": "museum.ghost.intro.1",
@@ -484,6 +516,22 @@
    "phonemes": "ˈIm fɹˈi! ˈIm ɡˈOɪŋ hˈOm! bˈI! jʊɹ ðə bˈɛst!"
   },
   {
+   "id": "museum.ghost.fell.1",
+   "character": "ghost",
+   "type": "fell",
+   "n": 1,
+   "text": "Aaah! You fell in! Grab on!",
+   "phonemes": "ˈɑ! ju fˈɛl ɪn! ɡɹˈæb ˈɑn!"
+  },
+  {
+   "id": "museum.ghost.fell.2",
+   "character": "ghost",
+   "type": "fell",
+   "n": 2,
+   "text": "Oh no, oh no! Get out, get out!",
+   "phonemes": "ˈO nˈO, ˈO nˈO! ɡˈɛt ˈWt, ɡˈɛt ˈWt!"
+  },
+  {
    "id": "museum.fiddler.intro.1",
    "character": "fiddler",
    "type": "intro",
@@ -642,6 +690,22 @@
    "n": 1,
    "text": "I'm free! And the band plays on! Thanks, friend!",
    "phonemes": "ˈIm fɹˈi! ænd ðə bˈænd plˈAz ˈɑn! θˈæŋks, fɹˈɛnd!"
+  },
+  {
+   "id": "museum.fiddler.fell.1",
+   "character": "fiddler",
+   "type": "fell",
+   "n": 1,
+   "text": "Whoa! Down you went! Up you come!",
+   "phonemes": "wˈO! dˈWn ju wˈɛnt! ˈʌp ju kˈʌm!"
+  },
+  {
+   "id": "museum.fiddler.fell.2",
+   "character": "fiddler",
+   "type": "fell",
+   "n": 2,
+   "text": "Oh, friend! That's a nasty dip!",
+   "phonemes": "ˈO, fɹˈɛnd! ðˈæts ə nˈæsti dˈɪp!"
   },
   {
    "id": "museum.merchant.intro.1",
@@ -804,6 +868,22 @@
    "phonemes": "fɹˈiː az ə bˈɜːd! θˈaŋk ju, lˈʌv! kˈʌm bI ðə stˈɔːl ˈɛni tˈIm!"
   },
   {
+   "id": "museum.merchant.fell.1",
+   "character": "merchant",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh, love! You've gone and fallen in!",
+   "phonemes": "ˈQ, lˈʌv! juv ɡˈɒn and fˈɔːlən ɪn!"
+  },
+  {
+   "id": "museum.merchant.fell.2",
+   "character": "merchant",
+   "type": "fell",
+   "n": 2,
+   "text": "Oh no! Out you come, love!",
+   "phonemes": "ˈQ nˈQ! ˈWt ju kˈʌm, lˈʌv!"
+  },
+  {
    "id": "museum.watchman.intro.1",
    "character": "watchman",
    "type": "intro",
@@ -962,6 +1042,22 @@
    "n": 1,
    "text": "Free. The night's mine again. Thank you, young walker. All is well.",
    "phonemes": "fɹˈiː. ðə nˈIts mˈIn əɡˈɛn. θˈaŋk ju, jˈʌŋ wˈɔːkə. ˈɔːl ɪz wˈɛl."
+  },
+  {
+   "id": "museum.watchman.fell.1",
+   "character": "watchman",
+   "type": "fell",
+   "n": 1,
+   "text": "Man in the water! Up you get.",
+   "phonemes": "mˈan ɪn ðə wˈɔːtə! ˈʌp ju ɡˈɛt."
+  },
+  {
+   "id": "museum.watchman.fell.2",
+   "character": "watchman",
+   "type": "fell",
+   "n": 2,
+   "text": "Steady. I've got you. Out you come.",
+   "phonemes": "stˈɛdi. ˈIv ɡˈɒt ju. ˈWt ju kˈʌm."
   },
   {
    "id": "museum.clockmaker.intro.1",
@@ -1124,6 +1220,22 @@
    "phonemes": "fɹˈiː, and ɪɡzˈaktli ˈɒn tˈIm! θˈaŋk ju! θˈaŋk ju vˈɛɹi mˈʌʧ!"
   },
   {
+   "id": "museum.clockmaker.fell.1",
+   "character": "clockmaker",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh dear! That was not on the timetable!",
+   "phonemes": "ˈQ dˈɪə! ðat wɒz nˈɒt ˈɒn ðə tˈImtˌAbᵊl!"
+  },
+  {
+   "id": "museum.clockmaker.fell.2",
+   "character": "clockmaker",
+   "type": "fell",
+   "n": 2,
+   "text": "Goodness! Out of there, at once!",
+   "phonemes": "ɡˈʊdnəs! ˈWt ɒv ðɛə, at wˈʌns!"
+  },
+  {
    "id": "museum.chef.intro.1",
    "character": "chef",
    "type": "intro",
@@ -1282,6 +1394,22 @@
    "n": 1,
    "text": "Free! Kitchen's open! Thanks, hon! Come by for pie!",
    "phonemes": "fɹˈi! kˈɪʧənz ˈOpən! θˈæŋks, hˈʌn! kˈʌm bI fɔɹ pˈI!"
+  },
+  {
+   "id": "museum.chef.fell.1",
+   "character": "chef",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh, hon! You fell right in!",
+   "phonemes": "ˈO, hˈʌn! ju fˈɛl ɹˈIt ɪn!"
+  },
+  {
+   "id": "museum.chef.fell.2",
+   "character": "chef",
+   "type": "fell",
+   "n": 2,
+   "text": "Oh no! Out of the pot, hon!",
+   "phonemes": "ˈO nˈO! ˈWt ʌv ðə pˈɑt, hˈʌn!"
   },
   {
    "id": "museum.barista.intro.1",
@@ -1444,6 +1572,22 @@
    "phonemes": "ˈIm fɹˈi! kˈɔfiz ˈɑn mi! θˈæŋk ju!"
   },
   {
+   "id": "museum.barista.fell.1",
+   "character": "barista",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh no! You fell in!",
+   "phonemes": "ˈO nˈO! ju fˈɛl ɪn!"
+  },
+  {
+   "id": "museum.barista.fell.2",
+   "character": "barista",
+   "type": "fell",
+   "n": 2,
+   "text": "Whoa! Grab my hand!",
+   "phonemes": "wˈO! ɡɹˈæb mI hˈænd!"
+  },
+  {
    "id": "museum.storyteller.intro.1",
    "character": "storyteller",
    "type": "intro",
@@ -1602,6 +1746,22 @@
    "n": 1,
    "text": "Ho ho! Free! And they all lived happily ever after. Thank you!",
    "phonemes": "hˈO hˈO! fɹˈi! ænd ðˈA ˈɔl lˈɪvd hˈæpəli ˈɛvəɹ ˈæftəɹ. θˈæŋk ju!"
+  },
+  {
+   "id": "museum.storyteller.fell.1",
+   "character": "storyteller",
+   "type": "fell",
+   "n": 1,
+   "text": "Ho! In you went, young one! Out you come.",
+   "phonemes": "hˈO! ɪn ju wˈɛnt, jˈʌŋ wˈʌn! ˈWt ju kˈʌm."
+  },
+  {
+   "id": "museum.storyteller.fell.2",
+   "character": "storyteller",
+   "type": "fell",
+   "n": 2,
+   "text": "Oh dear, oh dear. Up you get.",
+   "phonemes": "ˈO dˈɪɹ, ˈO dˈɪɹ. ˈʌp ju ɡˈɛt."
   },
   {
    "id": "museum.cinder.intro.1",
@@ -1764,6 +1924,22 @@
    "phonemes": "fɹˈi! tˈIm fɔɹ ðə bˈɪɡ ʃˈO! θˈæŋks, wˈɔkəɹ!"
   },
   {
+   "id": "museum.cinder.fell.1",
+   "character": "cinder",
+   "type": "fell",
+   "n": 1,
+   "text": "Oi! You fell in! Get out!",
+   "phonemes": "ˈY! ju fˈɛl ɪn! ɡˈɛt ˈWt!"
+  },
+  {
+   "id": "museum.cinder.fell.2",
+   "character": "cinder",
+   "type": "fell",
+   "n": 2,
+   "text": "Watch it! Up you come!",
+   "phonemes": "wˈɑʧ ɪt! ˈʌp ju kˈʌm!"
+  },
+  {
    "id": "museum.organist.intro.1",
    "character": "organist",
    "type": "intro",
@@ -1922,6 +2098,22 @@
    "n": 1,
    "text": "I am free. The music is back. Thank you, truly.",
    "phonemes": "ˈI am fɹˈiː. ðə mjˈuːzɪk ɪz bˈak. θˈaŋk ju, tɹˈuːli."
+  },
+  {
+   "id": "museum.organist.fell.1",
+   "character": "organist",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh no. You fell in. Let me help.",
+   "phonemes": "ˈQ nˈQ. ju fˈɛl ɪn. lˈɛt mi hˈɛlp."
+  },
+  {
+   "id": "museum.organist.fell.2",
+   "character": "organist",
+   "type": "fell",
+   "n": 2,
+   "text": "Oh, dear. Out of the water, please.",
+   "phonemes": "ˈQ, dˈɪə. ˈWt ɒv ðə wˈɔːtə, plˈiːz."
   },
   {
    "id": "museum.librarian.intro.1",
@@ -2084,6 +2276,22 @@
    "phonemes": "fɹˈiː. hˌW lˈʌvli. θˈaŋk ju. dˈuː ɹətˈɜːn jɔː bˈʊks."
   },
   {
+   "id": "museum.librarian.fell.1",
+   "character": "librarian",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh my. You fell in. Quickly now.",
+   "phonemes": "ˈQ mI. ju fˈɛl ɪn. kwˈɪkli nˈW."
+  },
+  {
+   "id": "museum.librarian.fell.2",
+   "character": "librarian",
+   "type": "fell",
+   "n": 2,
+   "text": "Oh dear. Let us get you out.",
+   "phonemes": "ˈQ dˈɪə. lˈɛt ʌs ɡˈɛt ju ˈWt."
+  },
+  {
    "id": "museum.captain.intro.1",
    "character": "captain",
    "type": "intro",
@@ -2242,6 +2450,22 @@
    "n": 1,
    "text": "Free! Back to the sea! Thank you, sailor. Fair winds!",
    "phonemes": "fɹˈi! bˈæk tə ðə sˈi! θˈæŋk ju, sˈAləɹ. fˈɛɹ wˈɪndz!"
+  },
+  {
+   "id": "museum.captain.fell.1",
+   "character": "captain",
+   "type": "fell",
+   "n": 1,
+   "text": "Man overboard! Haul away!",
+   "phonemes": "mˈæn ˈOvəɹbˌɔɹd! hˈɔl əwˈA!"
+  },
+  {
+   "id": "museum.captain.fell.2",
+   "character": "captain",
+   "type": "fell",
+   "n": 2,
+   "text": "Into the deep! Grab the line, sailor!",
+   "phonemes": "ˈɪntu ðə dˈip! ɡɹˈæb ðə lˈIn, sˈAləɹ!"
   },
   {
    "id": "museum.ferry.intro.1",
@@ -2404,6 +2628,22 @@
    "phonemes": "ˈIm fɹˈi! bˈæk tə ðə ɹˈɪvəɹ! θˈæŋks!"
   },
   {
+   "id": "museum.ferry.fell.1",
+   "character": "ferry",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh no! You fell in! Here, take my hand!",
+   "phonemes": "ˈO nˈO! ju fˈɛl ɪn! hˈɪɹ, tˈAk mI hˈænd!"
+  },
+  {
+   "id": "museum.ferry.fell.2",
+   "character": "ferry",
+   "type": "fell",
+   "n": 2,
+   "text": "Whoa! That water doesn't let go easy!",
+   "phonemes": "wˈO! ðæt wˈɔɾəɹ dˈʌzᵊnt lˈɛt ɡˈO ˈizi!"
+  },
+  {
    "id": "museum.marsh.intro.1",
    "character": "marsh",
    "type": "intro",
@@ -2562,6 +2802,22 @@
    "n": 1,
    "text": "I'm free! Admiral, I'm coming! Thank you!",
    "phonemes": "ˈIm fɹˈi! ˈædməɹəl, ˈIm kˈʌmɪŋ! θˈæŋk ju!"
+  },
+  {
+   "id": "museum.marsh.fell.1",
+   "character": "marsh",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh no! In you went! Even the frogs saw that!",
+   "phonemes": "ˈO nˈO! ɪn ju wˈɛnt! ˈivən ðə fɹˈɔɡz sˈɔ ðæt!"
+  },
+  {
+   "id": "museum.marsh.fell.2",
+   "character": "marsh",
+   "type": "fell",
+   "n": 2,
+   "text": "Splash! Out you come!",
+   "phonemes": "splˈæʃ! ˈWt ju kˈʌm!"
   },
   {
    "id": "museum.caver.intro.1",
@@ -2724,6 +2980,22 @@
    "phonemes": "ˈIm fɹˈi. ˈI kæn sˈi ðə lˈIt. θˈæŋk ju."
   },
   {
+   "id": "museum.caver.fell.1",
+   "character": "caver",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh no. You fell in. Hold on.",
+   "phonemes": "ˈO nˈO. ju fˈɛl ɪn. hˈOld ˈɑn."
+  },
+  {
+   "id": "museum.caver.fell.2",
+   "character": "caver",
+   "type": "fell",
+   "n": 2,
+   "text": "Easy. I've got you. Out you come.",
+   "phonemes": "ˈizi. ˈIv ɡˈɑt ju. ˈWt ju kˈʌm."
+  },
+  {
    "id": "museum.ranger.intro.1",
    "character": "ranger",
    "type": "intro",
@@ -2882,6 +3154,22 @@
    "n": 1,
    "text": "Free. I can smell the pines. Thank you, friend.",
    "phonemes": "fɹˈi. ˈI kæn smˈɛl ðə pˈInz. θˈæŋk ju, fɹˈɛnd."
+  },
+  {
+   "id": "museum.ranger.fell.1",
+   "character": "ranger",
+   "type": "fell",
+   "n": 1,
+   "text": "Whoa! You fell in, friend. Up you come.",
+   "phonemes": "wˈO! ju fˈɛl ɪn, fɹˈɛnd. ˈʌp ju kˈʌm."
+  },
+  {
+   "id": "museum.ranger.fell.2",
+   "character": "ranger",
+   "type": "fell",
+   "n": 2,
+   "text": "Hold on. I've got you.",
+   "phonemes": "hˈOld ˈɑn. ˈIv ɡˈɑt ju."
   },
   {
    "id": "museum.explorer.intro.1",
@@ -3044,6 +3332,22 @@
    "phonemes": "fɹˈi! nˈu plˈAsᵻz tə fˈInd! θˈæŋk ju, ɪksplˈɔɹəɹ!"
   },
   {
+   "id": "museum.explorer.fell.1",
+   "character": "explorer",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh no! You fell in! Grab on!",
+   "phonemes": "ˈO nˈO! ju fˈɛl ɪn! ɡɹˈæb ˈɑn!"
+  },
+  {
+   "id": "museum.explorer.fell.2",
+   "character": "explorer",
+   "type": "fell",
+   "n": 2,
+   "text": "Whoa! That was close to the bottom!",
+   "phonemes": "wˈO! ðæt wʌz klˈOz tə ðə bˈɑɾəm!"
+  },
+  {
    "id": "museum.birdwatcher.intro.1",
    "character": "birdwatcher",
    "type": "intro",
@@ -3202,6 +3506,22 @@
    "n": 1,
    "text": "Free! I can hear the birds! Thank you!",
    "phonemes": "fɹˈiː! ˈI kan hˈɪə ðə bˈɜːdz! θˈaŋk ju!"
+  },
+  {
+   "id": "museum.birdwatcher.fell.1",
+   "character": "birdwatcher",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh no! You've fallen in!",
+   "phonemes": "ˈQ nˈQ! juv fˈɔːlən ɪn!"
+  },
+  {
+   "id": "museum.birdwatcher.fell.2",
+   "character": "birdwatcher",
+   "type": "fell",
+   "n": 2,
+   "text": "Oh dear! Out you come, quickly!",
+   "phonemes": "ˈQ dˈɪə! ˈWt ju kˈʌm, kwˈɪkli!"
   },
   {
    "id": "museum.beekeeper.intro.1",
@@ -3364,6 +3684,22 @@
    "phonemes": "ˈIm fɹˈi! bˈæk tə mI bˈiz! θˈæŋk ju, ʃˈʊɡəɹ!"
   },
   {
+   "id": "museum.beekeeper.fell.1",
+   "character": "beekeeper",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh, sugar! You fell right in!",
+   "phonemes": "ˈO, ʃˈʊɡəɹ! ju fˈɛl ɹˈIt ɪn!"
+  },
+  {
+   "id": "museum.beekeeper.fell.2",
+   "character": "beekeeper",
+   "type": "fell",
+   "n": 2,
+   "text": "Oh no! Out of there, sugar!",
+   "phonemes": "ˈO nˈO! ˈWt ʌv ðɛɹ, ʃˈʊɡəɹ!"
+  },
+  {
    "id": "museum.wanderer.intro.1",
    "character": "wanderer",
    "type": "intro",
@@ -3522,6 +3858,22 @@
    "n": 1,
    "text": "Free. The road is waiting. Thank you, traveler.",
    "phonemes": "fɹˈi. ðə ɹˈOd ɪz wˈAɾɪŋ. θˈæŋk ju, tɹˈævᵊləɹ."
+  },
+  {
+   "id": "museum.wanderer.fell.1",
+   "character": "wanderer",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh no. You fell in, traveler. Up you come.",
+   "phonemes": "ˈO nˈO. ju fˈɛl ɪn, tɹˈævᵊləɹ. ˈʌp ju kˈʌm."
+  },
+  {
+   "id": "museum.wanderer.fell.2",
+   "character": "wanderer",
+   "type": "fell",
+   "n": 2,
+   "text": "Easy now. Out of the water.",
+   "phonemes": "ˈizi nˈW. ˈWt ʌv ðə wˈɔɾəɹ."
   },
   {
    "id": "museum.icelady.intro.1",
@@ -3684,6 +4036,22 @@
    "phonemes": "ˈI am fɹˈiː. hˌW wˈɔːm ɪt ɪz. θˈaŋk ju, lˈɪtᵊl tɹˈavᵊlə."
   },
   {
+   "id": "museum.icelady.fell.1",
+   "character": "icelady",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh, my dear! You fell in.",
+   "phonemes": "ˈQ, mI dˈɪə! ju fˈɛl ɪn."
+  },
+  {
+   "id": "museum.icelady.fell.2",
+   "character": "icelady",
+   "type": "fell",
+   "n": 2,
+   "text": "Goodness. Out of there, my dear.",
+   "phonemes": "ɡˈʊdnəs. ˈWt ɒv ðɛə, mI dˈɪə."
+  },
+  {
    "id": "museum.mountain.intro.1",
    "character": "mountain",
    "type": "intro",
@@ -3842,6 +4210,22 @@
    "n": 1,
    "text": "Free! Back up the mountain! Thank you, friend!",
    "phonemes": "fɹˈiː! bˈak ˈʌp ðə mˈWntᵊn! θˈaŋk ju, fɹˈɛnd!"
+  },
+  {
+   "id": "museum.mountain.fell.1",
+   "character": "mountain",
+   "type": "fell",
+   "n": 1,
+   "text": "Oi! In you went! Up you come!",
+   "phonemes": "ˈY! ɪn ju wˈɛnt! ˈʌp ju kˈʌm!"
+  },
+  {
+   "id": "museum.mountain.fell.2",
+   "character": "mountain",
+   "type": "fell",
+   "n": 2,
+   "text": "Whoa there! Grab my hand!",
+   "phonemes": "wˈQ ðɛə! ɡɹˈab mI hˈand!"
   },
   {
    "id": "museum.engineer.intro.1",
@@ -4004,6 +4388,22 @@
    "phonemes": "swˈɪʧt bˈæk ˈɑn! fɹˈi! θˈæŋk ju, wˈɔkəɹ!"
   },
   {
+   "id": "museum.engineer.fell.1",
+   "character": "engineer",
+   "type": "fell",
+   "n": 1,
+   "text": "Oh no! You fell in! Pulling you out!",
+   "phonemes": "ˈO nˈO! ju fˈɛl ɪn! pˈʊlɪŋ ju ˈWt!"
+  },
+  {
+   "id": "museum.engineer.fell.2",
+   "character": "engineer",
+   "type": "fell",
+   "n": 2,
+   "text": "Whoa! Grab on!",
+   "phonemes": "wˈO! ɡɹˈæb ˈɑn!"
+  },
+  {
    "id": "museum.astronaut.intro.1",
    "character": "astronaut",
    "type": "intro",
@@ -4162,6 +4562,22 @@
    "n": 1,
    "text": "Free! Mission complete! Thank you, cadet!",
    "phonemes": "fɹˈi! mˈɪʃən kəmplˈit! θˈæŋk ju, kədˈɛt!"
+  },
+  {
+   "id": "museum.astronaut.fell.1",
+   "character": "astronaut",
+   "type": "fell",
+   "n": 1,
+   "text": "Cadet down! Pulling you out!",
+   "phonemes": "kədˈɛt dˈWn! pˈʊlɪŋ ju ˈWt!"
+  },
+  {
+   "id": "museum.astronaut.fell.2",
+   "character": "astronaut",
+   "type": "fell",
+   "n": 2,
+   "text": "Oh no, cadet! Grab on!",
+   "phonemes": "ˈO nˈO, kədˈɛt! ɡɹˈæb ˈɑn!"
   }
  ]
 }

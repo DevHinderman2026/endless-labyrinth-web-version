@@ -27,11 +27,11 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
   };
   const voice = pack('museum-voice');
   const names = new Set(voice.head.entries.map((e) => e.name));
-  check(voice.bytes && lines.length === 520 && voice.head.entries.length === 520 && lines.every((l) => names.has('vc_' + l.id)), `every one of the ${lines.length} Museum lines has its recording in the museum-voice pack, and no more`);
+  check(voice.bytes && lines.length === 572 && voice.head.entries.length === 572 && lines.every((l) => names.has('vc_' + l.id)), `every one of the ${lines.length} Museum lines has its recording in the museum-voice pack, and no more`);
   check(voice.head.entries.every((e) => e.kind === 'voice' && voice.buf.slice(voice.base + e.offset, voice.base + e.offset + 4).toString() === 'OggS'), 'all of them Ogg recordings of kind voice');
   const per = (id, kind) => lines.filter((l) => l.character === id && l.type === kind).length;
-  check(cast.every((c) => per(c.id, 'intro') === 1 && per(c.id, 'call') === 4 && per(c.id, 'pool') === 3 && per(c.id, 'fiery') === 2 && per(c.id, 'memory') === 8 && per(c.id, 'open') === 1 && per(c.id, 'goodbye') === 1),
-    'every one of the 26 characters has an introduction, 4 calls, 3 pool warnings, 2 fiery warnings, 8 memories, the door and a goodbye');
+  check(cast.every((c) => per(c.id, 'intro') === 1 && per(c.id, 'call') === 4 && per(c.id, 'pool') === 3 && per(c.id, 'fiery') === 2 && per(c.id, 'memory') === 8 && per(c.id, 'open') === 1 && per(c.id, 'goodbye') === 1 && per(c.id, 'fell') === 2),
+    'every one of the 26 characters has an introduction, 4 calls, 3 pool warnings, 2 fiery warnings, 8 memories, the door, a goodbye and (8.4.42) 2 cries for a fall in Chaos');
   const sounds = pack('museum');
   const want = ['mu_pool', 'mu_firework_1', 'mu_firework_2', 'mu_firework_3', 'mu_firework_4', 'mu_stamp', 'mu_buzzer', 'mu_door_open', 'mu_door_close', 'creature_roar'];
   check(sounds.bytes && sounds.head.entries.length === 10 && want.every((n) => sounds.head.entries.some((e) => e.name === n)) && sounds.head.entries.filter((e) => e.loop).map((e) => e.name).join() === 'mu_pool',
@@ -273,15 +273,24 @@ const pools = await page.evaluate(async () => {
   await t.frames(0.2);
   const round = { state: g.state, out: Math.hypot(g.playerPos[0], g.playerPos[1]) > 4, moved: g.playerPos[1] < 4.4 };
   g._face(0, true); g.playerPos = [0, 6];
-  g.input('up');           // straight at it: into the pool
+  // (8.4.42) The edge stops you once: the first step straight at it leaves you where you stand, with a splash and a warning.
+  g.muSaid = []; mu.warnCool = 9; mu.warnNear = true;
+  const placedE = t.placed.length; const playedE = t.played.length;
+  g.input('up');
   await t.frames(0.2);
-  return { heard, warnedEarly, warned, besideQuiet, behindQuiet, facingWarned, round, state: g.state, said: t.said.slice(-2) };
+  const edge = { state: g.state, still: Math.abs(g.playerPos[1] - 6) < 0.01 && Math.abs(g.playerPos[0]) < 0.01,
+    splash: t.placed.slice(placedE).some(([n]) => n === 'evt_water_splash') || t.played.slice(playedE).includes('evt_water_splash'),
+    warned: (g.muSaid || []).some((id) => /\.pool\./.test(id)) };
+  g.input('up');           // the second step on: into the pool
+  await t.frames(0.2);
+  return { heard, warnedEarly, warned, besideQuiet, behindQuiet, facingWarned, round, edge, state: g.state, said: t.said.slice(-2) };
 });
 check(pools.heard, 'a pool bubbles where it lies');
 check(!pools.warnedEarly && pools.warned, 'the character warns you a step from its edge, not before');
 check(pools.besideQuiet && pools.behindQuiet && pools.facingWarned, 'a pool beside you or behind you is not called ahead; facing it, it is (7.2.1)');
 check(pools.round.state === 'museum' && pools.round.out && pools.round.moved, 'a pool off to your side, its edge across your way: you walk round it (7.2.10)');
-check(pools.state === 'game_over', 'a step straight into a pool ends the run: ' + pools.said.join(' | '));
+check(pools.edge.state === 'museum' && pools.edge.still && pools.edge.splash && pools.edge.warned, `(8.4.42) the edge stops you once: your first step at a pool leaves you at its edge, with a splash and the character's warning: ${JSON.stringify(pools.edge)}`);
+check(pools.state === 'game_over', 'a second step straight into the pool ends the run: ' + pools.said.join(' | '));
 check(pools.said.some((s) => /bottomless pool/.test(s) && /freed 0 souls/.test(s)), 'and the score is souls freed');
 
 // ------------------------------------------------------------------ the creatures
@@ -331,7 +340,7 @@ const shove = await page.evaluate(async () => {
   await t.frames(3);
   // (A third museum, with three creatures.)
   g.mu.museum = 3;
-  const mu = g.mu; t.calm();
+  const mu = g.mu; t.calm(); g.muSaid = [];
   mu.creatures = [0, 1, 2].map((i) => ({ x: -10 + 10 * i, y: 20, mode: 'sleep', charge: 0, voice: null, note: null, knock: 3, dir: [0, 1], calmTo: null }));
   g.playerPos = [0, 0];
   mu.pools = [{ pos: [20, 0], r: 4, voice: null }];
@@ -343,6 +352,8 @@ const shove = await page.evaluate(async () => {
   await t.frames(1.0);
   r.moved = +Math.hypot(g.playerPos[0] - from[0], g.playerPos[1] - from[1]).toFixed(2);
   r.edge = +(Math.hypot(g.playerPos[0] - 20, g.playerPos[1]) - 4).toFixed(2);
+  { const f = g._forward(); const dx = 20 - g.playerPos[0]; const dy = 0 - g.playerPos[1]; const d = Math.hypot(dx, dy); r.facing = +((f[0] * dx + f[1] * dy) / d).toFixed(3); }
+  r.cried = (g.muSaid || []).some((id) => /\.pool\./.test(id));
   r.calm = a.mode === 'calm' || a.mode === 'sleep';
   const before = mu.creatures.filter((o) => o !== a).map((o) => [o.x, o.y]);
   await t.frames(1.0);
@@ -353,6 +364,7 @@ const shove = await page.evaluate(async () => {
   return r;
 });
 check(shove.shoved && shove.moved > 10 && Math.abs(shove.edge - 3) < 0.05, `knocked toward the pool, ${shove.moved} units, to one step from its edge (${shove.edge})`);
+check(shove.facing > 0.99 && shove.cried, `(8.4.42) left facing the pool it knocked you toward, with the character's cry: ${shove.facing}`);
 check(shove.calm, 'then it calms down');
 check(shove.othersHeld && shove.lost, 'the others lose your trail for a moment');
 check(shove.chaseAgain, 'and then come on again while their charge lasts');
@@ -589,13 +601,37 @@ const chaos = await page.evaluate(async () => {
   mu2.pools = [pool];
   g._face(0, true);
   g.towerHp = 120;
+  // (8.4.42) The character is in the middle of a memory: it is held while they cry out and Bella says your health, then carries on.
+  g.input('up'); await t.frames(0.1);
+  r.edgeFirst = g.state === 'museum' && g.towerHp === 120;
+  const sp = mu2.speaker; const story = g._muLine('memory', 1);
+  for (let i = 0; i < 40 && g._muTalking(); i++) await t.frames(0.1);
+  sp.queue = []; mu2.warnCool = 99;
+  for (let i = 0; i < 60 && !(sp.voice && sp.voice.busy && sp.line === story); i++) { if (!sp.voice) g._muSay(story); await t.frames(0.1); }
+  const storyVoice = sp.voice;
+  await t.frames(0.3);
+  g.muSaid = [];
+  const said0 = t.said.length;
   g.input('up'); await t.frames(0.2);
+  r.held = !!storyVoice && sp.held && sp.held.voice === storyVoice && storyVoice.paused;
   const f = g._forward();
   r.out = { state: g.state, hp: g.towerHp, edge: +(Math.hypot(g.playerPos[0], g.playerPos[1]) - 3).toFixed(2),
     away: +((f[0] * g.playerPos[0] + f[1] * g.playerPos[1]) / Math.hypot(g.playerPos[0], g.playerPos[1])).toFixed(2),
     side: g.playerPos[1] > 0, safe: mu2.lost >= 2.5 && mu2.shoveGrace >= 2.5, said: t.said.slice(-1)[0] };
+  const bellaSaid = () => t.said.slice(said0).some((x) => /^Pulled out of the pool/.test(x));
+  r.bellaWaits = true;
+  for (let i = 0; i < 50 && !(g.muSaid || []).some((id) => /\.fell\./.test(id)); i++) { if (bellaSaid()) r.bellaWaits = false; await t.frames(0.1); }
+  r.gasp = (g.muSaid || []).some((id) => /\.fell\./.test(id));
+  if (bellaSaid()) r.bellaWaits = false;
+  for (let i = 0; i < 80 && !t.said.slice(said0).some((x) => /^Pulled out of the pool\. 70 health\.$/.test(x)); i++) await t.frames(0.1);
+  r.bella = t.said.slice(said0).some((x) => /^Pulled out of the pool\. 70 health\.$/.test(x));
+  for (let i = 0; i < 80 && !(sp.voice === storyVoice && !storyVoice.paused); i++) await t.frames(0.1);
+  r.resumed = sp.voice === storyVoice && !storyVoice.paused && storyVoice.busy;
+  for (const c of mu2.creatures) { c.x = 38; c.y = 38; }
   g.towerHp = 40;
   g.playerPos = [0, 5]; g._face(0, true);
+  g.input('up'); await t.frames(0.1);
+  r.edgeAgain = g.state === 'museum';
   g.input('up'); await t.frames(0.2);
   r.end = g.state; r.said = t.said.slice(-1)[0];
   return r;
@@ -609,6 +645,10 @@ check(chaos.door && chaos.clockWaits, 'every memory found: the door, and the cha
 check(chaos.next && chaos.points === 10, 'the door leads on to the next level, for ten points');
 check(chaos.out.state === 'museum' && chaos.out.hp === 70 && Math.abs(chaos.out.edge - 6) < 0.05 && chaos.out.away > 0.99 && chaos.out.side && chaos.out.safe,
   `a pool costs 50 health: pulled out, two steps from its edge on the side you came from, facing away, and safe a moment (7.2.17): ${JSON.stringify(chaos.out)}`);
+check(chaos.edgeFirst, '(8.4.42) in Chaos too, the edge stops your first step');
+check(chaos.held && chaos.gasp && chaos.bellaWaits, `(8.4.42) a fall: the memory being told is held, the character cries out, and the game's voice waits its turn: ${JSON.stringify({ held: chaos.held, gasp: chaos.gasp, waits: chaos.bellaWaits })}`);
+check(chaos.bella && chaos.resumed, `then the game's voice says your health, and the memory carries on where it was held: ${JSON.stringify({ bella: chaos.bella, resumed: chaos.resumed })}`);
+check(chaos.edgeAgain, 'pulled out and set down, the next edge stops you again');
 check(chaos.end === 'game_over' && /bottomless pool/.test(chaos.said || ''), 'with 50 health or less, a pool ends the chaos run: ' + chaos.said);
 
 check(errors.length === 0, 'no errors: ' + errors.slice(0, 5).join(' | '));

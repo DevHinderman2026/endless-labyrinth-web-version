@@ -673,6 +673,9 @@ export const LEXICON = Object.freeze({
   "insist": "ɪnsˈɪst", "favourite": "fˈAvəɹɪt", "playtime": "plˈAtˌIm", "challenger": "ʧˈælənʤəɹ",
   "tiresome": "tˈIəɹsəm", "dare": "dˈɛɹ", "admire": "ædmˈIəɹ", "stubbornness": "stˈʌbəɹnnəs",
   "hope": "hˈOp", "survivor": "səɹvˈIvəɹ",
+  // Web 8.4.42: words of lines said during a run that had no pronunciation, so those lines fell to the
+  // device's voice (Story Mode's report, the wizard's defeat, a bomb in Chaos).
+  "chapter": "ʧˈæptəɹ", "defeated": "dəfˈiɾᵻd", "blown": "blˈOn", "fights": "fˈIts", "task": "tˈæsk",
 });
 
 // Words said differently by what comes next (see bella-words.js): "the" and "to"

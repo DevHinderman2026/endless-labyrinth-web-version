@@ -136,6 +136,13 @@ const RUN_FILES = [
   'js/game.js', 'js/turning.js',
   'js/modes/chaos.js', 'js/modes/driving.js', 'js/modes/findvoice.js', 'js/modes/island.js', 'js/modes/tower.js', 'js/modes/ultimate.js',
   'js/modes/events.js', 'js/modes/events/engine.js', 'js/modes/events/blocks.js', 'js/modes/events/missions.js', 'js/modes/events/more.js',
+  // (8.4.42, Russell, 7 December 2026: "make sure that all in-game speech is used in Bella's voice", on every
+  // device.) Every mode made since 6.1.0 was missing here, so its lines were recorded only when captured by
+  // hand (tools/voice/capture*.mjs), and the rest fell to the device's voice: Story Mode's report, the
+  // Museum's pool, and more. Every mode's file is read now.
+  'js/modes/abyss.js', 'js/modes/edge.js', 'js/modes/park.js', 'js/modes/cursedpark.js', 'js/modes/wizard.js',
+  'js/modes/museum.js', 'js/modes/story.js', 'js/modes/toymemory.js', 'js/modes/volcanic.js',
+  'js/modes/events/wording.js',
 ];
 // A word on its own in the code is text only where the code says so: the words
 // given to plural() (and their plurals), and the directions.
@@ -143,6 +150,7 @@ const PLURAL = /(?:plural|count)\(\s*[^,()]+(?:\([^)]*\))?,\s*'([a-z]+)'(?:,\s*'
 
 const speakable = (t) => {
   if (!/[A-Za-z]/.test(t) || CODE_CHARS.test(t)) return false;
+  if (/^\s*[a-z]+(\.[a-z0-9]*)+\s*$/.test(t)) return false;     // (8.4.42) a recording's id ("story.16.call."), not words
   const r = toPhonemes(t);
   return !!r.phonemes;
 };
@@ -155,7 +163,8 @@ function addText(text, from) {
 // Parts of those files that are never said during a run: help and demo tables, the
 // months of the events calendar, and the methods of the menus, help, practice, the
 // key test, pausing and Game Over (the device voice's). Blanked before reading.
-const SKIP_DECL = /^(export )?(function (gameHelp|helpRoomFor)|(const|let) (\w*HELP\w*|\w*DEMO\w*|MONTHS|\w*BRAILLE\w*|\w*REASON\w*|\w*ENDS?\b|\w*_WHY\w*))\b/;
+// (8.4.42: and the wizard's own lines, recorded in his voice, tools/cursed/catalog.mjs.)
+const SKIP_DECL = /^(export )?(function (gameHelp|helpRoomFor)|(const|let) (\w*HELP\w*|\w*DEMO\w*|MONTHS|\w*BRAILLE\w*|\w*REASON\w*|\w*ENDS?\b|\w*_WHY\w*|WIZARD_\w*LINES|HAZEL))\b/;
 const SKIP_METHOD = /^  (async )?(_?(menu|help|practice|score|scores|reset|startKeyTest|changeRate|welcome|toMenu|askQuit|openHelp|speakHelp|playHelp|stopDemo|checkSound|eventMenu|eventLine|eventsMenu|refreshMenu|startPractice|statsKey|countStats)\w*|triggerGameOver|autoPause|_menuInput|_helpInput|_scoresInput|_resetInput|_practiceInput|finish|status|_statusLine|\w*[Rr]esult|\w*[Rr]eason|_eventFinish\w*|_eventMedal\w*|_eventSpeakScore|_eventScoreLines|eventScoresInput|openEventsMenu|_eventBuildMenu|_eventTryStart|_eventLoadThenStart|_utGameOver|_chaosPreviewName)\(/i;
 const METHOD = /^  (async |static |get |set )*[_A-Za-z$][\w$]*\s*\([^)]*\)\s*\{/;
 function blankSkipped(src) {

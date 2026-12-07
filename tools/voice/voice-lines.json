@@ -16372,6 +16372,1415 @@
 "from": [
 "words on their own"
 ]
+},
+{
+"name": "vb_b2_1",
+"kind": "line",
+"end": 0,
+"text": "Chaos Mode",
+"from": [
+"js/game.js:289",
+"js/game.js:293"
+]
+},
+{
+"name": "vb_b2_2",
+"kind": "line",
+"end": 0,
+"text": "Chaos Demos",
+"from": [
+"js/game.js:298"
+]
+},
+{
+"name": "vb_b2_3",
+"kind": "line",
+"end": 1,
+"text": "more seconds in this world, and 30 seconds on the clock.",
+"from": [
+"js/modes/ultimate.js:988"
+]
+},
+{
+"name": "vb_b2_4",
+"kind": "line",
+"end": 0,
+"text": "steps left",
+"from": [
+"js/modes/events/missions.js:1879 (plural)"
+]
+},
+{
+"name": "vb_b2_5",
+"kind": "line",
+"end": 0,
+"text": "abyss",
+"from": [
+"js/modes/abyss.js:385",
+"js/modes/abyss.js:1143",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_6",
+"kind": "line",
+"end": 0,
+"text": "Lost",
+"from": [
+"js/modes/abyss.js:664",
+"js/modes/edge.js:556",
+"js/modes/edge.js:557",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_7",
+"kind": "line",
+"end": 0,
+"text": "Extra life",
+"from": [
+"js/modes/abyss.js:912",
+"js/modes/cursedpark.js:983"
+]
+},
+{
+"name": "vb_b2_8",
+"kind": "line",
+"end": 1,
+"text": "glass cases.",
+"from": [
+"js/modes/abyss.js:1121"
+]
+},
+{
+"name": "vb_b2_9",
+"kind": "line",
+"end": 0,
+"text": "Glass cases",
+"from": [
+"js/modes/abyss.js:1124"
+]
+},
+{
+"name": "vb_b2_10",
+"kind": "line",
+"end": 0,
+"text": "The Abyss",
+"from": [
+"js/modes/abyss.js:1200",
+"js/modes/abyss.js:1234"
+]
+},
+{
+"name": "vb_b2_11",
+"kind": "line",
+"end": 0,
+"text": "The Edge",
+"from": [
+"js/modes/abyss.js:1200"
+]
+},
+{
+"name": "vb_b2_12",
+"kind": "line",
+"end": 0,
+"text": "Back to Dark Modes",
+"from": [
+"js/modes/abyss.js:1200"
+]
+},
+{
+"name": "vb_b2_13",
+"kind": "line",
+"end": 0,
+"text": "edge",
+"from": [
+"js/modes/edge.js:334",
+"js/modes/edge.js:702",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_14",
+"kind": "line",
+"end": 0,
+"text": "Crossed",
+"from": [
+"js/modes/edge.js:670",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_15",
+"kind": "line",
+"end": 0,
+"text": "needs",
+"from": [
+"js/modes/park.js:941",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_16",
+"kind": "line",
+"end": 1,
+"text": "forgiven waiting.",
+"from": [
+"js/modes/park.js:954",
+"js/modes/park.js:1105"
+]
+},
+{
+"name": "vb_b2_17",
+"kind": "line",
+"end": 0,
+"text": "easier",
+"from": [
+"js/modes/park.js:955",
+"js/modes/park.js:1106",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_18",
+"kind": "line",
+"end": 0,
+"text": "token",
+"from": [
+"js/modes/park.js plural()",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_19",
+"kind": "line",
+"end": 0,
+"text": "tokens",
+"from": [
+"js/modes/park.js plural()",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_20",
+"kind": "line",
+"end": 0,
+"text": "mistake",
+"from": [
+"js/modes/park.js plural()",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_21",
+"kind": "line",
+"end": 0,
+"text": "mistakes",
+"from": [
+"js/modes/park.js plural()",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_22",
+"kind": "line",
+"end": 0,
+"text": "attraction",
+"from": [
+"js/modes/park.js plural()",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_23",
+"kind": "line",
+"end": 0,
+"text": "attractions",
+"from": [
+"js/modes/park.js plural()",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_24",
+"kind": "line",
+"end": 0,
+"text": "cursed",
+"from": [
+"js/modes/cursedpark.js:390",
+"js/modes/cursedpark.js:391",
+"js/modes/cursedpark.js:1642",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_25",
+"kind": "line",
+"end": 0,
+"text": "more",
+"from": [
+"js/modes/cursedpark.js:1438",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_26",
+"kind": "line",
+"end": 1,
+"text": "The Cursed Park.",
+"from": [
+"js/modes/cursedpark.js:1475"
+]
+},
+{
+"name": "vb_b2_27",
+"kind": "line",
+"end": 1,
+"text": "Free park.",
+"from": [
+"js/modes/cursedpark.js:1475"
+]
+},
+{
+"name": "vb_b2_28",
+"kind": "line",
+"end": 1,
+"text": "The wizard is defeated.",
+"from": [
+"js/modes/cursedpark.js:1597"
+]
+},
+{
+"name": "vb_b2_29",
+"kind": "line",
+"end": 1,
+"text": "The wizard.",
+"from": [
+"js/modes/cursedpark.js:1597",
+"js/modes/cursedpark.js:1619"
+]
+},
+{
+"name": "vb_b2_30",
+"kind": "line",
+"end": 1,
+"text": "All rides down.",
+"from": [
+"js/modes/cursedpark.js:1614"
+]
+},
+{
+"name": "vb_b2_31",
+"kind": "line",
+"end": 0,
+"text": "rounds",
+"from": [
+"js/modes/cursedpark.js plural()",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_32",
+"kind": "line",
+"end": 0,
+"text": "ride",
+"from": [
+"js/modes/cursedpark.js plural()",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_33",
+"kind": "line",
+"end": 0,
+"text": "rides",
+"from": [
+"js/modes/cursedpark.js plural()",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_34",
+"kind": "line",
+"end": 0,
+"text": "museum",
+"from": [
+"js/modes/museum.js:427",
+"js/modes/museum.js:430",
+"js/modes/museum.js:1378",
+"js/modes/museum.js:1379",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_35",
+"kind": "line",
+"end": 1,
+"text": "Pulled out of the pool.",
+"from": [
+"js/modes/museum.js:927"
+]
+},
+{
+"name": "vb_b2_36",
+"kind": "line",
+"end": 0,
+"text": "story",
+"from": [
+"js/modes/story.js:222",
+"js/modes/story.js:223",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_37",
+"kind": "line",
+"end": 0,
+"text": "end",
+"from": [
+"js/modes/story.js:222",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_38",
+"kind": "line",
+"end": 0,
+"text": "task",
+"from": [
+"js/modes/story.js:223",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_39",
+"kind": "line",
+"end": 0,
+"text": "done",
+"from": [
+"js/modes/story.js:223",
+"js/modes/story.js:662",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_40",
+"kind": "line",
+"end": 1,
+"text": "Story Mode.",
+"from": [
+"js/modes/story.js:234",
+"js/modes/story.js:950",
+"js/modes/story.js:954"
+]
+},
+{
+"name": "vb_b2_41",
+"kind": "line",
+"end": 1,
+"text": "Choose a chapter.",
+"from": [
+"js/modes/story.js:234"
+]
+},
+{
+"name": "vb_b2_42",
+"kind": "line",
+"end": 0,
+"text": "Chapter",
+"from": [
+"js/modes/story.js:245",
+"js/modes/story.js:954",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_43",
+"kind": "line",
+"end": 0,
+"text": "task2",
+"from": [
+"js/modes/story.js:488",
+"js/modes/story.js:498"
+]
+},
+{
+"name": "vb_b2_44",
+"kind": "line",
+"end": 1,
+"text": "A practice area.",
+"from": [
+"js/modes/story.js:950"
+]
+},
+{
+"name": "vb_b2_45",
+"kind": "line",
+"end": 1,
+"text": "Nothing here can hurt you.",
+"from": [
+"js/modes/story.js:950"
+]
+},
+{
+"name": "vb_b2_46",
+"kind": "line",
+"end": 1,
+"text": "The door is open.",
+"from": [
+"js/modes/story.js:953"
+]
+},
+{
+"name": "vb_b2_47",
+"kind": "line",
+"end": 1,
+"text": "There is no clock in Story Mode.",
+"from": [
+"js/modes/story.js:1600"
+]
+},
+{
+"name": "vb_b2_48",
+"kind": "line",
+"end": 1,
+"text": "There is no compass here.",
+"from": [
+"js/modes/story.js:1607"
+]
+},
+{
+"name": "vb_b2_49",
+"kind": "line",
+"end": 0,
+"text": "It is in Ultimate Mode, and in chapter",
+"from": [
+"js/modes/story.js:1607"
+]
+},
+{
+"name": "vb_b2_50",
+"kind": "line",
+"end": 1,
+"text": "Toy Memory started.",
+"from": [
+"js/modes/toymemory.js:183"
+]
+},
+{
+"name": "vb_b2_51",
+"kind": "line",
+"end": 1,
+"text": "Wrong.",
+"from": [
+"js/modes/toymemory.js:397"
+]
+},
+{
+"name": "vb_b2_52",
+"kind": "line",
+"end": 0,
+"text": "Boxes",
+"from": [
+"js/modes/toymemory.js:462",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_53",
+"kind": "line",
+"end": 0,
+"text": "Battle",
+"from": [
+"js/modes/toymemory.js:511",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_54",
+"kind": "line",
+"end": 0,
+"text": "Toy Memory",
+"from": [
+"js/modes/toymemory.js:511"
+]
+},
+{
+"name": "vb_b2_55",
+"kind": "line",
+"end": 0,
+"text": "Wizard",
+"from": [
+"js/modes/toymemory.js:511",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_56",
+"kind": "line",
+"end": 0,
+"text": "Battle Mode",
+"from": [
+"js/modes/toymemory.js:568"
+]
+},
+{
+"name": "vb_b2_57",
+"kind": "line",
+"end": 0,
+"text": "volcanic",
+"from": [
+"js/modes/volcanic.js:392",
+"js/modes/volcanic.js:800",
+"words on their own"
+]
+},
+{
+"name": "vb_b2_58",
+"kind": "line",
+"end": 0,
+"text": "by swiping",
+"from": [
+"js/modes/events/wording.js:10"
+]
+},
+{
+"name": "vb_b2_59",
+"kind": "line",
+"end": 0,
+"text": "Swipe toward it",
+"from": [
+"js/modes/events/wording.js:11"
+]
+},
+{
+"name": "vb_b2_60",
+"kind": "line",
+"end": 0,
+"text": "The wrong swipe",
+"from": [
+"js/modes/events/wording.js:12"
+]
+},
+{
+"name": "vb_b2_61",
+"kind": "line",
+"end": 0,
+"text": "Swipes left and right turn you and take a step",
+"from": [
+"js/modes/events/wording.js:13"
+]
+},
+{
+"name": "vb_b2_62",
+"kind": "line",
+"end": 0,
+"text": "with a swipe up or down",
+"from": [
+"js/modes/events/wording.js:14"
+]
+},
+{
+"name": "vb_b2_63",
+"kind": "line",
+"end": 0,
+"text": "A double tap tells you",
+"from": [
+"js/modes/events/wording.js:15"
+]
+},
+{
+"name": "vb_b2_64",
+"kind": "line",
+"end": 0,
+"text": "with the laser, a two-finger tap",
+"from": [
+"js/modes/events/wording.js:17"
+]
+},
+{
+"name": "vb_b2_65",
+"kind": "line",
+"end": 0,
+"text": "with a two-finger tap",
+"from": [
+"js/modes/events/wording.js:18"
+]
+},
+{
+"name": "vb_b2_66",
+"kind": "line",
+"end": 0,
+"text": "Tap with two fingers",
+"from": [
+"js/modes/events/wording.js:19",
+"js/modes/events/wording.js:20"
+]
+},
+{
+"name": "vb_b2_67",
+"kind": "line",
+"end": 0,
+"text": "tapping off the beat",
+"from": [
+"js/modes/events/wording.js:21"
+]
+},
+{
+"name": "vb_b2_68",
+"kind": "line",
+"end": 0,
+"text": "A double tap repeats",
+"from": [
+"js/modes/events/wording.js:26"
+]
+},
+{
+"name": "vb_b2_69",
+"kind": "line",
+"end": 0,
+"text": "swipe in the same order: up for ahead, down for behind, left and right",
+"from": [
+"js/modes/events/wording.js:28"
+]
+},
+{
+"name": "vb_b2_70",
+"kind": "line",
+"end": 0,
+"text": "swipe in the same order",
+"from": [
+"js/modes/events/wording.js:29"
+]
+},
+{
+"name": "vb_b2_71",
+"kind": "line",
+"end": 0,
+"text": "A wrong swipe",
+"from": [
+"js/modes/events/wording.js:30"
+]
+},
+{
+"name": "vb_b2_72",
+"kind": "line",
+"end": 0,
+"text": "A wrong or late swipe",
+"from": [
+"js/modes/events/wording.js:31"
+]
+},
+{
+"name": "vb_b2_73",
+"kind": "line",
+"end": 0,
+"text": ", a swipe up",
+"from": [
+"js/modes/events/wording.js:32"
+]
+},
+{
+"name": "vb_b2_74",
+"kind": "num",
+"end": 1,
+"text": "point.",
+"from": [
+"numbers"
+]
+},
+{
+"name": "vb_b2_75",
+"kind": "word",
+"end": 0,
+"text": "animal",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_76",
+"kind": "word",
+"end": 0,
+"text": "animals",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_77",
+"kind": "word",
+"end": 0,
+"text": "bear",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_78",
+"kind": "word",
+"end": 0,
+"text": "bears",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_79",
+"kind": "word",
+"end": 0,
+"text": "bomb",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_80",
+"kind": "word",
+"end": 0,
+"text": "by",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_81",
+"kind": "word",
+"end": 0,
+"text": "can",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_82",
+"kind": "word",
+"end": 0,
+"text": "cat",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_83",
+"kind": "word",
+"end": 0,
+"text": "cats",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_84",
+"kind": "word",
+"end": 0,
+"text": "chest",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_85",
+"kind": "word",
+"end": 0,
+"text": "chests",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_86",
+"kind": "word",
+"end": 0,
+"text": "dark",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_87",
+"kind": "word",
+"end": 0,
+"text": "defeated",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_88",
+"kind": "word",
+"end": 0,
+"text": "dish",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_89",
+"kind": "word",
+"end": 0,
+"text": "dishes",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_90",
+"kind": "word",
+"end": 0,
+"text": "dog",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_91",
+"kind": "word",
+"end": 0,
+"text": "dogs",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_92",
+"kind": "word",
+"end": 0,
+"text": "door",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_93",
+"kind": "word",
+"end": 0,
+"text": "dragon",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_94",
+"kind": "word",
+"end": 0,
+"text": "dragons",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_95",
+"kind": "word",
+"end": 0,
+"text": "finger",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_96",
+"kind": "word",
+"end": 0,
+"text": "fingers",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_97",
+"kind": "word",
+"end": 0,
+"text": "fish",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_98",
+"kind": "word",
+"end": 0,
+"text": "flag",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_99",
+"kind": "word",
+"end": 0,
+"text": "flags",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_100",
+"kind": "word",
+"end": 0,
+"text": "free",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_101",
+"kind": "word",
+"end": 0,
+"text": "hare",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_102",
+"kind": "word",
+"end": 0,
+"text": "hares",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_103",
+"kind": "word",
+"end": 0,
+"text": "hurt",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_104",
+"kind": "word",
+"end": 0,
+"text": "laser",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_105",
+"kind": "word",
+"end": 0,
+"text": "late",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_106",
+"kind": "word",
+"end": 0,
+"text": "modes",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_107",
+"kind": "word",
+"end": 0,
+"text": "or",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_108",
+"kind": "word",
+"end": 0,
+"text": "order",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_109",
+"kind": "word",
+"end": 0,
+"text": "outlaw",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_110",
+"kind": "word",
+"end": 0,
+"text": "outlaws",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_111",
+"kind": "word",
+"end": 0,
+"text": "pool",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_112",
+"kind": "word",
+"end": 0,
+"text": "practice",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_113",
+"kind": "word",
+"end": 0,
+"text": "pulled",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_114",
+"kind": "word",
+"end": 0,
+"text": "raider",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_115",
+"kind": "word",
+"end": 0,
+"text": "raiders",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_116",
+"kind": "word",
+"end": 0,
+"text": "raven",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_117",
+"kind": "word",
+"end": 0,
+"text": "repeats",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_118",
+"kind": "word",
+"end": 0,
+"text": "robot",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_119",
+"kind": "word",
+"end": 0,
+"text": "robots",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_120",
+"kind": "word",
+"end": 0,
+"text": "same",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_121",
+"kind": "word",
+"end": 0,
+"text": "sheep",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_122",
+"kind": "word",
+"end": 0,
+"text": "swipes",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_123",
+"kind": "word",
+"end": 0,
+"text": "swiping",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_124",
+"kind": "word",
+"end": 0,
+"text": "take",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_125",
+"kind": "word",
+"end": 0,
+"text": "tapping",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_126",
+"kind": "word",
+"end": 0,
+"text": "tells",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_127",
+"kind": "word",
+"end": 0,
+"text": "toward",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_128",
+"kind": "word",
+"end": 0,
+"text": "ultimate",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_129",
+"kind": "word",
+"end": 0,
+"text": "wolf",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_130",
+"kind": "word",
+"end": 0,
+"text": "wolfs",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_b2_131",
+"kind": "line",
+"end": 1,
+"text": "Chapter 1 of 27, Welcome.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_132",
+"kind": "line",
+"end": 1,
+"text": "Chapter 2 of 27, Turning.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_133",
+"kind": "line",
+"end": 1,
+"text": "Chapter 3 of 27, Walking.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_134",
+"kind": "line",
+"end": 1,
+"text": "Chapter 4 of 27, In front and behind.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_135",
+"kind": "line",
+"end": 1,
+"text": "Chapter 5 of 27, Running and walking backwards.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_136",
+"kind": "line",
+"end": 1,
+"text": "Chapter 6 of 27, Walls and edges.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_137",
+"kind": "line",
+"end": 1,
+"text": "Chapter 7 of 27, Echo.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_138",
+"kind": "line",
+"end": 1,
+"text": "Chapter 8 of 27, The report.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_139",
+"kind": "line",
+"end": 1,
+"text": "Chapter 9 of 27, Standard Mode.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_140",
+"kind": "line",
+"end": 1,
+"text": "Chapter 10 of 27, Battle Mode.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_141",
+"kind": "line",
+"end": 1,
+"text": "Chapter 11 of 27, Toy Memory.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_142",
+"kind": "line",
+"end": 1,
+"text": "Chapter 12 of 27, Driving Mode.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_143",
+"kind": "line",
+"end": 1,
+"text": "Chapter 13 of 27, Volcanic Caves.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_144",
+"kind": "line",
+"end": 1,
+"text": "Chapter 14 of 27, Tower Mode.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_145",
+"kind": "line",
+"end": 1,
+"text": "Chapter 15 of 27, Island Mode.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_146",
+"kind": "line",
+"end": 1,
+"text": "Chapter 16 of 27, Find the Voice.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_147",
+"kind": "line",
+"end": 1,
+"text": "Chapter 17 of 27, The Abyss.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_148",
+"kind": "line",
+"end": 1,
+"text": "Chapter 18 of 27, The Edge.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_149",
+"kind": "line",
+"end": 1,
+"text": "Chapter 19 of 27, Water Park.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_150",
+"kind": "line",
+"end": 1,
+"text": "Chapter 20 of 27, The Cursed Park.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_151",
+"kind": "line",
+"end": 1,
+"text": "Chapter 21 of 27, The Museum.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_152",
+"kind": "line",
+"end": 1,
+"text": "Chapter 22 of 27, Ultimate Mode.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_153",
+"kind": "line",
+"end": 1,
+"text": "Chapter 23 of 27, The compass.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_154",
+"kind": "line",
+"end": 1,
+"text": "Chapter 24 of 27, Safe zones and characters.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_155",
+"kind": "line",
+"end": 1,
+"text": "Chapter 25 of 27, Chaos Mode.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_156",
+"kind": "line",
+"end": 1,
+"text": "Chapter 26 of 27, Events.",
+"from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_b2_157",
+"kind": "line",
+"end": 1,
+"text": "Chapter 27 of 27, Help and settings.",
+"from": "js/modes/story.js _smReport (8.4.42)"
 }
 ],
 "guide": [

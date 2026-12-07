@@ -61,8 +61,8 @@
    "bytes": 454906
   },
   "museum-voice": {
-   "file": "museum-voice-f04c690c59.elpack",
-   "bytes": 9667803
+   "file": "museum-voice-939906fd1a.elpack",
+   "bytes": 10249036
   },
   "story-voice": {
    "file": "story-voice-5142bb65a9.elpack",
@@ -111,6 +111,10 @@
   "voice-cast4": {
    "file": "voice-cast4-62682a506e.elpack",
    "bytes": 8331189
+  },
+  "voice-bella2": {
+   "file": "voice-bella2-a364705b5c.elpack",
+   "bytes": 1320618
   }
  }
 }

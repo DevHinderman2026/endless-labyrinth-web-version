@@ -125,6 +125,13 @@ export const MU_CATCH = 1.5;                    // units: this near while chargi
 // ran barely did anything; its goal is to knock you in). The way there is clear of every
 // other pool; with no clear way to any pool, it shoves you three steps as before.
 export const MU_SHOVE_STEPS = 3;                // the old shove, when no pool can be reached
+// (8.4.42, Russell, 7 December 2026: running over sparks or broken glass he sometimes landed straight in a
+// pool he could not hear.) The edge stops you once: a step that would take you into a pool stops you at its
+// edge instead, with a splash at your feet (MU_EDGE_SPLASH) and the character's warning, every time you come
+// to an edge; only a second step on into the same pool takes you in. A creature's shove (below) ends with
+// you facing the pool it knocked you toward.
+export const MU_EDGE_SPLASH = 'evt_water_splash';
+export const MU_EDGE_SPLASH_LEVEL = 0.8;
 export const MU_KNOCK_FROM_EDGE = 3.0;          // units (one step) from the pool's edge that it leaves you
 export const MU_SHOVE_EVERY = 0.14;             // seconds between the steps of a shove
 // You fall into a pool only walking straight at it: within this angle of its middle.
@@ -644,6 +651,12 @@ const mixin = {
       sp.line = null;
       if (sp.after && sp.after.line === said) { const f = sp.after.f; sp.after = null; f(); }
     }
+    // (8.4.42) After a fall in Chaos: the line they were saying carries on from where it was paused.
+    if (sp.resume) {
+      sp.resume = false;
+      const h = sp.held; sp.held = null;
+      if (h && h.voice) { try { h.voice.resume(); sp.voice = h.voice; sp.line = h.line; this._muLevelSpeaker(); return; } catch (e) { /* gone: told again below */ } }
+    }
     // Lines waiting their turn come first: an introduction, a warning, a memory's story.
     if (sp.queue.length) {
       const ln = sp.queue[0];
@@ -883,6 +896,21 @@ const mixin = {
     return this.mu.pools.some((o) => dist2(q, o.pos) < o.r) ? null : q;
   },
 
+  // (8.4.42) The edge stops you once: the first step into a pool leaves you where you stand, with a splash
+  // at your feet and the character's warning. True when it stopped you; false when this is the second step
+  // on into the same pool, which takes you in.
+  _muEdgeStop(pool, shoved = false) {
+    const mu = this.mu;
+    if (mu.edgeStop === pool && !shoved) return false;
+    mu.edgeStop = pool;
+    this.stride = null;
+    if (this.audio.has(MU_EDGE_SPLASH)) this._muPlay(MU_EDGE_SPLASH, { volume: MU_EDGE_SPLASH_LEVEL, keep: true });
+    const ln = this._muLine('pool');
+    if (ln) this._muSayNow(ln);
+    mu.warnCool = MU_WARN_AGAIN; mu.warnNear = true;
+    return true;
+  },
+
   // Into a bottomless pool: the run is over.
   _muFall(pool, at) {
     const mu = this.mu;
@@ -914,7 +942,7 @@ const mixin = {
       spot = p; break;
     }
     if (!spot) return false;
-    this.stride = null; mu.shove = null;
+    this.stride = null; mu.shove = null; mu.edgeStop = null;     // (8.4.42: set down away from it, the next edge stops you again)
     if (this.audio.has(MU_FALL)) this.audio.play(MU_FALL, { keep: true });
     else this.audio.play('player_hit', { keep: true });
     this.playerPos = spot;
@@ -924,7 +952,21 @@ const mixin = {
     mu.shoveGrace = Math.max(mu.shoveGrace || 0, MU_CHAOS_POOL_SAFE);   // and none can shove you
     mu.warnCool = MU_WARN_AGAIN;
     this._chaosHurt(MU_CHAOS_POOL_COST, 'pool');
-    this.tts.speak(`Pulled out of the pool. ${this.towerHp} health.`, { interrupt: true });
+    // (8.4.42, Russell) The character stops what they were saying and cries out (a fell line, in their own
+    // voice); then the game's voice says what it cost; then they carry on where they left off.
+    const sp = mu.speaker; const words = `Pulled out of the pool. ${this.towerHp} health.`;
+    let held = null;
+    if (sp.voice && sp.voice.busy && sp.line && /\.memory\.|\.intro\./.test(sp.line.id || '')) {     // (a memory or their introduction; a warning simply stops)
+      try { sp.voice.pause(); held = { voice: sp.voice, line: sp.line }; } catch (e) { held = null; }
+      sp.voice = null; sp.line = null; sp.until = 0;
+    } else if (sp.voice) this._muHush(80);
+    if (held && sp.held && sp.held.voice !== held.voice) { try { sp.held.voice.stop(); } catch (e) { /* gone */ } }
+    sp.held = held || sp.held || null;
+    const after = () => { this.tts.speak(words, { interrupt: true }); sp.until = Math.max(sp.until, 0.8 + words.length * 0.06); sp.resume = true; };
+    // (Said first of anything waiting, as soon as its recording is ready; the game's voice follows it.)
+    const gasp = this._muLine('fell');
+    if (gasp) { sp.queue = sp.queue.filter((q) => q !== gasp); sp.queue.unshift(gasp); sp.after = { line: gasp, f: after }; }
+    else after();
     return true;
   },
 
@@ -1023,8 +1065,9 @@ const mixin = {
     const dir = Math.hypot(c.dir[0], c.dir[1]) > 0.5 ? c.dir
       : (() => { const dx = this.playerPos[0] - c.x; const dy = this.playerPos[1] - c.y; const d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; })();
     // Toward the nearest pool it can knock you to, one step from its edge.
-    const to = this._muKnockSpot();
-    mu.shove = to ? { to, t: 0 } : { dir: [...dir], left: MU_SHOVE_STEPS, t: 0 };
+    const spot = this._muKnockSpot();
+    const to = spot ? spot.to : null;
+    mu.shove = to ? { to, pool: spot.pool, t: 0 } : { dir: [...dir], left: MU_SHOVE_STEPS, t: 0 };
     c.mode = 'calm';
     c.charge = 0;
     // Away from you, at least MU_CALM_AWAY, then it sleeps again.
@@ -1052,7 +1095,7 @@ const mixin = {
       if (Math.abs(to[0]) > lim || Math.abs(to[1]) > lim) continue;
       if (this._muPoolOn(p, to)) continue;
       if (this.mu.pools.some((o) => dist2(to, o.pos) < o.r + MU_KNOCK_FROM_EDGE - 0.01 && o !== q)) continue;
-      return to;
+      return { to, pool: q };     // (8.4.42: and the pool, so you are left facing it)
     }
     return null;
   },
@@ -1074,13 +1117,22 @@ const mixin = {
       const bank = MU_STEPS.filter((n) => this.audio.has(n));
       if (bank.length && step > 0.2) this.audio.play(choice(bank));
       this._muCheckUnderfoot(from, to);
-      if (dist2(to, s.to) < 0.01) mu.shove = null;
+      if (dist2(to, s.to) < 0.01) {
+        mu.shove = null;
+        // (8.4.42, Russell) Left facing the pool it knocked you toward, with the character's cry.
+        if (s.pool) {
+          this._face(Math.atan2(s.pool.pos[0] - to[0], -(s.pool.pos[1] - to[1])), true);
+          const ln = this._muLine('pool');
+          if (ln) this._muSayNow(ln);
+          mu.warnCool = MU_WARN_AGAIN; mu.warnNear = true;
+        }
+      }
       return;
     }
     const lim = MU_HALF - 1.0;
     const to = [Math.max(-lim, Math.min(lim, from[0] + s.dir[0] * MU_STEP)), Math.max(-lim, Math.min(lim, from[1] + s.dir[1] * MU_STEP))];
     const pool = this._muPoolOn(from, to);
-    if (pool) { this._muFall(pool, to); return; }
+    if (pool) { mu.shove = null; if (this._muEdgeStop(pool, true)) return; this._muFall(pool, to); return; }     // (8.4.42: a shove stops at the edge too)
     if (dist2(to, from) < 0.5) { this.audio.play('boundary'); s.left = 0; }
     else {
       this.playerPos = to;
@@ -1302,12 +1354,13 @@ const mixin = {
     const pool = this._muPoolOn(from, want, true);
     if (pool) {
       const lim = MU_HALF;
-      if (Math.abs(want[0]) <= lim && Math.abs(want[1]) <= lim) { this._muFall(pool, want); return; }
+      if (Math.abs(want[0]) <= lim && Math.abs(want[1]) <= lim) { if (this._muEdgeStop(pool)) return; this._muFall(pool, want); return; }
     }
     const w = this._walkArena(dir, MU_STEP, MU_HALF, { sound: false });
     if (!w) return;
     const ahead = this._muPoolOn(w[0], w[1], true);
-    if (ahead) { this._muFall(ahead, w[1]); return; }
+    if (ahead) { if (this._muEdgeStop(ahead)) return; this._muFall(ahead, w[1]); return; }
+    mu.edgeStop = null;     // (8.4.42) a step that took you into no pool: the next edge stops you again
     // One off to a side: you walk round its edge instead.
     if (this._muPoolOn(w[0], w[1])) {
       const round = this._muOutOfPools(w[1]);
@@ -1386,11 +1439,11 @@ const HELP_SECTIONS = [
     { title: 'The Museum', sound: null, desc: 'The Museum is a mode of its own, new in 7.2.0, inspired by Papa Sangre, where you must save a soul in the land of the dead, and by Papa Sangre II, which has a Museum of Memories of its own. Each museum holds the soul of one of the characters of Ultimate Mode\'s safe zones, chosen at random, and you hear their own world playing softly through a great echoing hall. Their memories are scattered through the museum. Find every one, then walk out of the door, and their soul is free. Then you walk on into the next museum, with another character, and one more memory to find. There is no clock. You turn and walk as in every walking mode (see General Turning). Double tap for the level, the memories found and the way you are facing.' },
     { title: 'The Museum Memories', sound: null, desc: 'A memory sounds like music: each one plays a little tune of its own, over and over, where it lies. Only one memory sounds at a time: the next one to find, which you hear from anywhere in the museum, and only once the character has finished speaking: it starts after their introduction, and after each memory\'s story the next one starts. The tune is your only guide: the character does not call you to it. Walk onto a memory to take it, and its whole tune plays once. About one memory in three is locked in a glass case instead: when it is the one sounding it hums, and knocks as you close in, faster as you come nearer; when you are beside it and facing it a bell rings: tap with two fingers to smash it, or press the spacebar, and the memory is yours at once; a few seconds later the character tells you about it. But smashing glass is loud. The first museum has three memories, and each museum after it has one more, up to eight.' },
     { title: 'The Museum Characters', sound: null, desc: 'The character whose museum it is is with you all the way, in their own voice. They introduce themselves from beside the first memory you are to find, and the memories are found one at a time, the next one always the nearest. Each memory you find gives them back a piece of their life, and they tell you about it. They do not call you to the memories: follow the memories\' own tunes. When every memory is found, they say nothing of the door: listen for its buzzer. As you walk out, they say goodbye, and they are free. They also warn you whenever you come close to the edge of a bottomless pool.' },
-    { title: 'The Museum Bottomless Pools', sound: null, desc: 'The one danger in the museum is its bottomless pools, which dissolve memory. They lie all through the museum, many of them close around the memories, and sometimes you have to go around one to reach a memory. Each pool bubbles where it lies, louder as you come closer, and the nearest few are heard at once. When the step straight ahead of you would take you into a pool, the character warns you, so stop, turn, and go another way; a pool beside you or behind you is not called ahead, so listen to its bubbling too. You fall in only walking straight at a pool: one off to your side you simply walk round. Fall into a pool, and the run is over at once. There are no lives. Every museum has more pools than the last, closer around the memories, but there is always a way through to every memory and to the door.' },
-    { title: 'The Museum Creatures', sound: null, desc: 'Creatures sleep in the museum: one in the first museum, two in the second, and three from the third museum on. You hear them breathing softly. They wake only on noise, never because you walk near them. Smash a glass case (unless it holds a fiery memory, whose sparks wake them instead), and every creature wakes with a roar from where it sleeps, so you can tell which way it is coming, and charges you for about three seconds, growling, with a footstep for every step it runs. Run the other way: you are a little faster than they are. A smashed case leaves its broken glass on the floor, crunching under your feet: step on it while no creature is charging, and the noise wakes them for about two seconds; while they are already charging, it adds nothing. The glass stays only in that museum. A creature that reaches you knocks you toward the nearest bottomless pool and leaves you one step from its edge, so be careful which way you step next. Then it calms down and walks away, and the other creatures lose your trail for a moment, so you are never shoved twice in a row. You cannot shoot them.' },
+    { title: 'The Museum Bottomless Pools', sound: null, desc: 'The one danger in the museum is its bottomless pools, which dissolve memory. They lie all through the museum, many of them close around the memories, and sometimes you have to go around one to reach a memory. Each pool bubbles where it lies, louder as you come closer, and the nearest few are heard at once. When the step straight ahead of you would take you into a pool, the character warns you, so stop, turn, and go another way; a pool beside you or behind you is not called ahead, so listen to its bubbling too. You fall in only walking straight at a pool: one off to your side you simply walk round. And since 8.4.42 the edge stops you once: a step that would take you into a pool leaves you standing at its edge instead, with a splash of water at your feet and the character\'s warning, so even a pool you did not hear coming cannot take you by surprise. Only a second step on into the same pool takes you in; any step that takes you elsewhere, and the next edge stops you again. Fall into a pool, and the run is over at once. There are no lives. Every museum has more pools than the last, closer around the memories, but there is always a way through to every memory and to the door.' },
+    { title: 'The Museum Creatures', sound: null, desc: 'Creatures sleep in the museum: one in the first museum, two in the second, and three from the third museum on. You hear them breathing softly. They wake only on noise, never because you walk near them. Smash a glass case (unless it holds a fiery memory, whose sparks wake them instead), and every creature wakes with a roar from where it sleeps, so you can tell which way it is coming, and charges you for about three seconds, growling, with a footstep for every step it runs. Run the other way: you are a little faster than they are. A smashed case leaves its broken glass on the floor, crunching under your feet: step on it while no creature is charging, and the noise wakes them for about two seconds; while they are already charging, it adds nothing. The glass stays only in that museum. A creature that reaches you knocks you toward the nearest bottomless pool and leaves you one step from its edge, turned to face the pool, while the character cries out a warning. So turn away before you walk on: though the edge would stop your first step, the next would take you in. Then it calms down and walks away, and the other creatures lose your trail for a moment, so you are never shoved twice in a row. You cannot shoot them.' },
     { title: 'The Museum Fiery Memories', sound: null, desc: 'About one memory in four is a fiery one. When you take it, you stop where you are, a firework bursts on your left or your right, and the character warns you; there are four different fireworks, all short. The burst releases four to twelve sparks: you do not have to find them, and they make no sound until you move. Every step you take pops one, whichever way you walk, with a firecracker pop just in front of you. The creatures sleep through the bang, but the first spark you pop wakes every one of them, each with a roar from where it sleeps, and they keep charging until the last spark has popped, so once you start, do not stop moving until the popping is over. Then the creatures calm down, and a few seconds later the character tells you about the memory.' },
     { title: 'The Museum Door and Score', sound: null, desc: 'When every memory is found, a buzzer sounds from the museum\'s door, on one of its walls, ten steps or more away. Walk to it. The door opens, and you walk through by yourself while the character says goodbye; the door closes behind you, and the next museum begins. Your score is the number of souls you free, the museums you complete, and The Museum has its own high score board.' },
-    { title: 'The Museum in Chaos Mode', sound: null, desc: 'Chaos Mode has museums too, one museum to a level, which you know by a character introducing themselves over their own world. A museum in chaos has three memories the first time in a run, and one more each time after, at most eight. Finding a memory puts no time on the chaos clock: it keeps counting down through the whole museum, so be quick. But completing the museum, through its door, puts fifteen seconds on it. When every memory is found the buzzer sounds, the chaos clock waits until you reach the door, and the door leads on to the next level. A fall into a bottomless pool costs 50 health: you are pulled out, set down a couple of steps from its edge on the side you came from, facing away from it, and for a few seconds no creature can reach you. With 50 health or less, the fall ends the chaos run. There, double tap for the memories found, then your health, the clock and the points.' },
+    { title: 'The Museum in Chaos Mode', sound: null, desc: 'Chaos Mode has museums too, one museum to a level, which you know by a character introducing themselves over their own world. A museum in chaos has three memories the first time in a run, and one more each time after, at most eight. Finding a memory puts no time on the chaos clock: it keeps counting down through the whole museum, so be quick. But completing the museum, through its door, puts fifteen seconds on it. When every memory is found the buzzer sounds, the chaos clock waits until you reach the door, and the door leads on to the next level. A fall into a bottomless pool costs 50 health: the character stops what they were saying and cries out, the game\'s voice tells you your health, and then the character carries on from where they left off. You are pulled out, set down a couple of steps from its edge on the side you came from, facing away from it, and for a few seconds no creature can reach you. With 50 health or less, the fall ends the chaos run. There, double tap for the memories found, then your health, the clock and the points.' },
   ]],
 ];
 
