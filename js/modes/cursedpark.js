@@ -98,6 +98,9 @@ export const CP_CART_SHOTS = [1, 2];           // (1 to 3 until 8.3.2; Chaos too
 // five shots; and every round won gives two shots at once. Not The Cursed Park, not Chaos's stages.
 export const WZ_CART_SHOTS = 3;
 export const WZ_RIDE_BONUS = 5;
+// (8.4.31, Russell: as rare as an extra life) In Wizard only the first ride destroyed in a round may leave
+// its five shots, with an extra life's chance, WZ_LIFE (1 in 4): about once every four rounds.
+export const WZ_RIDE_BONUS_CHANCE = 1 / 4;
 export const WZ_ROUND_SHOTS = 2;
 export const CP_CART_NEAR = [9.0, 30.0];       // a break's cartridges: within about ten steps
 export const CP_WZ_CART_NEAR = [9.0, 21.0];    // (8.4.6) Wizard's: three to seven steps
@@ -849,7 +852,10 @@ const mixin = {
     const double = now - cp.lastKill <= CP_DOUBLE;
     cp.lastKill = now;
     // A destroyed ride now and then leaves shots behind.
-    if (rand() < CP_BONUS_CHANCE) this._cpGainShots(cp.wz && !cp.chaos ? WZ_RIDE_BONUS : randint(...CP_BONUS));
+    if (cp.wz && !cp.chaos) {
+      const f = cp.fight;
+      if (f && !f.bonusRolled) { f.bonusRolled = true; if (rand() < WZ_RIDE_BONUS_CHANCE) this._cpGainShots(WZ_RIDE_BONUS); }
+    } else if (rand() < CP_BONUS_CHANCE) this._cpGainShots(randint(...CP_BONUS));
     if (!cp.chaos && cp.wizard === 'free') {
       if (close) this._cpFeat('close');
       else if (double) this._cpFeat('double');
