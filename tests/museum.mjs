@@ -555,6 +555,9 @@ const clk = await page.evaluate(async () => {
   mu.clock = 10.5; await t.frames(3.2);
   r.beeps = t.played.filter((n) => n === 'countdown').length - beeps0;
   r.status = window.__el.game.mode.status(g);
+  // (8.4.46) Every memory found, the door buzzing: the clock stops.
+  mu.door = { pos: [0, -30], voice: null, t: 0 }; const cd = mu.clock; await t.frames(0.6);
+  r.doorHeld = Math.abs(mu.clock - cd) < 0.01; mu.door = null;
   mu.clock = 1.0; await t.frames(2.5);
   r.state = g.state; r.said = t.said.slice(-1)[0];
   g.muNoClock = true;
@@ -567,6 +570,7 @@ check(clk.held0 && clk.runs, 'the clock waits while the character introduces the
 check(clk.storyHeld, "and it waits while they tell a memory's story");
 check(clk.sixty && clk.thirty && clk.beeps >= 3 && clk.beeps <= 4, `sixty and thirty seconds left are said, and the last ten seconds beep: ${clk.beeps} beeps in three seconds`);
 check(/seconds left\.$/.test(clk.status || ''), 'the status line has the time left: ' + clk.status);
+check(clk.doorHeld, '(8.4.46) once the door buzzes, the clock stops, as a Tower floor\'s does at its stairs');
 check(clk.state === 'game_over' && /^Time up\./.test(clk.said || ''), 'when it runs out, the run is over: ' + clk.said);
 const board = await page.evaluate(() => window.__el.game._scoreLines().find((l) => /Museum/.test(l)));
 check(/^The Museum: /.test(board || ''), 'The Museum has its own high score board: ' + board);
