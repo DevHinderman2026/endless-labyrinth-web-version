@@ -2,6 +2,7 @@
 // and sounds (endless_labyrinth.py, version 1.0.1), played with touch gestures.
 // Names and numbers follow the desktop code so the two can be compared line by line.
 
+import { apartFrom, nearestOf } from './ammo-spacing.js';
 import { HELP as BASE_HELP } from './help-data.js';
 import { MODES } from './modes/index.js';
 import { RATES } from './speech.js';
@@ -435,7 +436,9 @@ class Obstacle {
 }
 
 class AmmoCartridge {
-  constructor(player, avoid = [], maxDist = null, shots = null, minDist = null) {
+  // (8.4.45) ammo: the other cartridges on the floor, which this one is never within AMMO_APART of, even
+  // when no place meets the rest (js/ammo-spacing.js); then the place farthest from them is taken.
+  constructor(player, avoid = [], maxDist = null, shots = null, minDist = null, ammo = []) {
     const [px, py] = player;
     const near = minDist || 14.0;
     const far = maxDist || 200.0;
@@ -446,6 +449,7 @@ class AmmoCartridge {
       const d = Math.hypot(tx - px, ty - py);
       if (d < near || d > far) continue;
       if (avoid.some(([ax, ay]) => Math.hypot(tx - ax, ty - ay) < BATTLE_AMMO_CLEARANCE)) continue;
+      if (!apartFrom([tx, ty], ammo)) continue;
       this.x = tx; this.y = ty;
       break;
     }
@@ -455,7 +459,18 @@ class AmmoCartridge {
         const tx = uniform(-38.0, 38.0);
         const ty = uniform(-38.0, 38.0);
         const d = Math.hypot(tx - px, ty - py);
-        if (Math.min(near, 10.0) <= d && d <= far) { this.x = tx; this.y = ty; placed = true; break; }
+        if (Math.min(near, 10.0) <= d && d <= far && apartFrom([tx, ty], ammo)) { this.x = tx; this.y = ty; placed = true; break; }
+      }
+      if (!placed && ammo.length) {
+        // (8.4.45) Anywhere on the floor at least ten units from you, as far from the others as can be.
+        let best = null; let bestD = -1;
+        for (let i = 0; i < 400; i++) {
+          const tx = uniform(-38.0, 38.0); const ty = uniform(-38.0, 38.0);
+          if (Math.hypot(tx - px, ty - py) < 10.0) continue;
+          const d = nearestOf([tx, ty], ammo);
+          if (d > bestD) { bestD = d; best = [tx, ty]; }
+        }
+        if (best) { this.x = best[0]; this.y = best[1]; placed = true; }
       }
       if (!placed) {
         const step = Math.max(10.0, near);
@@ -1163,7 +1178,7 @@ export class Game {
   _battleRestock() {
     while (this.ammoPickups.length < BATTLE_MAX_PICKUPS) {
       const [lo, hi] = choice(BATTLE_PICKUP_BANDS);
-      const p = new AmmoCartridge(this.playerPos, this.ammoPickups.map((q) => [q.x, q.y]), hi, null, lo);
+      const p = new AmmoCartridge(this.playerPos, this.ammoPickups.map((q) => [q.x, q.y]), hi, null, lo, this.ammoPickups.map((q) => [q.x, q.y]));
       p.channel = this.audio.play('ammo_beacon', { loops: -1 });
       this.ammoPickups.push(p);
     }
@@ -1175,8 +1190,9 @@ export class Game {
     const left = this._battleTargetsNeeded() - this.waveKills;
     if (left <= 0) return;
     this.battleEmergencyUsed = true;
+    // (8.4.45: never beside a cartridge already on the floor, the break's one still untaken, say.)
     const p = new AmmoCartridge(this.playerPos, this.obstacles.map((o) => [o.x, o.y]),
-      BATTLE_EMERGENCY_DIST[1], null, BATTLE_EMERGENCY_DIST[0]);
+      BATTLE_EMERGENCY_DIST[1], null, BATTLE_EMERGENCY_DIST[0], this.ammoPickups.map((q) => [q.x, q.y]));
     // Enough to finish the wave, every enemy still to come included, and never fewer
     // than three (2.0.0): one or two shots against a wave with ten to come was no rescue.
     p.shots = Math.max(BATTLE_EMERGENCY_MIN_SHOTS, left);
@@ -1381,7 +1397,7 @@ export class Game {
     // Chaos battles only: one cartridge on the floor at a time, replaced as it is
     // taken, until the level's quota is met.
     if (!this._battleEndless() && this.ammoPickups.length < 1 && this.kills < totalNeeded) {
-      const pickup = new AmmoCartridge(this.playerPos, this.obstacles.map((o) => [o.x, o.y]));
+      const pickup = new AmmoCartridge(this.playerPos, this.obstacles.map((o) => [o.x, o.y]), null, null, null, this.ammoPickups.map((q) => [q.x, q.y]));
       pickup.channel = this.audio.play('ammo_beacon', { loops: -1 });
       this.ammoPickups.push(pickup);
       this.ammoSpawns += 1;

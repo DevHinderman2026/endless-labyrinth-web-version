@@ -39,6 +39,7 @@
 // speaking its leg; the lift's hum silent in the car; and the area echoes, which a
 // string-against-number lookup had left silent.
 
+import { apartFrom } from '../ammo-spacing.js';
 import { TowerEnemy, TowerItem, TowerProjectile, volleySpread, TOWER_DRONES } from './tower.js';
 import { addMade, aliasRecording, ensureCopies } from './events/sounds.js';
 import { knockSound } from './events/blocks.js';
@@ -1198,7 +1199,11 @@ const mixin = {
     // never ended: the game stopped dead at the regeneration. Such a world has only its
     // safe zones' own cartridges.
     const order = []; while (dangerous.length && order.length < cartridges) order.push(...shuffle(dangerous.slice()));
-    for (let i = 0; i < cartridges && i < order.length; i++) this._utSpawnPickup('ammo', order[i]);
+    // (8.4.45) A cartridge with no room five steps from the others in its area goes to another area.
+    for (let i = 0; i < cartridges && i < order.length; i++) {
+      if (this._utSpawnPickup('ammo', order[i])) continue;
+      for (const a of shuffle(w.areas.filter((x) => x.kind !== 'event' && x !== order[i]))) if (this._utSpawnPickup('ammo', a)) break;
+    }
     for (const a of w.areas.filter((x) => x.kind === 'event')) this._utSpawnPickup('ammo', a, { safe: true });
     const credits = randint(CREDITS_AT_ONCE[0], CREDITS_AT_ONCE[1]);
     // (A chaos world stage's credits are all in glass cases: below.)
@@ -1594,7 +1599,17 @@ const mixin = {
   _utSpawnPickup(kind, area, { safe = false, pos = null } = {}) {
     const u = this.ut;
     const taken = u.pickups.map((p) => p.pos);
-    const p = { kind, area, safe, pos: pos || randomFloor(u.world, area, rand, { from: this.playerPos, minDist: 10.0, avoid: taken, clearance: 7.0 }) };
+    // (8.4.45) A cartridge is never within AMMO_APART (five steps) of another, whatever area either lies in
+    // (js/ammo-spacing.js); other pickups keep their own seven units. With no such place, none is laid now
+    // (a timer tries again; a new world lays it in another area).
+    const ammo = kind === 'ammo' ? u.pickups.filter((q) => q.kind === 'ammo').map((q) => q.pos) : [];
+    let at = pos;
+    for (let i = 0; i < 8 && !at; i++) {
+      const c = randomFloor(u.world, area, rand, { from: this.playerPos, minDist: 10.0, avoid: taken, clearance: 7.0 });
+      if (!c) break;
+      if (apartFrom(c, ammo)) at = c;
+    }
+    const p = { kind, area, safe, pos: at };
     if (!p.pos) return null;
     if (area.elevator && cellOf(p.pos)[0] === area.elevator[0] && cellOf(p.pos)[1] === area.elevator[1]) return null;
     if (kind === 'ammo') { p.shots = this._utShotsPerCartridge(); p.beacon = 'ammo_beacon'; p.gain = 0.55; }

@@ -170,6 +170,7 @@ const FPS = 30;
 const RATE = 44100;
 const ISLAND = 'island';
 
+import { apartFrom } from '../ammo-spacing.js';
 import { aliasRecording } from './events/sounds.js';
 
 // ------------------------------------------------------------------ helpers
@@ -253,7 +254,7 @@ class Obstacle {
 
 // The desktop's AmmoCartridge, as in game.js (the facing it is given is unused there too).
 class AmmoCartridge {
-  constructor(player, avoid = [], maxDist = null, shots = null, minDist = null) {
+  constructor(player, avoid = [], maxDist = null, shots = null, minDist = null, ammo = []) {
     const [px, py] = player;
     const near = minDist || 14.0;
     const far = maxDist || 200.0;
@@ -264,6 +265,7 @@ class AmmoCartridge {
       const d = Math.hypot(tx - px, ty - py);
       if (d < near || d > far) continue;
       if (avoid.some(([ax, ay]) => Math.hypot(tx - ax, ty - ay) < BATTLE_AMMO_CLEARANCE)) continue;
+      if (!apartFrom([tx, ty], ammo)) continue;     // (8.4.45: js/ammo-spacing.js)
       this.x = tx; this.y = ty;
       break;
     }
@@ -273,7 +275,7 @@ class AmmoCartridge {
         const tx = uniform(-38.0, 38.0);
         const ty = uniform(-38.0, 38.0);
         const d = Math.hypot(tx - px, ty - py);
-        if (Math.min(near, 10.0) <= d && d <= far) { this.x = tx; this.y = ty; placed = true; break; }
+        if (Math.min(near, 10.0) <= d && d <= far && apartFrom([tx, ty], ammo)) { this.x = tx; this.y = ty; placed = true; break; }
       }
       if (!placed) {
         const step = Math.max(10.0, near);
@@ -958,7 +960,7 @@ const mixin = {
     const shots = left.shift();
     this.islandAmmoBudget = Math.max(0, (this.islandAmmoBudget || 0) - shots);
     const [near, far] = weighted(ISLAND_AMMO_BANDS, ISLAND_AMMO_BAND_WEIGHTS);
-    const pickup = new AmmoCartridge(this.playerPos, avoid, far, shots, near);
+    const pickup = new AmmoCartridge(this.playerPos, avoid, far, shots, near, this.ammoPickups.map((q) => [q.x, q.y]));
     pickup.channel = this.audio.play('ammo_beacon', { loops: -1, volume: 0.0 });
     this.ammoPickups.push(pickup);
   },

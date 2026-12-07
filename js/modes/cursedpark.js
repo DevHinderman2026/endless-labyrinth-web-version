@@ -58,6 +58,7 @@
 // (CP_STAND_INS), and the crackle is made by the game. The wizard's lines are Kokoro recordings
 // (vc_<id>, the cursed-voice pack); without them the device's voice says them.
 
+import { apartFrom, nearestOf } from '../ammo-spacing.js';
 import { aliasRecording, addMade } from './events/sounds.js';
 import { CastVoices } from '../voice.js';
 import { RULES } from '../sound-rules.js';
@@ -1056,10 +1057,20 @@ const mixin = {
       if (dist2(p, this.playerPos) < range[0] * 0.8) continue;
       if (this._cpAlive().some((r) => dist2(r.pos, p) < 10.0)) continue;
       if (avoid.some((q) => dist2(q, p) < CP_BOLT_SAFE + 3)) continue;
-      if (cp.carts.some((c) => dist2(c.pos, p) < 6.0)) continue;
+      if (!apartFrom(p, cp.carts.map((c) => c.pos))) continue;     // (8.4.45: five steps apart, js/ammo-spacing.js; two until then)
       pos = p;
     }
-    if (!pos) pos = this._cpInside(at(this.playerPos, uniform(0, TAU), range[0]));
+    if (!pos) {
+      // (8.4.45) Nowhere meets every wish: the place in reach farthest from any other cartridge.
+      const others = cp.carts.map((c) => c.pos);
+      let best = null; let bestD = -1;
+      for (let i = 0; i < 24; i++) {
+        const p = this._cpInside(at(this.playerPos, i / 24 * TAU, range[0]));
+        const d = nearestOf(p, others);
+        if (d > bestD) { bestD = d; best = p; }
+      }
+      pos = best;
+    }
     // (8.4.38) Ultimate's final round: Ultimate's cartridges, three to six shots.
     cp.carts.push({ pos, shots: cp.ult ? randint(3, 6) : cp.wz && !cp.chaos ? WZ_CART_SHOTS : randint(...CP_CART_SHOTS), voice: null });
   },

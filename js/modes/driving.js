@@ -18,6 +18,8 @@
 // nextLevel for a chaos level, chaosDriveQuota, chaosPoints, islandPoints) belong
 // to the Chaos port.
 
+import { ROAD_AMMO_APART } from '../ammo-spacing.js';
+
 // ------------------------------------------------------------------ constants
 // Three lanes: left, middle, right. Odd, so there is a middle one to sit in.
 const DRIVE_LANES = 3;
@@ -378,8 +380,15 @@ const mixin = {
       const dist = this.driveDist + uniform(DRIVE_HORIZON * 0.88, DRIVE_HORIZON);
       this.driveThings.push(new RoadThing('credit', lane, dist, { value }));
     } else {
-      const dist = this.driveDist + uniform(DRIVE_MIN_SPAWN, DRIVE_HORIZON);
-      this.driveThings.push(new RoadThing('ammo', lane, dist));
+      // (8.4.45) Never within ROAD_AMMO_APART metres of another cartridge or a credit ahead, in any lane
+      // (js/ammo-spacing.js): with no such stretch of road, this slot is left empty.
+      const ahead = this.driveThings.filter((t) => (t.kind === 'ammo' || t.kind === 'credit') && t.dist > this.driveDist).map((t) => t.dist);
+      let dist = null;
+      for (let i = 0; i < 12 && dist === null; i++) {
+        const d = this.driveDist + uniform(DRIVE_MIN_SPAWN, DRIVE_HORIZON);
+        if (ahead.every((x) => Math.abs(x - d) >= ROAD_AMMO_APART)) dist = d;
+      }
+      if (dist !== null) this.driveThings.push(new RoadThing('ammo', lane, dist));
     }
     return true;
   },
