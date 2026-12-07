@@ -8,7 +8,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0c0f14">
-  <link rel="stylesheet" href="css/site.css?v=8.4.33">
+  <link rel="stylesheet" href="css/site.css?v=8.4.34">
 </head>
 <body data-update-alert="history">
   <header class="site">
@@ -19,6 +19,30 @@
   <main class="page">
     <p>This page lists the web version. For the Windows version, see its <a href="https://github.com/DevHinderman2026/Endless-Labyrinth/blob/main/Credits%20and%20Version%20History/CHANGELOG.md">changelog</a> on GitHub.</p>
     <p>The game updates by itself: the next time you open it, you have the latest version. Only a sound pack that has changed is downloaded again, and your high scores are kept. Events are not listed here: they appear in the Events menu as they open.</p>
+
+    <h2>8.4.34 (6 December 2026), web only</h2>
+    <p>Shorter runs of Ultimate Mode, which now begin in a safe zone; a bug sweep of every mode and the events; and a louder token machine.</p>
+    <ul>
+      <li>Ultimate Mode runs are shorter. Each world now lasts a minute and a half to three minutes, instead of two to five, so you pass through more worlds and your multiplier climbs sooner, and the danger builds about twice as fast: chasers multiply sooner and their hits reach full strength after about nine minutes instead of fifteen. A character's rare gift of more time in a world is now sixty seconds. The same goes for Chaos Mode's worlds. Ultimate Mode's high score board is reset for every player; your play time and runs are kept.</li>
+      <li>A run of Ultimate Mode now begins in one of the world's safe zones, for a calm first moment; every new world after that still drops you anywhere. In Chaos Mode, every world now begins in a safe zone, so that a world can no longer be mistaken for a battle level.</li>
+      <li>The Abyss: walking is quiet again. Every single swipe up or press of the up arrow was being treated as running, so each step rang out loudly on the glass and woke creatures up to twenty steps away. Now a single step is soft, heard only by a creature within about four steps, and only holding to run is loud, as the help describes.</li>
+      <li>The Abyss and The Edge in Chaos: once Health low had been said, later catches and falls were silent. You now hear Caught, the seconds lost, and your health after a fall.</li>
+      <li>The Edge: quitting during a fall no longer leaves the scream and rushing air playing on the main menu, and a pause during a fall now holds them too.</li>
+      <li>The Cursed Park and Wizard: rides now always wake well away from you, even when you stand by the fence; near it a ride could wake right beside you. Ducks circle you at their proper distance by the fence instead of setting off from a step away. The wizard keeps his distance by the fence too, so his aura no longer swings past you where you cannot aim at him.</li>
+      <li>The Cursed Park and Wizard: a wave already rising, or the slide's rush already begun, when you ran out of shots or were pulled under, no longer strikes silently afterwards. Under the water, the wizard's aura and the cartridges' beacons now go quiet with everything else. His lines no longer play over each other.</li>
+      <li>Wizard: pausing just after hitting him no longer leaves him gone through his next chant. In Chaos, a double tap after he falls says he is down, and the clock waits in that moment, as the level is won.</li>
+      <li>The Water Park: the token machine is now three decibels louder than the duck stand's organ. Its hum now goes quiet under the water, on the slide and at the duck stand. Locking your phone at the machine no longer leaves the game unable to resume. Next attraction easier now stays with that attraction until you win it, however many tries it takes; until now every try used another one. Using it on a bucket mid-countdown now restarts the countdown, three bells as always.</li>
+      <li>The Museum: a memory's story is never lost when you find another memory before it is told. The help now says a fiery memory releases four to twelve sparks.</li>
+      <li>Ultimate Mode: the crowd's reaction to the blow that ends your run is now heard. The world's countdown always starts from five, even after a case or chest gave you time right at five. A safe zone you reach by bus now has its echo from the moment you arrive. A tower thrower no longer throws without its wind-up when you come back into its area. The Island Areas help now says the seabed holds two or three cartridges.</li>
+      <li>Chaos Mode: a credit on an island's seabed in a world is now a time credit, ten, fifteen or twenty seconds, like every other credit in a world. Running out of health in a world now ends with Out of health. The Chaos Credit Beacons demo gives the credits' worth since 8.4.32, and the Chaos Health help now says a chest can also appear in the cursed park and in a round against the wizard.</li>
+      <li>Volcanic Caves: a held throttle drives on after a bomb instead of doing nothing until you lift and slide again. In Chaos, a bomb no longer makes the voice announce a time you have already passed, and a bomb that takes your last health says Blown up.</li>
+      <li>Island in Chaos: a time credit left on an island keeps its beacon after a dive, and the guardian walks back to its post instead of jumping there.</li>
+      <li>Find the Voice in Chaos: a catch says Caught again once health is low. Driving in Chaos: a crash no longer cuts off its own Health low warning.</li>
+      <li>Toy Memory: a shot fired right after a flick is aimed where the flick lands, so it no longer counts as a miss. In Chaos, the clock waits after a floor's last box, so a won floor cannot run out of time. The help says the next box can be near you or far away.</li>
+      <li>Battle Mode: the double tap now says 1 second, and a new wave break's length correctly.</li>
+      <li>Story Mode: the compass hint names chapter 23; C does nothing while Bella explains the compass; the case bell rings when you turn to face it; footsteps are heard on the walk to the door after the Volcanic Caves chapter; and a held turn let go during Help no longer counts as still held.</li>
+      <li>Events: Event High Scores are no longer overwritten when a backup is restored, or an event is played in another tab, while the game is open. Checking for events gives up after ten seconds on a poor connection instead of hanging, and the step limit says 1 step left.</li>
+    </ul>
 
     <h2>8.4.33 (6 December 2026), web only</h2>
     <p>Help: Chaos Mode in one place. And the Water Park's token machine.</p>
@@ -1820,75 +1844,75 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/accessibility.js": "./js/accessibility.js?v=8.4.33",
-      "./js/audio.js": "./js/audio.js?v=8.4.33",
-      "./js/backup.js": "./js/backup.js?v=8.4.33",
-      "./js/backups-page.js": "./js/backups-page.js?v=8.4.33",
-      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.4.33",
-      "./js/bella-words.js": "./js/bella-words.js?v=8.4.33",
-      "./js/braille.js": "./js/braille.js?v=8.4.33",
-      "./js/calendar.js": "./js/calendar.js?v=8.4.33",
-      "./js/device.js": "./js/device.js?v=8.4.33",
-      "./js/display.js": "./js/display.js?v=8.4.33",
-      "./js/game.js": "./js/game.js?v=8.4.33",
-      "./js/gestures.js": "./js/gestures.js?v=8.4.33",
-      "./js/help-data.js": "./js/help-data.js?v=8.4.33",
-      "./js/help-page.js": "./js/help-page.js?v=8.4.33",
-      "./js/keywords.js": "./js/keywords.js?v=8.4.33",
-      "./js/main.js": "./js/main.js?v=8.4.33",
-      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.4.33",
-      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.4.33",
-      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=8.4.33",
-      "./js/modes/driving.js": "./js/modes/driving.js?v=8.4.33",
-      "./js/modes/edge.js": "./js/modes/edge.js?v=8.4.33",
-      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.4.33",
-      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.4.33",
-      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.4.33",
-      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.4.33",
-      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.4.33",
-      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.4.33",
-      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.4.33",
-      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.4.33",
-      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.4.33",
-      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.4.33",
-      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.4.33",
-      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.4.33",
-      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.4.33",
-      "./js/modes/events.js": "./js/modes/events.js?v=8.4.33",
-      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.4.33",
-      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.4.33",
-      "./js/modes/index.js": "./js/modes/index.js?v=8.4.33",
-      "./js/modes/island.js": "./js/modes/island.js?v=8.4.33",
-      "./js/modes/museum.js": "./js/modes/museum.js?v=8.4.33",
-      "./js/modes/park.js": "./js/modes/park.js?v=8.4.33",
-      "./js/modes/story.js": "./js/modes/story.js?v=8.4.33",
-      "./js/modes/tower.js": "./js/modes/tower.js?v=8.4.33",
-      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.4.33",
-      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.4.33",
-      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.4.33",
-      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.4.33",
-      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.4.33",
-      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.4.33",
-      "./js/modes/wizard.js": "./js/modes/wizard.js?v=8.4.33",
-      "./js/packs.js": "./js/packs.js?v=8.4.33",
-      "./js/play-guard.js": "./js/play-guard.js?v=8.4.33",
-      "./js/site.js": "./js/site.js?v=8.4.33",
-      "./js/sound-rules.js": "./js/sound-rules.js?v=8.4.33",
-      "./js/speech.js": "./js/speech.js?v=8.4.33",
-      "./js/stats.js": "./js/stats.js?v=8.4.33",
-      "./js/storage.js": "./js/storage.js?v=8.4.33",
-      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.4.33",
-      "./js/turning.js": "./js/turning.js?v=8.4.33",
-      "./js/update-alert.js": "./js/update-alert.js?v=8.4.33",
-      "./js/version.js": "./js/version.js?v=8.4.33",
-      "./js/voice-text.js": "./js/voice-text.js?v=8.4.33",
-      "./js/voice.js": "./js/voice.js?v=8.4.33",
-      "./js/wetworker.js": "./js/wetworker.js?v=8.4.33"
+      "./js/accessibility.js": "./js/accessibility.js?v=8.4.34",
+      "./js/audio.js": "./js/audio.js?v=8.4.34",
+      "./js/backup.js": "./js/backup.js?v=8.4.34",
+      "./js/backups-page.js": "./js/backups-page.js?v=8.4.34",
+      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.4.34",
+      "./js/bella-words.js": "./js/bella-words.js?v=8.4.34",
+      "./js/braille.js": "./js/braille.js?v=8.4.34",
+      "./js/calendar.js": "./js/calendar.js?v=8.4.34",
+      "./js/device.js": "./js/device.js?v=8.4.34",
+      "./js/display.js": "./js/display.js?v=8.4.34",
+      "./js/game.js": "./js/game.js?v=8.4.34",
+      "./js/gestures.js": "./js/gestures.js?v=8.4.34",
+      "./js/help-data.js": "./js/help-data.js?v=8.4.34",
+      "./js/help-page.js": "./js/help-page.js?v=8.4.34",
+      "./js/keywords.js": "./js/keywords.js?v=8.4.34",
+      "./js/main.js": "./js/main.js?v=8.4.34",
+      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.4.34",
+      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.4.34",
+      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=8.4.34",
+      "./js/modes/driving.js": "./js/modes/driving.js?v=8.4.34",
+      "./js/modes/edge.js": "./js/modes/edge.js?v=8.4.34",
+      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.4.34",
+      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.4.34",
+      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.4.34",
+      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.4.34",
+      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.4.34",
+      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.4.34",
+      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.4.34",
+      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.4.34",
+      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.4.34",
+      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.4.34",
+      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.4.34",
+      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.4.34",
+      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.4.34",
+      "./js/modes/events.js": "./js/modes/events.js?v=8.4.34",
+      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.4.34",
+      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.4.34",
+      "./js/modes/index.js": "./js/modes/index.js?v=8.4.34",
+      "./js/modes/island.js": "./js/modes/island.js?v=8.4.34",
+      "./js/modes/museum.js": "./js/modes/museum.js?v=8.4.34",
+      "./js/modes/park.js": "./js/modes/park.js?v=8.4.34",
+      "./js/modes/story.js": "./js/modes/story.js?v=8.4.34",
+      "./js/modes/tower.js": "./js/modes/tower.js?v=8.4.34",
+      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.4.34",
+      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.4.34",
+      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.4.34",
+      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.4.34",
+      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.4.34",
+      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.4.34",
+      "./js/modes/wizard.js": "./js/modes/wizard.js?v=8.4.34",
+      "./js/packs.js": "./js/packs.js?v=8.4.34",
+      "./js/play-guard.js": "./js/play-guard.js?v=8.4.34",
+      "./js/site.js": "./js/site.js?v=8.4.34",
+      "./js/sound-rules.js": "./js/sound-rules.js?v=8.4.34",
+      "./js/speech.js": "./js/speech.js?v=8.4.34",
+      "./js/stats.js": "./js/stats.js?v=8.4.34",
+      "./js/storage.js": "./js/storage.js?v=8.4.34",
+      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.4.34",
+      "./js/turning.js": "./js/turning.js?v=8.4.34",
+      "./js/update-alert.js": "./js/update-alert.js?v=8.4.34",
+      "./js/version.js": "./js/version.js?v=8.4.34",
+      "./js/voice-text.js": "./js/voice-text.js?v=8.4.34",
+      "./js/voice.js": "./js/voice.js?v=8.4.34",
+      "./js/wetworker.js": "./js/wetworker.js?v=8.4.34"
     }
   }
   </script>
   <!-- end of versions -->
-  <script type="module" src="js/site.js?v=8.4.33"></script>
-  <script type="module" src="js/update-alert.js?v=8.4.33"></script>
+  <script type="module" src="js/site.js?v=8.4.34"></script>
+  <script type="module" src="js/update-alert.js?v=8.4.34"></script>
 </body>
 </html>

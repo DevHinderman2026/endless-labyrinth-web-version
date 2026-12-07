@@ -627,7 +627,9 @@ const mixin = {
     if (this.timeLeft <= 30.0 && !this.thirtySecAnnounced) {
       // The crash took the clock straight past its warning: say where it is.
       const t = Math.trunc(this.timeLeft);
-      this.tts.speak(`${t} second${s(t)} left.`);
+      // (Bug sweep, 6 December 2026: in Chaos the same crash may just have said Health low; the clock
+      // waits behind it rather than cutting it off.)
+      this.tts.speak(`${t} second${s(t)} left.`, { interrupt: !this.chaosMode });
     }
     this.thirtySecAnnounced = this.thirtySecAnnounced || this.timeLeft <= 30.0;
     const step = this._announceStep();

@@ -69,14 +69,21 @@ async function get(url, timeout = 10000) {
 }
 
 // The time now from this game's own website (seconds since 1970), or null.
-async function siteTime() {
+// (Bug sweep, 6 December 2026: given up after the same ten seconds as GitHub's requests. With no limit,
+// a stalled connection held the whole check, and the Events menu said "Checking for events" and took only
+// a triple tap until the browser itself gave up, minutes later. The device's clock is used then.)
+async function siteTime(timeout = 10000) {
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), timeout) : null;
   try {
-    const res = await fetch(TIME_URL, { method: 'HEAD', cache: 'no-store' });
+    const res = await fetch(TIME_URL, { method: 'HEAD', cache: 'no-store', signal: ctl ? ctl.signal : undefined });
     const d = res.headers.get('Date');
     const t = d ? Date.parse(d) : NaN;
     return Number.isFinite(t) ? t / 1000 : null;
   } catch (e) {
     return null;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
@@ -326,7 +333,44 @@ export class EventScores {
   }
 
   // Add one run. Returns [new best?, previous best].
+  // (Bug sweep, 6 December 2026) What another copy of the game (a second tab) or the Score Backups page
+  // has saved since this copy last read or wrote Event High Scores: taken in before a run is added, as
+  // the game's own scores are (storage.js refresh), so the save that follows never writes this copy's
+  // older list over theirs. Saved here last time: what is stored is the newer, and is taken as it is (a
+  // backup that replaced the scores stays replaced). A run this copy could not save: kept, the better of
+  // each, as a backup is combined.
+  refresh() {
+    if (this.readFailed) return;
+    let d;
+    try {
+      const raw = window.localStorage.getItem(SCORES_KEY);
+      if (!raw) return;
+      d = JSON.parse(raw);
+    } catch (e) {
+      return;
+    }
+    if (!d || typeof d !== 'object' || !d.events || typeof d.events !== 'object') return;
+    const stored = { ...d.events };
+    if (this.saveFailed) {
+      const n = (v) => Math.trunc(Number(v) || 0);
+      for (const [id, x] of Object.entries(this.data.events)) {
+        const y = stored[id];
+        if (!y) { stored[id] = x; continue; }
+        const better = n(x.best) > n(y.best) ? x : y;
+        stored[id] = { ...y, name: better.name || y.name, best: Math.max(n(x.best), n(y.best)),
+          runs: Math.max(n(x.runs), n(y.runs)), points: Math.max(n(x.points), n(y.points)),
+          collected: Math.max(n(x.collected), n(y.collected)), unit: better.unit || y.unit || 'point',
+          best_when: better.best_when || y.best_when || x.best_when || '' };
+        const medal = (MEDAL_RANK[x.medal] || 0) > (MEDAL_RANK[y.medal] || 0) ? x.medal : y.medal;
+        if (medal) stored[id].medal = medal; else delete stored[id].medal;
+      }
+    }
+    this.data.events = stored;
+    this.data.total = Math.max(this.total, Math.trunc(Number(d.total) || 0));
+  }
+
   record(ev, points, collected, unit = 'point') {
+    this.refresh();
     if (!this.data.events[ev.id]) this.data.events[ev.id] = { name: ev.name, best: 0, runs: 0, points: 0, collected: 0 };
     const rec = this.data.events[ev.id];
     const prev = Math.trunc(rec.best || 0);

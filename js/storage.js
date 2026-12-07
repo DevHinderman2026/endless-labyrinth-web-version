@@ -52,10 +52,14 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 // (8.4.30, Russell, 6 December 2026: "reset the battle scores for the wizard mode", now that Wizard needs
 // half again more hits, keeps a steady beat and gives more ammo. Its board, wizard, is cleared for every
 // player; its mark is 7:45 PM Eastern. The score only: its play time and runs are kept.)
+// (8.4.34, Russell, 6 December 2026: Ultimate Mode's runs are shorter, its worlds a minute and a half to
+// three and its danger building twice as fast, so its board, ultimate, is cleared for every player; its
+// mark is 9 PM Eastern. The score only: its play time and runs are kept.)
 export const BOARD_RESETS = { abyss: Date.UTC(2026, 10, 29, 1, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0),
   standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 10, 29, 5, 0, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0),
-  park_attractions: Date.UTC(2026, 11, 6, 10, 0, 0), wizard: Date.UTC(2026, 11, 7, 0, 45, 0) };   // edge: 26 November 2026, 8 PM Eastern
-export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos', 'tower', 'park_attractions', 'wizard']);
+  park_attractions: Date.UTC(2026, 11, 6, 10, 0, 0), wizard: Date.UTC(2026, 11, 7, 0, 45, 0),
+  ultimate: Date.UTC(2026, 11, 7, 2, 0, 0) };   // edge: 26 November 2026, 8 PM Eastern
+export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos', 'tower', 'park_attractions', 'wizard', 'ultimate']);
 
 // The boards that a save's own marks say are from before their reset.
 export function staleBoards(data) {

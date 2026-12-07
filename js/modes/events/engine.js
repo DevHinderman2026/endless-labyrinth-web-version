@@ -207,6 +207,7 @@ export const EngineMixin = {
   _eventSpeakScore() {
     this.state = S_EVENT_SCORES;
     this.eventScoreIndex = 0;
+    this.eventScores.refresh();     // (bug sweep, 6 December 2026) what another tab or a restored backup has saved since
     const lines = this._eventScoreLines();
     const n = this.eventScores.readFailed ? 0 : this.eventScores.bestRuns().length;
     const intro = n ? `Event High Scores. Your best run in ${n} event${n === 1 ? '' : 's'}. `

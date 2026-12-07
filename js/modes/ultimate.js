@@ -70,7 +70,10 @@ export const BOARD = 'ultimate';
 // 8 Nov, web 3.1.0: no fixed length, and nothing says how long is left; the only
 // warning is the five-second countdown. Two, three and five minutes were tried).
 // Web 6.0.0 (Russell, 19 November 2026): two to five minutes (was one to four).
-export const WORLD_SECONDS = [120, 300];
+// Web 8.4.34 (Russell, 6 December 2026: a run lasted over 20 minutes and only four worlds; "20 minutes
+// for a game is quite long"): a minute and a half to three, so a run passes through more worlds and its
+// multiplier climbs sooner; Chaos's world stages too.
+export const WORLD_SECONDS = [90, 180];
 export const COUNT_FROM = 5;                    // Battle's countdown over the last seconds
 export const NO_SPAWN_FROM = 3;                 // nothing new appears in the last seconds
 export const FADE_OUT = 2.0;                    // the old world fades over its last two seconds
@@ -87,10 +90,10 @@ export const START_AMMO = [8, 12];
 export const START_ITEMS = [2, 4];
 export const DAMAGE_START = 5;                  // a hit in the easy stretch
 export const DAMAGE_CAP = 25;                   // Tower's cap: death takes at least four hits
-export const DAMAGE_PER_MINUTE = 1.5;           // after the easy stretch, toward the cap
+export const DAMAGE_PER_MINUTE = 3.0;           // after the easy stretch, toward the cap (8.4.34, Russell: twice as fast, full by about minute nine; 1.5 until then)
 export const ENEMIES_EASY = [1, 2];             // chasers per battle or island area in the easy stretch (1 to 1 until 9 Nov; Russell: a bit more)
 export const ENEMIES_MAX = 8;                   // chasers in one area (10, then 6 until 9 Nov); a tower area always has one thrower
-export const ENEMIES_PER_MINUTE = 1.0;          // the base count rises this fast after the easy stretch
+export const ENEMIES_PER_MINUTE = 2.0;          // the base count rises this fast after the easy stretch (8.4.34, Russell: twice as fast; 1.0 until then)
 export const SPEED_RISE = 0.25;                 // speed multiplier added over SPEED_RISE_MINUTES
 export const SPEED_RISE_MINUTES = 10;
 export const SPEED_WELL = 1.10;                 // a world done well: enemies this much faster
@@ -447,6 +450,8 @@ export const CASE_ITEMS = [2, 3];
 // decision); the two switches are here in case that is ever revisited.
 export const CHAOS_WORLD_ENEMIES = true;
 export const CHAOS_WORLD_BUSES = true;
+// (8.4.34) A Chaos world's seabed credit sounds as the chaos credits of its worth do everywhere (game.js CHAOS_CREDIT_BEACON).
+const SEABED_CHAOS_BEACON = { 10: 'credit_beacon_40', 15: 'credit_beacon_50', 20: 'credit_beacon_60' };
 export const CHAOS_CREDIT_VALUES = [10, 15, 20];   // seconds, as every chaos credit (8.4.32, Russell: halved; 20, 30, 40 from 8.1.5; 40, 50, 60 before)
 export const CHAOS_SLIDE_TIME = 15;               // (8.4.32: halved, with its step and floor; 30, 5, 10)
 // (Web 6.3.7, Russell, 22 November 2026: "I actually don't want the player to keep banking
@@ -502,8 +507,8 @@ export const GIFT_HOLY_OVER = [5, 15];
 export const GIFT_WATER = { shots: [2, 4], health: [10, 15] };
 export const GIFT_ITEMS = [3, 5];
 export const GIFT_BUNDLE = { shots: [3, 5], health: [10, 15], items: [1, 2] };
-export const GIFT_RARE_CHANCE = 0.1;            // in every group: two more minutes in this world, or a treasure chest (half each)
-export const GIFT_MINUTES = 120;
+export const GIFT_RARE_CHANCE = 0.1;            // in every group: sixty more seconds in this world, or a treasure chest (half each)
+export const GIFT_MINUTES = 60;                 // (8.4.34, Russell: with the shorter worlds; two minutes until then)
 export const GIFT_CHAOS_CLOCK = 30;             // a chaos world stage: and half a minute on the chaos clock (8.4.32: halved; 60 from 8.1.5; was three and a half)
 // The world's mercy: only after a story line that is a hint, by luck, once the
 // character has finished talking.
@@ -929,8 +934,9 @@ const mixin = {
         u.worldTime += GIFT_MINUTES;
         u.lastCount = -1;
         sound = 'credit_chaos';
-        if (u.chaos) { this._utChaosTime(GIFT_CHAOS_CLOCK); words = 'You\'ve just received 2 more minutes in this world, and 30 seconds on the clock.'; }
-        else words = 'You\'ve just received 2 more minutes in this world.';
+        // (8.4.34: sixty seconds, said in seconds, as Bella's recordings say it.)
+        if (u.chaos) { this._utChaosTime(GIFT_CHAOS_CLOCK); words = `You've just received ${GIFT_MINUTES} more seconds in this world, and 30 seconds on the clock.`; }
+        else words = `You've just received ${GIFT_MINUTES} more seconds in this world.`;
       } else {
         // A treasure chest, put straight into your hands and opened there (7.2.17,
         // Russell: until then it was placed nearby, to walk to).
@@ -1091,8 +1097,12 @@ const mixin = {
         if (ground.length) a.steps = ground;
       }
     }
-    // Dropped in silently, somewhere at random.
-    const startArea = choice(w.areas);
+    // Dropped in silently, somewhere at random. (8.4.34, Russell, 6 December 2026: a run's first world, and
+    // every world stage of Chaos, starts you in a safe zone, for a calm first moment; dropped into a battle
+    // area, it felt like Battle Mode, and in Chaos a world's battle area sounds just like a battle level.
+    // Every world has at least one. A rebuild in a run of Ultimate Mode still drops you anywhere.)
+    const safeZones = w.areas.filter((a) => a.kind === 'event');
+    const startArea = first && safeZones.length ? choice(safeZones) : choice(w.areas);
     const startCell = choice(startArea.floorCells.filter(([cx, cy]) => !(startArea.elevator && cx === startArea.elevator[0] && cy === startArea.elevator[1])));
     this.playerPos = posOf(startCell[0], startCell[1]);
     // (You face as you did: nothing turns you. A new run begins facing north.)
@@ -1367,7 +1377,10 @@ const mixin = {
   // The echoes kept ready: the player's area and its neighbours.
   _utRefreshRooms() {
     const u = this.ut;
-    if (u.place !== 'world') { this.audio.setAreaRooms([]); return; }
+    // (Bug sweep, 6 December 2026: on the bus too, as _utMixAt has it. Arriving, you are set down in the
+    // safe zone while still aboard, and no later refresh came when you stepped off, so the safe zone had
+    // no echo until you crossed a border.)
+    if (u.place !== 'world' && u.place !== 'bus') { this.audio.setAreaRooms([]); return; }
     const near = this._utNearAreas();
     this.audio.setAreaRooms(near.map((a) => ({ id: a.id, room: a.room, stretch: a.stretch })));
   },
@@ -1465,7 +1478,10 @@ const mixin = {
     const crowd = !!(u.area && u.area.crowd && u.place === 'world');
     const react = HIT_REACTIONS.filter((n) => this.audio.has(n));
     if (u.hp <= 0) {
-      if (crowd && react.length) { const name = this._utFresh(react, 'lastReact'); this._utPlay(name, null, { volume: HIT_REACT_LEVEL * UT_CROWD_TRIM, send: crowdSend(name) }); }
+      // (Bug sweep, 6 December 2026: the last reaction is played as the last hit is, past the 3D chain
+      // and outside the world's one-shots: _utGameOver stops those at once, and the run's end takes the
+      // 3D chain away in this same instant, so it was cut off before any of it was heard.)
+      if (crowd && react.length) { const name = this._utFresh(react, 'lastReact'); this.audio.play(name, { volume: HIT_REACT_LEVEL * UT_CROWD_TRIM, keep: true, direct: true }); }
       this._utGameOver();
       return;
     }
@@ -1848,6 +1864,10 @@ const mixin = {
     if (playerHere) e.update(local, itemPos, ARENA, dt);
     else {
       // You are elsewhere: it only races for items, calmly, and holds what it has.
+      // (Bug sweep, 6 December 2026: a wind-up or a volley you walked away from is dropped, the items
+      // kept: it was frozen part done and went off when you came back, with no wind-up heard, at where
+      // you had stood.)
+      if (e.winding > 0 || e.pending > 0) { e.winding = 0; e.pending = 0; e.aim = null; e.volleySize = 0; e.dumping = false; }
       e.floorTime += dt; e.sinceThrow += dt;
       if (e.notice > 0) e.notice -= dt;
       if (e.recover > 0) e.recover -= dt;
@@ -2201,7 +2221,7 @@ const mixin = {
       // the mode stays in one system and nothing above is misplaced.
       const [ex, ey] = a.elevator;
       u.seabed = { area: a, grid: makeSeabed(), origin: [ex, ey], pickups: [], under: null, bubbleTimer: uniform(BUBBLES_FIRST[0], BUBBLES_FIRST[1]), hum: null, breath: null };
-      // The seabed's own supply: a cartridge or two, and now and then a credit.
+      // The seabed's own supply: two or three cartridges, and now and then a credit.
       const g = u.seabed.grid;
       const spot = () => {
         for (let i = 0; i < 50; i++) {
@@ -2211,7 +2231,13 @@ const mixin = {
         return posOf(ex + g.half, ey);
       };
       for (let i = 0; i < randint(2, 3); i++) u.seabed.pickups.push({ kind: 'ammo', pos: spot(), shots: this._utShotsPerCartridge(), beacon: 'ammo_beacon', gain: 0.55 });
-      if (rand() < 0.3) { const v = choice(CREDIT_VALUES); u.seabed.pickups.push({ kind: 'credit', pos: spot(), value: v, beacon: `credit_beacon_${v}`, gain: 0.7 }); }
+      // (8.4.34, Russell, 6 December 2026: in a Chaos world stage the seabed's credit is a chaos time
+      // credit, as every other credit there is, not points: ten, fifteen or twenty seconds, with the beacon
+      // the chaos credits of that worth use everywhere.)
+      if (rand() < 0.3) {
+        if (u.chaos) { const v = choice(CHAOS_CREDIT_VALUES); u.seabed.pickups.push({ kind: 'credit', chaosTime: true, pos: spot(), value: v, beacon: SEABED_CHAOS_BEACON[v], gain: 0.7 }); }
+        else { const v = choice(CREDIT_VALUES); u.seabed.pickups.push({ kind: 'credit', pos: spot(), value: v, beacon: `credit_beacon_${v}`, gain: 0.7 }); }
+      }
       // A treasure chest, on about one seabed in three: far from the lift.
       if (rand() < CHEST_CHANCE) {
         let at = null;
@@ -2350,6 +2376,12 @@ const mixin = {
         s.pickups.splice(s.pickups.indexOf(p), 1);
         if (p.kind === 'ammo') { u.ammo += p.shots; this.audio.play('ammo'); this._utScore(POINTS.ammo, { time: CHAOS_PICKUP_TIME }); }
         else if (p.kind === 'chest') this._utOpenChest();
+        else if (p.chaosTime) {
+          // (8.4.34) A Chaos world's seabed credit: its seconds onto the chaos clock, said as a glass case's are.
+          this.audio.play('credit_chaos');
+          this._utChaosTime(p.value);
+          this.tts.speak(`${p.value} more seconds.`, { interrupt: true });
+        }
         else { this.audio.play('credit_chaos'); this._utScore(p.value); }
       }
     }
@@ -2403,7 +2435,7 @@ const mixin = {
         u.hp += got;
         if (u.hp > 35) u.lowWarned = false;
         words.push(full || got <= 0 ? 'full health' : `${got} health`);
-      } else { u.worldTime += CHEST_TIME; words.push(`${CHEST_TIME} more seconds in this world`); }
+      } else { u.worldTime += CHEST_TIME; u.lastCount = -1; words.push(`${CHEST_TIME} more seconds in this world`); }
     }
     u.chests = (u.chests || 0) + 1;
     u.lastChest = take;
@@ -2746,6 +2778,7 @@ const mixin = {
       words = `${got} ${plural(got, 'shot')}`;
     } else if (kind === 'time') {
       u.worldTime += CASE_TIME;
+      u.lastCount = -1;      // (bug sweep, 6 December 2026: the countdown starts again from five, as after a gift's minutes)
       words = `${CASE_TIME} more seconds in this world`;
     } else if (kind === 'items') {
       const got = randint(CASE_ITEMS[0], CASE_ITEMS[1]);

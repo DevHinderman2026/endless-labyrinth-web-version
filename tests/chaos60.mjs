@@ -207,7 +207,7 @@ check(w1.slide === 15, '(8.4.32) each water slide adds 15 seconds, halved, the m
 check(/^\d+ health\. \d+ shots\. \d+ items\. Clock \d+ seconds\. \d+ points total\. Facing [a-z-]+\.$/.test(w1.report), 'its report: ' + w1.report);
 check(w1.after.state === 'chaos_gap' && !w1.after.spatial && w1.after.ut === null && w1.after.face === 90 && w1.after.points === 0, 'when the world ends chaos goes straight on, facing as you did, with nothing paid for the end: ' + JSON.stringify(w1.after));
 check(w1.next.state === 'ultimate' && w1.next.ammo === 37 && w1.next.items === 6 && w1.next.worlds === 1 && w1.next.battle === 5, 'the next world stage has the ammo and items you left with, kept apart from the battles\' shots, and the multiplier of a world survived: ' + JSON.stringify(w1.next));
-check(w1.dead.state === 'game_over' && /^Game Over\. You scored \d+ points\. /.test(w1.dead.said) && !w1.dead.spatial && w1.dead.loops.length === 0, 'health running out in a world ends the chaos run: ' + w1.dead.said);
+check(w1.dead.state === 'game_over' && /^Out of health\. You scored \d+ points\. /.test(w1.dead.said) && !w1.dead.spatial && w1.dead.loops.length === 0, 'health running out in a world ends the chaos run: ' + w1.dead.said);
 
 // ------------------------------------------------------------------ a world after an island's ride up: never
 const ride = await page.evaluate(() => {

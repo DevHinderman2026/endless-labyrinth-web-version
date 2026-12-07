@@ -642,7 +642,7 @@ const mixin = {
         } else if (kind === 'ammo') {
           this.islandItems.push({ kind: 'ammo', pos, value, ch: this.audio.play(ISLAND_ITEM_SOUNDS.ammo, { loops: -1, volume: 0.0 }) });
         } else {
-          this.islandItems.push({ kind: 'credit', pos, value, ch: this.audio.play(`credit_beacon_${value}`, { loops: -1, volume: 0.0 }) });
+          this.islandItems.push({ kind: 'credit', pos, value, ch: this.audio.play(CHAOS_CREDIT_BEACON[value] || `credit_beacon_${value}`, { loops: -1, volume: 0.0 }) });   // (bug sweep, 6 December 2026: as when first placed; since 8.4.32 a credit came back silent after a dive)
         }
       }
       return;
@@ -704,9 +704,15 @@ const mixin = {
     let [tx, ty] = g.post;
     const hunting = this._guardianHunting();
     let speed = g.speed;
+    // (Bug sweep, 6 December 2026) Out past its leash (it hunted you, in chaos, and then fell back
+    // after a hit or stopped when you found shots): it walks back to its post at its hunting pace,
+    // and never jumps there. (Its growl leapt back to its post in a single frame.)
+    const away = !hunting && Math.hypot(g.x - g.post[0], g.y - g.post[1]) > ISLAND_GUARDIAN_LEASH + 0.01;
     if (hunting) {
       tx = px; ty = py;
       speed = this.chaosMode ? ISLAND_GUARDIAN_CHAOS_HUNT_SPEED : ISLAND_GUARDIAN_HUNT_SPEED;
+    } else if (away) {
+      speed = Math.max(speed, ISLAND_GUARDIAN_CHAOS_HUNT_SPEED);
     } else if (this.islandGrace <= 0 && !(this.chaosMode && (this.islandGuardianBack || 0) > 0) && Math.hypot(px - g.post[0], py - g.post[1]) < ISLAND_GUARDIAN_REACT) {
       tx = px; ty = py;
     }
@@ -717,7 +723,7 @@ const mixin = {
       g.x += dx / d * step;
       g.y += dy / d * step;
     }
-    if (!hunting) {
+    if (!hunting && !away) {
       const lx = g.x - g.post[0]; const ly = g.y - g.post[1];
       const ld = Math.hypot(lx, ly);
       if (ld > ISLAND_GUARDIAN_LEASH) {

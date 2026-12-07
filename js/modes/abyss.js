@@ -605,6 +605,7 @@ const mixin = {
     this.audio.play('player_hit', { keep: true });
     this.stride = null;
     // In chaos (web 6.3.0) a catch costs 25 of the run's one health bar, not a life.
+    const warned = this.towerLowWarned;
     if (ab.chaos) {
       if (this._chaosHurt(this._chaosCatchDamage(), 'catch')) { ab.lost = true; return; }
       // (8.1.0) Below the Edge, a catch costs time too.
@@ -629,8 +630,10 @@ const mixin = {
     [c.x, c.y] = this._abSpot(AB_THROW_FAR, AB_THROW_FAR + 20, others, 10);
     for (const x of ab.creatures) { x.charge = 0; x.storm = 0; x.move = 0; x.moving = false; }
     ab.grace = AB_GRACE;
-    if (ab.below) { if (!this.towerLowWarned || this.towerHp > 35) this.tts.speak(`Caught. Lost ${AB_BELOW_CATCH_TIME} seconds.`, { interrupt: true }); }
-    else if (ab.chaos) { if (!this.towerLowWarned || this.towerHp > 35) this.tts.speak('Caught.', { interrupt: true }); }
+    // (Bug sweep, 6 December 2026: left out only when this very catch brought the Health low line,
+    // which it would cut off, as Toy Memory 8.2.12. It used to be left out whenever health was low.)
+    if (ab.below) { if (warned || !this.towerLowWarned) this.tts.speak(`Caught. Lost ${AB_BELOW_CATCH_TIME} seconds.`, { interrupt: true }); }
+    else if (ab.chaos) { if (warned || !this.towerLowWarned) this.tts.speak('Caught.', { interrupt: true }); }
     else this.tts.speak(`Caught. ${ab.lives} ${plural(ab.lives, 'life', 'lives')} left.`, { interrupt: true });
   },
 
@@ -1041,7 +1044,10 @@ const mixin = {
     if (!w) return;
     ab.steps.push(w);
     const bank = AB_STEPS_GLASS.filter((n) => this.audio.has(n));
-    const running = this.strideStepping === 'up';
+    // (Bug sweep, 6 December 2026) A run is the held slide or arrow: its steps after the first. A swipe or
+    // a press of the up arrow arrives as the first step of a run (js/gestures.js sends run_start for both;
+    // game.js _strideInput), so every step was taken as running, and walking was never quiet.
+    const running = this.strideStepping === 'up' && !!this.stride;
     if (bank.length) this.audio.play(choice(bank), { volume: running ? 1.0 : AB_WALK_GAIN });   // (8.1.4) walking is softer
     if (ab.exit) {
       if (this._abLevelExit() < AB_EXIT_REACH) this._abLeaveByExit();

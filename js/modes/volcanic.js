@@ -620,13 +620,25 @@ const mixin = {
     const boom = this._vcName(VC_BOOM);
     if (boom) this.audio.play(boom, { volume: 1.0, keep: true });
     vc.speed = 0.0;
-    vc.throttle = false;
+    // (Bug sweep, 6 December 2026: the throttle is left as the finger or the up arrow has it. The
+    // gestures say accel_on only once per hold, so letting go of it here left a held finger doing
+    // nothing, as 8.2.12 found between caves. The car still stops dead; a finger still down drives
+    // on once it can, as Driving's crash does.)
     this._vcEngine();
     if (vc.chaos) {
       // In Chaos: health and time, and you drive on from where you are.
-      this.timeLeft = Math.max(0, this.timeLeft - VC_CHAOS_BOMB_TIME);
+      // (Bug sweep, 6 December 2026: health first, as The Edge's fall, so a bomb that leaves no health
+      // ends the run as "Blown up.", not "Time up.", even when its seconds would also empty the clock.)
       if (this._chaosHurt(VC_CHAOS_BOMB_HEALTH, 'bomb')) return;
+      this.timeLeft = Math.max(0, this.timeLeft - VC_CHAOS_BOMB_TIME);
       if (this.timeLeft <= 0) { this.triggerGameOver(); return; }
+      // (Bug sweep, 6 December 2026: as abyss.js and edge.js do after their Chaos time cuts, the
+      // clock's calls follow the new time, so no "2 minutes left" or "30 seconds left" is said for a
+      // mark the bomb has already taken you past.)
+      this.thirtySecAnnounced = this.timeLeft <= 30.0;
+      const step = this._announceStep();
+      this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
+      this.lastBeepSecond = -1;
       return;
     }
     vc.boom = { t: VC_BOOM_HOLD };

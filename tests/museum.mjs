@@ -465,6 +465,9 @@ const glass = await page.evaluate(async () => {
   for (const o of mu.creatures) { o.x = -38; o.y = -38; o.mode = 'sleep'; o.charge = 0; }
   const m = mu.memories.find((x) => !x.taken); m.inCase = true; m.fiery = false; m.pos = [0, 20];
   g.playerPos = [0, 22]; g._face(0, true);
+  // (8.4.34: a line cut short by a memory found, the character's introduction among them, is now told again
+  // first, whole; so the introduction, still under way three seconds in, is let go of here, to time the story alone.)
+  g._muHush(0); mu.speaker.queue = [];
   await t.frames(0.2);
   const said0 = (g.muSaid || []).length;
   g.input('space');

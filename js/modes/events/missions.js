@@ -1876,7 +1876,7 @@ export const MissionsMixin = {
       msg = `${this.evCollected} ${word} caught. ` + pts;
     } else if (m === 'steps') {
       const word = this.evCollected === 1 ? it.name : it.plural;
-      msg = `${this.evCollected} ${word}. ${this.mStepsLeft} steps left. ` + pts;
+      msg = `${this.evCollected} ${word}. ${this.mStepsLeft} step${ss(this.mStepsLeft)} left. ` + pts;
     } else if (m === 'keys') {
       msg = `Room ${this.mRoom}. ` + (this.mHasKey ? 'You have the key. ' : 'Find the key. ') + pts;
     } else if (m === 'whack') {

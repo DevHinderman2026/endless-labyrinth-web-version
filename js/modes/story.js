@@ -833,6 +833,12 @@ const mixin = {
     if (room.frame && sm.live) room.frame.call(this, room, dt);
     if (this.sm !== sm) return;
     for (const s of sm.sounds) this._smLevelSound(s);
+    // (Bug sweep, 6 December 2026) A glass case's bell as you come to face it, turning as well as
+    // stepping, as The Abyss and The Museum check it every frame: the twist's abyss practice area, and
+    // The Museum's chapter once its case hums (the same conditions as the step's own calls; the bell
+    // still rings once, holder.chimed).
+    if (sm.twist && sm.twist.kind === 'abyss') this._smCaseChime(sm.twist.targets.find((s) => sm.sounds.includes(s)), sm.twist);
+    else if (!sm.twist && sm.live && room.fire === 'case' && room.step === 1 && room.targets) this._smCaseChime(room.targets.find((s) => sm.sounds.includes(s)), room);
     const d = this._smLevelDoor();
     if (sm.phase === 'task' && !sm.twist && room.check) room.check.call(this, room, dt);
     if (this.sm !== sm) return;
@@ -1298,8 +1304,10 @@ const SETUP = {
       }
     };
     room.onDone = function (r) {
-      // Out of the car: on foot again, for the door.
+      // Out of the car: on foot again, for the door. (Bug sweep, 6 December 2026: with footsteps; the
+      // cave's are none while driving, and every step to the door was silent.)
       r.cave = false;
+      r.steps = SM_STEPS_STONE;
       if (r.engine) { r.engine.fadeout(1200); r.engine = null; }
     };
   },
@@ -1593,8 +1601,10 @@ function input(game, g) {
   if (g === 'enter') { game._smReport(); return; }
   if (g === 'space') { game._smFire(); return; }
   if (g === 'hold' || g === 'compass') {
-    if (sm.room && sm.room.compass && sm.phase === 'task') game._smCompass();
-    else if (g === 'compass') game.tts.speak('There is no compass here. It is in Ultimate Mode, and in chapter 22.', { interrupt: true });
+    // (Bug sweep, 6 December 2026: in the compass's own chapter, before its task and after it, nothing;
+    // never "no compass here", which also cut Bella's line short.)
+    if (sm.room && sm.room.compass) { if (sm.phase === 'task') game._smCompass(); }
+    else if (g === 'compass') game.tts.speak(`There is no compass here. It is in Ultimate Mode, and in chapter ${chapterOf(22).n}.`, { interrupt: true });
     return;
   }
   // (8.2.27, Volcanic Caves' chapter: the throttle, held; a swipe down brakes.)
@@ -1638,7 +1648,9 @@ export default {
   // (8.2.12 to 8.2.14: freshMissed, which made the chapter's request due again when the engine
   // asked for would not start. 8.2.15: the request is only used up by an engine that has
   // started, so nothing is missed.)
-  turnInput(game, g) { if (game.sm && game.state === STATE) game.sm.holding = g !== 'turn_end'; },
+  // (Bug sweep, 6 December 2026: a held turn's end clears the hold in any state; let go during Help or
+  // the quit question, it stayed held, and chapter 2's circle counted quick flicks as the held slide.)
+  turnInput(game, g) { if (game.sm && (game.state === STATE || g === 'turn_end')) game.sm.holding = g !== 'turn_end'; },
   // (8.2.27) Volcanic Caves' chapter is driven: a finger slid up and held is the throttle there,
   // as in the mode (js/gestures.js 'drive'). Every other room is walked.
   gestureMode(game) { return game.sm && game.sm.room && game.sm.room.cave ? 'drive' : null; },

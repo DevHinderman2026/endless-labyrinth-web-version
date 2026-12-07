@@ -234,7 +234,7 @@ check(G[5].hp && !G[5].ammo, 'holy and quiet: health, sometimes a little over 10
 check(G[6].ammo && G[6].hp && /shots of ammo and \d+ health\.$/.test(G[6].words), 'water: a little ammo and a little health: ' + G[6].words);
 check(G[7].items && !G[7].ammo && /tower items\.$/.test(G[7].words), 'wild nature: tower items: ' + G[7].words);
 check(G[8].ammo && G[8].hp && G[8].items, 'cold, storms, machines and space: a little of everything: ' + G[8].words);
-check(r4.minutes.dTime === 120 && r4.minutes.words === "You've just received 2 more minutes in this world.", 'rare: two more minutes in this world: ' + r4.minutes.words);
+check(r4.minutes.dTime === 60 && r4.minutes.words === "You've just received 60 more seconds in this world.", 'rare: sixty more seconds in this world (8.4.34; two minutes until then): ' + r4.minutes.words);
 check(r4.chestPlaced && r4.chest.words === "You've just received a treasure chest." && r4.chestOpened, 'rare: a treasure chest, put in your hands and opened at once, with its sound (7.2.17): ' + JSON.stringify([r4.chestPlaced, r4.chestOpened]));
 check(r4.mercy.dTime === 35 && r4.mercy.said.includes('The world shows you mercy. 35 more seconds.') && r4.noMercy === 0, 'the world\'s mercy, only after a hint: ' + JSON.stringify(r4.mercy));
 
@@ -314,10 +314,10 @@ const r7 = await page.evaluate(async () => {
   delete g._chaosPickNext;
   return out;
 });
-check(r7.full.hp === 150 && r7.full.points >= 25 && r7.full.points <= 35 && r7.full.words === `You've just received ${r7.full.points} points.`, 'at 150 health, a meal becomes chaos points instead (8.1.5): ' + JSON.stringify(r7.full));
-check(r7.near.hp === 150 && r7.near.points === (r7.near.points > 0 ? r7.near.points : -1) && r7.near.words === `You've just received 10 health and ${r7.near.points} points.`, 'nearly full, the health that fits, and the rest as points: ' + JSON.stringify(r7.near));
-check(r7.water.hp === 150 && r7.water.points >= 10 && /^You've just received \d+ shots of ammo and \d+ points\.$/.test(r7.water.words), 'a gift of ammo and health at 150: the ammo, and the health as points: ' + JSON.stringify(r7.water));
-check(r7.dTime === 120 && r7.dClock === 60, 'in a chaos world stage the two minutes add two minutes to the world and one to the chaos clock (8.1.5): ' + JSON.stringify(r7));
+check(r7.full.hp >= 175 && r7.full.hp <= 185 && r7.full.points === 0 && r7.full.words === `You've just received ${r7.full.hp - 150} health.`, 'at 150 health, a meal simply adds, with no limit (8.4.32; until then it became chaos points): ' + JSON.stringify(r7.full));
+check(r7.near.hp > 150 && r7.near.points === 0 && /^You've just received \d+ health\.$/.test(r7.near.words), 'nearly at 150, all of the health is given (8.4.32): ' + JSON.stringify(r7.near));
+check(r7.water.hp > 150 && r7.water.points === 0 && /^You've just received \d+ shots of ammo and \d+ health\.$/.test(r7.water.words), 'a gift of ammo and health at 150: both, the health over 150 (8.4.32): ' + JSON.stringify(r7.water));
+check(r7.dTime === 60 && r7.dClock === 30, 'in a chaos world stage the gift adds sixty seconds to the world (8.4.34) and half a minute to the chaos clock (8.4.32): ' + JSON.stringify(r7));
 
 check(errors.length === 0, 'no page errors ' + errors.slice(0, 3).join(' | '));
 await browser.close();

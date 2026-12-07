@@ -99,7 +99,8 @@ const built = [
   '4 of 5 found.', 'All 5 found.', '12 more seconds.',
   "You've just received 25 shots of ammo.", "You've just received 40 health.", "You've just received 3 tower items.",
   "You've just received 12 shots of ammo and 30 health.", "You've just received 12 shots of ammo, 30 health and 1 tower item.",
-  "You've just received 2 more minutes in this world, and 1 minute on the clock.",   // (8.1.5: one minute on the chaos clock; was three and a half)
+  "You've just received 60 more seconds in this world, and 30 seconds on the clock.",   // (8.4.34: sixty seconds in the world; 8.4.32: half a minute on the chaos clock)
+  "You've just received 60 more seconds in this world.",
   "You've just received a treasure chest.", 'The world shows you mercy. 35 more seconds.',
   'Compass ready in 1 second.', '45 more seconds in this world.', '1,240 points total.', 'It was 7.',
   ...['north', 'north-north-east', 'north-east', 'east-north-east', 'east', 'east-south-east', 'south-east', 'south-south-east',

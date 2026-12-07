@@ -518,6 +518,7 @@ const mixin = {
     }
     // Chaos: 35 health (with too little, the run ends there), then 75 seconds (8.1.4; with
     // too little time, the run ends there); then you land on the abyss's glass floor.
+    const warned = this.towerLowWarned;
     if (this._chaosHurt(ED_CHAOS_FALL_HEALTH, 'fall')) return;
     ed.fell = true;      // (this crossing's buzzer now gives ED_CHAOS_DONE_AFTER_FALL)
     this.timeLeft -= ED_CHAOS_FALL_TIME;
@@ -526,7 +527,7 @@ const mixin = {
     const step = this._announceStep();
     this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
     this.lastBeepSecond = -1;
-    this._edLand();
+    this._edLand(warned);
   },
 
   // ---------------------------------------------------------------- Chaos: below (8.1.0)
@@ -534,7 +535,7 @@ const mixin = {
   // The Abyss's own, and abyss.js plays it, with `below` set), and the crossing waits
   // above, just as you left it (this.ed, with ed.below), until the elevator brings you
   // back up (_edReturn). The abyss's wind, the same wind as the Edge's, plays on throughout.
-  _edLand() {
+  _edLand(warned = false) {
     const ed = this.ed;
     this.chaosEdgeFalls = (this.chaosEdgeFalls || 0) + 1;
     const quota = belowQuota(this.chaosEdgeCount || 1);
@@ -550,7 +551,9 @@ const mixin = {
     this._syncRoom();
     this.stride = null;
     this._abBegin({ chaos: true, quota, lives: 0, adopt: wind, below: true });
-    if (!this.towerLowWarned || this.towerHp > 35) this.tts.speak(`Lost ${ED_CHAOS_FALL_TIME} seconds. ${this.towerHp} health.`, { interrupt: true });
+    // (Bug sweep, 6 December 2026: only the fall that has just brought the Health low line leaves the
+    // health out, as it has just said it. A warning given before the fall must not silence it.)
+    if (warned || !this.towerLowWarned) this.tts.speak(`Lost ${ED_CHAOS_FALL_TIME} seconds. ${this.towerHp} health.`, { interrupt: true });
     else this.tts.speak(`Lost ${ED_CHAOS_FALL_TIME} seconds.`);
   },
 
@@ -675,11 +678,26 @@ const mixin = {
     if (all && ed.amb && ed.amb.voice) { ed.amb.voice.stop(); ed.amb = null; }
   },
 
+  // (Bug sweep, 6 December 2026) A fall's scream and rushing air wait with the fall's own clock: held
+  // still through a pause and the quit question, and let go again after (as park.js holds its slide's rush).
+  _edHoldFall(on) {
+    const fl = this.ed && this.ed.falling;
+    if (!fl) return;
+    for (const v of fl.voices || []) {
+      if (!v) continue;
+      if (on) v.pause();
+      else if (!this.isPaused && !(this.pausedVoices || []).includes(v)) v.resume();
+    }
+  },
+
   _edStopAll() {
     const ed = this.ed;
     if (!ed) return;
     this._edSilence(ed, true);
     ed.amb = null;
+    // (Bug sweep, 6 December 2026) A fall cut short (the run quit in the middle of it): its scream and
+    // rushing air stop too; they played on into the main menu.
+    if (ed.falling) { for (const v of ed.falling.voices || []) if (v) v.stop(); ed.falling.voices = []; }
     ed.stopped = true;
     for (const stem of ED_RECORDINGS) this.audio.pins.delete(`edge:${stem}`);
   },
@@ -761,6 +779,10 @@ export default {
   blockPause(game) { return !!(game.ed && game.ed.falling) && !game.isPaused; },
   // (Between crossings you keep the way you face: the next crossing is laid out ahead of it.)
   keepFacing(game) { return !!(game.ed && game.ed.next); },
+  // A fall's sounds wait with it: through a pause the page made (the three-finger tap lets them go) and
+  // through the quit question a keyboard's Escape opens (No lets them go, unless the game was paused already).
+  paused(game, on) { game._edHoldFall(on); },
+  hold(game, on) { game._edHoldFall(on); },
   blockStride(game) { return !!(game.ed && (game.ed.falling || game.ed.next || game.ed.dead)); },
   surroundings() { return [1.0, 0.0]; },     // no walls anywhere
   strideSig(game) { const ed = game.ed; return ed ? `${ed.crossing}|${!!ed.falling}|${!!ed.next}` : ''; },

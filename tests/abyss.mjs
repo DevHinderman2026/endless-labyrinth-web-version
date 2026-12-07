@@ -111,8 +111,8 @@ const moves = await page.evaluate(() => {
   out.bStayed = !b.moving;
   t.frames(0.5); const a1 = [a.x, a.y]; t.frames(1.0);
   out.aFrozen = !a.moving && Math.hypot(a.x - a1[0], a.y - a1[1]) <= 1.5 + 1e-6;
-  // A run's step (as the game marks one): b hears it now, and charges.
-  g.strideStepping = 'up'; g.input('up'); g.strideStepping = null;
+  // A run's step (as the game marks one: a held run's step after its first): b hears it now, and charges.
+  g.stride = { dir: 'up', every: 1e9, t: 0 }; g.strideStepping = 'up'; g.input('up'); g.strideStepping = null; g.stride = null;
   const b1 = [b.x, b.y]; t.frames(0.2);
   out.charge = Math.hypot(b.x - b1[0], b.y - b1[1]) / 0.2;
   t.frames(0.5); const b2 = [b.x, b.y]; t.frames(1.0);
@@ -478,7 +478,7 @@ check(grow.tooNear === 0 && grow.keep >= 9 - 0.6, 'keeping apart never eases a c
       for (const c of ab.creatures) { const a = Math.random() * 6.283; const d = 6 + Math.random() * 12; c.x = Math.sin(a) * d; c.y = -Math.cos(a) * d; c.charge = 0; c.storm = 0; c.move = 0; }
       ab.nextStrike = 0; g.updateAbyss(1 / 30);
       g._face(Math.random() * 6.283, true);
-      for (let s = 0; s < 19 && ab.cover > 0; s++) { g.strideStepping = 'up'; g.input('up'); for (let f = 0; f < 6; f++) g.updateAbyss(1 / 30); }
+      for (let s = 0; s < 19 && ab.cover > 0; s++) { g.stride = { dir: 'up', every: 1e9, t: 0 }; g.strideStepping = 'up'; g.input('up'); g.strideStepping = null; g.stride = null; for (let f = 0; f < 6; f++) g.updateAbyss(1 / 30); }
     }
     // One not running to the lightning still catches you.
     ab.cover = 0; ab.grace = 0; const c0 = ab.creatures[0]; c0.storm = 0; c0.charge = 1; c0.x = g.playerPos[0] + 0.5; c0.y = g.playerPos[1];
@@ -514,7 +514,7 @@ check(grow.tooNear === 0 && grow.keep >= 9 - 0.6, 'keeping apart never eases a c
     // Walking and running steps: their loudness.
     const a = window.__el.audio; const vols = []; const play = a.play; a.play = (name, o) => { if (/^ut_glass_step_/.test(name) && !(o && o.at)) vols.push(o && o.volume); return play.call(a, name, o); };
     for (const x of ab.creatures) t.put(x, 900, 900);
-    g.input('up'); g.strideStepping = 'up'; g.input('up'); g.strideStepping = null;
+    g.input('up'); g.stride = { dir: 'up', every: 1e9, t: 0 }; g.strideStepping = 'up'; g.input('up'); g.strideStepping = null; g.stride = null;
     a.play = play; t.menu();
     return { n, closer, vols };
   });
@@ -575,7 +575,7 @@ check(grow.tooNear === 0 && grow.keep >= 9 - 0.6, 'keeping apart never eases a c
     t.put(b, 0, 1.0); ab.cover = 0; ab.grace = 0; g.updateAbyss(1 / 30); out.afterCover = caught;
     // A growl still means it has heard you: a running step in hearing.
     ab.grace = 99; t.put(a, 0, 30); t.put(b, 400, 0); t.put(c, -400, 0);
-    g._face(0, true); g.strideStepping = 'up'; g.input('up'); g.strideStepping = null; t.frames(0.2);
+    g._face(0, true); g.stride = { dir: 'up', every: 1e9, t: 0 }; g.strideStepping = 'up'; g.input('up'); g.strideStepping = null; g.stride = null; t.frames(0.2);
     out.huntSound = (a.note || '').replace(/^.*ab_/, 'ab_');
     g._abCaught = orig; t.menu();
     return out;

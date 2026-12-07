@@ -2032,8 +2032,12 @@ export class Game {
         }
         const left = Math.max(0, this._battleTargetsNeeded() - this.waveKills);
         const shots = `${this.ammo} shot${this.ammo === 1 ? '' : 's'}. ${this.kills} down. `;
-        if (this.inWaveBreak) this.tts.speak(`${shots}Wave break, ${Math.trunc(this.waveBreakTimer) + 1} seconds. Clock ${Math.trunc(this.timeLeft)} seconds.${this._facingTail()}`);
-        else this.tts.speak(`${shots}Wave ${this.battleWave}, ${left} left. Clock ${Math.trunc(this.timeLeft)} seconds.${this._facingTail()}`);
+        // (Bug sweep, 6 December 2026: "1 second", not "1 seconds"; and the break's seconds as its countdown
+        // beeps count them, rounded up: a break opening at 52 said 53.)
+        const secs = (n) => `${n} second${n === 1 ? '' : 's'}`;
+        const clock = secs(Math.trunc(this.timeLeft));
+        if (this.inWaveBreak) this.tts.speak(`${shots}Wave break, ${secs(Math.max(1, Math.ceil(this.waveBreakTimer)))}. Clock ${clock}.${this._facingTail()}`);
+        else this.tts.speak(`${shots}Wave ${this.battleWave}, ${left} left. Clock ${clock}.${this._facingTail()}`);
         return;
       }
     }

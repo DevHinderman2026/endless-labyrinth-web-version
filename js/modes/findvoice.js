@@ -574,6 +574,7 @@ const mixin = {
     this.audio.play('player_hit', { keep: true });
     this.stride = null;
     // In chaos (web 6.3.0) a catch costs 25 of the run's one health bar, not a life.
+    const warned = this.towerLowWarned;
     if (fv.chaos) {
       if (this._chaosHurt(this._chaosCatchDamage(), 'catch')) { fv.lost = true; return; }
     } else {
@@ -591,7 +592,9 @@ const mixin = {
     this._fvCreatureSound(false);
     this._fvClearGlassNear([c.x, c.y]);
     fv.caughtAt = K(...cellOf(this.playerPos));
-    if (fv.chaos) { if (!this.towerLowWarned || this.towerHp > 35) this.tts.speak('Caught.', { interrupt: true }); }
+    // (Bug sweep, 6 December 2026, as Toy Memory since 8.2.12: the word is left out only when this very
+    // catch brought the Health low line, which it would cut off; not on every catch while health stays low.)
+    if (fv.chaos) { if (warned || !this.towerLowWarned) this.tts.speak('Caught.', { interrupt: true }); }
     else this.tts.speak(`Caught. ${fv.lives} ${plural(fv.lives, 'life', 'lives')} left.`, { interrupt: true });
   },
 

@@ -475,7 +475,17 @@ const mixin = {
     // 26 to 34 steps away, as all rides did until 8.4.0; so do Chaos's.
     // (8.4.14, Russell: from the far corners every ride could be shot long before it came near) Every
     // ride wakes 26 to 34 steps away again, as until 8.4.0. (_cpFarCorner, 8.4.0 to 8.4.13, is kept.)
-    const pos = this._cpInside(at(this.playerPos, bearing, uniform(...CP_SPAWN)));
+    // (Bug sweep, 6 December 2026) Near the fence, a place 26 to 34 units off was pulled back inside it,
+    // and a ride could wake a step or two from you (in a corner, one in four on top of you). Another way
+    // is tried until it is really that far off; else the farthest found. The first try keeps the bearing.
+    let pos = null; let far = null; let farD = -1;
+    for (let i = 0; i < 24 && !pos; i++) {
+      const p = this._cpInside(at(this.playerPos, i === 0 ? bearing : uniform(0, TAU), uniform(...CP_SPAWN)));
+      const d = dist2(p, this.playerPos);
+      if (d >= CP_SPAWN[0] - 1.0) pos = p;
+      else if (d > farD) { far = p; farD = d; }
+    }
+    pos = pos || far;
     const r = { kind, attack: kind, pos, alive: true, voice: null, t: 0, phase: 'approach', distract, frozen: false };
     if (kind === 'dive') { r.reach = CP_POOL_START; r.lap = 0; r.bounce = uniform(0, PK_BOARD_EVERY); r.attack = 'dive'; }
     this._cpAttackBegin(r);
@@ -516,7 +526,22 @@ const mixin = {
       // (8.4.0) From its far corner it flies in first, then circles you.
       r.phase = dist2(r.pos, this.playerPos) > CP_DUCK_FROM + 1 ? 'flyin' : 'circle';
       r.angle = Math.atan2(r.pos[0] - this.playerPos[0], -(r.pos[1] - this.playerPos[1])); r.quack = 0;
+      if (r.phase === 'circle') this._cpDuckWay(r);
     }
+  },
+
+  // (Bug sweep, 6 December 2026) The duck's way round you: one that stays inside the fence for all of its
+  // circling, the way it is going if it can, else the other way, else the nearest way that does. (By the
+  // fence its circle was pulled in against it, and a duck could fly at you from a step away.)
+  _cpDuckWay(r) {
+    const lim = CP_LIMIT - 2.0; const arc = 0.4 * CP_DUCK_CIRCLE;
+    const inside = (a) => { const p = at(this.playerPos, a, CP_DUCK_FROM); return Math.abs(p[0]) <= lim && Math.abs(p[1]) <= lim; };
+    const fits = (a, s) => inside(a) && inside(a + s * arc / 2) && inside(a + s * arc);
+    for (let k = 0; k <= 126; k++) {
+      const off = Math.ceil(k / 2) * 0.05 * (k % 2 ? 1 : -1);
+      for (const s of [1, -1]) if (fits(r.angle + off, s)) { r.angle += off; r.spin = s; return; }
+    }
+    r.spin = 1;
   },
 
   // How hard the rides are: the level (in Chaos, by the stage, as a level three apart each time).
@@ -557,7 +582,16 @@ const mixin = {
     for (const r of cp.rides) {
       if (!r.alive) continue;
       if (r.frozen) { this._cpRideSound(r, 0); continue; }
-      if (holding) { this._cpRideSound(r, dt); continue; }    // (8.4.21) no shots: they wait, still heard (the duck quacks, the board bounces)
+      if (holding) {     // (8.4.21) no shots: they wait, still heard (the duck quacks, the board bounces)
+        // (Bug sweep, 6 December 2026) A wave already rising, or the slide's rush already begun, is a
+        // sound that plays on to its end: called off, so that it cannot land unheard once you reload.
+        if (r.wave) { if (r.wave.voice && r.wave.voice.busy) r.wave.voice.fadeout(150); r.wave = null; }
+        if (r.attack === 'slide' && (r.phase === 'windup' || r.phase === 'rush')) {
+          if (r.rush && r.rush.voice) r.rush.voice.fadeout(150);
+          r.rush = null; r.rest = CP_SLIDE_REST; this._cpAttackBegin(r);
+        }
+        this._cpRideSound(r, dt); continue;
+      }
       r.t += dt;
       const towards = (speed, keep = 0) => {
         const d = dist2(r.pos, this.playerPos);
@@ -700,11 +734,12 @@ const mixin = {
       if (dist2(r.pos, this.playerPos) <= CP_DUCK_FROM + 0.05) {
         r.phase = 'circle'; r.t = 0;
         r.angle = Math.atan2(r.pos[0] - this.playerPos[0], -(r.pos[1] - this.playerPos[1]));
+        this._cpDuckWay(r);
       }
       return;
     }
     if (r.phase === 'circle') {
-      r.angle += 0.4 * dt;
+      r.angle += 0.4 * dt * (r.spin || 1);
       r.pos = this._cpInside(at(this.playerPos, r.angle, CP_DUCK_FROM));
       if (r.t >= CP_DUCK_CIRCLE) {
         r.phase = 'dive'; r.t = 0; r.from = [...r.pos];
@@ -721,6 +756,7 @@ const mixin = {
         this._cpHurt(r);
         if (!this.cp || !r.alive) return;
         r.angle = uniform(0, TAU);
+        this._cpDuckWay(r);
         r.pos = this._cpInside(at(this.playerPos, r.angle, CP_DUCK_FROM));
         this._cpAttackBegin(r);
       }
@@ -753,7 +789,21 @@ const mixin = {
     if (dist2(up, r.pos) < CP_POOL_START + 6) up = at(r.pos, Math.atan2(up[0] - r.pos[0], -(up[1] - r.pos[1])), CP_POOL_START + 8 + uniform(0, 6));
     cp.under = { pool: r, breath: PK_BREATH, warned: false, beepIn: 0, up: this._cpInside(up), ping: null,
       water: this.audio.has('underwater') ? this.audio.play('underwater', { loops: -1, volume: 0.7, fadeMs: 300 }) : null };
-    for (const x of cp.rides) if (x.voice) { x.voice.fadeout(200); x.voice = null; }
+    for (const x of cp.rides) {
+      if (x.voice) { x.voice.fadeout(200); x.voice = null; }
+      // (Bug sweep, 6 December 2026, as when the rides hold back) a wave rising or a rush begun is called
+      // off: its sound would play out while everything waits, and it would land unheard after you surface.
+      if (x.wave) { if (x.wave.voice && x.wave.voice.busy) x.wave.voice.fadeout(150); x.wave = null; }
+      if (x.attack === 'slide' && (x.phase === 'windup' || x.phase === 'rush')) {
+        if (x.rush && x.rush.voice) x.rush.voice.fadeout(150);
+        x.rush = null; x.rest = CP_SLIDE_REST; this._cpAttackBegin(x);
+      }
+    }
+    // (Bug sweep, 6 December 2026) His aura and the cartridges' beacons wait too: they stayed where
+    // they were in your ears while you swam and turned. Silent under the water; back where they are
+    // once you surface (_cpAura and the cartridge update start them again).
+    if (cp.fight && cp.fight.aura) { cp.fight.aura.fadeout(200); cp.fight.aura = null; }
+    for (const c of cp.carts || []) if (c.voice) { c.voice.fadeout(200); c.voice = null; }
   },
 
   _cpUpdateUnder(dt) {
@@ -1043,7 +1093,15 @@ const mixin = {
     if (!k) { const pool = [...list.keys()].map((i) => i + 1).filter((i) => list.length < 2 || i !== cp.lastLine[type]); k = choice(pool); }
     cp.lastLine[type] = k;
     const ln = cp.wz ? duelLine(type, k) : wizardLine(type, k);
+    // (Bug sweep, 6 December 2026) A line still playing is cut off by the new one, never left playing under
+    // it, and its recording released; what was to follow it still follows.
+    const old = cp.speaker;
+    if (old) {
+      if (old.voice && old.voice.busy) old.voice.fadeout(150);
+      try { this._cpVoices().done(old.ln); } catch (e) { /* nothing held */ }
+    }
     cp.speaker = { ln, delay, pos, voice: null, until: 0, started: false, waitSince: 0 };
+    if (old && old.after) cp.speaker.after = old.after;
     return ln;
   },
 
@@ -1112,6 +1170,7 @@ const mixin = {
       castIn: CP_CAST_EVERY - CP_CAST_RISE, cast: null, distractRange: range, distractIn: uniform(...range), ride: null,
       aura: null, stepIn: 0.5, down: false, starting: true,
     };
+    cp.fight.angle = this._cpRingNearest(cp.fight.angle, CP_FIGHT_RADIUS);
     cp.fight.pos = this._cpInside(at(this.playerPos, cp.fight.angle, CP_FIGHT_RADIUS));
     // (8.3.4: no level said; his line alone. Wizard: his return lines from the second round.)
     this._cpWizardSay(cp.wz && !cp.chaos && k > 0 ? 'return' : 'fight', { delay: 0.6 });
@@ -1153,14 +1212,22 @@ const mixin = {
       }
       if (f.hidden <= 0) {
         f.hidden = 0;
-        f.angle = uniform(0, TAU);
-        f.pos = this._cpInside(at(this.playerPos, f.angle, CP_FIGHT_RADIUS + uniform(-3, 5)));
+        const rad = CP_FIGHT_RADIUS + uniform(-3, 5);
+        f.angle = this._cpRingNearest(uniform(0, TAU), rad);
+        f.pos = this._cpInside(at(this.playerPos, f.angle, rad));
         // (8.4.28: the countdown is no longer reset here; it ran on while he was gone.)
         this._cpShot(this._cpName(CP_CRACK), f.pos, 0.8, true);
       }
     } else {
       // He circles you at a distance.
-      f.angle += (f.speed / CP_FIGHT_RADIUS) * dt;
+      // (Bug sweep, 6 December 2026) By the fence his circle was pulled in against it, and he slid past a
+      // step from you, his aura swinging from one side to the other. Now he keeps his distance: where his
+      // way runs into the fence he turns back, and from beyond it he heads for the nearest place inside.
+      const turn = (f.speed / CP_FIGHT_RADIUS) * dt;
+      if (!f.spin) f.spin = 1;
+      if (!this._cpRingInside(f.angle, CP_FIGHT_RADIUS)) f.angle = this._cpRingNearest(f.angle, CP_FIGHT_RADIUS);
+      else if (!this._cpRingInside(f.angle + turn * f.spin, CP_FIGHT_RADIUS)) f.spin = -f.spin;
+      f.angle += turn * f.spin;
       const want = this._cpInside(at(this.playerPos, f.angle, CP_FIGHT_RADIUS));
       const d = dist2(want, f.pos);
       const k = d > 0 ? Math.min(1, (f.speed * 1.6 * dt) / d) : 1;
@@ -1205,6 +1272,9 @@ const mixin = {
       if (f && !f.down && f.cast) {
         f.cast = null;
         if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(120); cp.incant = null; }
+        // (Bug sweep, 6 December 2026: gone after a hit, he waited for that bolt; with it cancelled, he
+        // returns as after any hit, so the three quiet seconds end with him there to be hit.)
+        if (f.hidden > 0) f.hidden = Math.min(f.hidden, CP_VANISH);
       }
       if (f && !f.down) f.castIn = Math.max(f.castIn, CP_RESUME_QUIET);
       if (cp.incant && cp.incant.voice && !cp.incant.voice.paused) { try { cp.incant.voice.pause(); cp.incant.held = true; } catch (e) { /* gone */ } }
@@ -1229,6 +1299,20 @@ const mixin = {
     if (thunder.length) this._cpShot(thunder[0], target, 0.8, true);
     if (dist2(target, this.playerPos) < CP_BOLT_SAFE) { this._cpHurt(null); if (!this.cp || this.cp.done) return true; }
     return false;
+  },
+
+  // (Bug sweep, 6 December 2026) Whether the place this far from you, this way, is inside the fence; and
+  // the nearest way that is.
+  _cpRingInside(a, radius) {
+    const lim = CP_LIMIT - 2.0; const p = at(this.playerPos, a, radius);
+    return Math.abs(p[0]) <= lim && Math.abs(p[1]) <= lim;
+  },
+  _cpRingNearest(a, radius) {
+    for (let k = 0; k <= 126; k++) {
+      const b = a + Math.ceil(k / 2) * 0.05 * (k % 2 ? 1 : -1);
+      if (this._cpRingInside(b, radius)) return b;
+    }
+    return a;
   },
 
   _cpAura(f) {
@@ -1400,8 +1484,11 @@ const mixin = {
     cp.clock += dt;
     cp.grace = Math.max(0, cp.grace - dt);
     if (cp.chaos) {
-      // The chaos clock (which waits once the exit is open: chaos.js _chaosExitOpen).
-      if (this._advanceTimer(dt)) return;
+      // The chaos clock (which waits once the exit is open: chaos.js _chaosExitOpen). (Bug sweep, 6 December
+      // 2026: and in the moment between the wizard's fall and his exit sounding, as the level is won; as
+      // Toy Memory's hold after its last box.)
+      const won = cp.wz && cp.fight && cp.fight.down && !cp.exit;
+      if (!won && this._advanceTimer(dt)) return;
       if (this.state !== cp.state || this.cp !== cp) return;
       if (cp.exit) { if (this._cpLevelExit() < 3.0) this._cpLeaveByExit(); return; }
     }
@@ -1449,7 +1536,7 @@ const mixin = {
     const f = cp.fight;
     const toGo = f ? Math.max(0, f.need - f.hits) : 0;
     if (cp.wz && cp.chaos) {
-      this._report(cp.exit || !f ? 'The wizard is down.' : `${toGo} ${plural(toGo, 'hit')} to go. ${cp.shots} ${plural(cp.shots, 'shot')}.`, true);
+      this._report(cp.exit || !f || f.down ? 'The wizard is down.' : `${toGo} ${plural(toGo, 'hit')} to go. ${cp.shots} ${plural(cp.shots, 'shot')}.`, true);
       return;
     }
     if (cp.wz) {

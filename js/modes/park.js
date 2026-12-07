@@ -205,7 +205,7 @@ export const PK_STAND_INS = {
   [PK_COIN]: [PK_TOKEN, 'ammo'],
   [PK_REWARD]: ['evt_power_up', 'credit_30'],
 };
-export const PK_MACHINE_GAIN = 1.0;             // (8.4.7, Russell: too quiet; as loud as the duck stand's organ, with the recording raised too)
+export const PK_MACHINE_GAIN = 1.0;             // (8.4.7, Russell: too quiet; as loud as the duck stand's organ, with the recording raised too. 8.4.34, Russell: 3 decibels louder than the organ, raised in its decoded copy: js/audio.js DECODE_GAIN_DB)
 
 // ------------------------------------------------------------------ helpers
 const rand = Math.random;
@@ -477,7 +477,7 @@ const mixin = {
     }
     if (at.kind === 'dive') {
       this._pkQuiet(at);
-      const easy = this._pkTakeEasier();
+      const easy = this._pkTakeEasier(at);
       pk.at = { at, kind: 'dive', breath: easy ? PK_EASY_BREATH : PK_BREATH, warned: false, beepIn: 0, under: null, ping: null,
         centre: [...at.pos], token: this._pkDiveSpot(at.pos), easy };
       if (this.audio.has(PK_BOARD)) this._pkPlay(PK_BOARD, { keep: true });
@@ -486,7 +486,7 @@ const mixin = {
       return;
     }
     if (at.kind === 'wave') {
-      pk.at = { at, kind: 'wave', ping: null, easy: this._pkTakeEasier() };
+      pk.at = { at, kind: 'wave', ping: null, easy: this._pkTakeEasier(at) };
       this.playerPos = [...at.pos];
       this._pkStep('wade');
       return;
@@ -494,7 +494,7 @@ const mixin = {
     if (at.kind === 'duck') {
       // At the counter, the air rifle in your hands: the ding says start.
       this.playerPos = [...at.pos];
-      const easy = this._pkTakeEasier();
+      const easy = this._pkTakeEasier(at);
       const total = easy ? Math.ceil(ducksFor(pk.park) / 2) : ducksFor(pk.park);
       pk.at = { at, kind: 'duck', total, shot: 0, ducks: [], startIn: PK_DUCK_START, nextIn: 0, reload: 0, hits: 0, easy };
       this._pkDuckAir(true, at, PK_STAND_AIR);
@@ -513,6 +513,9 @@ const mixin = {
     const pk = this.pk;
     if (pk.amb && pk.amb.voice) pk.amb.voice.setVolume(PK_AMBIENCE * (on ? level : 1.0));
     for (const at of pk.attractions) if (on && at.voice && at !== keep) { at.voice.fadeout(200); at.voice = null; }
+    // (Bug sweep, 6 December 2026: the token machine's hum too; it went on, frozen where it was, through
+    // a dive, the slide and the duck stand. Back on the deck, _pkMachineDeck starts it again.)
+    if (on && pk.machine && pk.machine.voice) { pk.machine.voice.fadeout(200); pk.machine.voice = null; }
   },
 
   // ---------------------------------------------------------------- the water slide
@@ -662,7 +665,7 @@ const mixin = {
   _pkBucket(at, dt) {
     const pk = this.pk;
     // (8.3.0) Next attraction easier: a bucket you come near fills half as fast from then on.
-    if (pk.easier > 0 && !at.easy && !pk.free && !pk.chaos && dist2(at.pos, this.playerPos) < PK_EASY_NEAR) { at.easy = true; this._pkUseEasier(); }
+    if (pk.easier > 0 && !at.easy && !pk.free && !pk.chaos && dist2(at.pos, this.playerPos) < PK_EASY_NEAR) { at.easy = true; at.counted = 0; this._pkBellFade(at); this._pkUseEasier(); }   // (bug sweep, 6 December 2026: its countdown starts afresh with the longer fill)
     const fill = fillFor(pk.park) * (at.easy ? 2 : 1);
     at.t += dt;
     const d = dist2(at.pos, this.playerPos);
@@ -832,11 +835,17 @@ const mixin = {
   },
 
   // ---------------------------------------------------------------- the token machine (8.3.0)
-  // Next attraction easier, bought and waiting: used by the attraction you start now.
-  _pkTakeEasier() {
+  // Next attraction easier, bought and waiting: used by the attraction you start now. (8.4.34, Russell,
+  // 6 December 2026: it stays with that attraction until you win it, as a bucket's always did. Until now
+  // every try took another, so a second dive into the same pool spent a second one, or with none left
+  // was at its usual difficulty.)
+  _pkTakeEasier(at = null) {
     const pk = this.pk;
-    if (!pk || pk.free || pk.chaos || pk.easier <= 0) return false;
+    if (!pk || pk.free || pk.chaos) return false;
+    if (at && at.easy) return true;
+    if (pk.easier <= 0) return false;
     this._pkUseEasier();
+    if (at) at.easy = true;
     return true;
   },
   _pkUseEasier() {
@@ -912,6 +921,9 @@ const mixin = {
   _pkMachineInput(g) {
     const pk = this.pk;
     if (!pk || !pk.machine) { this.state = STATE; return; }
+    // (Bug sweep, 6 December 2026: the page hidden at the machine paused the game, autoPause, and the
+    // three-finger tap never reached the resume; it does now. Other gestures wait, as in any pause.)
+    if (this.isPaused) { if (g === 'pause') this._playInput(g); return; }
     const m = pk.machine;
     const items = this._pkMachineItems();
     if (g === 'back') { this._pkMachineClose(); return; }
@@ -1132,7 +1144,7 @@ const HELP_SECTIONS = [
     { title: 'Water Park Duck Stand', sound: null, desc: 'The duck stand, new in 7.1.0, is found by its carnival organ music. Walk up to its counter and you take the air rifle: a ding says start shooting. Ducks fly in toward you from all around, two in the air at once, each quacking as it comes, louder as it nears. Turn until a duck is centred straight ahead of you and shoot, with a two-finger tap or Space: a hit knocks it down with a clang. A shot takes only a duck in front of you, but you need not be exact: a duck up to about 50 degrees either side of straight ahead is hit, the nearest first. There is no ammo to collect, but the rifle takes half a second to cock again between shots. You stay at the counter while you shoot, turning only. If a duck reaches you, it hits you: the lifeguard blows the whistle, it costs ten seconds, and another duck comes in its place. Shoot down every duck and the token is yours. The first park has four ducks, each taking seven seconds to reach you; every new park has one more duck, up to ten, and they always fly at that same speed.' },
     { title: 'Water Park Closing Time and Score', sound: null, desc: 'Each park has its own clock: forty seconds, and thirty more for each attraction, with one second less for each attraction in every new park, never less than eighteen. The first park has three attractions, two minutes and ten seconds. Every attraction you complete is announced with how many are left to go. When the last one is done, you go straight on to the next park, which has one more attraction: there is no gate to find. Time left over is not carried on. Every mistake costs ten seconds. When closing time comes, the bell rings and your visit is over. Your score is the number of attractions you complete, across every park of the visit, and Water Park has its own high score board. (Since 8.3.0; until then the score was the tokens you won, and the board started afresh.)' },
     { title: 'Water Park Tokens', sound: null, desc: 'Each attraction you complete wins you one token, and you hear its click. (From 8.3.0 to 8.4.3 the diving pool, the wave pool and the duck stand gave two, or three from the fifth park on.) The tokens you hold go with you from park to park for the whole visit, until you spend them.' },
-    { title: 'Water Park Token Machine', sound: null, desc: 'About one park in three, from the second park on, has a token machine, found by its own sound. Walk up to it and its menu opens: the voice says how many tokens you hold, then the rewards, each with its price. Swipe up and down to choose, double tap to buy, and triple tap to leave; the park\'s clock stops while you are at the machine. You hear a token go in for each one you spend. Next attraction easier, 5 tokens: the next attraction you start is easier, the duck stand with half its ducks, the wave pool\'s waves coming half as often, twenty-five seconds of breath under the diving pool, or a bucket filling half as fast. Mistake forgiven, 7 tokens: your next mistake costs no time; the lifeguard still blows the whistle, and the voice says Forgiven. Extra time, 10 tokens: sixty more seconds on the clock. Full time reset, 30 tokens: the clock goes back to the full time the park started with. Buy as often as your tokens allow, the same reward more than once included. Rewards you have bought wait until they are used, even into later parks, and they add up: a double tap tells you how many are waiting. If you have too few tokens, the voice says how many the reward needs and how many you have.' },
+    { title: 'Water Park Token Machine', sound: null, desc: 'About one park in three, from the second park on, has a token machine, found by its own sound. Walk up to it and its menu opens: the voice says how many tokens you hold, then the rewards, each with its price. Swipe up and down to choose, double tap to buy, and triple tap to leave; the park\'s clock stops while you are at the machine. You hear a token go in for each one you spend. Next attraction easier, 5 tokens: the next attraction you start is easier, the duck stand with half its ducks, the wave pool\'s waves coming half as often, twenty-five seconds of breath under the diving pool, or a bucket filling half as fast. It stays easier until you win it, however many tries that takes. Mistake forgiven, 7 tokens: your next mistake costs no time; the lifeguard still blows the whistle, and the voice says Forgiven. Extra time, 10 tokens: sixty more seconds on the clock. Full time reset, 30 tokens: the clock goes back to the full time the park started with. Buy as often as your tokens allow, the same reward more than once included. Rewards you have bought wait until they are used, even into later parks, and they add up: a double tap tells you how many are waiting. If you have too few tokens, the voice says how many the reward needs and how many you have.' },
     { title: 'Water Park in Chaos Mode', sound: null, desc: 'Chaos Mode has water parks too, one park to a level, which you know by the busy pool and its children. A water park in chaos has three attractions the first time in a run, and one more each time after, at most six. There is no park clock there: each attraction you complete adds five seconds to the chaos clock, and a mistake takes ten seconds off it. There is no token machine in Chaos. When the last token is won, the bell rings: that is your sign the exit is open, and nothing is said. The exit is heard over the park, which plays on, and the chaos clock waits until you walk through it. There, double tap for the tokens found, then your health, the clock and the points.' },
   ]],
 ];

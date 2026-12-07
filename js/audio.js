@@ -344,6 +344,22 @@ export function twoSidedCopy(ctx, buf) {
 export const LOOP_CUTS = {
   wp_organ: { parts: [[7.47, 33.697], [0.0, 1.40]], level: { from: 7.47, to: 10.85, gain: 0.42, back: 11.25 }, join: 0.03 },
 };
+// (Web 8.4.34, Russell, 6 December 2026: "increase the token machine volume by three more decibels,
+// so 3 decibels higher than the organ".) In the park both are heard at the same level for the same
+// distance (js/modes/park.js PK_MACHINE_GAIN, a level capped at full), so the machine is raised in a
+// copy made when it is decoded, as the organ's cut is; the file itself is not changed. In decibels.
+export const DECODE_GAIN_DB = { wp_machine: 3 };
+export function gainCopy(ctx, buf, db) {
+  if (!buf || !db) return buf;
+  const k = Math.pow(10, db / 20);
+  const out = ctx.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const x = buf.getChannelData(c); const y = new Float32Array(x.length);
+    for (let i = 0; i < x.length; i++) y[i] = x[i] * k;
+    out.copyToChannel(y, c);
+  }
+  return out;
+}
 export function loopCutCopy(ctx, buf, cut) {
   if (!buf || !cut || !cut.parts || !cut.parts.length) return buf;
   const sr = buf.sampleRate; const total = buf.length;
@@ -1162,6 +1178,9 @@ export class AudioEngine {
       if (TWO_SIDED.has(bare.replace(/_muffled$/, ''))) buf = twoSidedCopy(this.ctx, buf);
       // (8.2.16) A loop played from a cut of its recording: the duck stand's organ.
       if (LOOP_CUTS[bare]) buf = loopCutCopy(this.ctx, buf, LOOP_CUTS[bare]);
+      // (8.4.34) A recording raised in its copy: the Water Park's token machine (and its muffled copy).
+      const lift = DECODE_GAIN_DB[bare.replace(/_muffled$/, '')];
+      if (lift) buf = gainCopy(this.ctx, buf, lift);
       this.buffers.set(key, buf);
       this.pending.delete(key);
       if (e.frames > BIG_FRAMES) this._noteBig(key);

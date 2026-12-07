@@ -545,7 +545,7 @@ const lengths = await page.evaluate(async () => {
   }
   return out;
 });
-check(lengths.lens.every((l) => l >= 120 && l <= 300) && new Set(lengths.lens).size >= 5 && Math.max(...lengths.lens) - Math.min(...lengths.lens) > 30, 'world lengths are random within two to five minutes: ' + lengths.lens.join(', '));
+check(lengths.lens.every((l) => l >= 90 && l <= 180) && new Set(lengths.lens).size >= 5 && Math.max(...lengths.lens) - Math.min(...lengths.lens) > 30, 'world lengths are random within a minute and a half to three minutes (8.4.34): ' + lengths.lens.join(', '));
 check(lengths.statusLeaks === 0, 'the status report does not tell how long the world has left');
 check(regen.atEnd && regen.atStart && regen.atEnd.hp === regen.atStart.hp && regen.atEnd.ammo === regen.atStart.ammo && regen.atStart.ammo === 7, 'health and ammo carry over: ' + JSON.stringify([regen.atEnd, regen.atStart]));
 check(Math.abs(regen.mult - (1 + 0.5 * regen.worlds)) < 1e-9, `the multiplier is now ${regen.mult} (${regen.worlds} worlds survived)`);

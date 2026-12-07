@@ -745,14 +745,24 @@ const mixin = {
   // first sets off its firework, and the story waits until the sparks are out).
   _muTake(m, smashed = false) {
     const mu = this.mu;
-    if (mu.storyIn > 0) this._muTellStory();      // (another memory before the last one's story: that story first)
+    const sp = mu.speaker;
+    // (Bug sweep, 6 December 2026) Another memory before the last one's story is heard out: that
+    // story first, whole, then this one's. (Until now it was put in the queue here and the queue was
+    // then replaced below, and a story being told was cut off and dropped, so it was lost: a case
+    // smashed, then another memory within the few seconds before its story; a memory taken
+    // mid-story; a second memory while a fiery one's sparks were out.)
+    const isStory = (ln) => !!(ln && ln.id && /\.(intro|memory)\./.test(ln.id));
+    const earlier = [];
+    if (isStory(sp.line) && this._muTalking()) earlier.push(sp.line);
+    for (const q of sp.queue) if (isStory(q) && !earlier.includes(q)) earlier.push(q);
+    for (const s of [mu.storyIn > 0 ? mu.storyLater : null, mu.pendingStory]) if (s && !earlier.includes(s)) earlier.push(s);
+    mu.storyLater = null; mu.storyIn = 0; mu.pendingStory = null;
     m.taken = true;
     if (m.voice) { m.voice.fadeout(150); m.voice = null; }
     mu.storyHold = true;
     mu.found += 1;
     mu.memoriesTotal += 1;
     mu.takenTune = this.audio.has(m.tune) ? this._muPlay(m.tune, { at: m.pos, volume: 1.0, keep: true }) : null;
-    const sp = mu.speaker;
     this._muHush(100);
     if (sp.beacon) { sp.beacon.fadeout(200); sp.beacon = null; }
     sp.pos = [...m.pos];
@@ -767,7 +777,8 @@ const mixin = {
       mu.firework = { t: 0, burst, name, pos: at };
       if (this.audio.has(name)) this._muPlay(name, { at, volume: 1.0, keep: true });
       mu.pendingStory = story;
-      sp.queue = [];
+      sp.queue = earlier;
+      sp.after = null;                    // (its story's turn comes once the sparks are out)
       this.stride = null;                 // you stop at the firework: the sparks pop only when you step again (7.2.10)
       // The warning comes half a second into the firework, cutting in at once (7.2.9,
       // Russell); its recording starts decoding now so it is ready then.
@@ -779,12 +790,13 @@ const mixin = {
     // A smashed case's memory: its story waits a few seconds, as after a fiery one's
     // sparks (7.2.14, Russell).
     if (smashed && story) {
-      sp.queue = [];
+      sp.queue = earlier;
+      sp.after = null;
       mu.storyLater = story;
       mu.storyIn = MU_STORY_AFTER;
       return;
     }
-    sp.queue = story ? [story] : [];
+    sp.queue = story ? [...earlier, story] : earlier;
     this._muAfterStory(story);
   },
 
@@ -1131,7 +1143,7 @@ const mixin = {
     const mu = this.mu;
     for (const c of mu.creatures) if (c.mode === 'charge' && c.charge === Infinity) { c.mode = 'sleep'; c.charge = 0; }
     // The story waits a few seconds after the last pop (7.2.8, Russell).
-    mu.storyLater = mu.pendingStory;
+    mu.storyLater = mu.pendingStory || mu.storyLater;     // (a smashed case's story still waiting its few seconds is kept)
     mu.pendingStory = null;
     mu.storyIn = MU_STORY_AFTER;
   },
@@ -1376,7 +1388,7 @@ const HELP_SECTIONS = [
     { title: 'The Museum Characters', sound: null, desc: 'The character whose museum it is is with you all the way, in their own voice. They introduce themselves from beside the first memory you are to find, and the memories are found one at a time, the next one always the nearest. Each memory you find gives them back a piece of their life, and they tell you about it. They do not call you to the memories: follow the memories\' own tunes. When every memory is found, they say nothing of the door: listen for its buzzer. As you walk out, they say goodbye, and they are free. They also warn you whenever you come close to the edge of a bottomless pool.' },
     { title: 'The Museum Bottomless Pools', sound: null, desc: 'The one danger in the museum is its bottomless pools, which dissolve memory. They lie all through the museum, many of them close around the memories, and sometimes you have to go around one to reach a memory. Each pool bubbles where it lies, louder as you come closer, and the nearest few are heard at once. When the step straight ahead of you would take you into a pool, the character warns you, so stop, turn, and go another way; a pool beside you or behind you is not called ahead, so listen to its bubbling too. You fall in only walking straight at a pool: one off to your side you simply walk round. Fall into a pool, and the run is over at once. There are no lives. Every museum has more pools than the last, closer around the memories, but there is always a way through to every memory and to the door.' },
     { title: 'The Museum Creatures', sound: null, desc: 'Creatures sleep in the museum: one in the first museum, two in the second, and three from the third museum on. You hear them breathing softly. They wake only on noise, never because you walk near them. Smash a glass case (unless it holds a fiery memory, whose sparks wake them instead), and every creature wakes with a roar from where it sleeps, so you can tell which way it is coming, and charges you for about three seconds, growling, with a footstep for every step it runs. Run the other way: you are a little faster than they are. A smashed case leaves its broken glass on the floor, crunching under your feet: step on it while no creature is charging, and the noise wakes them for about two seconds; while they are already charging, it adds nothing. The glass stays only in that museum. A creature that reaches you knocks you toward the nearest bottomless pool and leaves you one step from its edge, so be careful which way you step next. Then it calms down and walks away, and the other creatures lose your trail for a moment, so you are never shoved twice in a row. You cannot shoot them.' },
-    { title: 'The Museum Fiery Memories', sound: null, desc: 'About one memory in four is a fiery one. When you take it, you stop where you are, a firework bursts on your left or your right, and the character warns you; there are four different fireworks, all short. The burst releases four to six sparks: you do not have to find them, and they make no sound until you move. Every step you take pops one, whichever way you walk, with a firecracker pop just in front of you. The creatures sleep through the bang, but the first spark you pop wakes every one of them, each with a roar from where it sleeps, and they keep charging until the last spark has popped, so once you start, do not stop moving until the popping is over. Then the creatures calm down, and a few seconds later the character tells you about the memory.' },
+    { title: 'The Museum Fiery Memories', sound: null, desc: 'About one memory in four is a fiery one. When you take it, you stop where you are, a firework bursts on your left or your right, and the character warns you; there are four different fireworks, all short. The burst releases four to twelve sparks: you do not have to find them, and they make no sound until you move. Every step you take pops one, whichever way you walk, with a firecracker pop just in front of you. The creatures sleep through the bang, but the first spark you pop wakes every one of them, each with a roar from where it sleeps, and they keep charging until the last spark has popped, so once you start, do not stop moving until the popping is over. Then the creatures calm down, and a few seconds later the character tells you about the memory.' },
     { title: 'The Museum Door and Score', sound: null, desc: 'When every memory is found, a buzzer sounds from the museum\'s door, on one of its walls, ten steps or more away. Walk to it. The door opens, and you walk through by yourself while the character says goodbye; the door closes behind you, and the next museum begins. Your score is the number of souls you free, the museums you complete, and The Museum has its own high score board.' },
     { title: 'The Museum in Chaos Mode', sound: null, desc: 'Chaos Mode has museums too, one museum to a level, which you know by a character introducing themselves over their own world. A museum in chaos has three memories the first time in a run, and one more each time after, at most eight. Finding a memory puts no time on the chaos clock: it keeps counting down through the whole museum, so be quick. But completing the museum, through its door, puts fifteen seconds on it. When every memory is found the buzzer sounds, the chaos clock waits until you reach the door, and the door leads on to the next level. A fall into a bottomless pool costs 50 health: you are pulled out, set down a couple of steps from its edge on the side you came from, facing away from it, and for a few seconds no creature can reach you. With 50 health or less, the fall ends the chaos run. There, double tap for the memories found, then your health, the clock and the points.' },
   ]],
