@@ -352,7 +352,7 @@ const wizard = await page.evaluate(async () => {
   const ids = Object.entries(WIZARD_LINES).flatMap(([type, list]) => list.map((_, i) => wizardLine(type, i + 1).id));
   return { n: ids.length, missing: ids.filter((id) => !lib.has('vc_' + id)), hmm: Object.values(WIZARD_LINES).flat().some((l) => /hmm/i.test(l)) };
 });
-check(wizard.n === 13 && wizard.missing.length === 0 && !wizard.hmm, `the wizard's ${wizard.n} lines are recordings in his own voice (no "Hmm"): ${wizard.missing.join(', ') || 'none missing'}`);
+check(wizard.n === 21 && /* (8.4.39: 13 until then) */ wizard.missing.length === 0 && !wizard.hmm, `the wizard's ${wizard.n} lines are recordings in his own voice (no "Hmm"): ${wizard.missing.join(', ') || 'none missing'}`);
 
 // ------------------------------------------------------------------ Chaos
 const chaos = await page.evaluate(async () => {

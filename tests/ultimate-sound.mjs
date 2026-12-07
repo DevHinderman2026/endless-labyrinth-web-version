@@ -1162,7 +1162,7 @@ check(!aim.skipped && aim.closeSide && aim.closeDiag && aim.closeBehind && !aim.
 check(!aim.skipped && aim.east.ahead && !aim.east.north && !aim.east.south && aim.east.at115 && !aim.east.at125, 'the aim turns with you: facing east, east is ahead and north and south are to the side: ' + JSON.stringify(aim.east));
 check(!aim.skipped && aim.slant.right25 && aim.slant.left25 && !aim.slant.left35 && !aim.slant.right35, 'and at a slant: facing 30 degrees, 25 degrees either side is in and 35 is out: ' + JSON.stringify(aim.slant));
 check(!aim.skipped && aim.uncovered === 0 && aim.worst === 15, `whichever way an enemy lies, one of a quick turn's twelve steps has it in front, never more than ${aim.worst} degrees off centre, so quick turns alone can face it (${aim.uncovered} of 360 degrees uncovered)`);
-check(!aim.skipped && aim.easy.join() === '1,2' && aim.most === 8, `battle and island areas hold one or two chasers in the easy stretch and up to eight later: ${aim.easy}, ${aim.most}`);
+check(!aim.skipped && aim.easy.join() === '1,2' && aim.most === 10, `(8.4.39: ten) battle and island areas hold one or two chasers in the easy stretch and up to ten later: ${aim.easy}, ${aim.most}`);
 
 // --------------------------------------------------------------- 17. beacons over the arena, and cartridges that do not grow (Russell, 9 Nov; web 3.2.0)
 const loud = await page.evaluate(async () => {

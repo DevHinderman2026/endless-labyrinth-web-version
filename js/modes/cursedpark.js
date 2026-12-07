@@ -217,10 +217,15 @@ export const CP_RECORDINGS = [CP_CHARGE, CP_INCANT, CP_CRACK, CP_AURA, ...CP_STE
 // The wizard's lines (Russell chose each one in the selector, 5 December 2026). Recorded in his own
 // Kokoro voice (bm_lewis, at 0.88), in the cursed-voice pack; the device's voice without it.
 export const WIZARD_LINES = {
-  impressed: ['Not bad. Take this, before I change my mind.', 'Impressive. Annoyingly so.', 'Clever. Very clever.'],
-  taunt: ['Is that all?', 'The rides are hungry tonight.', 'Careful. You only have so many.'],
-  fight: ['Enough. I will deal with you myself.', 'You have broken my rides. Now face their maker.', 'So, you have come this far. Let us see how far you fall.', 'My rides have failed me. I shall not.'],
-  return: ['Did you think it would last? The curse returns.', 'I am never truly gone.', 'Silence, once more.'],
+  // (8.4.39, Russell chose the added lines in the selector, 7 December 2026: more of him everywhere.)
+  impressed: ['Not bad. Take this, before I change my mind.', 'Impressive. Annoyingly so.', 'Clever. Very clever.',
+    'A gift. Do not get used to it.', 'Fine. Have it. You earned it.'],
+  taunt: ['Is that all?', 'The rides are hungry tonight.', 'Careful. You only have so many.',
+    'Please keep your arms inside the ride at all times.', 'One more ride? I insist.'],
+  fight: ['Enough. I will deal with you myself.', 'You have broken my rides. Now face their maker.', 'So, you have come this far. Let us see how far you fall.', 'My rides have failed me. I shall not.',
+    'Nobody leaves my park. Nobody.', 'That was my favourite ride. You will pay for it.'],
+  return: ['Did you think it would last? The curse returns.', 'I am never truly gone.', 'Silence, once more.',
+    'Playtime is over.', 'Did you enjoy the music? It was the last you will hear.'],
 };
 // (Russell chose voice 6 of the samples by ear, 5 December 2026: Lewis, British, a little slower.)
 export const WIZARD_VOICE = 'bm_lewis';
@@ -228,11 +233,18 @@ export const WIZARD_SPEED = 0.88;
 export function wizardLine(type, n) { const t = WIZARD_LINES[type]; return t && t[n - 1] ? { id: `cursed.wizard.${type}.${n}`, text: t[n - 1] } : null; }
 // (8.4.1, Russell chose these in the selector, 6 December 2026) His lines in Wizard, Battle's sub mode
 // and its Chaos stage: nothing of the park in them. Same voice, recorded under their own ids.
+// (8.4.39, Russell chose the added lines in the selector, 7 December 2026.) `ultimate`: his lines as Ultimate
+// Mode's final round begins (8.4.38's final round, js/modes/ultimate.js).
 export const WIZARD_DUEL_LINES = {
-  fight: ['Stand still, and this will be over quickly.'],
-  return: ['Again? Very well. This time I will not hold back.', 'You were lucky. Luck runs out.', 'I am never truly gone.', 'That was only a warm-up.'],
-  taunt: ['Is that all?', 'Careful. You only have so many.', 'Too slow.', 'You should have moved.'],
+  fight: ['Stand still, and this will be over quickly.', 'Another challenger. How tiresome.', 'You dare to face me alone?', 'Let us see what you are made of.'],
+  return: ['Again? Very well. This time I will not hold back.', 'You were lucky. Luck runs out.', 'I am never truly gone.', 'That was only a warm-up.',
+    'Back for more? I admire your stubbornness.', 'Round after round, and still you hope.', 'Every time you beat me, I come back stronger.'],
+  taunt: ['Is that all?', 'Careful. You only have so many.', 'Too slow.', 'You should have moved.', 'You cannot dodge forever.'],
+  ultimate: ['Ten minutes in my worlds, and still you stand. Now you face me.', 'You have walked every world I built. This one is mine.',
+    'So, the survivor arrives. Let us end this properly.', 'Every world you crossed was a test. I am the last one.'],
 };
+// (Ultimate's final round has health, not lives: his taunt about lives is not said there.)
+export const WIZARD_ULT_NO_TAUNT = [2];
 export function duelLine(type, n) { const t = WIZARD_DUEL_LINES[type]; return t && t[n - 1] ? { id: `wizard.duel.${type}.${n}`, text: t[n - 1] } : null; }
 
 const RATE = 44100;
@@ -1096,6 +1108,14 @@ const mixin = {
     return this.castVoices;
   },
 
+  // (8.4.39) A taunt in Ultimate's final round: any of his duel taunts but the one about lives.
+  _cpUltTaunt() {
+    const cp = this.cp;
+    const last = cp.lastLine && cp.lastLine.taunt;
+    const pool = WIZARD_DUEL_LINES.taunt.map((_, i) => i + 1).filter((n) => !WIZARD_ULT_NO_TAUNT.includes(n) && n !== last);
+    if (pool.length) this._cpWizardSay('taunt', { n: choice(pool), delay: 1.4 });
+  },
+
   // One of his lines, picked at random (never the same twice running), unplaced unless `pos`.
   _cpWizardSay(type, { n = null, delay = 0, pos = null } = {}) {
     const cp = this.cp;
@@ -1187,7 +1207,7 @@ const mixin = {
     cp.fight.angle = this._cpRingNearest(cp.fight.angle, CP_FIGHT_RADIUS);
     cp.fight.pos = this._cpInside(at(this.playerPos, cp.fight.angle, CP_FIGHT_RADIUS));
     // (8.3.4: no level said; his line alone. Wizard: his return lines from the second round.)
-    this._cpWizardSay(cp.wz && !cp.chaos && k > 0 ? 'return' : 'fight', { delay: 0.6 });
+    this._cpWizardSay(cp.ult ? 'ultimate' : cp.wz && !cp.chaos && k > 0 ? 'return' : 'fight', { delay: 0.6 });     // (8.4.39: his own lines for Ultimate's final round)
   },
 
   _cpUpdateFight(dt) {
@@ -1511,7 +1531,6 @@ const mixin = {
     }
     this._cpUpdateSpeaker(dt);
     if (this.cp !== cp) return;
-    if (cp.ult && this._utFinalTick(dt)) return;     // (8.4.38: the final round's own clock)
     // (8.3.4) An extra life's news, once the wizard has had his word.
     if (cp.lifeNews && !cp.speaker) { cp.lifeNews = false; this._cpExtraLife(true); }
     if (cp.wait) { cp.wait.t -= dt; if (cp.wait.t <= 0) { const f = cp.wait.then; cp.wait = null; f(); } return; }
@@ -1556,7 +1575,7 @@ const mixin = {
     if (cp.ult) {
       // (8.4.38) Ultimate's final round.
       const u = this.ut || { hp: 0, points: 0 };
-      this._report(!f || f.down ? 'The wizard is defeated.' : `The wizard. ${toGo} ${plural(toGo, 'hit')} to go. ${u.hp} health. ${cp.shots} ${plural(cp.shots, 'shot')}. ${Math.max(0, Math.ceil(u.final ? u.final.t : 0))} seconds. ${u.points} ${plural(u.points, 'point')}.`);
+      this._report(!f || f.down ? 'The wizard is defeated.' : `The wizard. ${toGo} ${plural(toGo, 'hit')} to go. ${u.hp} health. ${cp.shots} ${plural(cp.shots, 'shot')}. ${u.points} ${plural(u.points, 'point')}.`);
       return;
     }
     if (cp.wz && cp.chaos) {

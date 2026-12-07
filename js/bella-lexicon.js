@@ -669,6 +669,10 @@ export const LEXICON = Object.freeze({
   "tokens": "tˈOkənz", "tonight": "tənˈIt", "us": "ˈʌs", "watching": "wˈɑʧɪŋ", "wizard": "wˈɪzəɹd",
   // Web 8.4.1: the wizard's lines in Wizard.
   "luck": "lˈʌk",
+  // Web 8.4.39: the wizard's added lines (Russell chose them, 7 December 2026).
+  "insist": "ɪnsˈɪst", "favourite": "fˈAvəɹɪt", "playtime": "plˈAtˌIm", "challenger": "ʧˈælənʤəɹ",
+  "tiresome": "tˈIəɹsəm", "dare": "dˈɛɹ", "admire": "ædmˈIəɹ", "stubbornness": "stˈʌbəɹnnəs",
+  "hope": "hˈOp", "survivor": "səɹvˈIvəɹ",
 });
 
 // Words said differently by what comes next (see bella-words.js): "the" and "to"

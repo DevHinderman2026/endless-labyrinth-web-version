@@ -35,19 +35,21 @@ const toFinal = () => page.evaluate(async () => {
   const speak = g.tts.speak.bind(g.tts); g.tts.speak = (t, o) => { if (t) said.push(t); return speak(t, o); };
   for (let i = 0; i < 30 * 5 && g.state === 'ultimate'; i++) { if (g.ut) g.ut.safe = 1; g.frame(1 / 30); }
   const cp = g.cp;
+  const opening = cp && cp.speaker ? cp.speaker.ln.id : '';
   // His opening line: waited out.
   for (let i = 0; i < 200 && cp && cp.speaker; i++) { g.frame(1 / 30); await new Promise((r) => setTimeout(r, 10)); }
   for (let i = 0; i < 3; i++) g.frame(1 / 30);
   const f = cp && cp.fight;
   return { state: g.state, ult: !!(cp && cp.ult), shots: cp && cp.shots, ammo: u.ammo, need: f && f.need, speed: f && f.speed, range: f && f.distractRange,
-    started: !!f && !f.starting, spatial: window.__el.audio.spatial, t: u.final && +u.final.t.toFixed(1), mult: u.final && u.final.mult, place: u.place };
+    started: !!f && !f.starting, spatial: window.__el.audio.spatial, clock: !!(u.final && 't' in u.final), mult: u.final && u.final.mult, place: u.place, opening };
 });
 
 const a = await toFinal();
 check(a.state === 'wizard' && a.ult && a.place === 'final', 'at ten minutes the world fades away and the wizard\'s final round begins in his arena');
 check(a.shots === 12 && a.ammo === 12, `with the run's own ammo (${a.shots} shots)`);
 check(a.need === 20 && a.speed === 5.25 && JSON.stringify(a.range) === '[3,6]', `20 hits, his top speed, a ride every 3 to 6 seconds: ${a.need}, ${a.speed}, ${JSON.stringify(a.range)}`);
-check(a.started && !a.spatial && a.t > 88 && a.t <= 90 && a.mult === 3, `his 90 seconds begin once he has appeared (${a.t} left), the multiplier as earned (×${a.mult})`);
+check(a.started && !a.spatial && !a.clock && a.mult === 3, `(8.4.39) no clock in his fight; the multiplier as earned (×${a.mult})`);
+check(/^wizard\.duel\.ultimate\.[1-4]$/.test(a.opening), '(8.4.39) he greets you with one of his four Ultimate lines: ' + a.opening);
 
 const fight = await page.evaluate(async () => {
   const g = window.__el.game; const cp = g.cp; const u = g.ut; const f = cp.fight; const out = {};
@@ -69,15 +71,21 @@ const fight = await page.evaluate(async () => {
   // Enter's report and the status line.
   g._cpReport(); out.report = window.__said[window.__said.length - 1] || '';
   out.status = g._statusLine();
-  // His 90 seconds run out: said at a minute and at thirty seconds, beeps over the last fifteen.
+  // (8.4.39) No clock: two minutes on, the fight is still on, with nothing said of time and no beeps.
   const beeps = []; a.play = (n, o) => { if (n === 'countdown') beeps.push(n); return play(n, o); };
   window.__said.length = 0;
-  for (let i = 0; i < 30 * 95 && g.state === 'wizard'; i++) { cp.grace = 1; f.distractIn = 1e9; g.frame(1 / 30); }
+  for (let i = 0; i < 30 * 120 && g.state === 'wizard'; i++) { cp.grace = 1; f.distractIn = 1e9; g.frame(1 / 30); }
   a.play = play;
   out.saidLeft = window.__said.filter((t) => /left\.$/.test(t));
   out.beeps = beeps.length;
+  out.stillOn = g.state === 'wizard';
+  // His taunts in this round: never the one about lives.
+  { const said = []; const orig = g._cpWizardSay.bind(g); g._cpWizardSay = (type, o) => { said.push([type, o && o.n]); return null; };
+    for (let i = 0; i < 60; i++) { u.hp = 100; cp.speaker = null; cp.grace = 0; g._utFinalHurt('ride'); }
+    g._cpWizardSay = orig; out.taunts = said; }
+  u.hp = 1; cp.grace = 0; g._cpHurt(null);
   out.state = g.state;
-  out.over = window.__said.find((t) => /^Time up\./.test(t)) || '';
+  out.over = window.__said.find((t) => /^The wizard has won\./.test(t)) || '';
   out.board = JSON.parse(localStorage.getItem('endless-labyrinth-web')).scores.ultimate || 0;
   out.score = u.points;
   return out;
@@ -86,10 +94,11 @@ check(fight.laser, 'the laser fires with Ultimate\'s sound and spends the run\'s
 check(fight.hits === 5 && fight.points === 5 * 25 * 3, `every hit is worth 25 points times the multiplier (${fight.points} for five)`);
 check(fight.afterBolt === 75 && fight.afterRide === 60, `his bolt costs 25 health, a ride 15 (${fight.afterBolt}, ${fight.afterRide})`);
 check(fight.cart, 'running low, a cartridge of three to six shots appears');
-check(new RegExp(`^The wizard\\. ${20 - fight.total} hits to go\\. 60 health\\. 1 shot\\. \\d+ seconds\\. \\d+ points\\. Facing`).test(fight.report), 'the report: ' + fight.report);
+check(new RegExp(`^The wizard\\. ${20 - fight.total} hits to go\\. 60 health\\. 1 shot\\. \\d+ points\\. Facing`).test(fight.report), 'the report: ' + fight.report);
 check(/^Ultimate Mode\. The wizard\./.test(fight.status), 'the status line: ' + fight.status);
-check(JSON.stringify(fight.saidLeft) === JSON.stringify(['1 minute left.', '30 seconds left.']) && fight.beeps === 15, `his time is said at a minute and thirty seconds, with a beep every second over the last fifteen (${fight.saidLeft.join(' / ')}; ${fight.beeps} beeps)`);
-check(fight.state === 'game_over' && new RegExp(`^Time up\\. The wizard held out, ${fight.total} of 20 hits\\. You scored \\d+ points, survived 10 minutes`).test(fight.over), 'time out: ' + fight.over.slice(0, 120));
+check(fight.stillOn && fight.saidLeft.length === 0 && fight.beeps === 0, `(8.4.39) no clock: two minutes on the fight goes on, with no time said (${fight.saidLeft.length}) and no beeps (${fight.beeps})`);
+check(fight.taunts.length >= 8 && fight.taunts.every(([t, n]) => t === 'taunt' && n !== 2), `(8.4.39) he taunts now and then (${fight.taunts.length} of 60 hits), never about lives`);
+check(fight.state === 'game_over' && new RegExp(`^The wizard has won\\. ${fight.total} of 20 hits\\. You scored \\d+ points, survived 10 minutes`).test(fight.over), 'health gone: ' + fight.over.slice(0, 120));
 check(fight.board === fight.score, `the score is on the Ultimate board (${fight.board})`);
 
 // Beating him.

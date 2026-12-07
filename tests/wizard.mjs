@@ -151,7 +151,7 @@ const lines = await page.evaluate(async () => {
   const all = Object.values(WIZARD_DUEL_LINES).flat();
   return { n: ids.length, missing: ids.filter((id) => !lib.has('vc_' + id)), park: all.filter((l) => /park|ride|curse/i.test(l)) };
 });
-check(lines.n === 9 && lines.missing.length === 0 && lines.park.length === 0, `his 9 lines in Wizard are recordings, none about the park: ${lines.missing.join(', ') || 'none missing'} ${lines.park.join(' | ')}`);
+check(lines.n === 20 && /* (8.4.39: 9 until then, with his four Ultimate lines now) */ lines.missing.length === 0 && lines.park.length === 0, `his ${lines.n} lines in Wizard and Ultimate's final round are recordings, none about the park: ${lines.missing.join(', ') || 'none missing'} ${lines.park.join(' | ')}`);
 
 // ------------------------------------------------------------------ Chaos
 const chaos = await page.evaluate(async () => {

@@ -76,7 +76,8 @@ export const BOARD = 'ultimate';
 // Web 8.4.35 (Russell, 6 December 2026: a run still went past 20 minutes, and so long that the page
 // crashed): a run now has a clock (RUN_SECONDS, below), and with it worlds of 45 to 90 seconds, so a
 // full run passes through seven to thirteen worlds rather than the same few. Chaos's world stages too.
-export const WORLD_SECONDS = [45, 90];
+// Web 8.4.39 (Russell, 7 December 2026): slightly longer, a minute to two minutes (about five to ten worlds a run).
+export const WORLD_SECONDS = [60, 120];
 // The run's clock (8.4.35, Russell): ten minutes, counting down whatever you pick up (nothing adds to
 // it; he chose a plain countdown). Its time left is said every three minutes, then every minute from
 // four minutes left, with Battle's countdown beep every second over the last fifteen; then "Time up."
@@ -90,12 +91,12 @@ export const RUN_LAST_WORLD = 20;
 // The final round (8.4.38, Russell, 7 December 2026): when the run's ten minutes are up, the wizard of The
 // Cursed Park appears for one last round, in his own open arena (the world fades away): his fight as in
 // Wizard Mode (js/modes/cursedpark.js, cp.ult), with the run's own health, laser and ammo (cartridges of
-// three to six when you run low). He needs FINAL_HITS hits within FINAL_SECONDS, at his top speed, and
-// throws a ride at you every FINAL_RIDES seconds, one at a time. His bolt costs FINAL_BOLT health, a ride
+// three to six when you run low). He needs FINAL_HITS hits, at his top speed, and throws a ride at you every
+// FINAL_RIDES seconds, one at a time. (8.4.39, Russell: no clock at all in the fight; 8.4.38 gave it 90
+// seconds, said at a minute and at thirty seconds.) His bolt costs FINAL_BOLT health, a ride
 // FINAL_RIDE; no potions. Every hit is worth FINAL_HIT_POINTS times your multiplier, and beating him
-// FINAL_WIN_POINTS times it. The run then ends: in triumph, with time running out, or with your health.
+// FINAL_WIN_POINTS times it. The run then ends: in triumph, or with your health.
 // Not in Chaos's worlds (they end with the chaos clock).
-export const FINAL_SECONDS = 90;
 export const FINAL_HITS = 20;
 export const FINAL_SPEED = 5.25;                // (Wizard Mode's top speed, WZ_SPEED_MAX)
 export const FINAL_RIDES = [3, 6];
@@ -103,7 +104,7 @@ export const FINAL_BOLT = 25;
 export const FINAL_RIDE = 15;
 export const FINAL_HIT_POINTS = 25;
 export const FINAL_WIN_POINTS = 500;
-export const FINAL_SAY_AT = [60, 30];           // seconds left: said, as the run's clock was
+export const FINAL_TAUNT = 0.35;                // (8.4.39) a hit on you: this chance of a taunt from him
 export const COUNT_FROM = 5;                    // Battle's countdown over the last seconds
 export const NO_SPAWN_FROM = 3;                 // nothing new appears in the last seconds
 export const FADE_OUT = 2.0;                    // the old world fades over its last two seconds
@@ -119,11 +120,11 @@ export const START_HP = 100;
 export const START_AMMO = [8, 12];
 export const START_ITEMS = [2, 4];
 export const DAMAGE_START = 5;                  // a hit in the easy stretch
-export const DAMAGE_CAP = 25;                   // Tower's cap: death takes at least four hits
-export const DAMAGE_PER_MINUTE = 3.0;           // after the easy stretch, toward the cap (8.4.34, Russell: twice as fast, full by about minute nine; 1.5 until then)
+export const DAMAGE_CAP = 30;                   // (8.4.39, Russell: the hardest near ten minutes; 25, Tower's cap, until then) death still takes at least four hits
+export const DAMAGE_PER_MINUTE = 10 / 3;        // (8.4.39: 5 to 30 over 7.5 minutes, full at about nine and a half minutes) 3.0 in 8.4.34;           // after the easy stretch, toward the cap (8.4.34, Russell: twice as fast, full by about minute nine; 1.5 until then)
 export const ENEMIES_EASY = [1, 2];             // chasers per battle or island area in the easy stretch (1 to 1 until 9 Nov; Russell: a bit more)
-export const ENEMIES_MAX = 8;                   // chasers in one area (10, then 6 until 9 Nov); a tower area always has one thrower
-export const ENEMIES_PER_MINUTE = 2.0;          // the base count rises this fast after the easy stretch (8.4.34, Russell: twice as fast; 1.0 until then)
+export const ENEMIES_MAX = 10;                  // (8.4.39, Russell: full at about nine and a half minutes; 8 until then)                   // chasers in one area (10, then 6 until 9 Nov); a tower area always has one thrower
+export const ENEMIES_PER_MINUTE = 1.2;          // (8.4.39: 1 to 10 over 7.5 minutes) 2.0 in 8.4.34;          // the base count rises this fast after the easy stretch (8.4.34, Russell: twice as fast; 1.0 until then)
 export const SPEED_RISE = 0.25;                 // speed multiplier added over SPEED_RISE_MINUTES
 export const SPEED_RISE_MINUTES = 10;
 export const SPEED_WELL = 1.10;                 // a world done well: enemies this much faster
@@ -1767,27 +1768,11 @@ const mixin = {
     this.audio.setAreaRooms([], { now: true });
     if (this.audio.spatial) this.audio.spatialOff({ now: true });
     if (this.audio.trimBig) this.audio.trimBig();
-    u.final = { t: FINAL_SECONDS, hits: 0, mult: this._utMultiplier(), said: 0, beep: null, won: false };
+    u.final = { hits: 0, mult: this._utMultiplier(), won: false };
     u.place = 'final';
     this.state = 'wizard';     // (js/modes/cursedpark.js WZ_STATE: his fight plays in Wizard's state; this mode still owns the run, ownsRun)
     this._syncRoom();
     this._cpBegin({ chaos: false, wz: true, ult: { need: FINAL_HITS, speed: FINAL_SPEED, range: FINAL_RIDES } });
-  },
-
-  // His fight's clock, once he has spoken and appeared. True when the round, and the run, are over.
-  _utFinalTick(dt) {
-    const u = this.ut; const cp = this.cp; const f = cp && cp.fight;
-    if (!u || !u.final || !f || f.starting || f.down) return false;
-    const fin = u.final;
-    fin.t -= dt;
-    while (fin.said < FINAL_SAY_AT.length && fin.t <= FINAL_SAY_AT[fin.said]) {
-      const t = FINAL_SAY_AT[fin.said]; fin.said += 1;
-      this.tts.speak(t >= 60 ? `${t / 60} ${plural(t / 60, 'minute')} left.` : `${t} seconds left.`);
-    }
-    const sec = Math.ceil(fin.t);
-    if (fin.t > 0 && sec <= RUN_BEEPS_FROM && sec !== fin.beep) { fin.beep = sec; this.audio.play('countdown', { keep: true }); }
-    if (fin.t <= 0) { cp.done = true; this.triggerGameOver(); return true; }
-    return false;
   },
 
   _utFinalHit(n) {
@@ -1813,6 +1798,8 @@ const mixin = {
     u.hp = Math.max(0, u.hp - dmg);
     if (u.hp <= 0) { u.final.died = true; cp.done = true; this.triggerGameOver(); return; }
     this.tts.speak(`Health ${u.hp}.`, { interrupt: true });
+    // (8.4.39) Now and then his taunt, once the voice has said your health.
+    if (!cp.speaker && rand() < FINAL_TAUNT) this._cpUltTaunt();
   },
 
   _utEndWorld() {
@@ -3560,9 +3547,7 @@ export default {
     let opener = u.timeUp ? 'Time up.' : 'Game Over.';
     if (fin) {
       const hits = Math.min(fin.hits, FINAL_HITS);
-      opener = fin.won ? 'You defeated the wizard!'
-        : fin.died ? `The wizard has won. ${hits} of ${FINAL_HITS} hits.`
-          : `Time up. The wizard held out, ${hits} of ${FINAL_HITS} hits.`;
+      opener = fin.won ? 'You defeated the wizard!' : `The wizard has won. ${hits} of ${FINAL_HITS} hits.`;
     }
     return {
       key: BOARD, score: u.points,
@@ -3578,7 +3563,7 @@ export default {
     if (!u) return 'Ultimate Mode.';
     if (u.final) {
       const f = game.cp && game.cp.fight; const shots = game.cp ? game.cp.shots : u.ammo;
-      return `Ultimate Mode. The wizard. ${Math.max(0, Math.ceil(u.final.t))} seconds. ${Math.min(u.final.hits, FINAL_HITS)} of ${FINAL_HITS} hits. Health ${u.hp}. ${u.points} ${plural(u.points, 'point')}. ${shots} ${plural(shots, 'shot')}.${f && f.down ? ' He is down.' : ''}`;
+      return `Ultimate Mode. The wizard. ${Math.min(u.final.hits, FINAL_HITS)} of ${FINAL_HITS} hits. Health ${u.hp}. ${u.points} ${plural(u.points, 'point')}. ${shots} ${plural(shots, 'shot')}.${f && f.down ? ' He is down.' : ''}`;
     }
     const bits = [`Ultimate Mode. World ${u.worldNo}.`, ...(u.chaos ? [] : [`${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left.`]), `Health ${u.hp}.`, `${u.points} ${plural(u.points, 'point')}.`, `${u.ammo} ${plural(u.ammo, 'shot')}.`, `${u.items} ${plural(u.items, 'item')}.`, `Facing ${game._utFacingWord()}.`];
     if (u.place === 'seabed') bits.push('Seabed.');

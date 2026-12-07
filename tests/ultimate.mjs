@@ -141,7 +141,7 @@ check(w0.worldNo === 1 && w0.areas.length >= 5 && w0.areas.length <= 10, `world 
 check(w0.eventAreas >= 1, 'at least one event area (the safe zone)');
 check(w0.hp === 100 && w0.points === 0, 'starts with 100 health and no points');
 check(Number.isInteger(w0.ammo) && w0.ammo >= 8 && w0.ammo <= 12 && Number.isInteger(w0.items) && w0.items >= 2 && w0.items <= 4, `and with a few shots and a few tower items in hand, eight to twelve and two to four (web 3.3.0): ${w0.ammo} shots, ${w0.items} items`);
-check(w0.worldTime > 44 && w0.worldTime <= 90, `the first world lasts somewhere between 45 and 90 seconds (8.4.35) (${w0.worldTime.toFixed(1)} left)`);
+check(w0.worldTime > 59 && w0.worldTime <= 120, `the first world lasts somewhere between 60 and 120 seconds (8.4.39) (${w0.worldTime.toFixed(1)} left)`);
 check(w0.labsQuiet && w0.kindsRight, 'enemies only in battle, island and tower areas; throwers in tower areas only');
 check(w0.easyOk, `easy stretch: ${w0.enemies} enemies in ${w0.enemyAreas} enemy areas (one or two chasers in each battle or island area, one rival in each tower area): ` + JSON.stringify(w0.perArea));
 check(w0.farFromEnemies, 'no enemy within 10 units of the player at the start');
@@ -255,7 +255,7 @@ const hit = await page.evaluate(async () => {
 if (!hit.skipped) {
   check(hit.hp1 === hit.hp0 - 5, `a touch in the easy stretch costs 5 health (${hit.hp0} to ${hit.hp1})`);
   check(hit.far >= 14, `the chaser that struck is set back (${hit.far.toFixed(1)} units)`);
-  check(hit.dmgEasy === 5 && hit.dmgLate === 25, `damage: ${hit.dmgEasy} early, ${hit.dmgLate} an hour in (the cap)`);
+  check(hit.dmgEasy === 5 && hit.dmgLate === 30, `(8.4.39: cap 30) damage: ${hit.dmgEasy} early, ${hit.dmgLate} an hour in (the cap)`);
   check(hit.cooldown > 0, 'hits cannot chain (cooldown set)');
 }
 
@@ -531,7 +531,7 @@ check(!regen.spoken.some((t) => /regenerat/i.test(t)), 'nothing is said about th
 check(regen.counts === 5, `Battle's countdown over the last five seconds (${regen.counts} beeps)`);
 check(regen.phases.includes('fading') && !regen.phases.includes('silence') && regen.phases.includes('fadein'), 'fade out, then the new world at once, no silence: ' + regen.phases.join(', '));
 check(regen.levels.some(([l, s]) => l === 0 && s === 2) && regen.levels.some(([l, s]) => l === 1 && s === 0.5), 'the world fades out over two seconds and the new one rises in half a second: ' + JSON.stringify(regen.levels));
-check(regen.worldTime > 44 && regen.worldTime <= 90 && Math.abs(regen.worldTime - regen.worldLen) < 1.5, `the next world's length is drawn afresh between 45 and 90 seconds (${regen.worldTime && regen.worldTime.toFixed(1)} of ${regen.worldLen && regen.worldLen.toFixed(1)})`);
+check(regen.worldTime > 59 && regen.worldTime <= 120 && Math.abs(regen.worldTime - regen.worldLen) < 1.5, `the next world's length is drawn afresh between 60 and 120 seconds (${regen.worldTime && regen.worldTime.toFixed(1)} of ${regen.worldLen && regen.worldLen.toFixed(1)})`);
 // Many worlds: the lengths vary, all within the range, and the status report never tells the time left.
 const lengths = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut;
@@ -547,7 +547,7 @@ const lengths = await page.evaluate(async () => {
   }
   return out;
 });
-check(lengths.lens.every((l) => l >= 45 && l <= 90) && new Set(lengths.lens).size >= 5 && Math.max(...lengths.lens) - Math.min(...lengths.lens) > 15, 'world lengths are random within 45 to 90 seconds (8.4.35): ' + lengths.lens.join(', '));
+check(lengths.lens.every((l) => l >= 60 && l <= 120) && new Set(lengths.lens).size >= 5 && Math.max(...lengths.lens) - Math.min(...lengths.lens) > 15, 'world lengths are random within 60 to 120 seconds (8.4.39): ' + lengths.lens.join(', '));
 check(lengths.statusLeaks === 0, 'the status report does not tell how long the world has left');
 check(regen.atEnd && regen.atStart && regen.atEnd.hp === regen.atStart.hp && regen.atEnd.ammo === regen.atStart.ammo && regen.atStart.ammo === 7, 'health and ammo carry over: ' + JSON.stringify([regen.atEnd, regen.atStart]));
 check(Math.abs(regen.mult - (1 + 0.5 * regen.worlds)) < 1e-9, `the multiplier is now ${regen.mult} (${regen.worlds} worlds survived)`);
