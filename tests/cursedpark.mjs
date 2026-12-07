@@ -251,8 +251,10 @@ const fight = await page.evaluate(async () => {
   out.struck = cp.lives === l1 - 1;
   // Five hits: each one a cry and a vanishing; the last, the scream.
   let lives = 0; let shots = 0;
-  for (let k = 0; k < 5; k++) {
-    for (let i = 0; i < 20 && f.hidden > 0; i++) await t.frames(0.2);
+  // (8.4.28) His spells keep a steady beat, and after a hit mid-spell he stays gone until its bolt:
+  // wait for him as long as it takes, and fire until he falls (a peak hit counts twice).
+  for (let k = 0; k < 20 && !f.down; k++) {
+    for (let i = 0; i < 60 && f.hidden > 0; i++) await t.frames(0.2);
     t.face(f.pos); t.played.length = 0; lives = cp.lives; shots = cp.shots - 1; g.input('space');
   }
   out.down = f.down && t.played.some((n) => /ed_scream|cp_scream/.test(n));
@@ -363,7 +365,7 @@ const chaos = await page.evaluate(async () => {
   out.stage = g.state === 'cursed' && cp.chaos && cp.rides.length === 1 && cp.shots === 5 && cp.wizard === 'none';
   const hp = g.towerHp; cp.grace = 0; g._cpHurt(null); out.hurt = g.towerHp === hp - 25;
   const r = cp.rides[0]; t.face(r.pos); const tl = g.timeLeft; g.input('space'); g.frame(1 / 30);
-  out.time = Math.round(g.timeLeft - tl) === 10 && g.cpChaosShots === cp.shots && cp.shots >= 4;     // (a destroyed ride may leave shots)
+  out.time = Math.round(g.timeLeft - tl) === 5 && g.cpChaosShots === cp.shots && cp.shots >= 4;     // (a destroyed ride may leave shots; 8.4.32: five seconds, halved)
   out.exit = !!cp.exit && g._chaosExitOpen();
   const tl2 = g.timeLeft; await t.frames(1.0); out.waits = Math.abs(g.timeLeft - tl2) < 0.01;
   for (let i = 0; i < 10 && g.cp === cp && g.state === 'cursed'; i++) { if (cp.exit) g.playerPos = [...cp.exit.pos]; await t.frames(0.1); }
@@ -375,7 +377,7 @@ const chaos = await page.evaluate(async () => {
 });
 check(chaos.stage, 'a Chaos stage: silence, one ride the first time, five lightning shots, no wizard ' + chaos.stageWhy);
 check(chaos.hurt, 'a hit costs 25 health');
-check(chaos.time && chaos.exit && chaos.waits, 'only a destroyed ride gives time, ten seconds; the last one down opens the exit, and the chaos clock waits');
+check(chaos.time && chaos.exit && chaos.waits, '(8.4.32) only a destroyed ride gives time, five seconds; the last one down opens the exit, and the chaos clock waits');
 check(chaos.next && chaos.second, 'through the exit: the next level; the next Cursed Park stage has one more ride, and the shots left over');
 
 check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

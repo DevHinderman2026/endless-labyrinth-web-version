@@ -198,12 +198,12 @@ const w1 = await page.evaluate(async () => {
   return out;
 });
 check(w1.state === 'ultimate' && w1.chaos && w1.spatial && w1.len >= 120 && w1.len <= 300, 'a world stage: a world of Ultimate Mode, 2 to 5 minutes long: ' + Math.round(w1.len));
-check(w1.credits === 0 && w1.cases.length >= 2 && w1.cases.length <= 3 && w1.cases.every((v) => [20, 30, 40].includes(v)), 'its credits: 2 or 3, every one a chaos time credit (20, 30 or 40 since 8.1.5) in a glass case: ' + JSON.stringify(w1.cases));
+check(w1.credits === 0 && w1.cases.length >= 2 && w1.cases.length <= 3 && w1.cases.every((v) => [10, 15, 20].includes(v)), '(8.4.32) its credits: 2 or 3, every one a chaos time credit (10, 15 or 20, halved) in a glass case: ' + JSON.stringify(w1.cases));
 check(w1.consts[0] && w1.consts[1] && w1.enemies > 0, 'Ultimate\'s enemies and buses come along unchanged: ' + JSON.stringify([w1.enemies, w1.busAt]));
 check(w1.ticks > 0.9, 'the chaos clock runs in a world');
 check(w1.smash && w1.smash.added === w1.smash.value && w1.smash.said === `${w1.smash.value} more seconds.` && w1.smash.points === 0 && w1.smash.coin, 'a case gives its time to the chaos clock, never points: ' + JSON.stringify(w1.smash));
 check(w1.score.chaos === 10 && w1.score.mul === 1, 'everything else pays points as in Ultimate Mode, toward the chaos score');
-check(w1.slide === 30, 'each water slide adds 30 seconds the moment you splash in: ' + w1.slide);
+check(w1.slide === 15, '(8.4.32) each water slide adds 15 seconds, halved, the moment you splash in: ' + w1.slide);
 check(/^\d+ health\. \d+ shots\. \d+ items\. Clock \d+ seconds\. \d+ points total\. Facing [a-z-]+\.$/.test(w1.report), 'its report: ' + w1.report);
 check(w1.after.state === 'chaos_gap' && !w1.after.spatial && w1.after.ut === null && w1.after.face === 90 && w1.after.points === 0, 'when the world ends chaos goes straight on, facing as you did, with nothing paid for the end: ' + JSON.stringify(w1.after));
 check(w1.next.state === 'ultimate' && w1.next.ammo === 37 && w1.next.items === 6 && w1.next.worlds === 1 && w1.next.battle === 5, 'the next world stage has the ammo and items you left with, kept apart from the battles\' shots, and the multiplier of a world survived: ' + JSON.stringify(w1.next));

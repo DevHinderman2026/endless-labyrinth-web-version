@@ -593,7 +593,7 @@ const roar = await page.evaluate(async () => {
 check(roar.skipped || (roar.bang && roar.cheer && roar.cheer.after > 250 && roar.cheer.after < 700 && !roar.cheer.placed), 'the crowd erupts about a third of a second after the bang, all round you: ' + JSON.stringify(roar.cheer));
 check(roar.skipped || roar.elsewhere === 0, 'a kill outside a battle area draws no roar');
 check(roar.skipped || (roar.roarVariety.inPack === 7 && roar.roarVariety.distinct >= 5 && !roar.roarVariety.repeat), `seven roars in the pack (${roar.roarVariety && roar.roarVariety.inPack}), ${roar.roarVariety && roar.roarVariety.distinct} different ones in forty picks, never the same twice running`);
-check(!third.poolHasCrowd && third.safeZonesWithout && third.everyBattleHasCrowd && third.crowd && /stadium_crowd/.test(third.crowd.name) && Math.abs(third.crowd.level - 0.8 * 0.55 * 0.8) < 0.02 && third.crowd.placedToo, 'the stadium crowd roars in every battle area, under the drone and drums (8.2.14: 20 percent quieter, as Battle Mode\'s), and in no safe zone: ' + JSON.stringify(third.crowd));
+check(!third.poolHasCrowd && third.safeZonesWithout && third.everyBattleHasCrowd && third.crowd && /stadium_crowd/.test(third.crowd.name) && Math.abs(third.crowd.level - 0.8 * 0.55 * 0.8 * 0.8) < 0.02 && third.crowd.placedToo, 'the stadium crowd roars in every battle area, under the drone and drums (8.2.14: 20 percent quieter, as Battle Mode\'s), and in no safe zone: ' + JSON.stringify(third.crowd));
 
 // --------------------------------------------------------------- 9. the water park
 const park = await page.evaluate(async () => {

@@ -251,7 +251,7 @@ const cases = await page.evaluate(async () => {
   const n = { 5: 0, 7: 0, 10: 0, 20: 0, 30: 0, 60: 0 };
   for (let i = 0; i < 40000; i++) n[mod.rollReward()] += 1;
   out.odds = n;
-  const nc = { 10: 0, 20: 0, 30: 0, 60: 0 };
+  const nc = { 5: 0, 10: 0, 20: 0, 30: 0, 60: 0 };
   for (let i = 0; i < 40000; i++) nc[mod.rollReward(Math.random(), mod.AB_CHAOS_REWARDS)] += 1;
   out.chaosOdds = nc;
   out.creaturesFor = [0, 2, 3, 6, 9, 12, 30].map((k) => mod.creaturesFor(k));
@@ -268,7 +268,7 @@ check(cases.click, 'with nothing in reach, the attack clicks');
 const o = cases.odds; const sh = (k) => o[k] / 40000;
 check(o[10] === 40000 && o[5] === 0 && o[7] === 0 && o[20] === 0 && o[30] === 0 && o[60] === 0, 'every case starts at 10 seconds (8.2.14; 7 in 8.2.13, 5 in 8.2.11), never 20, 30 or 60: ' + JSON.stringify(o));
 { const oc = cases.chaosOdds; const sc = (k) => oc[k] / 40000;
-  check(oc[10] === 40000, 'in Chaos every case gives 10 seconds (8.1.5: Chaos gave too much time): ' + JSON.stringify(oc)); }
+  check(oc[5] === 40000, '(8.4.32) in Chaos every case gives 5 seconds (halved; 10 from 8.1.5): ' + JSON.stringify(oc)); }
 check(JSON.stringify(cases.creaturesFor) === JSON.stringify([3, 3, 4, 5, 6, 7, 10]), 'one more creature every three cases, at most ten (8.1.0; seven until then): ' + JSON.stringify(cases.creaturesFor));
 
 // ------------------------------------------------------------------ 8.1.0: harder long runs, Chaos's stages unchanged

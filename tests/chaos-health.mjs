@@ -54,8 +54,8 @@ const start = await page.evaluate(() => {
   return out;
 });
 check(start.hp === 100, 'a chaos run starts with 100 health');
-check(start.after7 === 150, 'every finished level gives 10 more, up to 150 (7.2.16): ' + start.after7);
-check(/ 150 health\. \d+ points total\. Facing [a-z-]+\.$/.test(start.report), 'the double tap gives the health: ' + start.report);
+check(start.after7 === 107, '(8.4.32) every finished level gives 1 more, with no cap: ' + start.after7);
+check(/ 107 health\. \d+ points total\. Facing [a-z-]+\.$/.test(start.report), 'the double tap gives the health: ' + start.report);
 
 // ------------------------------------------------------------------ battle
 const battle = await page.evaluate(() => {
@@ -257,7 +257,7 @@ const world = await page.evaluate(() => {
   out.after = g.towerHp;
   return out;
 });
-check(world.start === 100 && world.after === 73, 'a world starts from the run\'s health and hands back what is left, plus 10 for the level: ' + JSON.stringify(world));
+check(world.start === 100 && world.after === 64, '(8.4.32) a world starts from the run\'s health and hands back what is left, plus 1 for the level: ' + JSON.stringify(world));
 
 // ------------------------------------------------------------------ the treasure chest (7.2.17)
 const chest = await page.evaluate(async () => {
@@ -274,11 +274,11 @@ const chest = await page.evaluate(async () => {
   g._chaosChestPlace(g.exitPos);
   out.pos = g.chaosChest && g.chaosChest.pos.map((v) => +v.toFixed(1));
   out.chime = !!(g.chaosChest && g.chaosChest.channel);
-  // At 150 health: no health, the other two.
+  // (8.4.32) At 150 health: no cap, so any two of the three.
   g.towerHp = 150; const t0 = g.timeLeft; const p0 = g.chaosPoints || 0;
   g.playerPos = [24, 0]; g._chaosChestUpdate();
   out.full = { opened: !g.chaosChest, hp: g.towerHp, time: Math.round(g.timeLeft - t0), points: (g.chaosPoints || 0) - p0, said: t.said[t.said.length - 1] };
-  // Below it: never past 150.
+  // (8.4.32) No cap: 140 and a chest's health is 165.
   let top = 0;
   for (let k = 0; k < 12; k++) { g.towerHp = 140; g.playerPos = [0, 0]; g._chaosChestPlace(g.exitPos); g.playerPos = [24, 0]; g._chaosChestUpdate(); top = Math.max(top, g.towerHp); }
   out.top = top;
@@ -287,11 +287,12 @@ const chest = await page.evaluate(async () => {
   out.cleared = !g.chaosChest && !g.chaosChestRolled;
   return out;
 });
-check(chest.chance === 0.1 && chest.rolled, 'once a level, when the exit opens, a one in ten chance of a chest (7.2.17): ' + JSON.stringify(chest.chance));
+check(chest.chance === 0.05 && chest.rolled, '(8.4.32) once a level, when the exit opens, a one in twenty chance of a chest: ' + JSON.stringify(chest.chance));
 check(JSON.stringify(chest.pos) === '[24,0]' && chest.chime, 'the chest lies two steps from the exit, on your way to it, heard by its chime: ' + JSON.stringify(chest.pos));
-check(chest.full.opened && chest.full.hp === 150 && chest.full.time === 30 && chest.full.points === 50 && chest.full.said === '30 more seconds and 50 points.',
-  'at 150 health it gives no health, only time and points: ' + JSON.stringify(chest.full));
-check(chest.top === 150, 'and it never takes you past 150: ' + chest.top);
+{ const c = chest.full; const given = [c.time === 15, c.hp === 175, c.points === 50].filter(Boolean).length;
+  check(c.opened && given === 2 && [0, 15].includes(c.time) && [150, 175].includes(c.hp) && [0, 50].includes(c.points),
+    '(8.4.32) at 150 health it still gives two of 15 seconds, 25 health and 50 points: ' + JSON.stringify(c)); }
+check(chest.top === 165, '(8.4.32) and health has no cap: 140 + 25 = ' + chest.top);
 check(chest.cleared, 'a chest left behind is gone with the level');
 
 check(!errors.length, 'no page errors ' + errors.join(' | '));

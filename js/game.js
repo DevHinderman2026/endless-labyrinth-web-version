@@ -201,8 +201,8 @@ const CHAOS_TIME_ANNOUNCE = 120.0;
 // (8.1.5, Russell, 26 November 2026: Chaos gave too much time; he got the clock up to eight
 // minutes.) Chaos credits are worth 20, 30 or 40 seconds (were 40, 50 or 60); each keeps
 // the beacon its place in the scale had (the lowest for 20, the highest for 40).
-const CHAOS_CREDIT_VALUES = [20, 30, 40];
-export const CHAOS_CREDIT_BEACON = { 20: 'credit_beacon_40', 30: 'credit_beacon_50', 40: 'credit_beacon_60' };
+const CHAOS_CREDIT_VALUES = [10, 15, 20];   // (8.4.32, Russell: Chaos still gave too much time; every Chaos time reward halved; were 20, 30, 40)
+export const CHAOS_CREDIT_BEACON = { 10: 'credit_beacon_40', 15: 'credit_beacon_50', 20: 'credit_beacon_60' };
 const CHAOS_CREDIT_LABYRINTH = 0.5;       // chance a chaos labyrinth has one
 const CHAOS_CREDIT_BATTLE_RATE = 1 / 80;  // per second of a chaos battle, one at a time
 

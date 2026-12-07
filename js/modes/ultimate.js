@@ -277,6 +277,10 @@ export const ARENA_CROWD_LEVEL = CROWD_LEVEL * CROWD_QUIETER;       // the crowd
 // Disappointment Reaction" and "Crowd Shocked Reaction" (Pixabay).
 export const HIT_REACTIONS = ['ut_crowd_hit_1', 'ut_crowd_hit_2', 'ut_crowd_hit_3', 'ut_crowd_hit_4', 'ut_crowd_hit_5', 'ut_crowd_hit_6'];   // groans, gasps, awws and boos; never the same twice running
 export const HIT_REACT_LEVEL = 0.6;
+// (8.4.32, Russell: the crowds too loud in Ultimate Mode's battle areas, and so Chaos's worlds.) Its loop
+// down to Battle Mode's level (AMBIENCE_LEVEL, as BATTLE_CROWD_LEVEL), and its cheers and its reactions
+// to your being hit a fifth quieter, as they ring further into the arena's echo here than in Battle Mode.
+export const UT_CROWD_TRIM = 0.8;
 // The crowd's roars and reactions ring in the arena's room (Russell, 8 Nov: some
 // sounded dry). The web-only recordings have no room list in the sound rules, so
 // without a send of their own they had no echo at all. The two roars cut from a
@@ -391,7 +395,7 @@ export const CASE_CHANCE = 0.5;                 // each such area, until the wor
 export const CASE_MAX = 3;
 // The most health a chaos run can hold (7.2.16, Russell: there was no cap); here, not in
 // chaos.js, so this file need not import chaos.js (which would make a loop of imports).
-export const CHAOS_HEALTH_MAX = 150;
+export const CHAOS_HEALTH_MAX = Infinity;       // (8.4.32, Russell: no cap on Chaos health; 150 from 7.2.16)
 export const CASE_SOUND = 'evt_crystal_hum';    // its own sound: a humming crystal (already in the game, for events)
 export const CASE_CHIME = 'evt_chime_clear';    // within reach of it: a clear bell (already in the game too)
 export const CASE_SMASH = 'ut_glass_smash';
@@ -443,16 +447,16 @@ export const CASE_ITEMS = [2, 3];
 // decision); the two switches are here in case that is ever revisited.
 export const CHAOS_WORLD_ENEMIES = true;
 export const CHAOS_WORLD_BUSES = true;
-export const CHAOS_CREDIT_VALUES = [20, 30, 40];   // seconds, as every chaos credit (8.1.5: were 40, 50, 60)
-export const CHAOS_SLIDE_TIME = 30;
+export const CHAOS_CREDIT_VALUES = [10, 15, 20];   // seconds, as every chaos credit (8.4.32, Russell: halved; 20, 30, 40 from 8.1.5; 40, 50, 60 before)
+export const CHAOS_SLIDE_TIME = 15;               // (8.4.32: halved, with its step and floor; 30, 5, 10)
 // (Web 6.3.7, Russell, 22 November 2026: "I actually don't want the player to keep banking
 // time" on the slide, which could be ridden again and again for 30 s each.) The first ride in
 // a chaos world gives CHAOS_SLIDE_TIME, each one after it CHAOS_SLIDE_STEP less, never below
 // CHAOS_SLIDE_FLOOR: 30, 25, 20, 15, then 10 every ride. Every slide in the world counts
 // together (u.slideRides), and a new world starts again at 30. The clock runs during a ride,
 // so from about the fifth ride riding again no longer gains time.
-export const CHAOS_SLIDE_STEP = 5;
-export const CHAOS_SLIDE_FLOOR = 10;
+export const CHAOS_SLIDE_STEP = 2.5;
+export const CHAOS_SLIDE_FLOOR = 5;
 export function chaosSlideTime(ridesBefore) {
   return Math.max(CHAOS_SLIDE_FLOOR, CHAOS_SLIDE_TIME - CHAOS_SLIDE_STEP * Math.max(0, ridesBefore || 0));
 }
@@ -461,9 +465,9 @@ export function chaosSlideTime(ridesBefore) {
 // scores points in a chaos world stage now puts time on the chaos clock as well:
 // only when it scores (not in a safe zone, not while the compass holds the world
 // frozen), as the points.
-export const CHAOS_KILL_TIME = { chaser: 20, thrower: 30 };   // seconds a kill
-export const CHAOS_PICKUP_TIME = 10;            // seconds: ammo or a potion picked up
-export const CHAOS_CHEST_TIME = 30;             // seconds: a chest's points
+export const CHAOS_KILL_TIME = { chaser: 10, thrower: 15 };   // seconds a kill (8.4.32: halved; 20 and 30)
+export const CHAOS_PICKUP_TIME = 5;             // seconds: ammo or a potion picked up
+export const CHAOS_CHEST_TIME = 15;             // seconds: a chest's points
 // The safe zones' characters (web 6.0.0, Russell, 19 Nov; the cast and their lines
 // in js/data, see ultimate/cast.js). Each safe zone has its character standing
 // somewhere in it. While you are in the zone they greet you now and then, from
@@ -500,7 +504,7 @@ export const GIFT_ITEMS = [3, 5];
 export const GIFT_BUNDLE = { shots: [3, 5], health: [10, 15], items: [1, 2] };
 export const GIFT_RARE_CHANCE = 0.1;            // in every group: two more minutes in this world, or a treasure chest (half each)
 export const GIFT_MINUTES = 120;
-export const GIFT_CHAOS_CLOCK = 60;             // a chaos world stage: and one minute on the chaos clock (8.1.5; was three and a half)
+export const GIFT_CHAOS_CLOCK = 30;             // a chaos world stage: and half a minute on the chaos clock (8.4.32: halved; 60 from 8.1.5; was three and a half)
 // The world's mercy: only after a story line that is a hint, by luck, once the
 // character has finished talking.
 export const MERCY_CHANCE = 0.3;
@@ -925,7 +929,7 @@ const mixin = {
         u.worldTime += GIFT_MINUTES;
         u.lastCount = -1;
         sound = 'credit_chaos';
-        if (u.chaos) { this._utChaosTime(GIFT_CHAOS_CLOCK); words = 'You\'ve just received 2 more minutes in this world, and 1 minute on the clock.'; }
+        if (u.chaos) { this._utChaosTime(GIFT_CHAOS_CLOCK); words = 'You\'ve just received 2 more minutes in this world, and 30 seconds on the clock.'; }
         else words = 'You\'ve just received 2 more minutes in this world.';
       } else {
         // A treasure chest, put straight into your hands and opened there (7.2.17,
@@ -1422,7 +1426,7 @@ const mixin = {
     // Nov): all round you, in the area's room.
     if (e.area && e.area.crowd && e.area === u.area) {
       const roar = ROARS.filter((n) => this.audio.has(n));
-      if (roar.length) { const name = this._utFresh(roar, 'lastRoar'); this._utLater(bang + ROAR_AFTER, name, null, { volume: ARENA_ROAR_LEVEL, send: crowdSend(name) }); }
+      if (roar.length) { const name = this._utFresh(roar, 'lastRoar'); this._utLater(bang + ROAR_AFTER, name, null, { volume: ARENA_ROAR_LEVEL * UT_CROWD_TRIM, send: crowdSend(name) }); }
     }
     if (e.kind === 'thrower') {
       // Its throws in the air go with it.
@@ -1461,11 +1465,11 @@ const mixin = {
     const crowd = !!(u.area && u.area.crowd && u.place === 'world');
     const react = HIT_REACTIONS.filter((n) => this.audio.has(n));
     if (u.hp <= 0) {
-      if (crowd && react.length) { const name = this._utFresh(react, 'lastReact'); this._utPlay(name, null, { volume: HIT_REACT_LEVEL, send: crowdSend(name) }); }
+      if (crowd && react.length) { const name = this._utFresh(react, 'lastReact'); this._utPlay(name, null, { volume: HIT_REACT_LEVEL * UT_CROWD_TRIM, send: crowdSend(name) }); }
       this._utGameOver();
       return;
     }
-    if (crowd && react.length) { const name = this._utFresh(react, 'lastReact'); this._utLater(HIT_REACT_AFTER, name, null, { volume: HIT_REACT_LEVEL, send: crowdSend(name) }); }
+    if (crowd && react.length) { const name = this._utFresh(react, 'lastReact'); this._utLater(HIT_REACT_AFTER, name, null, { volume: HIT_REACT_LEVEL * UT_CROWD_TRIM, send: crowdSend(name) }); }
     // Tower's low-health warning, with its words and its threshold.
     const low = Math.max(35, 2 * dmg);
     if (u.hp <= low && !u.lowWarned) {
@@ -2514,7 +2518,7 @@ const mixin = {
         };
         pair(s.amb, s.ambIn, a.kind === 'island' ? ISLAND_AIR_TRIM : 1);
         pair(s.drums, s.drumsIn, 0.85);
-        pair(s.crowd, s.crowdIn, ARENA_CROWD_LEVEL);   // (8.2.14: as Battle Mode's)
+        pair(s.crowd, s.crowdIn, ARENA_CROWD_LEVEL * AMBIENCE_LEVEL);   // (8.2.14: as Battle Mode's; 8.4.32: at Battle Mode's level)
       }
       if (s.hum) {
         const lp = posOf(a.elevator[0], a.elevator[1]);
