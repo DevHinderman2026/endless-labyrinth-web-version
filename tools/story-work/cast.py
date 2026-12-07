@@ -29,7 +29,7 @@ CAST = [
     ("beekeeper", "Clover", "af_alloy", "wild", ["bees", "summer"], "A sunny beekeeper who calls everyone sugar and trusts her bees to find their way home."),
     ("wanderer", "Sol", "am_michael", "wild", ["wind_trees", "desert"], "A slow, thoughtful wanderer who has walked to the edge of the world and found more road."),
     ("icelady", "Lady Rime", "bf_isabella", "cold", ["blizzard", "ice_cave"], "A cool, elegant lady of the ice who keeps frozen pieces of old worlds."),
-    ("mountain", "Corbin", "bm_lewis", "cold", ["winter_wind", "howling_wind"], "A gruff, kind mountain shepherd who thinks the wind is the world breathing."),
+    ("mountain", "Corbin", "bm_george:0.5+am_onyx:0.5", "cold",   # (8.4.41: a blend; bm_lewis until then, now the wizard's alone) ["winter_wind", "howling_wind"], "A gruff, kind mountain shepherd who thinks the wind is the world breathing."),
     ("engineer", "Mister Sprocket", "am_eric", "cold", ["storm", "industrial"], "An enthusiastic inventor who collects lightning and is certain the world is a machine."),
     ("astronaut", "Commander Vega", "af_nova", "cold", ["space", "spaceship"], "A cheerful space commander who watches the world from orbit and calls you cadet."),
 ]

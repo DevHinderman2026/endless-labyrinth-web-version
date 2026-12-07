@@ -58,6 +58,20 @@ def shape(x, rms):
     return (y * g * env).astype(np.float32)
 
 
+def style_table_of(voices, name):
+    # (8.4.41, Russell: no character may share the wizard's voice, and every English male voice
+    # was taken) A voice can be a blend of Kokoro's voices, written "bm_george:0.5+am_onyx:0.5":
+    # their style tables mixed in those shares (which add up to one). A single name is as before.
+    if '+' not in name:
+        return voices[name]
+    mix = None
+    for part in name.split('+'):
+        v, _, share = part.partition(':')
+        t = voices[v].astype(np.float64) * float(share or 1.0)
+        mix = t if mix is None else mix + t
+    return mix.astype(np.float32)
+
+
 def fingerprint(kind, c):
     # (8.3.0) A line made at another speed (the Cursed Park's wizard, a little slower) says so; at
     # the usual speed the fingerprint is as it always was, so no recording is made again.
@@ -86,7 +100,7 @@ def main():
             ogg = os.path.join(out_dir, fp + '.ogg')
             if os.path.exists(ogg):
                 continue
-            style_table = voices[c['voice']]
+            style_table = style_table_of(voices, c['voice'])
             parts = [c['ids']]
             if c.get('long'):
                 raise SystemExit('a line too long for one go: ' + c['name'])

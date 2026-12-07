@@ -47,7 +47,7 @@ const toFinal = () => page.evaluate(async () => {
 const a = await toFinal();
 check(a.state === 'wizard' && a.ult && a.place === 'final', 'at ten minutes the world fades away and the wizard\'s final round begins in his arena');
 check(a.shots === 12 && a.ammo === 12, `with the run's own ammo (${a.shots} shots)`);
-check(a.need === 20 && a.speed === 5.25 && JSON.stringify(a.range) === '[3,6]', `20 hits, his top speed, a ride every 3 to 6 seconds: ${a.need}, ${a.speed}, ${JSON.stringify(a.range)}`);
+check(a.need === 50 && a.speed === 5.25 && JSON.stringify(a.range) === '[3,6]', `(8.4.41) 50 hits, his top speed, a ride every 3 to 6 seconds: ${a.need}, ${a.speed}, ${JSON.stringify(a.range)}`);
 check(a.started && !a.spatial && !a.clock && a.mult === 3, `(8.4.39) no clock in his fight; the multiplier as earned (×${a.mult})`);
 check(/^wizard\.duel\.ultimate\.[1-4]$/.test(a.opening), '(8.4.39) he greets you with one of his four Ultimate lines: ' + a.opening);
 
@@ -94,23 +94,38 @@ check(fight.laser, 'the laser fires with Ultimate\'s sound and spends the run\'s
 check(fight.hits === 5 && fight.points === 5 * 25 * 3, `every hit is worth 25 points times the multiplier (${fight.points} for five)`);
 check(fight.afterBolt === 75 && fight.afterRide === 60, `his bolt costs 25 health, a ride 15 (${fight.afterBolt}, ${fight.afterRide})`);
 check(fight.cart, 'running low, a cartridge of three to six shots appears');
-check(new RegExp(`^The wizard\\. ${20 - fight.total} hits to go\\. 60 health\\. 1 shot\\. \\d+ points\\. Facing`).test(fight.report), 'the report: ' + fight.report);
+check(new RegExp(`^The wizard\\. ${50 - fight.total} hits to go\\. 60 health\\. 1 shot\\. \\d+ points\\. Facing`).test(fight.report), 'the report: ' + fight.report);
 check(/^Ultimate Mode\. The wizard\./.test(fight.status), 'the status line: ' + fight.status);
 check(fight.stillOn && fight.saidLeft.length === 0 && fight.beeps === 0, `(8.4.39) no clock: two minutes on the fight goes on, with no time said (${fight.saidLeft.length}) and no beeps (${fight.beeps})`);
 check(fight.taunts.length >= 8 && fight.taunts.every(([t, n]) => t === 'taunt' && n !== 2), `(8.4.39) he taunts now and then (${fight.taunts.length} of 60 hits), never about lives`);
-check(fight.state === 'game_over' && new RegExp(`^The wizard has won\\. ${fight.total} of 20 hits\\. You scored \\d+ points, survived 10 minutes`).test(fight.over), 'health gone: ' + fight.over.slice(0, 120));
+check(fight.state === 'game_over' && new RegExp(`^The wizard has won\\. ${fight.total} of 50 hits\\. You scored \\d+ points, survived 10 minutes`).test(fight.over), 'health gone: ' + fight.over.slice(0, 120));
 check(fight.board === fight.score, `the score is on the Ultimate board (${fight.board})`);
+
+// (8.4.41) His rides grow with the fight: one at once at first, then one more each minute, up to five kinds.
+await toFinal();
+const rides = await page.evaluate(() => {
+  const g = window.__el.game; const cp = g.cp; const f = cp.fight; const out = [];
+  const count = () => g._cpAlive().filter((r) => r.distract).length;
+  for (const minute of [0, 1, 2, 6]) {
+    f.time = minute * 60 + 1;
+    for (let i = 0; i < 30 * 40; i++) { cp.grace = 1; f.cast = null; f.castIn = 99; for (const r of cp.rides) { r.t = 0; r.pos = [60, 60]; } g._cpUpdateFight(1 / 30); f.time = minute * 60 + 1; }
+    out.push(count());
+  }
+  const kinds = new Set(g._cpAlive().filter((r) => r.distract).map((r) => r.kind)).size;
+  return { out, kinds };
+});
+check(JSON.stringify(rides.out) === '[1,2,3,5]' && rides.kinds === 5, `(8.4.41) his rides at once: 1 at first, 2 after a minute, 3 after two, at most 5 of different kinds: ${JSON.stringify(rides.out)}`);
 
 // Beating him.
 await toFinal();
 const win = await page.evaluate(async () => {
   const g = window.__el.game; const cp = g.cp; const u = g.ut; const f = cp.fight;
   const p0 = u.points;
-  for (let i = 0; i < 25 && !f.down; i++) { f.hidden = 0; f.cast = null; g._cpWizardHit(); }
+  for (let i = 0; i < 60 && !f.down; i++) { f.hidden = 0; f.cast = null; g._cpWizardHit(); }
   for (let i = 0; i < 30 * 4 && g.state === 'wizard'; i++) g.frame(1 / 30);
   return { state: g.state, gained: u.points - p0, over: window.__said.find((t) => /^You defeated the wizard!/.test(t)) || '' };
 });
-check(win.state === 'game_over' && win.gained === (20 * 25 + 500) * 3 && /^You defeated the wizard! You scored/.test(win.over), `beating him: 500 times the multiplier on top of the hits (${win.gained}), and the run ends in triumph`);
+check(win.state === 'game_over' && win.gained === (50 * 25 + 500) * 3 && /^You defeated the wizard! You scored/.test(win.over), `beating him: 500 times the multiplier on top of the hits (${win.gained}), and the run ends in triumph`);
 
 // Losing to him.
 await toFinal();
@@ -119,7 +134,7 @@ const lose = await page.evaluate(async () => {
   u.hp = 20; cp.grace = 0; g._cpHurt(null);
   return { state: g.state, over: window.__said.find((t) => /^The wizard has won\./.test(t)) || '' };
 });
-check(lose.state === 'game_over' && /^The wizard has won\. 0 of 20 hits\. You scored/.test(lose.over), 'his bolt takes your last health: ' + lose.over.slice(0, 80));
+check(lose.state === 'game_over' && /^The wizard has won\. 0 of 50 hits\. You scored/.test(lose.over), 'his bolt takes your last health: ' + lose.over.slice(0, 80));
 
 // (8.4.40) Ultimate 2.5 times harder by ten minutes: chasers at once 3 to 7, speed up to 60%; Chaos unchanged.
 const harder = await page.evaluate(() => {
@@ -128,13 +143,13 @@ const harder = await page.evaluate(() => {
   g.utNoClock = true;
   g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
   const u = g.ut; u.speedBonus = 1;
-  const at = (t, chaos) => { u.elapsed = t; u.chaos = chaos; return [g._utChasersAtOnce(), +g._utSpeedMul().toFixed(3)]; };
+  const at = (t, chaos) => { u.elapsed = t; u.chaos = chaos; return chaos ? [g._utChasersAtOnce(), +g._utSpeedMul().toFixed(3)] : [g._utChasersAtOnce(), +g._utSpeedMul().toFixed(3), g._utThrowerHits()]; };
   const out = { ult: [60, 360, 600, 900].map((t) => at(t, false)), chaos: [60, 600, 900].map((t) => at(t, true)) };
   u.chaos = false; u.speedBonus = 9; out.cap = +g._utSpeedMul().toFixed(3); u.speedBonus = 1;
   g.utNoClock = false; g._stopRunSounds(); g.runId += 1; g.state = 'menu';
   return out;
 });
-check(JSON.stringify(harder.ult) === JSON.stringify([[3, 1], [5, 1.3], [7, 1.6], [7, 1.6]]) && harder.cap === 1.9, `(8.4.40) Ultimate: chasers at once 3, 5, 7; speed 1, 1.3, 1.6 at one, six and ten minutes; never above 1.9: ${JSON.stringify(harder.ult)} cap ${harder.cap}`);
+check(JSON.stringify(harder.ult) === JSON.stringify([[3, 1, 1], [6, 1.375, 7], [9, 1.75, 12], [9, 1.75, 12]]) && harder.cap === 2.1, `(8.4.41) Ultimate: chasers at once 3, 6, 9; speed 1, 1.375, 1.75; thrower hits 1, 7, 12 at one, six and ten minutes; never above 2.1: ${JSON.stringify(harder.ult)} cap ${harder.cap}`);
 check(JSON.stringify(harder.chaos) === JSON.stringify([[3, 1], [3, 1.2], [3, 1.25]]), `(8.4.40) Chaos's worlds unchanged: ${JSON.stringify(harder.chaos)}`);
 
 // Never in Chaos: a world stage has no run clock of its own.

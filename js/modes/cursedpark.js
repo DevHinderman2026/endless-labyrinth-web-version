@@ -245,6 +245,8 @@ export const WIZARD_DUEL_LINES = {
 };
 // (Ultimate's final round has health, not lives: his taunt about lives is not said there.)
 export const WIZARD_ULT_NO_TAUNT = [2];
+// (8.4.41, Russell) Ultimate's final round: one more ride at once for every this many seconds in his arena.
+export const FINAL_MORE_RIDES_EVERY = 60;
 export function duelLine(type, n) { const t = WIZARD_DUEL_LINES[type]; return t && t[n - 1] ? { id: `wizard.duel.${type}.${n}`, text: t[n - 1] } : null; }
 
 const RATE = 44100;
@@ -1286,6 +1288,23 @@ const mixin = {
       this._cpLevelIncantation(dt);
     }
     this._cpAura(f);
+    // (8.4.41, Russell) Ultimate's final round: one ride at a time at first, and one more at once for every
+    // minute spent in his arena (two from a minute in, three from two minutes ...), never two of one kind,
+    // so at most five, every kind of ride he has.
+    if (cp.ult) {
+      f.time = (f.time || 0) + dt;
+      const most = Math.min(CP_KINDS.length, 1 + Math.floor(f.time / FINAL_MORE_RIDES_EVERY));
+      const alive = this._cpAlive().filter((r) => r.distract);
+      if (alive.length < most) {
+        f.distractIn -= dt;
+        if (f.distractIn <= 0) {
+          const free = CP_KINDS.filter((k) => !alive.some((r) => r.kind === k));
+          if (free.length) f.ride = this._cpWake(choice(free), uniform(0, TAU), true);
+          f.distractIn = uniform(...f.distractRange);
+        }
+      }
+      return;
+    }
     // Now and then a ride hunts you too, never more than one at a time.
     if (!f.ride || !f.ride.alive) {
       f.ride = null;

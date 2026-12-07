@@ -560,7 +560,7 @@ const third = await page.evaluate(async () => {
 });
 check(third.sideTaken && third.diagLeft && third.gained === 2, `a cartridge is taken from the square beside it, not from the diagonal (reach ${third.reach})`);
 check(third.itemsNear, 'a tower item appears 12 to 30 units from you, as on a tower floor: ' + JSON.stringify(third.itemDists));
-check(third.diff10 === 6 && third.hits10 === 3 && third.hitsStart === 1 && third.diff5 === 3 && third.hits5 === 2 && third.diffMax === 20, `the rival grows hard slowly (Russell, 9 Nov): difficulty 3 and 2 hits at five minutes, 6 and 3 hits at ten (14 and 6 before), 1 hit at the start, never above 20: ${third.diff5}/${third.hits5}, ${third.diff10}/${third.hits10}, ${third.hitsStart}, ${third.diffMax}`);
+check(third.diff10 === 6 && third.hits10 === 12 && third.hitsStart === 1 && third.diff5 === 3 && third.hits5 === 5 && third.diffMax === 20, `(8.4.41: its hits up to 12 at ten minutes) the rival: difficulty 3 and 5 hits at five minutes, 6 and 12 hits at ten, 1 hit at the start, never above 20: ${third.diff5}/${third.hits5}, ${third.diff10}/${third.hits10}, ${third.hitsStart}, ${third.diffMax}`);
 // The crowd erupts right after the bang of a chaser going down in a battle area.
 const roar = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut; const a = window.__el.audio; const T = window.__ut;

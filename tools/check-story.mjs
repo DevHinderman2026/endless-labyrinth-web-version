@@ -19,6 +19,8 @@ const load = (f) => JSON.parse(readFileSync(join(root, 'js', 'data', f), 'utf8')
 const cast = load('safe-zone-cast.json');
 const lines = load('story-lines.json').lines;
 const lex = load('story-lexicon.json');
+// (8.4.41) The wizard's voice (js/modes/cursedpark.js WIZARD_VOICE) is his alone.
+const WIZARD = (readFileSync(join(root, 'js', 'modes', 'cursedpark.js'), 'utf8').match(/export const WIZARD_VOICE = '([^']+)'/) || [])[1] || 'bm_lewis';
 
 // Kokoro's own symbol table (hexgrad/Kokoro-82M config.json "vocab", Apache 2.0).
 const VOCAB = new Set([...';:,.!?—…"()“” ̃ʣʥʦʨᵝꭧAIOQSTWYᵊabcdefhijklmnopqrstuvwxyzɑɐɒæβɔɕçɖðʤəɚɛɜɟɡɥɨɪʝɯɰŋɳɲɴøɸθœɹɾɻʁɽʂʃʈʧʊʋʌɣɤχʎʒʔˈˌːʰʲ↓→↗↘ᵻ']);
@@ -53,7 +55,12 @@ for (const c of cast.characters) {
     owner.set(b, c.id);
   }
   if (c.id !== 'witch' && (c.backgrounds.length < 2 || c.backgrounds.length > 3)) err(`${c.id} lives in ${c.backgrounds.length} backgrounds (2 or 3 expected)`);
-  if (!VOICES.includes(c.voice)) err(`${c.id}: voice ${c.voice} is not one of the 26 voices for the cast`);
+  // (8.4.41, Russell: no character may share the wizard's voice, WIZARD_VOICE in js/modes/cursedpark.js.)
+  // A voice may be a blend of Kokoro's voices, "bm_george:0.5+am_onyx:0.5" (tools/voice/record.py); its first
+  // voice sets its accent. Every voice in it must be one of the cast's, and none may be the wizard's.
+  const parts = c.voice.split('+').map((p) => p.split(':')[0]);
+  if (!parts.every((v) => VOICES.includes(v))) err(`${c.id}: voice ${c.voice} is not made of the voices for the cast`);
+  if (parts.includes(WIZARD)) err(`${c.id}: voice ${c.voice} is the wizard's voice, ${WIZARD}`);
   if ((c.voice[0] === 'b') !== (c.accent === 'gb')) err(`${c.id}: accent ${c.accent} does not match voice ${c.voice}`);
   if (cast.backgroundToCharacter[c.backgrounds[0]] !== c.id) err(`backgroundToCharacter disagrees for ${c.id}`);
 }

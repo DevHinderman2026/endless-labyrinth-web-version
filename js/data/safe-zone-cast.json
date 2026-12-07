@@ -411,7 +411,7 @@
   {
    "id": "mountain",
    "name": "Corbin",
-   "voice": "bm_lewis",
+   "voice": "bm_george:0.5+am_onyx:0.5",
    "accent": "gb",
    "lang": "en-gb",
    "group": "cold",

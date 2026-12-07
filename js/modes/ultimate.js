@@ -92,12 +92,13 @@ export const RUN_LAST_WORLD = 20;
 // Cursed Park appears for one last round, in his own open arena (the world fades away): his fight as in
 // Wizard Mode (js/modes/cursedpark.js, cp.ult), with the run's own health, laser and ammo (cartridges of
 // three to six when you run low). He needs FINAL_HITS hits, at his top speed, and throws a ride at you every
-// FINAL_RIDES seconds, one at a time. (8.4.39, Russell: no clock at all in the fight; 8.4.38 gave it 90
+// FINAL_RIDES seconds: one at a time at first, one more at once for every minute in his arena (8.4.41,
+// cursedpark.js FINAL_MORE_RIDES_EVERY), up to five. (8.4.39, Russell: no clock at all in the fight; 8.4.38 gave it 90
 // seconds, said at a minute and at thirty seconds.) His bolt costs FINAL_BOLT health, a ride
 // FINAL_RIDE; no potions. Every hit is worth FINAL_HIT_POINTS times your multiplier, and beating him
 // FINAL_WIN_POINTS times it. The run then ends: in triumph, or with your health.
 // Not in Chaos's worlds (they end with the chaos clock).
-export const FINAL_HITS = 20;
+export const FINAL_HITS = 50;                   // (8.4.41, Russell: 50; 20 in 8.4.38 to 8.4.40)
 export const FINAL_SPEED = 5.25;                // (Wizard Mode's top speed, WZ_SPEED_MAX)
 export const FINAL_RIDES = [3, 6];
 export const FINAL_BOLT = 25;
@@ -147,9 +148,16 @@ export const CHASERS_AT_ONCE = 3;
 // keep CHASERS_AT_ONCE, SPEED_RISE and SPEED_CAP.) After the easy stretch, the chasers that may come for you
 // at once grow from three to ULT_CHASERS_AT_ONCE_MAX, and enemy speed rises by up to ULT_SPEED_RISE, both
 // in a straight line to ULT_PEAK_SECONDS; the speed ceiling (worlds done well included) is ULT_SPEED_CAP.
-export const ULT_CHASERS_AT_ONCE_MAX = 7;
-export const ULT_SPEED_RISE = 0.6;
-export const ULT_SPEED_CAP = 1.9;
+// (8.4.41, Russell: three times, not 2.5: nine at once by ten minutes (was 7), 75% faster (was 60%),
+// ceiling 2.1 (was 1.9); and the tower thrower takes ULT_THROWER_HITS_MAX hits by ten minutes.)
+export const ULT_CHASERS_AT_ONCE_MAX = 9;
+export const ULT_SPEED_RISE = 0.75;
+export const ULT_SPEED_CAP = 2.1;
+// (8.4.41, Russell: "by eight or nine minutes ... the enemy is only taking three hits until it's dead. It
+// should probably take like 11 or 12.") In Ultimate Mode a tower thrower takes one hit in the easy stretch,
+// then more in a straight line to ULT_THROWER_HITS_MAX at ten minutes: 4 at four minutes, 7 at six, 9 at
+// eight, 11 at about nine and a quarter, 12 at ten. Chaos's worlds keep THROWER_HITS_MINUTES.
+export const ULT_THROWER_HITS_MAX = 12;
 export const ULT_PEAK_SECONDS = 600;
 export const CHASER_KEEP_OFF = 12.0;            // units: four steps
 export const HIT_COOLDOWN = 2.0;                // between strikes (was 1.0)
@@ -1062,6 +1070,7 @@ const mixin = {
   },
   // (8.4.40) How far the run has climbed from the easy stretch to its peak at ten minutes: 0 to 1.
   _utClimb() { const t = this.ut.elapsed; return Math.max(0, Math.min(1, (t - EASY_SECONDS) / (ULT_PEAK_SECONDS - EASY_SECONDS))); },
+  _utThrowerHits() { return 1 + Math.round((ULT_THROWER_HITS_MAX - 1) * this._utClimb()); },
   _utSpeedCap() { return this.ut && !this.ut.chaos ? ULT_SPEED_CAP : SPEED_CAP; },
   // (8.4.40) How many of an area's chasers may come for you at once.
   _utChasersAtOnce() { return this.ut.chaos ? CHASERS_AT_ONCE : CHASERS_AT_ONCE + Math.round((ULT_CHASERS_AT_ONCE_MAX - CHASERS_AT_ONCE) * this._utClimb()); },
@@ -1465,7 +1474,8 @@ const mixin = {
       e = new TowerEnemy([0, 0], diff, randint(0, 9), ARENA, 1, 0);
       // The hits it takes grow with the minutes, not the square root of the difficulty
       // alone: items are won one race at a time here (tower one caps them by floor).
-      e.hitsNeeded = Math.max(1, Math.min(e.hitsNeeded, 1 + Math.floor(this.ut.elapsed / 60 / THROWER_HITS_MINUTES)));
+      e.hitsNeeded = u.chaos ? Math.max(1, Math.min(e.hitsNeeded, 1 + Math.floor(this.ut.elapsed / 60 / THROWER_HITS_MINUTES)))
+        : this._utThrowerHits();     // (8.4.41)
       e.kind = 'thrower';
       e.area = a;
       [e.x, e.y] = [pos[0] - a.centre[0], pos[1] - a.centre[1]];
