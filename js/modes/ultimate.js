@@ -326,9 +326,11 @@ export const SLIDE_BEACON_GAIN = 0.8;
 // open, you climb down, they close, and it drives off. At most one a world, never
 // in a world's last minute, so the ride is never cut short by the regeneration.
 export const BUS_CHANCE = 0.67;                 // of a world having a bus at all
-export const BUS_APPEARS = [10, 35];            // from this many seconds in, to this many before the regeneration (8.4.35: was 20 and 60; with worlds of 45 to 90 seconds no world was long enough for a bus; a ride is at most half a minute, and the doors about three seconds)
+export const BUS_APPEARS = [10, 15];            // from this many seconds in, to this many before the regeneration (8.4.37: 10 and 35 in 8.4.35, 20 and 60 until then; a ride is at most ten seconds now, and the doors about three)
 export const BUS_FAR_STEPS = 45;                // a safe zone at least this many steps' walk away: the bus comes
-export const BUS_RIDE = [15, 30];               // seconds on the road, from BUS_FAR_STEPS away to BUS_FAREST_STEPS or more
+// (8.4.37, Russell, 7 December 2026: with worlds of 45 to 90 seconds the rides must be much shorter, in
+// Ultimate Mode and Chaos's worlds alike.) 5 to 10 seconds; 15 to 30 until then.
+export const BUS_RIDE = [5, 10];                // seconds on the road, from BUS_FAR_STEPS away to BUS_FAREST_STEPS or more
 export const BUS_FAREST_STEPS = 150;
 export const BUS_NEAR = [10, 25];               // it stands this far from you
 export const BUS_RETRY = 10;                    // seconds before it looks again, when the safe zone was near

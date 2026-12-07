@@ -311,6 +311,7 @@ const island = await page.evaluate(async () => {
   const isl = u.world.areas.find((x) => x.kind === 'island');
   if (!isl) return { skipped: true };
   u.area = isl; u.safe = 0;
+  u.worldTime = Math.max(u.worldTime, 170); u.lastCount = -1;   // (8.4.35: worlds of 45 to 90 seconds could end during the rides down and up)
   g.playerPos = W.posOf(isl.elevator[0], isl.elevator[1] + 1); g._utRefreshRooms(); g._utListenerMix();
   // (Every ride begun and every ride recording played from here on is noted: a
   // failure below then says what happened.)
@@ -757,7 +758,7 @@ const bus = await page.evaluate(async () => {
 });
 check(bus.pulling && bus.pulling.stage === 'coming' && bus.pulling.sound && bus.pulling.voice && !bus.pulling.chimeYet, 'the bus is first heard pulling up where it will stand, before any chime: ' + JSON.stringify(bus.pulling));
 check(bus.came && bus.chime && bus.outsideSafe && bus.near >= 10 && bus.near <= 40, `when a safe zone is far (${bus.realSteps} steps here, told 100) a bus pulls up near you with its chime: ` + JSON.stringify({ near: bus.near && bus.near.toFixed(1), ride: bus.ride }));
-check(bus.ride && Math.abs(bus.ride - (15 + 15 * (100 - 45) / 105)) < 0.01, `the ride's length follows the walk it saves (${bus.ride && bus.ride.toFixed(1)} s for 100 steps)`);
+check(bus.ride && Math.abs(bus.ride - (5 + 5 * (100 - 45) / 105)) < 0.01, `(8.4.37: 5 to 10 seconds) the ride's length follows the walk it saves (${bus.ride && bus.ride.toFixed(1)} s for 100 steps)`);
 check(bus.engine && bus.engine.name === 'ut_bus_idle' && bus.engine.placed && bus.engine.level > 0.3, 'its engine idles where it stands: ' + JSON.stringify(bus.engine));
 check(bus.legTowardBus && /^Compass on\. The bus, \d+ steps?\.$/.test(bus.compassSaid), 'the compass leads to the waiting bus and says so (6.3.3: the goal and how far, nothing more): ' + bus.compassSaid + ' ' + JSON.stringify(bus.routeDbg));
 check(bus.boarded && bus.heldStill, 'stepping up to the bus boards it; on the bus nothing answers');
@@ -968,6 +969,9 @@ const regenLoad = await page.evaluate(async () => {
   if (!(await T.ensureKind('battle'))) return { skipped: true };
   const area = T.goTo((x) => x.kind === 'battle');
   const out = { culledBefore: a.culled };
+  // (8.4.37) Only this fight's sounds are counted: section 11's fatal hit plays its crowd reaction past
+  // the 3D world, kept, and now and then it was still ringing here, counted as the old world's.
+  const earlier = new Set(a.live);
   // A fight: eight chasers fall within a second, a strike lands, the crowd roars and groans.
   u.enemies = u.enemies.filter((e) => e.area !== area);
   for (let i = 0; i < 8; i++) u.enemies.push({ kind: 'chaser', area, x: g.playerPos[0] + 4 + i, y: g.playerPos[1], speed: 2.2, voice: null, goal: null, goalTimer: 0, soundName: 'enemy_0' });
@@ -982,11 +986,11 @@ const regenLoad = await page.evaluate(async () => {
   u.worldTime = 0.05;
   for (let i = 0; i < 45; i++) { g.updateUltimateMode(1 / 30); if (i % 15 === 0) await sleep(5); }
   out.newWorld = u.worldNo === oldWorld + 1;
-  out.atOnce = { crowd: [...a.live].filter((v) => /^ut_crowd_|^explosion$/.test(v.name) && v.busy).length, oldBuses: 0 };
+  out.atOnce = { crowd: [...a.live].filter((v) => /^ut_crowd_|^explosion$/.test(v.name) && v.busy && !earlier.has(v)).length, oldBuses: 0 };
   await sleep(1200);   // every roar that was due has had its moment
   for (let i = 0; i < 30; i++) g.updateUltimateMode(1 / 30);
   const shotsNow = () => [...a.live].filter((v) => !v.loop).length;
-  out.later = { crowd: [...a.live].filter((v) => /^ut_crowd_|^explosion$/.test(v.name) && v.busy).length, shotsStopped: [...u.shots].filter((v) => !v.busy).length, shots: shotsNow(), max: a.maxShots3d };
+  out.later = { crowd: [...a.live].filter((v) => /^ut_crowd_|^explosion$/.test(v.name) && v.busy && !earlier.has(v)).length, shotsStopped: [...u.shots].filter((v) => !v.busy).length, shots: shotsNow(), max: a.maxShots3d };
   // A pile of one-shots at once, with the bus's chime sounding (web 3.3.0: found
   // by Russell, in a crowded world the chime sometimes never sounded). The
   // ceiling on one-shots holds, the loops stay, and the chime, a cue, plays on.
