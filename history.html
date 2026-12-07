@@ -8,7 +8,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0c0f14">
-  <link rel="stylesheet" href="css/site.css?v=8.4.46">
+  <link rel="stylesheet" href="css/site.css?v=8.4.47">
 </head>
 <body data-update-alert="history">
   <header class="site">
@@ -19,6 +19,21 @@
   <main class="page">
     <p>This page lists the web version. For the Windows version, see its <a href="https://github.com/DevHinderman2026/Endless-Labyrinth/blob/main/Credits%20and%20Version%20History/CHANGELOG.md">changelog</a> on GitHub.</p>
     <p>The game updates by itself: the next time you open it, you have the latest version. Only a sound pack that has changed is downloaded again, and your high scores are kept. Events are not listed here: they appear in the Events menu as they open.</p>
+
+    <h2>8.4.47 (7 December 2026), web only</h2>
+    <p>A bug review of the whole game, and two more steps against the static on an iPhone and an iPad.</p>
+    <ul>
+      <li>The Museum: a single step into a bottomless pool takes you in again, as the help says. Every swipe up, and every press of the up arrow, was being treated as a running step, so the edge stopped you once even when you were walking. Now only a held run is stopped at the edge; a step you swipe, or the first step of a run, takes you in.</li>
+      <li>The Museum: when a run along the fence was stopped at a pool's edge, you were left standing in the pool's water instead of at its edge. You now stay where you stood.</li>
+      <li>The Museum in Chaos Mode: a memory that the character was telling when you fell into a pool is held while they cry out, and carries on afterwards. If the museum ended before it carried on, because the clock ran out, you quit, or you went through the door, that held memory was never let go, and it silently took up one of the places for sounds for the rest of your visit. It is now stopped with everything else, and the same goes for any sound a mode is holding when a run ends.</li>
+      <li>Ultimate Mode: time won in a world, from a glass case, a chest, a character's gift or the world's mercy, could move that world's end into the last twenty seconds of the run. Its five-beep countdown then sounded over the run's own countdown, and a new world began for only a few seconds before the wizard. Such a world now lasts to the end of the run, as a world that begins that late always has.</li>
+      <li>On a computer, the Museum's Bottomless Pools help topic said "one swipe at a time". It now names the up arrow.</li>
+      <li>Small slips of grammar in what the voice says: with one life or one shot left, The Cursed Park's free park report said "1 lives" and "1 shots"; a double tap in the last second of a break in The Cursed Park or Wizard said "Break, 1 seconds"; and on Island Mode's seabed, "1 seconds of air". Each now says 1 life, 1 shot and 1 second. The status line on the screen in Wizard and The Cursed Park is corrected the same way.</li>
+      <li>A room's echo that failed to load was never tried again until the page was reopened. It is now tried again the next time it is needed.</li>
+      <li>Static on an iPhone and an iPad, first step. Since 8.2.30 the game no longer reacts to a split-second hiccup in the sound, because starting or restarting the sound in the middle of play is what brings the static. One way round that rule was left open: after the phone's own voice has spoken, for a menu line, Game paused or the game over, an iPhone can go on calling the game's sound interrupted while it plays on, and in that state every hiccup was still answered at your next touch, exactly as before 8.2.30. That is closed now: whatever the phone calls the sound, nothing is done until it has really been silent for about a second. This fits the static coming more often when the game switches between the phone's voice and its own.</li>
+      <li>Static on an iPhone and an iPad, second step. An echo is the heaviest thing in the game's sound, and the game makes new ones all through a long session: for each labyrinth's own room, for each area of a world as you come near it, and for the game's voice after every silence. An echo that was no longer needed was unplugged, but its memory was only given back whenever the browser next tidied up, so over a long session unused echoes could pile up. Each one now gives its memory back the moment it is unplugged. This fits the static coming in long sessions.</li>
+      <li>Neither step changes anything you can hear, and neither could be tried on an iPhone before release. If the static still comes, pausing and resuming still clears it, and please tell me how long it took, which mode you were in, and what the voices had just been doing.</li>
+    </ul>
 
     <h2>8.4.46 (7 December 2026), web only</h2>
     <p>The Museum's clock stops at the door's buzzer, as every level's own clock does.</p>
@@ -1946,76 +1961,76 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/accessibility.js": "./js/accessibility.js?v=8.4.46",
-      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=8.4.46",
-      "./js/audio.js": "./js/audio.js?v=8.4.46",
-      "./js/backup.js": "./js/backup.js?v=8.4.46",
-      "./js/backups-page.js": "./js/backups-page.js?v=8.4.46",
-      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.4.46",
-      "./js/bella-words.js": "./js/bella-words.js?v=8.4.46",
-      "./js/braille.js": "./js/braille.js?v=8.4.46",
-      "./js/calendar.js": "./js/calendar.js?v=8.4.46",
-      "./js/device.js": "./js/device.js?v=8.4.46",
-      "./js/display.js": "./js/display.js?v=8.4.46",
-      "./js/game.js": "./js/game.js?v=8.4.46",
-      "./js/gestures.js": "./js/gestures.js?v=8.4.46",
-      "./js/help-data.js": "./js/help-data.js?v=8.4.46",
-      "./js/help-page.js": "./js/help-page.js?v=8.4.46",
-      "./js/keywords.js": "./js/keywords.js?v=8.4.46",
-      "./js/main.js": "./js/main.js?v=8.4.46",
-      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.4.46",
-      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.4.46",
-      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=8.4.46",
-      "./js/modes/driving.js": "./js/modes/driving.js?v=8.4.46",
-      "./js/modes/edge.js": "./js/modes/edge.js?v=8.4.46",
-      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.4.46",
-      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.4.46",
-      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.4.46",
-      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.4.46",
-      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.4.46",
-      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.4.46",
-      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.4.46",
-      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.4.46",
-      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.4.46",
-      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.4.46",
-      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.4.46",
-      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.4.46",
-      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.4.46",
-      "./js/modes/events.js": "./js/modes/events.js?v=8.4.46",
-      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.4.46",
-      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.4.46",
-      "./js/modes/index.js": "./js/modes/index.js?v=8.4.46",
-      "./js/modes/island.js": "./js/modes/island.js?v=8.4.46",
-      "./js/modes/museum.js": "./js/modes/museum.js?v=8.4.46",
-      "./js/modes/park.js": "./js/modes/park.js?v=8.4.46",
-      "./js/modes/story.js": "./js/modes/story.js?v=8.4.46",
-      "./js/modes/tower.js": "./js/modes/tower.js?v=8.4.46",
-      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.4.46",
-      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.4.46",
-      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.4.46",
-      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.4.46",
-      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.4.46",
-      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.4.46",
-      "./js/modes/wizard.js": "./js/modes/wizard.js?v=8.4.46",
-      "./js/packs.js": "./js/packs.js?v=8.4.46",
-      "./js/play-guard.js": "./js/play-guard.js?v=8.4.46",
-      "./js/site.js": "./js/site.js?v=8.4.46",
-      "./js/sound-rules.js": "./js/sound-rules.js?v=8.4.46",
-      "./js/speech.js": "./js/speech.js?v=8.4.46",
-      "./js/stats.js": "./js/stats.js?v=8.4.46",
-      "./js/storage.js": "./js/storage.js?v=8.4.46",
-      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.4.46",
-      "./js/turning.js": "./js/turning.js?v=8.4.46",
-      "./js/update-alert.js": "./js/update-alert.js?v=8.4.46",
-      "./js/version.js": "./js/version.js?v=8.4.46",
-      "./js/voice-text.js": "./js/voice-text.js?v=8.4.46",
-      "./js/voice.js": "./js/voice.js?v=8.4.46",
-      "./js/wetworker.js": "./js/wetworker.js?v=8.4.46"
+      "./js/accessibility.js": "./js/accessibility.js?v=8.4.47",
+      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=8.4.47",
+      "./js/audio.js": "./js/audio.js?v=8.4.47",
+      "./js/backup.js": "./js/backup.js?v=8.4.47",
+      "./js/backups-page.js": "./js/backups-page.js?v=8.4.47",
+      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.4.47",
+      "./js/bella-words.js": "./js/bella-words.js?v=8.4.47",
+      "./js/braille.js": "./js/braille.js?v=8.4.47",
+      "./js/calendar.js": "./js/calendar.js?v=8.4.47",
+      "./js/device.js": "./js/device.js?v=8.4.47",
+      "./js/display.js": "./js/display.js?v=8.4.47",
+      "./js/game.js": "./js/game.js?v=8.4.47",
+      "./js/gestures.js": "./js/gestures.js?v=8.4.47",
+      "./js/help-data.js": "./js/help-data.js?v=8.4.47",
+      "./js/help-page.js": "./js/help-page.js?v=8.4.47",
+      "./js/keywords.js": "./js/keywords.js?v=8.4.47",
+      "./js/main.js": "./js/main.js?v=8.4.47",
+      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.4.47",
+      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.4.47",
+      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=8.4.47",
+      "./js/modes/driving.js": "./js/modes/driving.js?v=8.4.47",
+      "./js/modes/edge.js": "./js/modes/edge.js?v=8.4.47",
+      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.4.47",
+      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.4.47",
+      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.4.47",
+      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.4.47",
+      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.4.47",
+      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.4.47",
+      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.4.47",
+      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.4.47",
+      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.4.47",
+      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.4.47",
+      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.4.47",
+      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.4.47",
+      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.4.47",
+      "./js/modes/events.js": "./js/modes/events.js?v=8.4.47",
+      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.4.47",
+      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.4.47",
+      "./js/modes/index.js": "./js/modes/index.js?v=8.4.47",
+      "./js/modes/island.js": "./js/modes/island.js?v=8.4.47",
+      "./js/modes/museum.js": "./js/modes/museum.js?v=8.4.47",
+      "./js/modes/park.js": "./js/modes/park.js?v=8.4.47",
+      "./js/modes/story.js": "./js/modes/story.js?v=8.4.47",
+      "./js/modes/tower.js": "./js/modes/tower.js?v=8.4.47",
+      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.4.47",
+      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.4.47",
+      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.4.47",
+      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.4.47",
+      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.4.47",
+      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.4.47",
+      "./js/modes/wizard.js": "./js/modes/wizard.js?v=8.4.47",
+      "./js/packs.js": "./js/packs.js?v=8.4.47",
+      "./js/play-guard.js": "./js/play-guard.js?v=8.4.47",
+      "./js/site.js": "./js/site.js?v=8.4.47",
+      "./js/sound-rules.js": "./js/sound-rules.js?v=8.4.47",
+      "./js/speech.js": "./js/speech.js?v=8.4.47",
+      "./js/stats.js": "./js/stats.js?v=8.4.47",
+      "./js/storage.js": "./js/storage.js?v=8.4.47",
+      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.4.47",
+      "./js/turning.js": "./js/turning.js?v=8.4.47",
+      "./js/update-alert.js": "./js/update-alert.js?v=8.4.47",
+      "./js/version.js": "./js/version.js?v=8.4.47",
+      "./js/voice-text.js": "./js/voice-text.js?v=8.4.47",
+      "./js/voice.js": "./js/voice.js?v=8.4.47",
+      "./js/wetworker.js": "./js/wetworker.js?v=8.4.47"
     }
   }
   </script>
   <!-- end of versions -->
-  <script type="module" src="js/site.js?v=8.4.46"></script>
-  <script type="module" src="js/update-alert.js?v=8.4.46"></script>
+  <script type="module" src="js/site.js?v=8.4.47"></script>
+  <script type="module" src="js/update-alert.js?v=8.4.47"></script>
 </body>
 </html>

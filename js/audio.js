@@ -486,6 +486,22 @@ function fixedStereo(node) {
   return node;
 }
 
+// (8.4.47, Russell, 7 December 2026: the static "can still occur, especially during long sessions".) An
+// echo (a ConvolverNode) is the heaviest thing in the game's sound: the browser keeps a whole reverb
+// engine behind each one, with memory and threads of its own. The game makes new ones all through a long
+// session (a labyrinth's variation of its room, each area of a world as you come near it, Bella's own
+// echo after every silence) and unplugs the old ones; but an unplugged echo's reverb engine is only
+// freed when the browser next clears out its memory, which on a phone can be a long while, so over a
+// long session, and in a world most of all, dead echoes could pile up by the hundred. An echo that has
+// been unplugged for good now hands its reverb back at once: its impulse is taken out, which frees it
+// there and then. Nothing that can be heard changes: it is only ever done to an echo already unplugged.
+// On trial: its effect can be heard only on an iPhone.
+export function dropEcho(node) {
+  if (!node) return;
+  try { node.disconnect(); } catch (e) { /* gone */ }
+  try { node.buffer = null; } catch (e) { /* a browser that will not have it: freed with the node, as before */ }
+}
+
 // Remembered targets of the gains and panners, and when they were sent, so an
 // unchanged or barely changed value is not sent to the audio thread again (see
 // Voice._set, _place).
@@ -677,11 +693,23 @@ export class AudioEngine {
   // STOPPED_FOR_SURE_MS: about a second of real silence. Sound a phone has truly taken away (a
   // call, another app, the lock screen) has been stopped far longer than that by the time you
   // touch the screen, and is brought back as before.
-  // Never a hiccup: an engine the phone itself calls stopped or interrupted, and the ten seconds
-  // after the page has been out of sight or come back (the lock screen, another app), when the
-  // clock has not been watched and the first touch must be able to bring the sound back.
+  // Never a hiccup: the ten seconds after the page has been out of sight or come back (the lock
+  // screen, another app), when the clock has not been watched and the first touch must be able to
+  // bring the sound back. (8.2.30 to 8.4.46: nor an engine the phone itself called stopped or
+  // interrupted; see below.)
+  // (8.4.47, Russell, 7 December 2026: "the fix worked but it can still occur, especially during long
+  // sessions, or when there is a lot of voice switching".) One way was left open. Once the phone's own voice
+  // has spoken (a menu line, "Game paused", the game over), an iPhone can go on calling the game's sound
+  // 'interrupted' while it plays on (see `flowing`), and an engine called that was "never a hiccup": for the
+  // rest of that run every moment the sound's clock merely looked stopped, as it does while the phone turns
+  // the game down or up again around its own voice, was answered at the next touch as before 8.2.30, with a
+  // resume at a swipe and a spare engine made at a tap, the very things that bring the static. Now the rule
+  // is the same whatever the phone calls the engine: nothing is asked and nothing is made until the sound
+  // has stood still for STOPPED_FOR_SURE_MS. Sound truly taken away has been stopped far longer than that
+  // by the next touch, and the ten seconds after the page was out of sight are still answered at once.
+  // On trial: it cannot be heard anywhere but on an iPhone.
   get _hiccup() {
-    if (!this.keepsEngine || this.ctx.state !== 'running') return false;
+    if (!this.keepsEngine) return false;
     if (performance.now() - (this._awayAt || -1e9) < 10000) return false;
     return this.stoppedFor < STOPPED_FOR_SURE_MS;
   }
@@ -1241,6 +1269,12 @@ export class AudioEngine {
       this.irBuffers.set(k, buf);
       this.pending.delete('ir:' + k);
       return buf;
+    }, (err) => {
+      // (8.4.47, bug review) An echo that could not be decoded was remembered as still on its way for
+      // good, so it was never tried again and its room stayed without that echo until the page was opened
+      // afresh. Forgotten now, as a sound's own failed decoding is (_decode): the next asking tries again.
+      this.pending.delete('ir:' + k);
+      throw err;
     });
     this.pending.set('ir:' + k, p);
     return p;
@@ -1287,7 +1321,7 @@ export class AudioEngine {
         // so the node goes only once nothing live feeds it any more.
         const retire = () => {
           if ([...this.live].some((v) => v.wet && v.wet.conv === node)) setTimeout(retire, 6000);
-          else { try { node.disconnect(); } catch (e) { /* gone */ } }
+          else dropEcho(node);     // (8.4.47: and its reverb handed back at once)
         };
         setTimeout(retire, 6000);
       }
@@ -1662,7 +1696,7 @@ export class AudioEngine {
       const retire = () => {
         if (!now && [...this.live].some((v) => v.areaMix && v.areaMix[id])) { setTimeout(retire, 4000); return; }
         try { b.gain.disconnect(); } catch (e) { /* gone */ }
-        if (b.conv) { try { b.conv.disconnect(); } catch (e) { /* gone */ } }
+        if (b.conv) dropEcho(b.conv);     // (8.4.47: and its reverb handed back at once)
       };
       // `now`: the world has ended and is muted, so the old rooms go at once
       // instead of ringing on beside the next world's (a convolver each: on a

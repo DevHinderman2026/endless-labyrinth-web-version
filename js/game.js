@@ -1484,6 +1484,11 @@ export class Game {
     this.pausedVoices = [];
     this.isPaused = false;
     for (const m of MODES) if (m.stopAll) m.stopAll(this);
+    // (8.4.47, bug review) A sound a mode was holding when the run ended (a character's line held while
+    // they cried out, a ride's rush, a fall's scream) can never carry on now. Each mode lets go of its
+    // own; any one that slipped through is stopped here, so that none stays held, silent, for the rest
+    // of the visit, taking up a place among the sounds that may play at once.
+    if (this.audio.live) for (const v of [...this.audio.live]) if (v.paused) v.stop();
     // (6.3.7) A run has ended: the next one starts on a fresh sound engine, made at
     // the first tap on the main menu (see freshSoundWanted and AudioEngine.fresh).
     this.soundStale = true;
@@ -1838,6 +1843,10 @@ export class Game {
   _checkSound() {
     const a = this.audio;
     if (a.flowing) return;
+    // (8.4.47) On an iPhone a hiccup is not answered (js/audio.js _hiccup), so this touch asked nothing of
+    // the sound: there is nothing yet to have failed, and the phone's own voice must not speak in the
+    // middle of a run for a hiccup that mends itself. Sound truly stopped is told at the next touch.
+    if (a._hiccup) return;
     setTimeout(() => {
       const now = performance.now();
       if (a.flowing || now - (this.soundNoticeAt || -1e9) < 15000) return;

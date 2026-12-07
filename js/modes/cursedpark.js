@@ -1480,7 +1480,8 @@ const mixin = {
       report() {
         const s = Math.max(0, Math.trunc(game.timeLeft));
         const pk = game.pk;
-        const text = `The curse is lifted. ${pk.won} of ${pk.count} attractions. ${s} seconds. ${cp.lives} lives, ${cp.shots} shots.`;
+        // (8.4.47, bug review: "1 second", "1 life", "1 shot"; with one life left the voice said "1 lives".)
+        const text = `The curse is lifted. ${pk.won} of ${pk.count} attractions. ${s} ${plural(s, 'second')}. ${cp.lives} ${plural(cp.lives, 'life', 'lives')}, ${cp.shots} ${plural(cp.shots, 'shot')}.`;
         game._report(text);
       },
       status() { return `The Cursed Park. Free park. ${Math.max(0, Math.trunc(game.timeLeft))} seconds.`; },
@@ -1614,7 +1615,7 @@ const mixin = {
     }
     if (cp.wz) {
       let text = `Round ${cp.level}.`;
-      if (cp.brk) text += ` Break, ${Math.max(0, Math.ceil(cp.brk.t))} seconds.`;
+      if (cp.brk) { const s = Math.max(0, Math.ceil(cp.brk.t)); text += ` Break, ${s} ${plural(s, 'second')}.`; }     // (8.4.47: "1 second")
       else if (f && !f.down) text += ` ${toGo} ${plural(toGo, 'hit')} to go.`;
       text += ` ${cp.lives} ${plural(cp.lives, 'life', 'lives')}. ${cp.shots} ${plural(cp.shots, 'shot')}. ${cp.score} ${plural(cp.score, 'round')} won.`;
       this._report(text);
@@ -1626,7 +1627,7 @@ const mixin = {
       return;
     }
     let text = `Level ${cp.level}.`;
-    if (cp.brk) text += ` Break, ${Math.max(0, Math.ceil(cp.brk.t))} seconds.`;
+    if (cp.brk) { const s = Math.max(0, Math.ceil(cp.brk.t)); text += ` Break, ${s} ${plural(s, 'second')}.`; }     // (8.4.47: "1 second")
     else if (cp.fight) text += ' The wizard.';
     else { const left = this._cpAlive().length; const more = this._cpToCome(); text += ` ${left} ${plural(left, 'ride')} hunting.`; if (more) text += ` ${more} to come.`; }
     text += ` ${cp.lives} ${plural(cp.lives, 'life', 'lives')}. ${cp.shots} ${plural(cp.shots, 'shot')}. Score ${cp.score}.`;
@@ -1700,7 +1701,7 @@ export function cpInput(game, g) {
   if (!cp) return;
   if (g === 'clock') {
     if (cp.chaos) { const s = Math.trunc(game.timeLeft); game.tts.speak(`${s} second${s === 1 ? '' : 's'} remaining.`, { interrupt: true }); return; }
-    if (cp.brk) { const s = Math.max(0, Math.ceil(cp.brk.t)); game.tts.speak(`Break, ${s} seconds.`, { interrupt: true }); return; }
+    if (cp.brk) { const s = Math.max(0, Math.ceil(cp.brk.t)); game.tts.speak(`Break, ${s} ${plural(s, 'second')}.`, { interrupt: true }); return; }     // (8.4.47: "1 second")
     game.tts.speak(`No clock here. ${cp.lives} ${plural(cp.lives, 'life', 'lives')}.`, { interrupt: true });
     return;
   }
@@ -1737,7 +1738,7 @@ export default {
     const cp = game.cp;
     if (!cp) return 'The Cursed Park.';
     if (cp.inPark && game.pk && game.pk.free) return game.pk.free.status.call(game);
-    return `The Cursed Park. Level ${cp.level}. ${cp.lives} lives. ${cp.shots} shots. Score ${cp.score}.`;
+    return `The Cursed Park. Level ${cp.level}. ${cp.lives} ${plural(cp.lives, 'life', 'lives')}. ${cp.shots} ${plural(cp.shots, 'shot')}. Score ${cp.score}.`;     // (8.4.47: "1 life", "1 shot")
   },
   boards: [{ key: BOARD, label: 'The Cursed Park', fmt: (v) => `${v} ${v === 1 ? 'ride' : 'rides'}` }],
   help: { sections: HELP_SECTIONS, demos: HELP_DEMOS },

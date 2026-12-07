@@ -315,7 +315,7 @@ const ult = await page.evaluate(async () => {
   // ---- the world's length, and the countdown
   const lens = [];
   for (let i = 0; i < 60; i++) { u.worldTime = 0.01; g.updateUltimateMode(0.02); calm(); lens.push(u.worldLen); if (i % 10 === 9) await new Promise((r) => setTimeout(r, 200)); }
-  out.lens = { min: Math.min(...lens), max: Math.max(...lens), under150: lens.filter((x) => x < 105).length, over270: lens.filter((x) => x > 165).length };     // (8.4.34: the low and high ends of a minute and a half to three; names kept)
+  out.lens = { min: Math.min(...lens), max: Math.max(...lens), under150: lens.filter((x) => x < 75).length, over270: lens.filter((x) => x > 105).length };     // (8.4.39: the low and high ends of one to two minutes; names kept)
   calm();
   L.played.length = 0;
   u.worldTime = 5.5;
@@ -367,7 +367,7 @@ const ult = await page.evaluate(async () => {
   u.safe = 999;
   return out;
 });
-check(String(ult.WORLD_SECONDS) === '90,180' && ult.lens.min >= 90 && ult.lens.max <= 180 && ult.lens.under150 > 0 && ult.lens.over270 > 0, 'Ultimate: a world lasts a random minute and a half to three minutes (8.4.34; two to five until then): ' + JSON.stringify(ult.lens));
+check(String(ult.WORLD_SECONDS) === '60,120' && ult.lens.min >= 60 && ult.lens.max <= 120 && ult.lens.under150 > 0 && ult.lens.over270 > 0, 'Ultimate: a world lasts a random one to two minutes (8.4.39; a minute and a half to three in 8.4.34): ' + JSON.stringify(ult.lens));
 check(ult.beeps === 5 && ult.regenerated, `the five countdown beeps before a new world: ${ult.beeps}`);
 check(ult.air && ult.air.placed === 1 && (ult.air.orig === 1 || ult.air.wide === 2), 'an area\'s air: the placed copy is one channel, the wide copy inside keeps both: ' + JSON.stringify(ult.air));
 check(ult.placedCount > 0 && ult.placedStereo.length === 0, `every placed sound in the world plays one channel (${ult.placedCount} placed): ` + JSON.stringify(ult.placedStereo));

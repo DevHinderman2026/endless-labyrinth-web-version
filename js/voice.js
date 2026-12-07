@@ -58,6 +58,15 @@ export const VOICE_TAIL_MOST = 6.0;
 
 const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 
+// (8.4.47) An echo unplugged for good hands its reverb back to the browser at once, rather than whenever
+// the browser next clears out its memory (js/audio.js dropEcho has the whole of it; the same few lines
+// here, so this file needs nothing of the sound engine's).
+function dropEcho(node) {
+  if (!node) return;
+  try { node.disconnect(); } catch (e) { /* gone */ }
+  try { node.buffer = null; } catch (e) { /* a browser that will not have it: freed with the node, as before */ }
+}
+
 // ------------------------------------------------------------------ the recordings
 // The voice packs' entries, decoded when asked for and kept within KEEP_BYTES.
 export class VoiceLibrary {
@@ -279,7 +288,7 @@ export class GameVoice {
   // An echo she no longer speaks in (another room, another sound engine): unplugged when its
   // tail is over.
   _retire(echo) {
-    setTimeout(() => { try { echo.node.disconnect(); } catch (e) { /* gone */ } }, this._tailMs(echo));
+    setTimeout(() => dropEcho(echo.node), this._tailMs(echo));     // (8.4.47: and its reverb handed back at once, dropEcho above)
   }
 
   // A line's own nodes, unplugged.
@@ -307,7 +316,9 @@ export class GameVoice {
     clearTimeout(this.resetTimer);
     this.resetTimer = null;
     for (const line of [...this.lines]) this._clearLine(line);
-    if (this.echo) { try { this.echo.node.disconnect(); } catch (e) { /* gone */ } }
+    // (8.4.47: the echo's reverb is handed back to the browser at once too, rather than whenever it next
+    // clears out its memory: dropEcho above. When and how she resets is unchanged.)
+    if (this.echo) dropEcho(this.echo.node);
     this.echo = null;
     this.resets += 1;
     return true;

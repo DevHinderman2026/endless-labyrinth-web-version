@@ -277,21 +277,28 @@ const pools = await page.evaluate(async () => {
   // (8.4.42) The edge stops you once (8.4.43: when you run): a running step straight at it leaves you where you stand, with a splash and a warning.
   g.muSaid = []; mu.warnCool = 9; mu.warnNear = true;
   const placedE = t.placed.length; const playedE = t.played.length;
-  g.strideStepping = 'up'; g.input('up'); g.strideStepping = null;
+  g.stride = { dir: 'up', every: 0.2, t: 0 }; g.strideStepping = 'up'; g.input('up'); g.strideStepping = null;
   await t.frames(0.2);
   const edge = { state: g.state, still: Math.abs(g.playerPos[1] - 6) < 0.01 && Math.abs(g.playerPos[0]) < 0.01,
     splash: t.placed.slice(placedE).some(([n]) => n === 'evt_water_splash') || t.played.slice(playedE).includes('evt_water_splash'),
     warned: (g.muSaid || []).some((id) => /\.pool\./.test(id)) };
-  g.input('up');           // then a walking step: into the pool
+  // (8.4.47) A swipe, as the gestures send it (the first step of a run, then the lift): a walking step, never
+  // stopped at an edge. Tried from the far side of the pool, where no edge has stopped you yet.
+  const stoppedHere = mu.edgeStop;
+  mu.edgeStop = null;
+  const hadRun = !!g.stride;
+  g.stride = null;
+  g.input('run_start'); g.input('stride_end');
   await t.frames(0.2);
-  return { heard, warnedEarly, warned, besideQuiet, behindQuiet, facingWarned, round, edge, state: g.state, said: t.said.slice(-2) };
+  return { heard, warnedEarly, warned, besideQuiet, behindQuiet, facingWarned, round, edge, stoppedHere: !!stoppedHere, hadRun, state: g.state, said: t.said.slice(-2) };
 });
 check(pools.heard, 'a pool bubbles where it lies');
 check(!pools.warnedEarly && pools.warned, 'the character warns you a step from its edge, not before');
 check(pools.besideQuiet && pools.behindQuiet && pools.facingWarned, 'a pool beside you or behind you is not called ahead; facing it, it is (7.2.1)');
 check(pools.round.state === 'museum' && pools.round.out && pools.round.moved, 'a pool off to your side, its edge across your way: you walk round it (7.2.10)');
 check(pools.edge.state === 'museum' && pools.edge.still && pools.edge.splash && pools.edge.warned, `(8.4.42, 8.4.43) running, the edge stops you once: a running step at a pool leaves you at its edge, with a splash and the character's warning: ${JSON.stringify(pools.edge)}`);
-check(pools.state === 'game_over', 'then a walking step straight into the pool ends the run: ' + pools.said.join(' | '));
+check(pools.stoppedHere && !pools.hadRun, `the edge that stopped you is remembered, and your run has ended there: ${JSON.stringify({ stopped: pools.stoppedHere, run: pools.hadRun })}`);
+check(pools.state === 'game_over', '(8.4.47) then a swipe (one walking step, as the gestures send it) straight into the pool ends the run, with no edge stop: ' + pools.said.join(' | '));
 check(pools.said.some((s) => /bottomless pool/.test(s) && /freed 0 souls/.test(s)), 'and the score is souls freed');
 
 // ------------------------------------------------------------------ the creatures
@@ -654,7 +661,7 @@ const chaos = await page.evaluate(async () => {
   g._face(0, true);
   g.towerHp = 120;
   // (8.4.42) The character is in the middle of a memory: it is held while they cry out and Bella says your health, then carries on.
-  g.strideStepping = 'up'; g.input('up'); g.strideStepping = null; await t.frames(0.1);
+  g.stride = { dir: 'up', every: 0.2, t: 0 }; g.strideStepping = 'up'; g.input('up'); g.strideStepping = null; await t.frames(0.1);
   r.edgeFirst = g.state === 'museum' && g.towerHp === 120;
   const sp = mu2.speaker; const story = g._muLine('memory', 1);
   for (let i = 0; i < 40 && g._muTalking(); i++) await t.frames(0.1);
@@ -682,7 +689,7 @@ const chaos = await page.evaluate(async () => {
   for (const c of mu2.creatures) { c.x = 38; c.y = 38; }
   g.towerHp = 40;
   g.playerPos = [0, 5]; g._face(0, true);
-  g.strideStepping = 'up'; g.input('up'); g.strideStepping = null; await t.frames(0.1);
+  g.stride = { dir: 'up', every: 0.2, t: 0 }; g.strideStepping = 'up'; g.input('up'); g.strideStepping = null; await t.frames(0.1);
   r.edgeAgain = g.state === 'museum';
   mu2.edgeStop = null;     // (no edge stop before it: a walking step still takes you straight in)
   g.input('up'); await t.frames(0.2);

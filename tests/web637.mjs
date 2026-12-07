@@ -65,8 +65,9 @@ const out = await page.evaluate(() => {
   return r;
 });
 check(out.state === 'ultimate' && out.chaos, 'a chaos world stage to test with: ' + JSON.stringify(out));
-check(JSON.stringify(out.rides) === JSON.stringify([30, 25, 20, 15, 10, 10]), `six rides, two slides counting together, give 30, 25, 20, 15, 10, 10: ${JSON.stringify(out.rides)}`);
-check(out.newWorld === 30, `a new world starts again at 30: ${out.newWorld}`);
+// (8.4.47: brought up to 8.4.32's halved reward: 15, 12.5, 10, 7.5, 5, 5, counted here to the whole second; 30, 25, 20, 15, 10, 10 until then.)
+check(JSON.stringify(out.rides) === JSON.stringify([15, 13, 10, 8, 5, 5]), `six rides, two slides counting together, give 15, 12.5, 10, 7.5, 5, 5 (8.4.32): ${JSON.stringify(out.rides)}`);
+check(out.newWorld === 15, `a new world starts again at 15: ${out.newWorld}`);
 check(out.ultimate === 0, `Ultimate Mode itself gets no time from a ride: ${out.ultimate}`);
 check(errors.length === 0, 'no errors in the page: ' + errors.slice(0, 3).join(' | '));
 await browser.close();

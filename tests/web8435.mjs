@@ -123,6 +123,30 @@ const island = await page.evaluate(async () => {
 });
 check(island.saved === 77, `Island Mode's score is on the board as the run goes (${island.saved}, ${island.state})`);
 
+// (8.4.47) Time won in a world (a glass case's sixty seconds, say) that moves its end into the run's last
+// twenty seconds: the world lasts to the run's end, so its count never sounds over the run's own.
+await page.evaluate(() => { const g = window.__el.game; if (g.playing) { g.input('back'); g.input('yes'); } });
+await page.waitForFunction(() => window.__el.game.state === 'menu');
+const won = await page.evaluate(async () => {
+  const g = window.__el.game;
+  g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
+  const u = g.ut;
+  const beeps = [];
+  const play = g.audio.play.bind(g.audio); g.audio.play = (n, o) => { if (n === 'countdown_high') beeps.push(+(600 - u.elapsed).toFixed(1)); return play(n, o); };
+  u.compass.frozen = false;
+  // 75 seconds of the run left, and a world with 5 of its own: a case's sixty seconds would end it with 10 of the run left.
+  u.elapsed = 525; u.worldTime = 5.5; u.lastWorld = false; u.lastCount = -1;
+  for (let i = 0; i < 10; i++) { u.hp = 100; u.safe = 1; g.frame(1 / 30); }
+  const before = { last: u.lastWorld, world: u.worldNo };
+  u.worldTime += 60; u.lastCount = -1;
+  for (let i = 0; i < 30 * 80 && g.state === 'ultimate'; i++) { u.hp = 100; u.safe = 1; g.frame(1 / 30); }
+  g.audio.play = play;
+  return { before, last: u.lastWorld, sameWorld: u.worldNo === before.world, late: beeps.filter((t) => t <= 20).length, early: beeps.filter((t) => t > 60).length, state: g.state };
+});
+check(!won.before.last && won.last && won.sameWorld && won.late === 0 && won.state === 'wizard',
+  `(8.4.47) time won in a world that moves its end into the run's last twenty seconds: it lasts to the run's end, with no count of its own there: ${JSON.stringify(won)}`);
+await page.evaluate(() => { const g = window.__el.game; if (g.cp) g.cp.done = true; g.triggerGameOver(); g.input('enter'); });
+
 const real = errors.filter((e) => !/github|CORS|Failed to fetch/i.test(e));
 check(real.length === 0, 'no page errors' + (real.length ? ': ' + real.slice(0, 3).join(' | ') : ''));
 await browser.close();

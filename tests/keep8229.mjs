@@ -94,15 +94,26 @@ const h0 = await st();
 const h1 = await page.evaluate(() => { const a = window.__el.game.audio; a.resume(); a.wake(false); a.wake(true); return { spare: !!a._spare, waking: !!a.waking, hiccup: a._hiccup, forMs: Math.round(a.stoppedFor) }; });
 check(h1.hiccup === true && (await asks()) === 0 && !h1.spare && !h1.waking && (await st()).made === h0.made,
   `the clock has only just been seen to stand still (${h1.forMs} ms): a swipe and a tap ask nothing of the engine and make no spare one`);
-// The phone itself calls the engine interrupted: that is not a hiccup.
+// (8.4.47) The phone itself calls the engine interrupted, as an iPhone can go on doing after its own voice
+// has spoken while the sound plays on: the same rule holds. (8.2.30 to 8.4.46 answered it at once.)
 const h2 = await page.evaluate(() => {
   const a = window.__el.game.audio;
   Object.defineProperty(a.ctx, 'state', { get: () => 'interrupted', configurable: true });
+  const before = window.__resumes;
   const out = { hiccup: a._hiccup };
+  a.resume(); a.wake(false); a.wake(true);
+  out.asked = window.__resumes - before; out.spare = !!a._spare; out.waking = !!a.waking;
+  // Stood still for a second while called interrupted: answered, as sound truly taken away must be.
+  const was = a._stoppedAt;
+  a._stoppedAt = performance.now() - 1000;
+  out.sureHiccup = a._hiccup;
+  a._stoppedAt = was;
   delete a.ctx.state;
   return out;
 });
-check(h2.hiccup === false, 'an engine the phone calls interrupted is not a hiccup: it is brought back at once, as before');
+check(h2.hiccup === true && h2.asked === 0 && !h2.spare && !h2.waking,
+  `(8.4.47) an engine the phone calls interrupted, its clock only just seen to stand still: nothing is asked of it and no spare is made either: ${JSON.stringify(h2)}`);
+check(h2.sureHiccup === false, '(8.4.47) called interrupted and stood still for a second: that is answered');
 // The page has just come back into sight: not a hiccup either.
 const h3 = await page.evaluate(() => { const a = window.__el.game.audio; document.dispatchEvent(new Event('visibilitychange')); const out = { hiccup: a._hiccup }; a._awayAt = 0; return out; });
 check(h3.hiccup === false, 'nor is the first ten seconds after the page has been out of sight (the lock screen, another app)');

@@ -1310,7 +1310,8 @@ const mixin = {
     if (this.islandRide) {
       this._report(`Riding the elevator ${this.islandRide.dir}.`, this.chaosMode);
     } else if (this.islandPhase === 'seabed') {
-      const bits = [`${Math.max(0, Math.trunc(this.islandAir))} seconds of air.`, shots, key];
+      const air = Math.max(0, Math.trunc(this.islandAir));
+      const bits = [`${air} second${air === 1 ? '' : 's'} of air.`, shots, key];     // (8.4.47, bug review: "1 second of air")
       if (this.islandCarryingDiver) bits.push('Diver with you.');
       this._report(bits.join(' '), this.chaosMode);
     } else {

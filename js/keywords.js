@@ -175,6 +175,8 @@ const PHRASES = [
   [/\bA two-finger tap fires\b/g, 'Space fires'],
   [/\bA two-finger tap (throws|plays|sends|puts)\b/g, 'Space $1'],
   [/\bA double tap repeats\b/g, 'Enter repeats'],
+  // (8.4.47, bug review: The Museum's Bottomless Pools topic, since 8.4.43, said "one swipe at a time" on a computer.)
+  [/\bWalk into a pool, one swipe at a time\b/g, 'Walk into a pool, one press of the up arrow at a time'],
   [/\bswipe in the same order\b/g, 'press the arrows in the same order'],
   [/\bA wrong or late swipe\b/g, 'A wrong or late arrow'],
   [/\bwhat a two-finger tap hits\b/g, 'what Space hits'],

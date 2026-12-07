@@ -464,7 +464,11 @@ const worldWalls = await page.evaluate(async () => {
   };
   // (Each sound with the level it was given and whether it has a place in the world.)
   const tryStep = (deg) => { T.face(deg); T.played.length = 0; const p = [...g.playerPos]; g.input('up'); return { dx: +(g.playerPos[0] - p[0]).toFixed(4), dy: +(g.playerPos[1] - p[1]).toFixed(4), sounds: T.played.filter(([n]) => /^wall$|^boundary$|^step_/.test(n)).map(([n, o, v]) => [n.replace(/_\d$/, ''), v ? +Math.max(v.l, v.r).toFixed(2) : null, !!o.pos, o.pos ? o.pos.map((x) => +x.toFixed(2)) : null]) }; };
-  if (against('battle') || against('tower') || against('labyrinth')) {
+  // (8.4.47: a world can be made with no walled area at all (safe zones and an island alone), and these four
+  // checks then failed for want of a wall. Another world is made until one has a wall to walk into.)
+  let walled = against('battle') || against('tower') || against('labyrinth');
+  for (let i = 0; i < 40 && !walled; i++) { g._utNewWorld(false); walled = against('battle') || against('tower') || against('labyrinth'); }
+  if (walled) {
     out.kind = u.area.kind;
     out.square = tryStep(0);
     out.slide = tryStep(40);

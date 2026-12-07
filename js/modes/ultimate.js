@@ -1733,6 +1733,14 @@ const mixin = {
     this._utCompassClock(dt);
     // The regeneration countdown runs whatever else is happening (the compass too).
     u.worldTime -= dt;
+    // (8.4.47, bug review) Time won in a world (a glass case, a chest, a gift, the world's mercy) could move
+    // its end into the run's last RUN_LAST_WORLD seconds, where a world is not to end (8.4.35): its five-beep
+    // count then sounded over the run's own, and a new world began for a few seconds. Such a world now lasts
+    // to the end of the run, as one that began that late always has (_utBeginWorld).
+    if (!u.chaos && !this.utNoClock && !u.lastWorld && (RUN_SECONDS - u.elapsed) - u.worldTime < RUN_LAST_WORLD) {
+      u.lastWorld = true;
+      u.worldTime = Math.max(u.worldTime, RUN_SECONDS - u.elapsed + COUNT_FROM + FADE_OUT + 1);
+    }
     // Nothing says how long is left: the five-second count is the only warning.
     const left = Math.ceil(u.worldTime);
     if (left >= 1 && left <= COUNT_FROM && left !== u.lastCount && !u.lastWorld) {

@@ -90,7 +90,8 @@ export default {
   status(game) {
     const cp = game.cp;
     if (!cp) return 'Wizard.';
-    return `Wizard. Round ${cp.level}. ${cp.lives} lives. ${cp.shots} shots. ${cp.score} rounds won.`;
+    // (8.4.47, bug review: "1 life", "1 shot", "1 round won"; the screen's line said "1 lives".)
+    return `Wizard. Round ${cp.level}. ${cp.lives} ${plural(cp.lives, 'life', 'lives')}. ${cp.shots} ${plural(cp.shots, 'shot')}. ${cp.score} ${plural(cp.score, 'round')} won.`;
   },
   boards: [{ key: WZ_BOARD, label: 'Wizard', fmt: (v) => `${v} ${v === 1 ? 'round' : 'rounds'}` }],
   help: { sections: HELP_SECTIONS, demos: HELP_DEMOS },

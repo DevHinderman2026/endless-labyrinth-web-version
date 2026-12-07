@@ -937,7 +937,11 @@ const mixin = {
     // (8.4.43, Russell: "when you walk into a pool, you should just fall in. It's when you're running.")
     // Only a running step is stopped at the edge, told from a walking one as the Abyss does: a step of a
     // run (a slide held, game.strideStepping 'up'). A step you swipe, or a backward walk, takes you in.
-    if (!shoved && this.strideStepping !== 'up') return false;
+    // (8.4.47, bug review) A swipe arrives as the first step of a run too (js/gestures.js sends run_start
+    // for a swipe and for a held slide alike; game.js _strideInput), so until now every swipe counted as
+    // running and was stopped at the edge. A run is a held slide's steps after its first, as in the Abyss
+    // (abyss.js _abStep): `stride` is set only once the first step has been taken.
+    if (!shoved && !(this.strideStepping === 'up' && this.stride)) return false;
     if (mu.edgeStop === pool && !shoved) return false;
     mu.edgeStop = pool;
     this.stride = null;
@@ -1397,7 +1401,9 @@ const mixin = {
     const w = this._walkArena(dir, MU_STEP, MU_HALF, { sound: false });
     if (!w) return;
     const ahead = this._muPoolOn(w[0], w[1], true);
-    if (ahead) { if (this._muEdgeStop(ahead)) return; this._muFall(ahead, w[1]); return; }
+    // (8.4.47, bug review: the step along the fence had already been taken when the edge stopped you, so you
+    // were left standing in the pool's water rather than at its edge. Stopped, you are back where you stood.)
+    if (ahead) { if (this._muEdgeStop(ahead)) { this.playerPos = [...w[0]]; return; } this._muFall(ahead, w[1]); return; }
     mu.edgeStop = null;     // (8.4.42) a step that took you into no pool: the next edge stops you again
     // One off to a side: you walk round its edge instead.
     if (this._muPoolOn(w[0], w[1])) {
@@ -1478,6 +1484,12 @@ const mixin = {
     for (const c of mu.creatures) if (c.voice) { c.voice.stop(); c.voice = null; }
     const sp = mu.speaker;
     for (const k of ['voice', 'beacon']) if (sp[k]) { sp[k].stop(); sp[k] = null; }
+    // (8.4.47, bug review) A memory held while they cried out after your fall (8.4.42, Chaos's museums) was
+    // never let go when the museum ended before it carried on (the clock ran out, the run was quit, or you
+    // went through the door): held for good, silent, it took up one of the places for sounds for the rest
+    // of the visit. It is stopped with everything else of theirs.
+    if (sp.held && sp.held.voice) { try { sp.held.voice.stop(); } catch (e) { /* gone */ } }
+    sp.held = null; sp.resume = false;
     if (mu.door && mu.door.voice) { mu.door.voice.stop(); mu.door.voice = null; }
     if (all) {
       if (mu.amb && mu.amb.voice) mu.amb.voice.stop();
