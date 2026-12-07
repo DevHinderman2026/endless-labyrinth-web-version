@@ -110,12 +110,12 @@ const park = await page.evaluate(async () => {
   // A mistake: ten seconds.
   let tl = g.timeLeft; g._pkWhistle(); out.ten = Math.round(tl - g.timeLeft);
   // The machine.
-  pk.held = 20; g._pkPlaceMachine();
+  pk.held = 22; g._pkPlaceMachine();     // (8.4.32: 22, with Mistake forgiven at 7, so the rest goes as before)
   out.machinePlaced = !!pk.machine && pk.attractions.every((a) => Math.hypot(a.pos[0] - pk.machine.pos[0], a.pos[1] - pk.machine.pos[1]) >= P.PK_APART - 0.01);
   await t.frames(0.3);
   out.beacon = !!(pk.machine.voice && pk.machine.voice.busy);
   g.playerPos = [...pk.machine.pos]; await t.frames(0.1);
-  out.open = g.state === 'park_machine' && /^Token machine\. You have 20 tokens\. Swipe up and down to choose, double tap to buy, triple tap to leave\. Next attraction easier: 5 tokens\.$/.test(t.last());
+  out.open = g.state === 'park_machine' && /^Token machine\. You have 22 tokens\. Swipe up and down to choose, double tap to buy, triple tap to leave\. Next attraction easier: 5 tokens\.$/.test(t.last());
   tl = g.timeLeft; await t.frames(2.0); out.clockStops = g.timeLeft === tl;
   g.input('down'); out.item2 = t.last();
   g.input('enter'); out.forgive = [pk.held, pk.forgive, t.last()];
@@ -156,7 +156,7 @@ check(park.clicks === 1 && park.held === 1 && park.completed === 1, `its click (
 check(park.ten === 10, `every mistake costs ten seconds: ${park.ten}`);
 check(park.machinePlaced && park.beacon, 'the machine stands apart from the attractions, heard by its own sound');
 check(park.open && park.clockStops, 'walked up to: its menu, the tokens held and the first reward; the clock stops');
-check(park.item2 === 'Mistake forgiven: 5 tokens.' && park.forgive[0] === 15 && park.forgive[1] === 1 && /^1 mistake forgiven waiting\. 15 tokens left\.$/.test(park.forgive[2]), 'Mistake forgiven, 5 tokens: ' + park.forgive[2]);
+check(park.item2 === 'Mistake forgiven: 7 tokens.' && park.forgive[0] === 15 && park.forgive[1] === 1 && /^1 mistake forgiven waiting\. 15 tokens left\.$/.test(park.forgive[2]), '(8.4.32) Mistake forgiven, 7 tokens: ' + park.forgive[2]);
 check(park.time[0] === 5 && park.time[1] === 60 && /^60 more seconds\. 5 tokens left\.$/.test(park.time[2]), 'Extra time, 10 tokens: sixty seconds: ' + park.time[2]);
 check(park.poor[0] === 5 && /^Not enough tokens\. Full time reset needs 30\. You have 5\.$/.test(park.poor[1]), 'too few tokens: it says so: ' + park.poor[1]);
 check(park.easier[0] === 0 && park.easier[1] === 1 && park.easier2 === 1, 'Next attraction easier, 5 tokens; with none left, nothing more is bought');
@@ -175,7 +175,7 @@ const misc = await page.evaluate(async () => {
   const { TM_AMB_LEVEL } = await import('./js/modes/toymemory.js');
   const { AMBIENCE_LEVEL } = await import('./js/modes/ultimate.js');
   const b = window.__el.game.tts.bella;
-  const lines = ['Token machine. You have 12 tokens. Swipe up and down to choose, double tap to buy, triple tap to leave. Next attraction easier: 5 tokens.', 'Mistake forgiven: 5 tokens.', 'Extra time, 60 seconds: 10 tokens.', 'Full time reset: 30 tokens.', 'Leave the machine.', 'Not enough tokens. Full time reset needs 30. You have 3.', 'Forgiven.', 'Made easier.', 'Back in the park.', 'The clock is back to the start. 0 tokens left.', '2 mistakes forgiven waiting. 4 tokens left.', '1 easier attraction waiting. 0 tokens left.', '60 more seconds. 5 tokens left.', 'Level 2. 1 of 4 found. 3 tokens. 1 mistake forgiven waiting. A token machine is in this park.'];
+  const lines = ['Token machine. You have 12 tokens. Swipe up and down to choose, double tap to buy, triple tap to leave. Next attraction easier: 5 tokens.', 'Mistake forgiven: 7 tokens.', 'Extra time, 60 seconds: 10 tokens.', 'Full time reset: 30 tokens.', 'Leave the machine.', 'Not enough tokens. Full time reset needs 30. You have 3.', 'Forgiven.', 'Made easier.', 'Back in the park.', 'The clock is back to the start. 0 tokens left.', '2 mistakes forgiven waiting. 4 tokens left.', '1 easier attraction waiting. 0 tokens left.', '60 more seconds. 5 tokens left.', 'Level 2. 1 of 4 found. 3 tokens. 1 mistake forgiven waiting. A token machine is in this park.'];
   return { tm: TM_AMB_LEVEL, amb: AMBIENCE_LEVEL, voice: lines.map((l) => [l, b.canSay(l)]) };
 });
 check(misc.tm === 0.68 && misc.amb === 0.8, `Toy Memory's fountain about 15 percent quieter (${misc.tm}), the other backgrounds as they were (${misc.amb})`);

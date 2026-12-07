@@ -188,10 +188,17 @@ const help = await page.evaluate(async () => {
   const classic = HELP_GROUPS.find((x) => x.name === 'Classic Modes');
   const names = classic.sections.map(([n]) => n);
   const wz = classic.sections.find(([n]) => n === 'Wizard');
-  return { order: names.join(', '), topics: wz ? wz[1].map((i) => i.title) : [] };
+  // (8.4.32) Every "... in Chaos Mode" topic is gathered into Chaos Mode's section, before its demos.
+  const ch = HELP_GROUPS.find((x) => x.name === 'Chaos Mode').sections[0][1].map((i) => i.title);
+  return { order: names.join(', '), topics: wz ? wz[1].map((i) => i.title) : [], chaos: ch };
 });
 check(/Battle Mode, Toy Memory, Wizard, Driving Mode/.test(help.order), 'its help comes after Toy Memory\'s, under Classic Modes: ' + help.order);
-check(['Wizard Rounds', 'Wizard Dodging His Bolts', 'Wizard His Rides', 'Wizard The Diving Pool', 'Wizard in Chaos Mode', 'His Aura', 'Wizard The Way Up'].every((x) => help.topics.includes(x)), 'its topics and its demos: ' + help.topics.join(', '));
+check(['Wizard Rounds', 'Wizard Dodging His Bolts', 'Wizard His Rides', 'Wizard The Diving Pool', 'His Aura', 'Wizard The Way Up'].every((x) => help.topics.includes(x)) && !help.topics.includes('Wizard in Chaos Mode'), 'its topics and its demos: ' + help.topics.join(', '));
+{ const c = help.chaos; const i = c.indexOf('Wizard in Chaos Mode'); const d = c.indexOf('Chaos Demos');
+  const moved = ['Toy Memory in Chaos Mode', 'Wizard in Chaos Mode', 'Volcanic Caves in Chaos Mode', 'Water Park in Chaos Mode', 'Find the Voice in Chaos Mode', 'The Abyss in Chaos Mode', 'The Edge in Chaos Mode', 'The Cursed Park in Chaos Mode', 'The Museum in Chaos Mode'];
+  const at = moved.map((x) => c.indexOf(x));
+  check(i > c.indexOf('Chaos Scaling') && i < d && at.every((k) => k > 0 && k < d) && at.every((k, j) => j === 0 || k > at[j - 1]),
+    '(8.4.32) every mode\'s Chaos topic is in Chaos Mode\'s section, after its own topics, before its demos, in menu order: ' + c.join(', ')); }
 
 check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();

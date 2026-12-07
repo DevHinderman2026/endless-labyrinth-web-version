@@ -282,6 +282,21 @@ function groupHelp(all) {
     if (sections.has(home)) sections.get(home).push(...items);
     else sections.set(name, [...items]);
   }
+  // (8.4.32, Russell: "all the references about chaos mode in any other mode go to Chaos Mode's
+  // section, so that it's all organized") Every mode's "... in Chaos Mode" topic is gathered into
+  // Chaos Mode's section, after its own topics and before its demos, in main menu order.
+  const chaos = sections.get('Chaos Mode');
+  if (chaos) {
+    const moved = [];
+    for (const [, names] of HELP_ORDER) for (const n of names) {
+      if (n === 'Chaos Mode' || !sections.has(n)) continue;
+      const items = sections.get(n);
+      const keep = items.filter((it) => !/ in Chaos Mode$/.test(it.title));
+      if (keep.length !== items.length) { moved.push(...items.filter((it) => / in Chaos Mode$/.test(it.title))); sections.set(n, keep); }
+    }
+    const demos = chaos.findIndex((it) => it.title === 'Chaos Demos');
+    chaos.splice(demos < 0 ? chaos.length : demos, 0, ...moved);
+  }
   const placed = new Set();
   const groups = HELP_ORDER.map(([group, names]) => ({
     name: group,
