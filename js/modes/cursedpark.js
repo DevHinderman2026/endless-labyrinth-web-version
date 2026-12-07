@@ -20,7 +20,7 @@
 // Sleeping rides make no sound at all: you hear only what is hunting you. (8.3.2, Russell) A level has
 // four rides on level 1 and one more every three levels, with no limit; they wake one after another,
 // each as one is destroyed, never more hunting at once than: 1 on levels 1 to 3, 2 on 4 to 6, 3 on 7
-// to 9, 4 on 10 to 12, 5 from level 13. Their speed: 3 units a second on level 1, a quarter more each level up
+// to 9, 4 on 10 to 12, 5 on 13 and 14, then one more every fifth level with no limit (8.4.48): 6 from 15, 7 from 20. Their speed: 3 units a second on level 1, a quarter more each level up
 // to level 8 (4.75; a walk is about 6), then no faster (8.4.16; level 15 in 8.4.14). They wake 26 to 34 steps away.
 //
 // After every ride of a level is down, a break of twenty-five seconds (8.3.6; fifteen until then), with no war horn, to collect lightning
@@ -43,7 +43,7 @@
 //
 // (8.4.0, Russell, 6 December 2026) There is no confession any more: he cannot be spared, there is no
 // wild curse and no finale. He returns every fifth level (8.4.10) for as long as you last, growing over his
-// first ten fights (5 to 14 hits; 3 to 5.25 units a second) and the same from then on.
+// first six fights (10 to 28 hits since 8.4.48, 5 to 14 before; 3 to 5.25 units a second) and the same from then on.
 //
 // Wizard (8.4.0), Battle's sub mode (js/modes/wizard.js), is played here too (cp.wz): every level is a
 // round against him, with a break of twenty-five seconds between rounds; and so is its Chaos stage.
@@ -79,12 +79,27 @@ export const CP_LIVES = 3;
 export const CP_START_SHOTS = 5;
 export const CP_KINDS = ['slide', 'bucket', 'wave', 'duck', 'dive'];
 export const CP_RIDES = [[1, 1], [4, 2], [7, 3], [10, 4], [13, 5]];   // from level, rides hunting at once
+// (8.4.48, Russell, 7 December 2026: "the rides that come at you should just keep growing infinitely"; he reached
+// a score of 1230 with 18 lives left, the park no harder after level 30.) From level 15 one more hunts you at once
+// every fifth level, after each of the wizard's fights, with no limit: 6 from level 15, 7 from 20, 10 from 35,
+// 17 from 70. Their speed is unchanged.
+export const CP_RIDES_MORE = [15, 5];
 export const CP_LEVEL_RIDES = [4, 3];          // (8.3.2) rides in a level: 4 on level 1, one more every 3 levels
 export const CP_NEXT_RIDE = 1.5;               // seconds after a ride is destroyed before the next wakes
 export const CP_SPEED = [3.0, 0.25];           // units a second on level 1, and more each level up to CP_SPEED_TOP (8.4.14, Russell; 3.5 and 0.3 uncapped in 8.4.11, 3.0 and 0.25 uncapped in 8.4.10, 2.5 and 0.25 before)
 export const CP_SPEED_TOP = 8;                 // (8.4.16, Russell: crushed past level 11; 15 in 8.4.14) the rides, the bucket and the waves stop growing at this level (4.75 units a second, a little under a walk)
 export const CP_SPEED_OTHER = [2.5, 0.25];     // (Chaos's Cursed Park stages and Wizard's rides keep 2.5 and a quarter)
 export const CP_HARD_CAP = 12;                 // (8.3.3 to 8.4.9 the mode's rides stopped growing here; now Wizard's alone)
+// (8.4.48, Russell, 7 December 2026) More rides at once, more sound at once: at 17 (level 71) the limiter was
+// holding the game down about 94% of the time, against about 20% at level 14, and a limiter that hard at work
+// crackles (8.2.0). Once more than five hunt at once (from level 15), each ride's own steady sound (its loop, a
+// duck's quacks, the diving board) is quieter in step, five over how many hunt (half at 10, under a third at
+// 17), and the whole park plays about 3 dB quieter, as Battle and Driving do (LOUD_MODE_TRIM, crowdedPark):
+// measured, the limiter then works about 5% of the time at level 36 and about 20% at level 71. Their warnings
+// (the slide's rush, the bucket's bells, a wave breaking) keep their level, and nothing changes up to level 14.
+export const CP_CROWD = 5;
+export function crowdTrim(n) { return n > CP_CROWD ? CP_CROWD / n : 1; }
+export function crowdedPark(cp) { return !!cp && !cp.chaos && !cp.wz && ridesFor(cp.level) > CP_CROWD; }
 export const CP_SPAWN = [26.0, 34.0];          // a ride wakes this far from you
 export const CP_AIM = PK_DUCK_AIM;             // a shot takes what is within about 50 degrees of straight ahead
 export const CP_THUNDER_NEAR = 5.0;           // (8.4.1) a hit's thunderclap: this near you, toward what you hit
@@ -93,7 +108,8 @@ export const CP_HURT_GRACE = 2.0;              // seconds after a hit before ano
 export const CP_BREAK = 25.0;                  // seconds of break between levels (8.3.6, Russell; 15 until then)
 export const CP_FREE_INCANT = 15.0;            // the free park's last seconds, under his rising incantation
 export const CP_BREAK_CARTS = [2, 3];          // cartridges in a break (one at a time, 8.3.1; 2 to 4 until 8.3.2)
-export const CP_FIGHT_CARTS = [3, 4];          // ... in the break before the wizard's fight (4 to 6 until 8.3.2)
+export const CP_FIGHT_CARTS = [6, 8];          // ... in the break before the wizard's fight (8.4.48, Russell: twice as many, for his doubled hits; 3 to 4 from 8.3.2, 4 to 6 before)
+export const WZ_FIGHT_CARTS = [3, 4];          // (8.4.48) Wizard's breaks: as they were
 export const CP_CART_SHOTS = [1, 2];           // (1 to 3 until 8.3.2; Chaos too)
 // (8.4.27, Russell) Wizard's own ammo: a cartridge holds three; a destroyed ride's bonus (still 1 in 5) is
 // five shots; and every round won gives two shots at once. Not The Cursed Park, not Chaos's stages.
@@ -116,6 +132,9 @@ export const CP_BONUS_CHANCE = 1 / 5;          // a destroyed ride drops shots (
 export const CP_BONUS = [1, 2];                // (2 to 3 until 8.3.2)
 export const CP_DOUBLE = 3.0;                  // seconds: two rides this close together are a double strike
 export const CP_FEATS = { clean: 1 / 25, nowaste: 1 / 20, close: 1 / 15, double: 1 / 15 };   // (8.4.11, Russell: 13 lives by level 14; 1/15, 1/12, 1/10, 1/10 in 8.4.0; 1/20, 1/16, 1/12, 1/12 in 8.3.3; 1/10, 1/8, 1/6, 1/6 in 8.3.2; 1/4, 1/3, 1/2, 1/2 before), one life a level at most
+// (8.4.48, Russell, 7 December 2026: "move extra lives that the wizard can give to every 2 levels instead of 1".)
+// A feat's life at most once in two levels: after one, none on the next level. (One a level from 8.3.3.)
+export const CP_FEAT_EVERY = 2;
 export const CP_TAUNT = 1 / 3;                 // a taunt on about one lost life in three
 // The slide.
 export const CP_SLIDE_CHARGE = 14.0;           // units: it rushes from this near
@@ -173,7 +192,11 @@ export const CP_FIGHT_GROW = 2;                // (Wizard's rounds: his Cursed P
 // down to every 10 to 20). (8.4.20, Russell: strongest at level 30, his sixth fight; ten fights, level 50,
 // from 8.4.10, one more hit and a quarter faster each fight.)
 export const CP_GROW_FIGHTS = 6;
-export const CP_GROW_HITS = [5, 7, 9, 10, 12, 14];   // (8.4.20) his hits, fight by fight, then 14 from then on
+// (8.4.48, Russell, 7 December 2026: "the wizard is too weak ... he needs double the strength".) His hits doubled
+// in The Cursed Park: 10, 14, 18, 20, 24, then 28 from level 30 on (5, 7, 9, 10, 12 and 14 from 8.4.20). His speed,
+// his chants and his distractions are unchanged. Wizard, Chaos's Wizard stages and Ultimate's final round have
+// their own hits and are unchanged.
+export const CP_GROW_HITS = [10, 14, 18, 20, 24, 28];
 // Wizard (8.4.0, Battle's sub mode): rounds against him.
 export const WZ_STATE = 'wizard';
 export const WZ_BOARD = 'wizard';
@@ -263,7 +286,11 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const TAU = Math.PI * 2;
 const at = (from, bearing, d) => [from[0] + Math.sin(bearing) * d, from[1] - Math.cos(bearing) * d];
 
-export function ridesFor(level) { let n = 1; for (const [from, k] of CP_RIDES) if (level >= from) n = k; return n; }
+export function ridesFor(level) {
+  let n = 1; for (const [from, k] of CP_RIDES) if (level >= from) n = k;
+  if (level >= CP_RIDES_MORE[0]) n += 1 + Math.floor((level - CP_RIDES_MORE[0]) / CP_RIDES_MORE[1]);     // (8.4.48)
+  return n;
+}
 export function levelRidesFor(level) { return CP_LEVEL_RIDES[0] + Math.floor((level - 1) / CP_LEVEL_RIDES[1]); }
 export function speedFor(level, [start, step] = CP_SPEED) { return start + step * Math.max(0, level - 1); }
 // The bucket: about half the regular park's speed at first (12 seconds), quicker each level.
@@ -639,6 +666,7 @@ const mixin = {
   // pool's waves, a duck's quacks, the diving board's bounces. Frozen: silent.
   _cpRideSound(r, dt) {
     if (r.frozen || !r.alive) { if (r.voice) { r.voice.fadeout(200); r.voice = null; } return; }
+    const trim = this.cp.chaos || !this.cp.lvl ? 1 : crowdTrim(this.cp.lvl.atOnce || 0);     // (8.4.48: by the level's rides at once)
     const loop = { slide: PK_STAIRS, bucket: PK_BUCKET_FILL, wave: PK_WAVES_LOOP }[r.kind];
     if (loop && this.audio.has(loop)) {
       if (r.rush && r.kind === 'slide') { if (r.voice) { r.voice.fadeout(120); r.voice = null; } }
@@ -646,18 +674,18 @@ const mixin = {
         if (!r.voice || !r.voice.busy) r.voice = this._cpPlay(loop, { loops: -1, volume: 0.0, fadeMs: 200 });
         let gain = 1.0;
         if (r.kind === 'bucket') gain = r.attack === 'bucket' && r.phase === 'fill' ? 0.6 + 0.4 * clamp(r.t / r.fill, 0, 1) : 0.75;
-        const [l, rr] = this._cpLevels(r.pos, gain);
+        const [l, rr] = this._cpLevels(r.pos, gain * trim);
         if (r.voice) r.voice.setVolume(l, rr, this._behind(r.pos));
       }
     }
     if (r.rush && r.rush.voice) { const [l, rr] = this._cpLevels(r.pos, 1.0, 60, 0.3); r.rush.voice.setVolume(l, rr, this._behind(r.pos)); }
     if (r.kind === 'duck') {
       r.quack -= dt;
-      if (r.quack <= 0) { r.quack = CP_DUCK_QUACK * uniform(0.85, 1.15); this._cpShot(PK_QUACK, r.pos, 1.0, false); }
+      if (r.quack <= 0) { r.quack = CP_DUCK_QUACK * uniform(0.85, 1.15); this._cpShot(PK_QUACK, r.pos, trim, false); }
     }
     if (r.kind === 'dive') {
       r.bounce -= dt;
-      if (r.bounce <= 0) { r.bounce = PK_BOARD_EVERY; this._cpShot(PK_BOARD, r.pos, 1.0, false); }
+      if (r.bounce <= 0) { r.bounce = PK_BOARD_EVERY; this._cpShot(PK_BOARD, r.pos, trim, false); }
     }
   },
 
@@ -966,8 +994,10 @@ const mixin = {
     const cp = this.cp;
     if (cp.chaos || cp.wz || cp.wizard !== 'free' || cp.done) return false;     // (Wizard: lives from rounds won only)
     if (cp.lvl && cp.lvl.lifeGiven) return false;     // (8.3.3) one extra life a level at most
+    if (cp.featLevel && cp.level - cp.featLevel < CP_FEAT_EVERY) return false;     // (8.4.48) and none on the level after
     if (rand() >= CP_FEATS[kind]) return false;
     if (cp.lvl) cp.lvl.lifeGiven = true;
+    cp.featLevel = cp.level;     // (8.4.48)
     // (8.3.4, Russell) He speaks first; when his line is done, the heart and the voice.
     cp.lives += 1;
     cp.lifeNews = true;
@@ -1001,7 +1031,7 @@ const mixin = {
     const fightNext = cp.wz || (cp.wizard === 'free' && isFightLevel(cp.level + 1));
     // (8.3.1, Russell: several at once were too many to find by ear) One cartridge at a time:
     // the next appears once you take the one before, as many as the break holds.
-    const n = randint(...(fightNext ? CP_FIGHT_CARTS : CP_BREAK_CARTS));
+    const n = randint(...(cp.wz ? WZ_FIGHT_CARTS : fightNext ? CP_FIGHT_CARTS : CP_BREAK_CARTS));     // (8.4.48: Wizard's own)
     cp.brk = { t: cp.wz ? WZ_BREAK : CP_BREAK, cartsLeft: n - 1 };
     this._cpPlaceCart(CP_CART_NEAR);
     // He re-casts the curse: his incantation rises across the break. (8.4.1, Russell: not in Wizard,
@@ -1661,8 +1691,8 @@ const HELP_SECTIONS = [
     { title: 'The Cursed Park', sound: null, desc: 'The Cursed Park, new in 8.3.0, is the Water Park\'s dark twin, under Dark Modes on the main menu. A wizard has cursed the park. The music, the splashing and the children are gone: there is only silence, and the rides have come alive to hunt you, each attacking the way it works in the Water Park. You carry a pistol that shoots lightning. One hit destroys a ride, with a clap of thunder. There is no clock: you have three lives, and every hit costs one. The park is endless, in levels, with more rides hunting you at once and faster in every level. A ride that is not hunting you makes no sound at all, so everything you hear is after you. A fence runs all around the park, and buzzes if you walk into it. You turn and walk as in every walking mode (see General Turning). Double tap for the level, the rides still hunting, your lives, your shots, your score and the way you are facing.' },
     { title: 'The Cursed Park The Lightning Pistol', sound: null, desc: 'Turn until a ride is centred, and fire with a two-finger tap or Space. A shot takes the nearest ride within about 50 degrees either side of straight ahead, however far away it is. A hit is the pistol\'s crackle, then a thunderclap close by, on the side of the ride, however far away it is: it is destroyed and never comes back. A miss is the crackle alone, and the shot is gone. You begin with five shots, and there is no limit to how many you can hold. Shots come in lightning cartridges, found by the game\'s usual cartridge beacon, each holding one or two shots: walk onto one to take it, and an electric charge-up tells you the shots are yours; the voice does not say how many you have, so double tap when you want to know. A destroyed ride sometimes leaves shots behind too. With no shots, the pistol clicks.' },
     { title: 'The Cursed Park The Rides', sound: null, desc: 'The water slide is heard by its staircase beacon. It closes in, then rushes at you down its chute: you hear its rush begin, and a moment later it comes. Step aside, one step to either side is enough, or shoot it first. The tipping bucket drifts toward you as it fills, louder as it fills. When it is nearly full it stops, and its bell counts down, three bells one second apart, and then it dumps: be well clear of it by then. On the first levels it fills slowly, about half as fast as in the Water Park. The wave pool rolls toward you and sends its waves: you hear each one rise, and then break. Stand still as it breaks, and it washes past; take a step just as it breaks, and it knocks you down. A duck circles you a moment, quacking, then flies straight at you: shoot it before it arrives. The diving pool cannot move, so its water spreads out toward you instead: you hear someone bouncing on its diving board at its centre, and the water lapping at its edge, the edge drawing closer. If it reaches you, you are pulled under. Hold your breath, listen for the bell, and swim up to it before your breath runs out, or lose a life. Shoot the pool\'s centre, its diving board, to destroy it.' },
-    { title: 'The Cursed Park Levels and Breaks', sound: null, desc: 'Level one has four rides to destroy, and every third level brings one more, with no limit. They do not all come at once: they wake one after another, the next a moment after you destroy one, each somewhere around you, about ten steps away. Which ride comes next is down to chance, but every kind comes once before any comes again, and never two of a kind at once. On levels one to three one ride hunts you at a time, on levels four to six two at a time, seven to nine three, ten to twelve four, and from level thirteen five. The voice does not say when a new level begins, so that nothing breaks the silence: a double tap tells you the level, how many rides are hunting and how many are still to come. The rides grow faster every level until level eight, when they are a little slower than a walk, and keep that speed from then on. The bucket\'s filling and the waves stop tightening at level eight too. When every ride of a level is down, a break of twenty-five seconds follows, with two or three cartridges, one at a time: a cartridge appears within about ten steps of you, on the open side of you, never against the fence, and when you take it, the next appears, until the break has given all it holds. Collect what you can. There is no war horn. During a level, a cartridge appears only when you hold two shots or fewer, one at a time, somewhere you can reach away from the rides, so you are never left with nothing. And when you have no shots at all, the rides hold back: they stay where they are, and you still hear them, but none of them comes nearer or attacks until you take a cartridge, which is then never more than five steps away. The moment you reload, the hunt goes on.' },
-    { title: 'The Cursed Park The Wizard', sound: null, desc: 'The wizard who cast the curse is always watching, and he is impressed by good play, despite himself. When something you do catches his eye, he may give you an extra life: he has a word or two of his own, and when he has finished you hear the heart and the voice says it with your lives, such as Extra life, 4 lives. It is rare, and never more than one in a level: a level with no life lost, a level with no shot wasted, a close call such as striking the slide in mid rush or the bucket during its countdown, or two rides destroyed within a few seconds of each other. Whether he gives it is down to chance. In every break he casts the curse again: you hear his incantation, quiet at first, rising across the twenty-five seconds, and when the crack of magic comes, the next rides wake. Every fifth level he deals with you himself. First he has his say, and while he speaks the pistol only clicks; when he has finished, he appears with a shimmer of magic, his magical aura begins, and from then on it marks where he is at all times: aim at it. He circles you, and every five seconds, on a steady beat that hitting him does not delay, his incantation rises for three seconds after two quiet seconds, and a bolt strikes the spot where you stood when it began: be at least three steps away by then. If a chant falls due while he has vanished after a hit, it begins from where he vanished. Since 8.4.25, the height of his incantation is the moment to strike. A hit at any other time still counts, but it no longer stops his spell: the bolt still comes, so you must still get clear. When that happens he stays gone, his chant still rising, until the bolt has struck, and only then reappears. A hit in the last second of his incantation, when it is at its loudest, breaks the spell: you hear it shatter, no bolt comes that time, and the hit counts twice. So the best way to fight him is to hear the incantation begin, walk your three steps away, turn to his aura, and fire as the chant peaks. Each hit is a thunderclap close by, and makes him cry out, vanish with a crack, and appear somewhere else, so find him again. Now and then a ride hunts you too, to distract you. The break before his fight has three or four cartridges, one at a time as in every break. Beat him and he gives you two lives and five shots, and the curse lifts for eighty-five seconds: the Water Park comes alive around you, and its attractions are as they always are, though nothing can hurt you: a mistake, such as being caught under the tipping bucket, only brings the whistle, and no time is lost. For its last fifteen seconds you hear his incantation rising over the attractions, louder than in a break. Each attraction you complete gives two shots, with the charge-up, and now and then a life. Then the curse returns, and so does he, every fifth level for as long as you last: stronger each time until his sixth fight, at level thirty, and from then on as strong as he gets: five hits at level five, then seven, nine, ten, twelve, and fourteen from level thirty on.' },
+    { title: 'The Cursed Park Levels and Breaks', sound: null, desc: 'Level one has four rides to destroy, and every third level brings one more, with no limit. They do not all come at once: they wake one after another, the next a moment after you destroy one, each somewhere around you, about ten steps away. Which ride comes next is down to chance, but every kind comes once before any comes again, and never the same kind twice in a row. There are five kinds, so once more than five hunt you at once, two of a kind can hunt you together. On levels one to three one ride hunts you at a time, on levels four to six two at a time, seven to nine three, ten to twelve four, thirteen and fourteen five, and from then on one more every fifth level, after each of the wizard\'s fights, with no limit: six from level fifteen, seven from level twenty, ten from level thirty five. From level fifteen, so that so many at once never grow too loud, the whole park plays a little quieter, and each ride\'s own sound is quieter the more of them hunt you; their warnings, the slide\'s rush, the bucket\'s bells and a wave breaking, are as loud as ever. The voice does not say when a new level begins, so that nothing breaks the silence: a double tap tells you the level, how many rides are hunting and how many are still to come. The rides grow faster every level until level eight, when they are a little slower than a walk, and keep that speed from then on. The bucket\'s filling and the waves stop tightening at level eight too. When every ride of a level is down, a break of twenty-five seconds follows, with two or three cartridges, one at a time: a cartridge appears within about ten steps of you, on the open side of you, never against the fence, and when you take it, the next appears, until the break has given all it holds. Collect what you can. There is no war horn. During a level, a cartridge appears only when you hold two shots or fewer, one at a time, somewhere you can reach away from the rides, so you are never left with nothing. And when you have no shots at all, the rides hold back: they stay where they are, and you still hear them, but none of them comes nearer or attacks until you take a cartridge, which is then never more than five steps away. The moment you reload, the hunt goes on.' },
+    { title: 'The Cursed Park The Wizard', sound: null, desc: 'The wizard who cast the curse is always watching, and he is impressed by good play, despite himself. When something you do catches his eye, he may give you an extra life: he has a word or two of his own, and when he has finished you hear the heart and the voice says it with your lives, such as Extra life, 4 lives. It is rare, and never more than one in two levels: a level with no life lost, a level with no shot wasted, a close call such as striking the slide in mid rush or the bucket during its countdown, or two rides destroyed within a few seconds of each other. Whether he gives it is down to chance. In every break he casts the curse again: you hear his incantation, quiet at first, rising across the twenty-five seconds, and when the crack of magic comes, the next rides wake. Every fifth level he deals with you himself. First he has his say, and while he speaks the pistol only clicks; when he has finished, he appears with a shimmer of magic, his magical aura begins, and from then on it marks where he is at all times: aim at it. He circles you, and every five seconds, on a steady beat that hitting him does not delay, his incantation rises for three seconds after two quiet seconds, and a bolt strikes the spot where you stood when it began: be at least three steps away by then. If a chant falls due while he has vanished after a hit, it begins from where he vanished. Since 8.4.25, the height of his incantation is the moment to strike. A hit at any other time still counts, but it no longer stops his spell: the bolt still comes, so you must still get clear. When that happens he stays gone, his chant still rising, until the bolt has struck, and only then reappears. A hit in the last second of his incantation, when it is at its loudest, breaks the spell: you hear it shatter, no bolt comes that time, and the hit counts twice. So the best way to fight him is to hear the incantation begin, walk your three steps away, turn to his aura, and fire as the chant peaks. Each hit is a thunderclap close by, and makes him cry out, vanish with a crack, and appear somewhere else, so find him again. Now and then a ride hunts you too, to distract you. The break before his fight has six to eight cartridges, one at a time as in every break. Beat him and he gives you two lives and five shots, and the curse lifts for eighty-five seconds: the Water Park comes alive around you, and its attractions are as they always are, though nothing can hurt you: a mistake, such as being caught under the tipping bucket, only brings the whistle, and no time is lost. For its last fifteen seconds you hear his incantation rising over the attractions, louder than in a break. Each attraction you complete gives two shots, with the charge-up, and now and then a life. Then the curse returns, and so does he, every fifth level for as long as you last: stronger each time until his sixth fight, at level thirty, and from then on as strong as he gets: ten hits at level five, then fourteen, eighteen, twenty, twenty four, and twenty eight from level thirty on.' },
     { title: 'The Cursed Park Score', sound: null, desc: 'Your score is the rides you destroy, and The Cursed Park has its own high score board. When your last life is gone, the run is over.' },
     { title: 'The Cursed Park in Chaos Mode', sound: null, desc: 'Chaos Mode has Cursed Park stages too, which you know by the silence and the rides coming at you. There is no wizard there. One ride hunts you the first time in a run, and one more each time the stage comes up, up to five. Each hit costs 25 health. The chaos clock runs, and only a destroyed ride adds time: five seconds each. Your lightning shots are kept for the whole Chaos run, five to start, separate from every other kind of ammo, and cartridges work as in the mode: with no shots at all, the rides hold back until you take one, though the chaos clock keeps running. When the last ride is down, the bell rings, the exit sounds, and the chaos clock waits until you reach it. Double tap for the rides still hunting and your shots, then your health, the clock and the points.' },
   ]],

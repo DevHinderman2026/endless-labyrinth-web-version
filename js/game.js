@@ -8,6 +8,7 @@ import { MODES } from './modes/index.js';
 import { RATES } from './speech.js';
 import { keyboardDevice, windowsOnly } from './device.js';
 import { HIT_REACTIONS, HIT_REACT_LEVEL, HIT_REACT_AFTER } from './modes/ultimate.js';
+import { crowdedPark } from './modes/cursedpark.js';     // (8.4.48)
 import { BATTLE_CROWD, BATTLE_BEACON_BOOST, AMBIENCE_LEVEL, BACKGROUND_SEND, ROARS, ROAR_AFTER,
   CROWD_QUIETER, ARENA_ROAR_LEVEL, ARENA_CROWD_LEVEL, crowdSend } from './modes/ultimate.js';
 import { aliasRecording } from './modes/events/sounds.js';
@@ -2554,7 +2555,8 @@ export class Game {
     // engine's own age: freshSoundWanted.)
     const au = this.audio;
     const lead = (this.state === S.HELP || this.state === S.CONFIRM_EXIT) ? this.prevState : this.state;
-    if (au && au.setLoud) au.setLoud(LOUD_STATES.has(lead));
+    // (8.4.48) The Cursed Park too, once more than five rides hunt at once (cursedpark.js crowdedPark).
+    if (au && au.setLoud) au.setLoud(LOUD_STATES.has(lead) || (lead === 'cursed' && crowdedPark(this.cp)));
     // (8.2.9, Russell, 27 November 2026: in Volcanic Caves the sound sometimes stopped until he tapped.
     // There a finger may stay on the throttle for a long time, and only a lift (a tap) used to ask the
     // phone for the sound back: AudioEngine.wake.) During a run, sound whose clock has stopped for
