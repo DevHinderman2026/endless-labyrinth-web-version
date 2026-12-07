@@ -1,7 +1,7 @@
 // Web 8.4.48 (7 December 2026): The Cursed Park harder without end (Russell: a score of 1230 with 18 lives left).
 // - From level 15, one more ride hunts you at once every fifth level, with no limit (6, 7, ... 17 at level 70).
 // - The wizard's hits doubled: 10, 14, 18, 20, 24, then 28 from level 30 on.
-// - The break before his fight lays six to eight cartridges (three or four before), and (8.4.49) lasts 35 seconds.
+// - The break before his fight lays six to eight cartridges (three or four before), and (8.4.50) lasts 40 seconds (35 in 8.4.49).
 // - Once more than five hunt at once, the park plays about 3 dB quieter and each ride's steady sound is
 //   quieter in step, so the sound is not overloaded; warnings keep their level. Nothing changes up to level 14.
 // - A feat's extra life at most once in two levels (once a level before).
@@ -91,7 +91,7 @@ check(out.l71.alive === 17 && out.l71.atOnce === 17 && Math.abs(out.l71.modeTrim
 check(out.fightBreak >= 6 && out.fightBreak <= 8 && out.plainBreak >= 2 && out.plainBreak <= 3, `the break before his fight lays six to eight cartridges, other breaks two or three: ${out.fightBreak}, ${out.plainBreak}`);
 check(out.wizard.need === 8 && out.wizard.modeTrim === 1 && out.wizard.brk >= 3 && out.wizard.brk <= 4, `Wizard mode unchanged: 8 hits in round 1, its usual level, three or four cartridges a break: ${JSON.stringify(out.wizard)}`);
 check(!out.chaosCrowded && !out.wizCrowded, 'Chaos stages and Wizard are never made quieter');
-check(out.fightBreakLen === 35 && out.incantLen === 35 && out.plainBreakLen === 25, `(8.4.49) the break before his fight lasts 35 seconds, his incantation rising across all of it; other breaks 25: ${out.fightBreakLen}, ${out.incantLen}, ${out.plainBreakLen}`);
+check(out.fightBreakLen === 40 && out.incantLen === 40 && out.plainBreakLen === 25, `(8.4.50) the break before his fight lasts 40 seconds, his incantation rising across all of it; other breaks 25: ${out.fightBreakLen}, ${out.incantLen}, ${out.plainBreakLen}`);
 check(out.feats === 'life,-,life,-,life', `a feat's life at most once in two levels (levels 20 to 25): ${out.feats}`);
 check(out.reset.stale.length === 1 && out.reset.stale[0] === 'cursed' && out.reset.scoreOnly && out.reset.when === '2026-12-07T14:45:00.000Z', `The Cursed Park's board is reset for a save marked before it, score only: ${JSON.stringify(out.reset)}`);
 check(out.cleared.scores.cursed === 0 && out.cleared.scores.wizard === 9 && out.cleared.stats.time.cursed === 3600 && out.cleared.stats.runs.cursed === 12, `its score cleared; its play time and runs kept; no other board touched: ${JSON.stringify(out.cleared)}`);

@@ -230,7 +230,7 @@ const fight = await page.evaluate(async () => {
   const cp = g.cp; cp.lives = 40; cp.shots = 20;
   cp.level = 9; t.clear();
   out.richBreak = cp.carts.length === 1 && cp.brk.cartsLeft >= 5 && cp.brk.cartsLeft <= 7;     // (8.3.1: one at a time; 8.4.48: six to eight in all, three or four from 8.3.2)
-  await t.frames(35.5);     // (8.4.49: the break before his fight is 35 seconds)
+  await t.frames(40.5);     // (8.4.50: the break before his fight is 40 seconds; 35 in 8.4.49)
   const f = cp.fight;
   if (f) f.distractIn = 1e9;     // (no distracting rides for this part)
   out.fight = cp.level === 10 && !!f && f.need === 10 && f.speed === 3;     // (8.4.48: ten hits; five before)
@@ -309,7 +309,7 @@ const late = await page.evaluate(async () => {
   await t.frames(12); out.stillOrdinary = cp.wizard === 'free' && !cp.confess;
   // (8.4.10) His twelfth fight (level 60): as strong as at his tenth, and no stronger.
   if (cp.under) g._cpSurface(true);     // (not pulled under by the level before)
-  cp.fights = 11; cp.level = 59; t.clear(); await t.frames(35.5);     // (8.4.49)
+  cp.fights = 11; cp.level = 59; t.clear(); await t.frames(40.5);     // (8.4.50)
   out.fifth = cp.level === 60 && !!cp.fight && cp.fight.need === 28 && cp.fight.speed === 5.25;     // (8.4.48: 28; 14 before)
   out.fifthWhy = JSON.stringify([cp.level, !!cp.fight, cp.fight && cp.fight.need, cp.fight && cp.fight.speed, g.state, cp.lives, cp.done]);
   // (8.4.1, Russell) The lightning reaches across the whole park: the diving pool in the far corner,
