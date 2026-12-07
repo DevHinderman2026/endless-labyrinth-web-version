@@ -87,6 +87,23 @@ export const RUN_SECONDS = 600;
 export const RUN_SAY_AT = [420, 240, 180, 120, 60];   // seconds left: 7 and 4 minutes, then 3, 2 and 1
 export const RUN_BEEPS_FROM = 15;
 export const RUN_LAST_WORLD = 20;
+// The final round (8.4.38, Russell, 7 December 2026): when the run's ten minutes are up, the wizard of The
+// Cursed Park appears for one last round, in his own open arena (the world fades away): his fight as in
+// Wizard Mode (js/modes/cursedpark.js, cp.ult), with the run's own health, laser and ammo (cartridges of
+// three to six when you run low). He needs FINAL_HITS hits within FINAL_SECONDS, at his top speed, and
+// throws a ride at you every FINAL_RIDES seconds, one at a time. His bolt costs FINAL_BOLT health, a ride
+// FINAL_RIDE; no potions. Every hit is worth FINAL_HIT_POINTS times your multiplier, and beating him
+// FINAL_WIN_POINTS times it. The run then ends: in triumph, with time running out, or with your health.
+// Not in Chaos's worlds (they end with the chaos clock).
+export const FINAL_SECONDS = 90;
+export const FINAL_HITS = 20;
+export const FINAL_SPEED = 5.25;                // (Wizard Mode's top speed, WZ_SPEED_MAX)
+export const FINAL_RIDES = [3, 6];
+export const FINAL_BOLT = 25;
+export const FINAL_RIDE = 15;
+export const FINAL_HIT_POINTS = 25;
+export const FINAL_WIN_POINTS = 500;
+export const FINAL_SAY_AT = [60, 30];           // seconds left: said, as the run's clock was
 export const COUNT_FROM = 5;                    // Battle's countdown over the last seconds
 export const NO_SPAWN_FROM = 3;                 // nothing new appears in the last seconds
 export const FADE_OUT = 2.0;                    // the old world fades over its last two seconds
@@ -1737,10 +1754,65 @@ const mixin = {
     if (left > 0 && sec <= RUN_BEEPS_FROM && sec !== u.runBeep) { u.runBeep = sec; this.audio.play('countdown', { keep: true }); }
     if (left <= 0) {
       u.timeUp = true;
-      this._utGameOver();
+      this._utFinalStart();
       return true;
     }
     return false;
+  },
+
+  // ---------------------------------------------------------------- the final round (8.4.38)
+  _utFinalStart() {
+    const u = this.ut;
+    this._utStopWorld();
+    this.audio.setAreaRooms([], { now: true });
+    if (this.audio.spatial) this.audio.spatialOff({ now: true });
+    if (this.audio.trimBig) this.audio.trimBig();
+    u.final = { t: FINAL_SECONDS, hits: 0, mult: this._utMultiplier(), said: 0, beep: null, won: false };
+    u.place = 'final';
+    this.state = 'wizard';     // (js/modes/cursedpark.js WZ_STATE: his fight plays in Wizard's state; this mode still owns the run, ownsRun)
+    this._syncRoom();
+    this._cpBegin({ chaos: false, wz: true, ult: { need: FINAL_HITS, speed: FINAL_SPEED, range: FINAL_RIDES } });
+  },
+
+  // His fight's clock, once he has spoken and appeared. True when the round, and the run, are over.
+  _utFinalTick(dt) {
+    const u = this.ut; const cp = this.cp; const f = cp && cp.fight;
+    if (!u || !u.final || !f || f.starting || f.down) return false;
+    const fin = u.final;
+    fin.t -= dt;
+    while (fin.said < FINAL_SAY_AT.length && fin.t <= FINAL_SAY_AT[fin.said]) {
+      const t = FINAL_SAY_AT[fin.said]; fin.said += 1;
+      this.tts.speak(t >= 60 ? `${t / 60} ${plural(t / 60, 'minute')} left.` : `${t} seconds left.`);
+    }
+    const sec = Math.ceil(fin.t);
+    if (fin.t > 0 && sec <= RUN_BEEPS_FROM && sec !== fin.beep) { fin.beep = sec; this.audio.play('countdown', { keep: true }); }
+    if (fin.t <= 0) { cp.done = true; this.triggerGameOver(); return true; }
+    return false;
+  },
+
+  _utFinalHit(n) {
+    const u = this.ut;
+    if (!u || !u.final) return;
+    u.final.hits += n;
+    u.points += Math.round(FINAL_HIT_POINTS * n * u.final.mult);
+  },
+
+  _utFinalWon() {
+    const u = this.ut;
+    if (!u || !u.final) return;
+    u.final.won = true;
+    u.points += Math.round(FINAL_WIN_POINTS * u.final.mult);
+    if (this.cp) this.cp.done = true;
+    this.triggerGameOver();
+  },
+
+  _utFinalHurt(kind) {
+    const u = this.ut; const cp = this.cp;
+    if (!u || !cp) return;
+    const dmg = kind === 'ride' ? FINAL_RIDE : FINAL_BOLT;
+    u.hp = Math.max(0, u.hp - dmg);
+    if (u.hp <= 0) { u.final.died = true; cp.done = true; this.triggerGameOver(); return; }
+    this.tts.speak(`Health ${u.hp}.`, { interrupt: true });
   },
 
   _utEndWorld() {
@@ -3476,14 +3548,25 @@ export default {
   // never happens while the compass has the world frozen, on a ride, or between worlds.
   strideSig(game) { return game.ut ? `${game.ut.worldNo}|${game.ut.place}` : ''; },
   blockStride(game) { const u = game.ut; return !u || u.compass.frozen || u.place === 'ride' || u.place === 'slide' || u.place === 'bus' || u.phase === 'silence'; },
+  // (8.4.38) The final round plays in Wizard's state; the run, its score and its end are still this mode's.
+  ownsRun(game) { return !!(game.ut && game.ut.final && !game.ut.chaos && !game.chaosMode && game.cp && game.cp.ult); },
   // (8.4.35) The run's score so far, saved as it goes (game.js _liveScoreTick); not in a chaos world.
   liveScore(game) { const u = game.ut; return u && !u.chaos ? { key: BOARD, score: u.points } : null; },
   finish(game) {
     const u = game.ut || { points: 0, elapsed: 0, worlds: 0 };
     const worlds = u.worlds;
+    // (8.4.38) The final round's outcome first.
+    const fin = u.final;
+    let opener = u.timeUp ? 'Time up.' : 'Game Over.';
+    if (fin) {
+      const hits = Math.min(fin.hits, FINAL_HITS);
+      opener = fin.won ? 'You defeated the wizard!'
+        : fin.died ? `The wizard has won. ${hits} of ${FINAL_HITS} hits.`
+          : `Time up. The wizard held out, ${hits} of ${FINAL_HITS} hits.`;
+    }
     return {
       key: BOARD, score: u.points,
-      message: `${u.timeUp ? 'Time up.' : 'Game Over.'} You scored ${u.points} ${plural(u.points, 'point')}, survived ${spokenTime(u.elapsed)}, `
+      message: `${opener} You scored ${u.points} ${plural(u.points, 'point')}, survived ${spokenTime(u.elapsed)}, `
         + `and made it through ${worlds} ${plural(worlds, 'world')}. `,
     };
   },
@@ -3493,6 +3576,10 @@ export default {
   status(game) {
     const u = game.ut;
     if (!u) return 'Ultimate Mode.';
+    if (u.final) {
+      const f = game.cp && game.cp.fight; const shots = game.cp ? game.cp.shots : u.ammo;
+      return `Ultimate Mode. The wizard. ${Math.max(0, Math.ceil(u.final.t))} seconds. ${Math.min(u.final.hits, FINAL_HITS)} of ${FINAL_HITS} hits. Health ${u.hp}. ${u.points} ${plural(u.points, 'point')}. ${shots} ${plural(shots, 'shot')}.${f && f.down ? ' He is down.' : ''}`;
+    }
     const bits = [`Ultimate Mode. World ${u.worldNo}.`, ...(u.chaos ? [] : [`${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left.`]), `Health ${u.hp}.`, `${u.points} ${plural(u.points, 'point')}.`, `${u.ammo} ${plural(u.ammo, 'shot')}.`, `${u.items} ${plural(u.items, 'item')}.`, `Facing ${game._utFacingWord()}.`];
     if (u.place === 'seabed') bits.push('Seabed.');
     if (u.compass.on) bits.push('Compass on.');

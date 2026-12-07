@@ -105,7 +105,7 @@ const round = await page.evaluate(async () => {
   // (8.4.3) The break never runs out of cartridges: take eight, and there is still one.
   { let took = 0; for (let i = 0; i < 8 && cp.brk && cp.carts.length === 1; i++) { g.playerPos = [...cp.carts[0].pos]; await t.frames(0.05); took += 1; } out.endless = took === 8 && cp.brk && cp.carts.length === 1; g.playerPos = [0, 0]; }
   await t.frames(30.5);
-  out.next = cp.level === 2 && !!cp.fight && cp.fight.need === 11 && cp.fight.speed === 3.5;     // (8.4.28: half again more hits)
+  out.next = cp.level === 2 && !!cp.fight && cp.fight.need === 22 && cp.fight.speed === 3.5;     // (8.4.28: half again more hits; 8.4.38: doubled from round 2)
   await t.frames(0.1);
   out.returnLine = /^wizard\.duel\.return\./.test(cp.speaker ? cp.speaker.ln.id : '');
   // A life now and then for a round won (one in four).
@@ -129,9 +129,9 @@ check(round.down && round.thunderNear, '(8.4.28) eight hits, each with a thunder
 check(round.cartOpen, '(8.4.6) near the fence, a break\'s cartridge lies on the open side, three to seven steps away');
 check(round.endless, '(8.4.3) the break gives cartridges one at a time for as long as it lasts');
 check(round.brk && /^Round 1\. Break, \d+ seconds\./.test(round.brkReport), 'then a quiet break of thirty seconds (8.4.9), three or four cartridges one at a time, no incantation: ' + round.brkReport);
-check(round.next && round.returnLine, '(8.4.28) round 2: eleven hits, a little faster, and his return line');
+check(round.next && round.returnLine, '(8.4.38) round 2: twenty-two hits, a little faster, and his return line');
 check(round.life && round.noFeat, 'a one in four chance of a life for each round won, and no feats');
-check(round.grow === '8/3,11/3.5,14/4,15/4.1,23/4.63,24/4.73,24/4.83,27/5.25,32/5.25,39/5.25', `(8.4.24) rounds 1-3 as before; a hit a round to 15 at round 9, then one every two; speed evenly to 5.25 at round 15: ${round.grow}`);
+check(round.grow === '8/3,22/3.5,28/4,30/4.1,46/4.63,48/4.73,48/4.83,54/5.25,64/5.25,78/5.25', `(8.4.38) round 1 as before, twice the hits from round 2 (8.4.24: a hit a round to 15 at round 9, then one every two); speed evenly to 5.25 at round 15: ${round.grow}`);
 check(round.distract === '16-32,12-28,8-24,6.4-18,4.8-12,4.8-12', `(8.4.24) his distractions from every 20 to 40 seconds down to every 6 to 15 at round 15: ${round.distract}`);
 check(round.over && round.board, 'the last life lost ends the run, with the rounds won, on its board');
 

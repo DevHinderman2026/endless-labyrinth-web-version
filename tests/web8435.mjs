@@ -58,14 +58,13 @@ const clock = await page.evaluate(() => {
   }
   return { said: said.filter((t) => /left\.|Time up/.test(t)), beeps, worldLens, state: g.state, frames, over: said.find((t) => /^Time up\./.test(t)) || null };
 });
-check(clock.state === 'game_over', `the run ends on its own at ten minutes (${(clock.frames / 30).toFixed(1)} s)`);
+check(clock.state === 'wizard', `the run's ten minutes end on their own, and the wizard's final round begins (8.4.38) (${(clock.frames / 30).toFixed(1)} s)`);
 const minutes = clock.said.filter((t) => /minutes? left\./.test(t));
 check(JSON.stringify(minutes) === JSON.stringify(['7 minutes left.', '4 minutes left.', '3 minutes left.', '2 minutes left.', '1 minute left.']), 'its time left is said at 7 and 4 minutes, then every minute: ' + minutes.join(' / '));
 const runBeeps = clock.beeps.filter((b) => b[0] === 'countdown');
 check(runBeeps.length === 15 && runBeeps.every((b) => b[1] <= 15 && b[1] > 0), `Battle's beep every second over the last fifteen (${runBeeps.length})`);
 const worldBeepsLate = clock.beeps.filter((b) => b[0] === 'countdown_high' && b[1] <= 20);
 check(worldBeepsLate.length === 0, `no world's own count in the run's last twenty seconds (${worldBeepsLate.length})`);
-check(!!clock.over && /survived 10 minutes/.test(clock.over), 'the game over opens with "Time up." ' + (clock.over || '(none)').slice(0, 90));
 const lens = clock.worldLens.map((x) => x[1]);
 const ordinary = clock.worldLens.filter(([left, len]) => left - len >= 20).map((x) => x[1]);
 check(ordinary.length >= 5 && ordinary.every((l) => l >= 45 && l <= 90), `worlds last 45 to 90 seconds (${clock.worldLens.length + 1} worlds in the run: ${lens.join(', ')})`);
@@ -73,7 +72,7 @@ check(clock.worldLens.every(([left, len]) => left - len >= 20 || len >= left), '
 
 // The score is on the board while the run goes on, the game over still says "New high score",
 // and a quit run is taken back.
-await page.evaluate(() => { window.__el.game.input('enter'); });
+await page.evaluate(() => { const g = window.__el.game; g.cp.done = true; g.triggerGameOver(); g.input('enter'); });
 await page.waitForFunction(() => window.__el.game.state === 'menu');
 await page.evaluate(() => { const g = window.__el.game; g.scores.putBack('ultimate', 50); });
 await startUltimate();

@@ -272,7 +272,11 @@ export function cpFightDistract(k) { const f = Math.min(k, CP_GROW_FIGHTS - 1) /
 export const WZ_PEAK = 14;                       // k: round 15
 export const WZ_HITS_STEADY = 8;                 // k: round 9, after which one hit every two rounds
 export const WZ_HITS_SCALE = 1.5;                // (8.4.28, Russell: he needs many more hits; half again more, rounded)
-export function wzHits(k) { return Math.round(wzHitsBase(k) * WZ_HITS_SCALE); }
+// (8.4.38, Russell, 7 December 2026: a break's cartridges give far more shots than he needs hits.) From
+// round 2 on he needs twice as many: 22 in round 2, 28 in round 3, 46 in round 9, 64 in round 20. Round 1
+// stays at 8, as you begin it with five shots.
+export const WZ_HITS_DOUBLE = 2;
+export function wzHits(k) { const n = Math.round(wzHitsBase(k) * WZ_HITS_SCALE); return k >= 1 ? n * WZ_HITS_DOUBLE : n; }
 function wzHitsBase(k) {
   if (k <= CP_FIGHT_GROW) return fightHits(k);
   const at9 = fightHits(CP_FIGHT_GROW) + (WZ_HITS_STEADY - CP_FIGHT_GROW);
@@ -364,7 +368,9 @@ const mixin = {
   },
 
   // A run (or, with chaos, a Chaos stage: cpChaos says how many rides).
-  _cpBegin({ chaos, rides = 1, wz = false }) {
+  // (8.4.38: `ult`, Ultimate Mode's final round against the wizard: { need, speed, range }, set by
+  // ultimate.js _utFinalStart; his fight with the run's own health, laser and ammo.)
+  _cpBegin({ chaos, rides = 1, wz = false, ult = null }) {
     try { makeCursedSounds(this.audio); } catch (e) { /* made when the sounds are there */ }
     this.cpNames = new Map(this._cpNames());
     for (const [stem, name] of this.cpNames) if (name) this.audio.prepare(name, `cursed:${stem}`);
@@ -375,7 +381,8 @@ const mixin = {
     const prev = this.cp;
     if (prev) this._cpSilence(prev);
     this.cp = {
-      run: this.runId, chaos, level: 0, lives: wz ? WZ_LIVES : CP_LIVES, shots: chaos ? (this.cpChaosShots ?? CP_CHAOS_SHOTS) : (wz ? WZ_START_SHOTS : CP_START_SHOTS),
+      run: this.runId, chaos, level: 0, lives: wz ? WZ_LIVES : CP_LIVES,
+      shots: ult ? (this.ut ? this.ut.ammo : 0) : chaos ? (this.cpChaosShots ?? CP_CHAOS_SHOTS) : (wz ? WZ_START_SHOTS : CP_START_SHOTS), ult,
       state: wz ? WZ_STATE : STATE,
       score: 0, destroyed: 0, rides: [], carts: [], brk: null, fight: null, fights: 0, defeats: 0,
       wizard: chaos && !wz ? 'none' : 'free', wz,
@@ -843,6 +850,7 @@ const mixin = {
     this.stride = null;
     this.audio.play(CP_HURT, { keep: true });
     if (cp.lvl) cp.lvl.lost = true;
+    if (cp.ult) { this._utFinalHurt(r ? 'ride' : 'bolt'); return; }     // (8.4.38: the run's health)
     if (cp.chaos) { this._chaosHurt(CP_CHAOS_HURT, 'cursed'); return; }
     cp.lives -= 1;
     if (cp.lives <= 0) { cp.lives = 0; this._cpEnd(); return; }
@@ -868,7 +876,9 @@ const mixin = {
     }
     cp.shots -= 1;
     if (cp.chaos) this.cpChaosShots = cp.shots;
-    const crackle = this._cpName(CP_CRACKLE);
+    if (cp.ult && this.ut) this.ut.ammo = cp.shots;
+    // (8.4.38) Ultimate's final round: Ultimate's own laser.
+    const crackle = cp.ult ? (this.audio.has('laser') ? 'laser' : null) : this._cpName(CP_CRACKLE);
     if (crackle) this.audio.play(crackle, { volume: 0.9, keep: true });
     // What is in the line of fire: the nearest ride, or the wizard, within the aim.
     const targets = this._cpAlive().map((r) => ({ r, pos: r.pos }));
@@ -931,7 +941,8 @@ const mixin = {
     const cp = this.cp;
     cp.shots += n;
     if (cp.chaos) this.cpChaosShots = cp.shots;
-    const charge = this._cpName(CP_CHARGE);
+    if (cp.ult && this.ut) this.ut.ammo = cp.shots;
+    const charge = cp.ult ? (this.audio.has('ammo') ? 'ammo' : null) : this._cpName(CP_CHARGE);     // (8.4.38: Ultimate's own pickup)
     if (charge) this.audio.play(charge, { volume: 0.8, keep: true });
   },
 
@@ -1035,7 +1046,8 @@ const mixin = {
       pos = p;
     }
     if (!pos) pos = this._cpInside(at(this.playerPos, uniform(0, TAU), range[0]));
-    cp.carts.push({ pos, shots: cp.wz && !cp.chaos ? WZ_CART_SHOTS : randint(...CP_CART_SHOTS), voice: null });
+    // (8.4.38) Ultimate's final round: Ultimate's cartridges, three to six shots.
+    cp.carts.push({ pos, shots: cp.ult ? randint(3, 6) : cp.wz && !cp.chaos ? WZ_CART_SHOTS : randint(...CP_CART_SHOTS), voice: null });
   },
 
   // (8.4.21) No shots at all, outside a break: the rides hold back until you reload.
@@ -1051,7 +1063,8 @@ const mixin = {
       cp.carts[0].shots = old.shots;
     }
     for (const c of cp.carts) {
-      if (!c.voice || !c.voice.busy) c.voice = this.audio.has(CP_CART) ? this._cpPlay(CP_CART, { loops: -1, volume: 0.0 }) : null;
+      const beacon = cp.ult && this.audio.has('ammo_beacon') ? 'ammo_beacon' : CP_CART;     // (8.4.38: Ultimate's own beacon)
+      if (!c.voice || !c.voice.busy) c.voice = this.audio.has(beacon) ? this._cpPlay(beacon, { loops: -1, volume: 0.0 }) : null;
       if (c.voice) { const [l, r] = this._cpLevels(c.pos, 0.9, 60, 0.15); c.voice.setVolume(l, r, this._behind(c.pos)); }
       if (dist2(c.pos, this.playerPos) < CP_TAKE) {
         if (c.voice) c.voice.stop();
@@ -1164,7 +1177,8 @@ const mixin = {
       need = Math.min(WZ_CHAOS_HITS[2], WZ_CHAOS_HITS[0] + WZ_CHAOS_HITS[1] * c);
       speed = Math.min(WZ_CHAOS_SPEED[2], WZ_CHAOS_SPEED[0] + WZ_CHAOS_SPEED[1] * c);
       range = [1e9, 1e9];
-    } else if (cp.wz) { need = wzHits(k); speed = wzSpeed(k); range = wzDistract(k); }
+    } else if (cp.ult) { need = cp.ult.need; speed = cp.ult.speed; range = cp.ult.range; }
+    else if (cp.wz) { need = wzHits(k); speed = wzSpeed(k); range = wzDistract(k); }
     cp.fight = {
       k, hits: 0, need, speed, angle: uniform(0, TAU), pos: null, hidden: 0,
       castIn: CP_CAST_EVERY - CP_CAST_RISE, cast: null, distractRange: range, distractIn: uniform(...range), ride: null,
@@ -1340,6 +1354,7 @@ const mixin = {
       if (brk && this.audio.has(brk)) this._cpShot(brk, f.pos, 1.0, true);
     }
     if (cp.chaos) this._cpChaosDestroyed();     // (Wizard's Chaos stage: ten seconds for every hit)
+    if (cp.ult) this._utFinalHit(peak ? CP_PEAK_HITS : 1);     // (8.4.38: points for every hit)
     this._cpThunder(f.pos);     // (8.4.1: every hit on him a thunderclap too)
     if (f.hits >= f.need) { this._cpWizardDefeated(); return; }
     const cries = CP_CRIES.map((s) => this._cpName(s)).filter(Boolean);
@@ -1361,6 +1376,8 @@ const mixin = {
     for (const r of cp.rides) if (r.alive) { r.alive = false; if (r.voice) { r.voice.fadeout(300); r.voice = null; } if (r.rush && r.rush.voice) r.rush.voice.fadeout(200); }
     cp.rides = [];
     cp.defeats += 1;
+    // (8.4.38) Ultimate's final round: he is beaten, and the run ends in triumph once he has screamed.
+    if (cp.ult) { this._cpClearCarts(); cp.wait = { t: 2.5, then: () => { cp.fight = null; this._utFinalWon(); } }; return; }
     // Wizard (8.4.0): a round won. In its Chaos stage the exit opens; in the mode, a break with
     // cartridges, his incantation rising, and the next round; and now and then an extra life.
     if (cp.wz) {
@@ -1494,6 +1511,7 @@ const mixin = {
     }
     this._cpUpdateSpeaker(dt);
     if (this.cp !== cp) return;
+    if (cp.ult && this._utFinalTick(dt)) return;     // (8.4.38: the final round's own clock)
     // (8.3.4) An extra life's news, once the wizard has had his word.
     if (cp.lifeNews && !cp.speaker) { cp.lifeNews = false; this._cpExtraLife(true); }
     if (cp.wait) { cp.wait.t -= dt; if (cp.wait.t <= 0) { const f = cp.wait.then; cp.wait = null; f(); } return; }
@@ -1535,6 +1553,12 @@ const mixin = {
     const cp = this.cp;
     const f = cp.fight;
     const toGo = f ? Math.max(0, f.need - f.hits) : 0;
+    if (cp.ult) {
+      // (8.4.38) Ultimate's final round.
+      const u = this.ut || { hp: 0, points: 0 };
+      this._report(!f || f.down ? 'The wizard is defeated.' : `The wizard. ${toGo} ${plural(toGo, 'hit')} to go. ${u.hp} health. ${cp.shots} ${plural(cp.shots, 'shot')}. ${Math.max(0, Math.ceil(u.final ? u.final.t : 0))} seconds. ${u.points} ${plural(u.points, 'point')}.`);
+      return;
+    }
     if (cp.wz && cp.chaos) {
       this._report(cp.exit || !f || f.down ? 'The wizard is down.' : `${toGo} ${plural(toGo, 'hit')} to go. ${cp.shots} ${plural(cp.shots, 'shot')}.`, true);
       return;
