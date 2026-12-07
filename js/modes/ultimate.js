@@ -142,6 +142,15 @@ export const CHASER_PUSH = 15.0;                // a chaser that struck is set b
 // wandering their area at least CHASER_KEEP_OFF from you, and never strike. Shoot one
 // and the next comes, as Battle Mode's waves do. They still get faster and hit harder.
 export const CHASERS_AT_ONCE = 3;
+// (8.4.40, Russell, 7 December 2026: "still fairly easy" by ten minutes; he asked for it 2.5 times harder, and
+// chose two levers for it: more chasers at once and faster enemies. Ultimate Mode only: Chaos's world stages
+// keep CHASERS_AT_ONCE, SPEED_RISE and SPEED_CAP.) After the easy stretch, the chasers that may come for you
+// at once grow from three to ULT_CHASERS_AT_ONCE_MAX, and enemy speed rises by up to ULT_SPEED_RISE, both
+// in a straight line to ULT_PEAK_SECONDS; the speed ceiling (worlds done well included) is ULT_SPEED_CAP.
+export const ULT_CHASERS_AT_ONCE_MAX = 7;
+export const ULT_SPEED_RISE = 0.6;
+export const ULT_SPEED_CAP = 1.9;
+export const ULT_PEAK_SECONDS = 600;
 export const CHASER_KEEP_OFF = 12.0;            // units: four steps
 export const HIT_COOLDOWN = 2.0;                // between strikes (was 1.0)
 export const RESPAWN_ENEMY = [8, 15];           // seconds after a kill
@@ -1043,9 +1052,19 @@ const mixin = {
   // and a little more for every world done well, never above SPEED_CAP.
   _utSpeedMul() {
     const t = this.ut.elapsed;
+    if (!this.ut.chaos) {
+      // (8.4.40) Ultimate Mode: up to 60% faster by ten minutes.
+      const time = ULT_SPEED_RISE * this._utClimb();
+      return Math.min(ULT_SPEED_CAP, (1 + time) * this.ut.speedBonus);
+    }
     const time = t < EASY_SECONDS ? 0 : Math.min(SPEED_RISE, (t - EASY_SECONDS) / (SPEED_RISE_MINUTES * 60) * SPEED_RISE);
     return Math.min(SPEED_CAP, (1 + time) * this.ut.speedBonus);
   },
+  // (8.4.40) How far the run has climbed from the easy stretch to its peak at ten minutes: 0 to 1.
+  _utClimb() { const t = this.ut.elapsed; return Math.max(0, Math.min(1, (t - EASY_SECONDS) / (ULT_PEAK_SECONDS - EASY_SECONDS))); },
+  _utSpeedCap() { return this.ut && !this.ut.chaos ? ULT_SPEED_CAP : SPEED_CAP; },
+  // (8.4.40) How many of an area's chasers may come for you at once.
+  _utChasersAtOnce() { return this.ut.chaos ? CHASERS_AT_ONCE : CHASERS_AT_ONCE + Math.round((ULT_CHASERS_AT_ONCE_MAX - CHASERS_AT_ONCE) * this._utClimb()); },
 
   // A thrower's difficulty for TowerEnemy: tower one's first floors at the start,
   // tower three's deep into a run (its hits needed and throws follow).
@@ -1806,7 +1825,7 @@ const mixin = {
     const u = this.ut;
     const base = u.worldPoints;
     const well = base >= WELL_POINTS && u.worldDamage <= WELL_DAMAGE;
-    if (well) u.speedBonus = Math.min(SPEED_CAP, u.speedBonus * SPEED_WELL);
+    if (well) u.speedBonus = Math.min(this._utSpeedCap(), u.speedBonus * SPEED_WELL);
     // A chaos world stage ends here: no new world, straight on to chaos's next stage.
     if (u.chaos) { this._utChaosWorldDone(); return; }
     u.worlds += 1;
@@ -1865,11 +1884,12 @@ const mixin = {
     const u = this.ut;
     const mine = u.enemies.filter((e) => e.kind !== 'thrower' && e.area === a);
     let n = mine.filter((e) => e.hunter || e.coming).length;
-    if (n >= CHASERS_AT_ONCE) return;
+    const most = this._utChasersAtOnce();
+    if (n >= most) return;
     const waiting = mine.filter((e) => !e.hunter && !e.coming)
       .sort((p, q) => dist2([p.x, p.y], this.playerPos) - dist2([q.x, q.y], this.playerPos));
     for (const e of waiting) {
-      if (n >= CHASERS_AT_ONCE) break;
+      if (n >= most) break;
       e.coming = true;
       n += 1;
     }
@@ -2841,7 +2861,7 @@ const mixin = {
     for (const [n, share] of CASE_HUNTERS) { count = n; roll -= share; if (roll < 0) break; }
     // Their speed: the lower figure at the start of a run, the upper one once the
     // enemies are as fast as they ever get.
-    const pace = Math.max(0, Math.min(1, (this._utSpeedMul() - 1) / (SPEED_CAP - 1)));
+    const pace = Math.max(0, Math.min(1, (this._utSpeedMul() - 1) / (this._utSpeedCap() - 1)));
     const speed = HUNTER_SPEED[0] + (HUNTER_SPEED[1] - HUNTER_SPEED[0]) * pace;
     let came = 0;
     for (let i = 0; i < count; i++) {

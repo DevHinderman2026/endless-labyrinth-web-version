@@ -121,6 +121,22 @@ const lose = await page.evaluate(async () => {
 });
 check(lose.state === 'game_over' && /^The wizard has won\. 0 of 20 hits\. You scored/.test(lose.over), 'his bolt takes your last health: ' + lose.over.slice(0, 80));
 
+// (8.4.40) Ultimate 2.5 times harder by ten minutes: chasers at once 3 to 7, speed up to 60%; Chaos unchanged.
+const harder = await page.evaluate(() => {
+  const g = window.__el.game;
+  if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); }
+  g.utNoClock = true;
+  g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
+  const u = g.ut; u.speedBonus = 1;
+  const at = (t, chaos) => { u.elapsed = t; u.chaos = chaos; return [g._utChasersAtOnce(), +g._utSpeedMul().toFixed(3)]; };
+  const out = { ult: [60, 360, 600, 900].map((t) => at(t, false)), chaos: [60, 600, 900].map((t) => at(t, true)) };
+  u.chaos = false; u.speedBonus = 9; out.cap = +g._utSpeedMul().toFixed(3); u.speedBonus = 1;
+  g.utNoClock = false; g._stopRunSounds(); g.runId += 1; g.state = 'menu';
+  return out;
+});
+check(JSON.stringify(harder.ult) === JSON.stringify([[3, 1], [5, 1.3], [7, 1.6], [7, 1.6]]) && harder.cap === 1.9, `(8.4.40) Ultimate: chasers at once 3, 5, 7; speed 1, 1.3, 1.6 at one, six and ten minutes; never above 1.9: ${JSON.stringify(harder.ult)} cap ${harder.cap}`);
+check(JSON.stringify(harder.chaos) === JSON.stringify([[3, 1], [3, 1.2], [3, 1.25]]), `(8.4.40) Chaos's worlds unchanged: ${JSON.stringify(harder.chaos)}`);
+
 // Never in Chaos: a world stage has no run clock of its own.
 const chaos = await page.evaluate(() => {
   const g = window.__el.game;

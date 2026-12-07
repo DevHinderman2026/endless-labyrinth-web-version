@@ -63,7 +63,7 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 7, 5, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0),
   standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 11, 7, 5, 0, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0),
   park_attractions: Date.UTC(2026, 11, 6, 10, 0, 0), wizard: Date.UTC(2026, 11, 7, 0, 45, 0),
-  ultimate: Date.UTC(2026, 11, 7, 4, 30, 0) };   // edge: 26 November 2026, 8 PM Eastern
+  ultimate: Date.UTC(2026, 11, 7, 7, 0, 0) };   // (8.4.40, Russell: Ultimate 2.5 times harder by ten minutes; reset again, score only, 2 AM Eastern 7 December)   // edge: 26 November 2026, 8 PM Eastern
 export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos', 'tower', 'park_attractions', 'wizard', 'ultimate']);
 
 // The boards that a save's own marks say are from before their reset.
