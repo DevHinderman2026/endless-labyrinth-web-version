@@ -21,7 +21,7 @@ page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resourc
 // (8.2.16: Standard's and Chaos's boards have a reset of their own now. These two saves carry
 // its mark, as every save made on 8.2.16 or later does, so their Standard and Chaos scores count;
 // tests/web810.mjs checks what a save from before the reset keeps. 8.2.21: and Tower Mode's.)
-const RESET_MARKS = { standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 10, 29, 5, 0, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0) };
+const RESET_MARKS = { standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 11, 7, 5, 0, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0) };
 const MINE = {
   game: { format: 2, scores: { standard: 4, battle: 22, tower: 3 }, settings: { speechRate: 2, practiced: true }, resetAt: 1795287600000, boardResets: RESET_MARKS,
     stats: { time: { standard: 100, battle: 50, drive: 0, tower: 10, island: 0, chaos: 0, event: 0 }, runs: { standard: 2, battle: 1, drive: 0, tower: 1, island: 0, chaos: 0, event: 0 } } },

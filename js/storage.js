@@ -57,8 +57,11 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 // mark is 9 PM Eastern. The score only: its play time and runs are kept.)
 // (8.4.35, Russell, 6 December 2026: a run of Ultimate Mode now ends after ten minutes at most, so the
 // longer runs' scores are cleared again; its mark is 11:30 PM Eastern. The score only, as before.)
-export const BOARD_RESETS = { abyss: Date.UTC(2026, 10, 29, 1, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0),
-  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 10, 29, 5, 0, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0),
+// (8.4.36, Russell, 7 December 2026: The Abyss starts with ten creatures, one more every five cases, up
+// to twenty, in Chaos's Abyss stages too: The Abyss's board (with its stats, as at every Abyss reset) and
+// Chaos's board (the score only) are cleared; their marks are midnight Eastern.)
+export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 7, 5, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0),
+  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 11, 7, 5, 0, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0),
   park_attractions: Date.UTC(2026, 11, 6, 10, 0, 0), wizard: Date.UTC(2026, 11, 7, 0, 45, 0),
   ultimate: Date.UTC(2026, 11, 7, 4, 30, 0) };   // edge: 26 November 2026, 8 PM Eastern
 export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos', 'tower', 'park_attractions', 'wizard', 'ultimate']);

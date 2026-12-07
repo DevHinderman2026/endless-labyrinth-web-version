@@ -90,7 +90,7 @@ const r = await page.evaluate(async ({ OLD, EVENTS }) => {
   return JSON.parse(JSON.stringify(out));
 }, { OLD, EVENTS });
 
-check(r.mark === Date.UTC(2026, 10, 29, 1, 0, 0), 'The Abyss has a reset of its own (8.1.4: 26 November 2026, 8 PM Eastern, with The Edge; 8.2.13 and 8.2.14: 28 November 2026, 7 PM and then 8 PM Eastern, The Abyss alone)');
+check(r.mark === Date.UTC(2026, 11, 7, 5, 0, 0), 'The Abyss has a reset of its own (8.4.36: 7 December 2026, midnight Eastern; 8.1.4: 26 November 2026, 8 PM Eastern, with The Edge; 8.2.13 and 8.2.14: 28 November 2026, 7 PM and then 8 PM Eastern, The Abyss alone)');
 check(r.page[0] === 0 && r.page[1] === 0 && r.page[2] === 0 && r.page[3] === 410 && r.page[4] === 900, 'the Game Stats page shows no Abyss score or stats from before the reset, even before the game is opened: ' + JSON.stringify(r.page));
 const L = r.load;
 check(L.scores.abyss === 0 && L.abyssTime === 0 && L.abyssRuns === 0 && L.saved === 0 && L.mark === r.mark, 'opened on 8.1.0, The Abyss\'s score, play time and runs go to zero, and the save is marked: ' + JSON.stringify(L));
@@ -105,15 +105,16 @@ check(r.newBackup[0] === 15 && r.newBackup[1] === 2 && r.newBackup[2] === 15 && 
 // ------------------------------------------------------------------ 8.2.16: Standard and Chaos, the scores only
 {
   const M = Date.UTC(2026, 10, 29, 5, 0, 0);
+  const MC = Date.UTC(2026, 11, 7, 5, 0, 0);   // (8.4.36: Chaos's board reset again, 7 December 2026, midnight Eastern)
   const l = r.load816;
-  check(l.want[0] === M && l.want[1] === M, '8.2.16: Standard and Chaos each have a reset of their own (29 November 2026, midnight Eastern)');
+  check(l.want[0] === M && l.want[1] === MC, '8.2.16: Standard and Chaos each have a reset of their own (29 November 2026, midnight Eastern; Chaos again on 7 December, 8.4.36)');
   check(JSON.stringify(r.page816) === JSON.stringify([0, 0, 700, 6, 800, 7]), '8.2.16: the Game Stats page shows no Standard or Chaos score from before the reset, and keeps their play time and runs: ' + JSON.stringify(r.page816));
-  check(l.standard === 0 && l.chaos === 0 && l.saved[0] === 0 && l.saved[1] === 0 && l.marks[0] === M && l.marks[1] === M, '8.2.16: opened, the Standard and Chaos scores go to zero and the save is marked: ' + JSON.stringify(l));
+  check(l.standard === 0 && l.chaos === 0 && l.saved[0] === 0 && l.saved[1] === 0 && l.marks[0] === M && l.marks[1] === MC, '8.2.16: opened, the Standard and Chaos scores go to zero and the save is marked: ' + JSON.stringify(l));
   check(JSON.stringify(l.stats) === JSON.stringify([700, 6, 800, 7]), '8.2.16: their play time and runs are kept (Russell asked for the scores): ' + JSON.stringify(l.stats));
   check(r.again816[0] === 4 && r.again816[1] === 120, '8.2.16: a new best after the reset is kept: ' + JSON.stringify(r.again816));
   check(r.tab816[0] === 4 && r.tab816[1] === 120 && r.tab816[2] === 700 && r.tab816[3] === 7, '8.2.16: another tab with the old numbers brings back neither old score: ' + JSON.stringify(r.tab816));
   check(r.combine816[0] === 4 && r.combine816[1] === 120 && r.combine816[2] === 700 && r.combine816[3] === 7 && r.combine816[4] === M, '8.2.16: combining a backup from before the reset brings back neither old score: ' + JSON.stringify(r.combine816));
-  check(r.replace816[0] === 0 && r.replace816[1] === 0 && r.replace816[2] === 700 && r.replace816[3] === 7 && r.replace816[4] === M && r.afterReplace816[0] === 0 && r.afterReplace816[1] === 0 && r.afterReplace816[2] === 6,
+  check(r.replace816[0] === 0 && r.replace816[1] === 0 && r.replace816[2] === 700 && r.replace816[3] === 7 && r.replace816[4] === MC && r.afterReplace816[0] === 0 && r.afterReplace816[1] === 0 && r.afterReplace816[2] === 6,
     '8.2.16: nor does replacing with it; the play time and runs in it come back: ' + JSON.stringify([r.replace816, r.afterReplace816]));
   check(JSON.stringify(r.newBackup816) === JSON.stringify([7, 222, 7, 222]), '8.2.16: a backup made after the reset brings the Standard and Chaos scores back: ' + JSON.stringify(r.newBackup816));
 }

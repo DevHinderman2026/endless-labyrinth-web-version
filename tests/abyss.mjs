@@ -81,7 +81,7 @@ const start = await page.evaluate(async () => {
   return out;
 });
 check(start.state === 'abyss' && Math.abs(start.time - 45) < 0.1 && start.lives === 3, 'a run begins with forty-five seconds (6.3.4) and three lives: ' + JSON.stringify([start.time, start.lives]));
-check(start.creatures === 3 && start.creatureD.every((d) => d >= 44.9 && d <= 75.1), 'three creatures, 45 to 75 units (15 to 25 steps) away: ' + start.creatureD.map((d) => d.toFixed(0)).join(', '));
+check(start.creatures === 10 && start.creatureD.every((d) => d >= 44.9 && d <= 75.1), 'ten creatures (8.4.36), 45 to 75 units (15 to 25 steps) away: ' + start.creatureD.map((d) => d.toFixed(0)).join(', '));
 check(start.creatureGap >= 14.9, 'none woke right beside another (five steps or more apart): ' + start.creatureGap.toFixed(1));
 check(start.cases === 3 && start.caseD.every((d) => d >= 24.9 && d <= 55.1), 'three glass cases, 25 to 55 units away');
 check(start.turns && start.next >= 5.9 && start.next <= 10, 'it turns with you, and the first lightning comes 6 to 10 seconds in: ' + start.next.toFixed(1));
@@ -91,6 +91,8 @@ check(!start.said.length, 'nothing is said as a run begins');
 // ------------------------------------------------------------------ creatures move only while you move
 const moves = await page.evaluate(() => {
   const g = window.__el.game; const t = window.__t; const ab = g.ab;
+  // (8.4.36: ten wake at first now; these checks place three by hand, as they were written.)
+  ab.fixedCreatures = 3; ab.creatures.slice(3).forEach((x) => g._abDropCreature(x));
   t.calm();
   g.playerPos = [0, 0]; g._turnStop(); g._face(0, true);
   const [a, b, c] = ab.creatures;
@@ -130,6 +132,8 @@ check(moves.replaced, 'a creature far behind is gone, and another appears nearer
 
 const keep = await page.evaluate(() => {
   const g = window.__el.game; const t = window.__t; const ab = g.ab;
+  // (8.4.36: ten wake at first now; the checks below place three by hand, as they were written.)
+  ab.fixedCreatures = 3; ab.creatures.slice(3).forEach((c) => g._abDropCreature(c));
   t.calm(); g.playerPos = [0, 0];
   let nearest = 1e9;
   for (let k = 0; k < 40; k++) {
@@ -269,13 +273,13 @@ const o = cases.odds; const sh = (k) => o[k] / 40000;
 check(o[10] === 40000 && o[5] === 0 && o[7] === 0 && o[20] === 0 && o[30] === 0 && o[60] === 0, 'every case starts at 10 seconds (8.2.14; 7 in 8.2.13, 5 in 8.2.11), never 20, 30 or 60: ' + JSON.stringify(o));
 { const oc = cases.chaosOdds; const sc = (k) => oc[k] / 40000;
   check(oc[5] === 40000, '(8.4.32) in Chaos every case gives 5 seconds (halved; 10 from 8.1.5): ' + JSON.stringify(oc)); }
-check(JSON.stringify(cases.creaturesFor) === JSON.stringify([3, 3, 4, 5, 6, 7, 10]), 'one more creature every three cases, at most ten (8.1.0; seven until then): ' + JSON.stringify(cases.creaturesFor));
+check(JSON.stringify(cases.creaturesFor) === JSON.stringify([10, 10, 10, 11, 11, 12, 16]), 'ten creatures at first, one more every five cases (8.4.36; 8.1.0 to 8.4.35: three, one more every three): ' + JSON.stringify(cases.creaturesFor));
 
 // ------------------------------------------------------------------ 8.1.0: harder long runs, Chaos's stages unchanged
 {
   const M = await import('../js/modes/abyss.js');
-  check(M.creaturesFor(21) === 10 && M.creaturesFor(18) === 9 && M.creaturesFor(300) === 10, 'ten creatures from case 21 on');
-  check(M.creaturesFor(30, true) === 10 && M.creaturesFor(6, true) === 5, 'in Chaos\'s Abyss stages too, at most ten (8.1.4)');
+  check(M.creaturesFor(50) === 20 && M.creaturesFor(49) === 19 && M.creaturesFor(300) === 20, 'twenty creatures from case 50 on (8.4.36)');
+  check(M.creaturesFor(300, true) === 20 && M.creaturesFor(0, true) === 10 && M.creaturesFor(8, true) === 11, 'in Chaos\'s Abyss stages too: ten at first, at most twenty (8.4.36)');
   check(JSON.stringify([1, 5, 6, 12, 30, 60].map((k) => M.caseReward(k))) === JSON.stringify([10, 10, 11, 12, 15, 20]), 'a case\'s time starts at 10 seconds (8.2.14; 7 in 8.2.13, 5 in 8.2.11 and 8.2.12) and grows gently: one second more every six cases (8.1.4)');
   check(JSON.stringify(M.strikeGap(30, true)) === JSON.stringify([16, 25]) && JSON.stringify(M.strikeGap(6, true)) === JSON.stringify([8, 14]), 'in Chaos too, lightning up to 25 seconds apart (8.1.4)');
   check(M.AB_LIGHTNING_CASE === 0.3 && M.lightningCaseOdds(false) === 0.3 && M.lightningCaseOdds(true) === 0.3, 'lightning in three cases in ten, in Chaos too (8.1.4)');
@@ -410,7 +414,7 @@ const grow = await page.evaluate(() => {
   // The mode itself, seven creatures, a minute of walking and lightning: they keep
   // three steps apart, none is lost, nothing goes astray.
   t.start('abyss');
-  const b = g.ab; b.smashed = 21; g.timeLeft = 999;
+  const b = g.ab; b.smashed = 50; g.timeLeft = 999;   // (8.4.36: twenty, the most there are; 8.1.0 to 8.4.35: case 21, ten)
   g._abFillCreatures(); g.updateAbyss(1 / 30);
   let worst = 1e9; let lost = 0; let bad = 0; let tooNear = 0; const n0 = b.creatures.length;
   // Keeping apart, watched: it never moves a creature that is not hunting you nearer
@@ -445,7 +449,7 @@ const grow = await page.evaluate(() => {
   return out;
 });
 check(grow.chaos && grow.next >= 8 - 0.04 && grow.nextHi <= 14 && grow.trials.every((x) => x[0] === 'abyss'), 'in a Chaos Abyss level too, the lightning comes less often as cases are smashed (six cases in, two tiers: 8 to 14 seconds): ' + JSON.stringify(grow.trials.map((x) => x[4])));
-check(grow.n0 === 10 && grow.lost === 0 && grow.bad === 0, 'ten creatures (8.1.0) through a minute of walking and lightning: none lost, none astray: ' + JSON.stringify([grow.n0, grow.lost, grow.bad]));
+check(grow.n0 === 20 && grow.lost === 0 && grow.bad === 0, 'twenty creatures (8.4.36) through a minute of walking and lightning: none lost, none astray: ' + JSON.stringify([grow.n0, grow.lost, grow.bad]));
 check(grow.worst >= 8.9, 'and they keep three steps apart all the while: ' + grow.worst.toFixed(2));
 check(grow.tooNear === 0 && grow.keep >= 9 - 0.6, 'keeping apart never eases a creature that is not hunting you in toward you: ' + JSON.stringify([grow.tooNear, +grow.keep.toFixed(2)]));
 
@@ -492,7 +496,7 @@ check(grow.tooNear === 0 && grow.keep >= 9 - 0.6, 'keeping apart never eases a c
     return { caughtUnderCover: huntCatch - 1, huntCatch, ds, far: M.AB_REPLACE_SPAWN, heard: M.AB_CREATURE_RANGE };
   });
   check(st.caughtUnderCover === 0 && st.huntCatch === 1, 'under the lightning, running among ten crowded creatures 120 times: none running to the strike catches you, and a hunting one still does (8.1.3): ' + JSON.stringify([st.caughtUnderCover, st.huntCatch]));
-  check(st.ds.length === 10 && st.ds.every((d) => d >= st.far[0] - 0.1 && d <= st.far[1] + 0.1 && d > st.heard), 'a creature left far behind is replaced out of hearing, 27 to 33 steps off (8.1.3): ' + st.ds.map((d) => d.toFixed(0)).join(', '));
+  check(st.ds.length === 14 && st.ds.every((d) => d >= st.far[0] - 0.1 && d <= st.far[1] + 0.1 && d > st.heard), 'a creature left far behind is replaced out of hearing, 27 to 33 steps off (8.1.3): ' + st.ds.map((d) => d.toFixed(0)).join(', '));
 }
 
 {
@@ -518,7 +522,7 @@ check(grow.tooNear === 0 && grow.keep >= 9 - 0.6, 'keeping apart never eases a c
     a.play = play; t.menu();
     return { n, closer, vols };
   });
-  check(lt.n === 700 && lt.closer === 0, `under the lightning, no creature ever comes nearer to you, even one on your far side from the strike (8.1.4): ${lt.closer} of ${lt.n}`);
+  check(lt.n === 1200 && lt.closer === 0, `under the lightning, no creature ever comes nearer to you, even one on your far side from the strike (8.1.4): ${lt.closer} of ${lt.n}`);
   check(lt.vols[0] === 0.5 && lt.vols[1] === 1, 'your walking steps on the glass are softer than running ones (8.1.4): ' + JSON.stringify(lt.vols));
 }
 
@@ -538,7 +542,9 @@ check(grow.tooNear === 0 && grow.keep >= 9 - 0.6, 'keeping apart never eases a c
     g._abCaught = orig; t.menu();
     return { caught, heard, apart, ratio: last / first, far: M.quietFade(60, 75), q12: M.quietFade(36, 75), q6: M.quietFade(18, 75) };
   });
-  check(!wk.caught && wk.heard <= 3 && wk.apart > 10, `walking away from a creature two steps behind: it hears only your first steps and falls behind, ${wk.apart.toFixed(1)} steps after twelve (8.1.6)`);
+  // (8.4.36: since 8.4.35 a creature keeps pace with a brisk walk, at four fifths of it, so it hears
+  // most of the steps now; it still falls behind, out of a walk's hearing, and never catches you.)
+  check(!wk.caught && wk.heard >= 6 && wk.apart > 4, `walking away briskly from a creature two steps behind: it follows most of the way (${wk.heard} of 12 steps heard), but falls behind, ${wk.apart.toFixed(1)} steps after twelve, and never catches you (8.4.35)`);
   check(wk.ratio < 0.45 && Math.abs(wk.q6 - 0.5) < 0.01 && Math.abs(wk.q12 - 0.25) < 0.01 && wk.far > 0.05, `and you hear it fall behind: its breathing half as loud by six steps, a quarter by twelve, still faint at twenty (${wk.ratio.toFixed(2)} of its first level)`);
 }
 
