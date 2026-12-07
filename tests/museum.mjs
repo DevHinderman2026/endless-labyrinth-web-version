@@ -111,7 +111,7 @@ check(start.state === 'museum' && start.museum === 1 && start.count === 3 && sta
 check(start.creatures === 1, 'the first museum has one creature');
 check(start.ch && start.lines && ['intro', 'call', 'pool', 'fiery', 'memory', 'open', 'goodbye'].every((k) => start.lines.includes(k)), `a character is chosen, with every kind of line: ${start.ch}`);
 check(start.amb && start.backgrounds.includes(start.stem), `the character's own world plays: ${start.stem}`);
-check(start.said.includes('Level 1. 1 minute 45 seconds.'), '(8.4.43) the voice says the level and its time: ' + start.said.join(' | '));
+check(start.said.includes('Level 1. 55 seconds.'), '(8.4.43) the voice says the level and its time: ' + start.said.join(' | '));
 check(start.queue.some((id) => /\.intro\.1$/.test(id)) || true, 'the character introduces themselves');
 check(start.turns, 'the museum turns with you');
 check(start.room === 'hall', 'the museum rings like a hall');
@@ -520,18 +520,23 @@ const report = await page.evaluate(async () => {
   await t.frames(0.1);
   return t.said.slice(-1)[0];
 });
-check(/^Level 1\. [1-3] of 3 found\. 1 minute 45 seconds left\./.test(report || ''), 'double tap: the level, the memories found and (8.4.43) the time left: ' + report);
+check(/^Level 1\. [1-3] of 3 found\. 55 seconds left\./.test(report || ''), 'double tap: the level, the memories found and (8.4.43) the time left: ' + report);
 // ------------------------------------------------------------------ the museum's clock (8.4.43)
 const clk = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t;
   const { clockFor } = await import('/js/modes/museum.js');
   const r = { sizes: [1, 2, 6, 11, 12, 15, 19, 30].map((n) => clockFor(n)) };
+  g.muSaid = [];
   t.start('museum');
   await t.frames(0.3);
   const mu = g.mu; t.calm(); const sp = mu.speaker;
+  // (8.4.44) The character waits for the game's voice to say the level and its time.
+  r.levelWaits = mu.levelWait > 0 && !(g.muSaid || []).some((id) => /\.intro\./.test(id));
+  for (let i = 0; i < 100 && mu.levelWait > 0; i++) await t.frames(0.1);
+  r.levelDone = mu.levelWait <= 0 && !g.tts.speaking;
   g.muNoClock = false;
   // While the character introduces themselves, the clock waits.
-  r.held0 = mu.clock === 105 && (sp.queue.length > 0 || g._muTalking());
+  r.held0 = mu.clock === 55 && (sp.queue.length > 0 || g._muTalking());
   for (let i = 0; i < 300 && g._muClockHeld(); i++) await t.frames(0.1);
   const c0 = mu.clock; await t.frames(1.0);
   r.runs = c0 - mu.clock > 0.8 && c0 - mu.clock < 1.2;
@@ -541,7 +546,8 @@ const clk = await page.evaluate(async () => {
   r.storyHeld = Math.abs(mu.clock - c1) < 0.01;
   g._muHush(0); sp.queue = []; sp.line = null; sp.until = 0;
   t.said.length = 0;
-  mu.clock = 61; await t.frames(1.5);
+  r.noSixtyAtOnce = mu.clockSaid === 1;
+  mu.clockSaid = 0; mu.clock = 61; await t.frames(1.5);
   r.sixty = t.said.includes('60 seconds left.');
   mu.clock = 31; await t.frames(1.5);
   r.thirty = t.said.includes('30 seconds left.');
@@ -554,7 +560,9 @@ const clk = await page.evaluate(async () => {
   g.muNoClock = true;
   return r;
 });
-check(JSON.stringify(clk.sizes) === JSON.stringify([105, 130, 230, 230, 220, 190, 150, 150]), `each museum's clock: 30 seconds and 25 a memory, then 10 seconds less a museum after the eleventh, never under two and a half minutes: ${clk.sizes}`);
+check(JSON.stringify(clk.sizes) === JSON.stringify([55, 70, 130, 130, 120, 90, 90, 90]), `(8.4.44) each museum's clock: 10 seconds and 15 a memory, then 10 seconds less a museum after the eleventh, never under a minute and a half: ${clk.sizes}`);
+check(clk.levelWaits && clk.levelDone, `(8.4.44) the character speaks only once the game's voice has said the level and its time: ${clk.levelWaits} ${clk.levelDone}`);
+check(clk.noSixtyAtOnce, 'a clock under a minute does not say sixty seconds left at once');
 check(clk.held0 && clk.runs, 'the clock waits while the character introduces themselves, then runs');
 check(clk.storyHeld, "and it waits while they tell a memory's story");
 check(clk.sixty && clk.thirty && clk.beeps >= 3 && clk.beeps <= 4, `sixty and thirty seconds left are said, and the last ten seconds beep: ${clk.beeps} beeps in three seconds`);
