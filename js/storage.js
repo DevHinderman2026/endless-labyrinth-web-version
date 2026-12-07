@@ -55,10 +55,12 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 // (8.4.34, Russell, 6 December 2026: Ultimate Mode's runs are shorter, its worlds a minute and a half to
 // three and its danger building twice as fast, so its board, ultimate, is cleared for every player; its
 // mark is 9 PM Eastern. The score only: its play time and runs are kept.)
+// (8.4.35, Russell, 6 December 2026: a run of Ultimate Mode now ends after ten minutes at most, so the
+// longer runs' scores are cleared again; its mark is 11:30 PM Eastern. The score only, as before.)
 export const BOARD_RESETS = { abyss: Date.UTC(2026, 10, 29, 1, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0),
   standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 10, 29, 5, 0, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0),
   park_attractions: Date.UTC(2026, 11, 6, 10, 0, 0), wizard: Date.UTC(2026, 11, 7, 0, 45, 0),
-  ultimate: Date.UTC(2026, 11, 7, 2, 0, 0) };   // edge: 26 November 2026, 8 PM Eastern
+  ultimate: Date.UTC(2026, 11, 7, 4, 30, 0) };   // edge: 26 November 2026, 8 PM Eastern
 export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos', 'tower', 'park_attractions', 'wizard', 'ultimate']);
 
 // The boards that a save's own marks say are from before their reset.
@@ -236,6 +238,15 @@ export class Store {
       return true;
     }
     return false;
+  }
+
+  // (8.4.35) A run that saved its score as it went (game.js _liveScoreTick) and was then quit:
+  // its board goes back to what it was before the run.
+  putBack(mode, score) {
+    if (this.readFailed) return;
+    this._merge();
+    this.scores[mode] = Math.max(0, Math.floor(score) || 0);
+    this._write();
   }
 
   // A run has started in a mode (web 1.1.0). Counted when it starts: a run that

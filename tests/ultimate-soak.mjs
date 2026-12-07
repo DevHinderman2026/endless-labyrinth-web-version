@@ -23,7 +23,7 @@ await page.click('#start');
 await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 90000 });
 await page.keyboard.press('ArrowUp');
 await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
-await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); });
+await page.evaluate(() => { const g = window.__el.game; g.utNoClock = true; g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); });
 
 const samples = [];
 const every = [];     // every round, not only each world's first

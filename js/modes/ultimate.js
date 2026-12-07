@@ -73,7 +73,20 @@ export const BOARD = 'ultimate';
 // Web 8.4.34 (Russell, 6 December 2026: a run lasted over 20 minutes and only four worlds; "20 minutes
 // for a game is quite long"): a minute and a half to three, so a run passes through more worlds and its
 // multiplier climbs sooner; Chaos's world stages too.
-export const WORLD_SECONDS = [90, 180];
+// Web 8.4.35 (Russell, 6 December 2026: a run still went past 20 minutes, and so long that the page
+// crashed): a run now has a clock (RUN_SECONDS, below), and with it worlds of 45 to 90 seconds, so a
+// full run passes through seven to thirteen worlds rather than the same few. Chaos's world stages too.
+export const WORLD_SECONDS = [45, 90];
+// The run's clock (8.4.35, Russell): ten minutes, counting down whatever you pick up (nothing adds to
+// it; he chose a plain countdown). Its time left is said every three minutes, then every minute from
+// four minutes left, with Battle's countdown beep every second over the last fifteen; then "Time up."
+// The worlds' own five-beep count (countdown_high) never comes in the run's last RUN_LAST_WORLD
+// seconds: a world that would end then lasts to the end of the run, so the two counts never meet.
+// Not in Chaos's world stages, which run on the chaos clock.
+export const RUN_SECONDS = 600;
+export const RUN_SAY_AT = [420, 240, 180, 120, 60];   // seconds left: 7 and 4 minutes, then 3, 2 and 1
+export const RUN_BEEPS_FROM = 15;
+export const RUN_LAST_WORLD = 20;
 export const COUNT_FROM = 5;                    // Battle's countdown over the last seconds
 export const NO_SPAWN_FROM = 3;                 // nothing new appears in the last seconds
 export const FADE_OUT = 2.0;                    // the old world fades over its last two seconds
@@ -313,7 +326,7 @@ export const SLIDE_BEACON_GAIN = 0.8;
 // open, you climb down, they close, and it drives off. At most one a world, never
 // in a world's last minute, so the ride is never cut short by the regeneration.
 export const BUS_CHANCE = 0.67;                 // of a world having a bus at all
-export const BUS_APPEARS = [20, 60];            // from this many seconds in, to this many before the regeneration
+export const BUS_APPEARS = [10, 35];            // from this many seconds in, to this many before the regeneration (8.4.35: was 20 and 60; with worlds of 45 to 90 seconds no world was long enough for a bus; a ride is at most half a minute, and the doors about three seconds)
 export const BUS_FAR_STEPS = 45;                // a safe zone at least this many steps' walk away: the bus comes
 export const BUS_RIDE = [15, 30];               // seconds on the road, from BUS_FAR_STEPS away to BUS_FAREST_STEPS or more
 export const BUS_FAREST_STEPS = 150;
@@ -1056,6 +1069,12 @@ const mixin = {
     u.world = makeWorld();
     const w = u.world;
     u.worldLen = uniform(WORLD_SECONDS[0], WORLD_SECONDS[1]);
+    // (8.4.35) A world that would end in the run's last seconds lasts to the run's end instead.
+    if (!u.chaos && !this.utNoClock) {
+      const runLeft = RUN_SECONDS - u.elapsed;
+      u.lastWorld = runLeft - u.worldLen < RUN_LAST_WORLD;
+      if (u.lastWorld) u.worldLen = Math.max(1, runLeft + COUNT_FROM + FADE_OUT + 1);   // (its own count and fade never come)
+    }
     u.worldTime = u.worldLen;
     u.lastCount = -1;
     u.phase = first ? 'play' : 'fadein';
@@ -1644,6 +1663,7 @@ const mixin = {
       if (this.state !== STATE || this.ut !== u) return;
     }
     u.elapsed += dt;
+    if (!u.chaos && !this.utNoClock && this._utRunClock()) return;   // (utNoClock: the long tests' runs, which play for far more than ten minutes)
     if (u.safe > 0) u.safe -= dt;
     if (u.hitCooldown > 0) u.hitCooldown -= dt;
     this._utCompassClock(dt);
@@ -1651,7 +1671,7 @@ const mixin = {
     u.worldTime -= dt;
     // Nothing says how long is left: the five-second count is the only warning.
     const left = Math.ceil(u.worldTime);
-    if (left >= 1 && left <= COUNT_FROM && left !== u.lastCount) {
+    if (left >= 1 && left <= COUNT_FROM && left !== u.lastCount && !u.lastWorld) {
       u.lastCount = left;
       this.audio.play('countdown_high', { keep: true });   // the only warning there is: never crowded out
     }
@@ -1697,6 +1717,28 @@ const mixin = {
     this._utUpdateLift(dt);
     this._utUpdateCast(dt);
     this._utUpdateSounds(dt);
+  },
+
+  // (8.4.35) The run's clock: its time left said at RUN_SAY_AT, Battle's beep over the last
+  // RUN_BEEPS_FROM seconds, and "Time up" at zero. True when the run is over.
+  _utRunClock() {
+    const u = this.ut;
+    const left = RUN_SECONDS - u.elapsed;
+    if (u.runSaid === undefined) u.runSaid = RUN_SAY_AT.filter((t) => t >= RUN_SECONDS - 1e-6).length;
+    while (u.runSaid < RUN_SAY_AT.length && left <= RUN_SAY_AT[u.runSaid]) {
+      const t = RUN_SAY_AT[u.runSaid]; u.runSaid += 1;
+      if (RUN_SAY_AT[u.runSaid] !== undefined && left <= RUN_SAY_AT[u.runSaid]) continue;   // (passed several at once: only the latest)
+      const mins = Math.round(t / 60);
+      this.tts.speak(`${mins} ${plural(mins, 'minute')} left.`);
+    }
+    const sec = Math.ceil(left);
+    if (left > 0 && sec <= RUN_BEEPS_FROM && sec !== u.runBeep) { u.runBeep = sec; this.audio.play('countdown', { keep: true }); }
+    if (left <= 0) {
+      u.timeUp = true;
+      this._utGameOver();
+      return true;
+    }
+    return false;
   },
 
   _utEndWorld() {
@@ -2937,7 +2979,8 @@ const mixin = {
     }
     // (Shots, then items: what the attack has to work with, wherever you are.)
     // Last, the way you face, as one of eight words (web 4.0.0: you can stop at any angle).
-    this.tts.speak(`${u.hp} health. ${u.points} ${plural(u.points, 'point')}. ${u.ammo} ${plural(u.ammo, 'shot')}. ${u.items} ${plural(u.items, 'item')}. Facing ${this._utFacingWord()}.`, { interrupt: true });
+    // (8.4.35) Then the run's time left.
+    this.tts.speak(`${u.hp} health. ${u.points} ${plural(u.points, 'point')}. ${u.ammo} ${plural(u.ammo, 'shot')}. ${u.items} ${plural(u.items, 'item')}. ${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left. Facing ${this._utFacingWord()}.`, { interrupt: true });
   },
 
   // The way you face, to the nearest of eight.
@@ -3431,12 +3474,14 @@ export default {
   // never happens while the compass has the world frozen, on a ride, or between worlds.
   strideSig(game) { return game.ut ? `${game.ut.worldNo}|${game.ut.place}` : ''; },
   blockStride(game) { const u = game.ut; return !u || u.compass.frozen || u.place === 'ride' || u.place === 'slide' || u.place === 'bus' || u.phase === 'silence'; },
+  // (8.4.35) The run's score so far, saved as it goes (game.js _liveScoreTick); not in a chaos world.
+  liveScore(game) { const u = game.ut; return u && !u.chaos ? { key: BOARD, score: u.points } : null; },
   finish(game) {
     const u = game.ut || { points: 0, elapsed: 0, worlds: 0 };
     const worlds = u.worlds;
     return {
       key: BOARD, score: u.points,
-      message: `Game Over. You scored ${u.points} ${plural(u.points, 'point')}, survived ${spokenTime(u.elapsed)}, `
+      message: `${u.timeUp ? 'Time up.' : 'Game Over.'} You scored ${u.points} ${plural(u.points, 'point')}, survived ${spokenTime(u.elapsed)}, `
         + `and made it through ${worlds} ${plural(worlds, 'world')}. `,
     };
   },
@@ -3446,7 +3491,7 @@ export default {
   status(game) {
     const u = game.ut;
     if (!u) return 'Ultimate Mode.';
-    const bits = [`Ultimate Mode. World ${u.worldNo}.`, `Health ${u.hp}.`, `${u.points} ${plural(u.points, 'point')}.`, `${u.ammo} ${plural(u.ammo, 'shot')}.`, `${u.items} ${plural(u.items, 'item')}.`, `Facing ${game._utFacingWord()}.`];
+    const bits = [`Ultimate Mode. World ${u.worldNo}.`, ...(u.chaos ? [] : [`${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left.`]), `Health ${u.hp}.`, `${u.points} ${plural(u.points, 'point')}.`, `${u.ammo} ${plural(u.ammo, 'shot')}.`, `${u.items} ${plural(u.items, 'item')}.`, `Facing ${game._utFacingWord()}.`];
     if (u.place === 'seabed') bits.push('Seabed.');
     if (u.compass.on) bits.push('Compass on.');
     return bits.join(' ');

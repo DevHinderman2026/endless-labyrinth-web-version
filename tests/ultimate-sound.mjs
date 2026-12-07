@@ -30,7 +30,8 @@ await page.waitForFunction(() => window.__el.game && window.__el.game.state === 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // (The first run's notice, web 4.0.0, is ultimate-turn.mjs's to check: here it has been said.)
-await page.evaluate(() => { const g = window.__el.game; g.scores.settings.turnTold = true; g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); });
+await page.evaluate(() => { const g = window.__el.game; g.scores.settings.turnTold = true; g.utNoClock = true; // (8.4.35: this test plays far past a run's ten minutes)
+  g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); });
 await sleep(800);
 
 // Helpers shared by the checks, installed on the page once.

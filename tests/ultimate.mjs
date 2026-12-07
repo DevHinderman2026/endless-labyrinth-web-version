@@ -141,7 +141,7 @@ check(w0.worldNo === 1 && w0.areas.length >= 5 && w0.areas.length <= 10, `world 
 check(w0.eventAreas >= 1, 'at least one event area (the safe zone)');
 check(w0.hp === 100 && w0.points === 0, 'starts with 100 health and no points');
 check(Number.isInteger(w0.ammo) && w0.ammo >= 8 && w0.ammo <= 12 && Number.isInteger(w0.items) && w0.items >= 2 && w0.items <= 4, `and with a few shots and a few tower items in hand, eight to twelve and two to four (web 3.3.0): ${w0.ammo} shots, ${w0.items} items`);
-check(w0.worldTime > 118 && w0.worldTime <= 300, `the first world lasts somewhere between two and five minutes (${w0.worldTime.toFixed(1)} left)`);
+check(w0.worldTime > 44 && w0.worldTime <= 90, `the first world lasts somewhere between 45 and 90 seconds (8.4.35) (${w0.worldTime.toFixed(1)} left)`);
 check(w0.labsQuiet && w0.kindsRight, 'enemies only in battle, island and tower areas; throwers in tower areas only');
 check(w0.easyOk, `easy stretch: ${w0.enemies} enemies in ${w0.enemyAreas} enemy areas (one or two chasers in each battle or island area, one rival in each tower area): ` + JSON.stringify(w0.perArea));
 check(w0.farFromEnemies, 'no enemy within 10 units of the player at the start');
@@ -167,7 +167,8 @@ const walk = await page.evaluate(async () => {
   T.face('north');
   g.input('enter');
   const report = document.getElementById('said').textContent;
-  const wanted = `${u.hp} health. ${u.points} ${u.points === 1 ? 'point' : 'points'}. ${u.ammo} ${u.ammo === 1 ? 'shot' : 'shots'}. ${u.items} ${u.items === 1 ? 'item' : 'items'}. Facing north.`;
+  const left = (() => { const t = Math.max(0, Math.round(Math.ceil(600 - u.elapsed))); const m = Math.floor(t / 60); const r = t % 60; const w = (n, x) => `${n} ${x}${n === 1 ? '' : 's'}`; return !m ? w(r, 'second') : !r ? w(m, 'minute') : `${w(m, 'minute')} ${w(r, 'second')}`; })();
+  const wanted = `${u.hp} health. ${u.points} ${u.points === 1 ? 'point' : 'points'}. ${u.ammo} ${u.ammo === 1 ? 'shot' : 'shots'}. ${u.items} ${u.items === 1 ? 'item' : 'items'}. ${left} left. Facing north.`;
   // One of each is said as one: 1 shot, 1 item.
   const had = [u.ammo, u.items];
   u.ammo = 1; u.items = 1; g.input('enter');
@@ -185,8 +186,8 @@ const walk = await page.evaluate(async () => {
 });
 check(walk.faced0 === 0, 'a run begins facing north');
 check(walk.moved >= 1, `steps move (${walk.moved} moved, ${walk.walls} walls)` + (walk.moved >= 1 ? '' : ': ' + JSON.stringify(walk.where)));
-check(/^\d+ health\. \d+ points?\. \d+ shots?\. \d+ items?\. Facing north\.$/.test(walk.report) && walk.report === walk.wanted && !/world|area|labyrinth|island|tower|battle|event/i.test(walk.report), 'the report says health, points, shots, items and the way you face, in that order, and nothing else: ' + walk.report);
-check(/ 1 shot\. 1 item\. Facing north\.$/.test(walk.reportOne), 'one of each is said as one: ' + walk.reportOne);
+check(/^\d+ health\. \d+ points?\. \d+ shots?\. \d+ items?\. (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?) left\. Facing north\.$/.test(walk.report) && walk.report === walk.wanted && !/world|area|labyrinth|island|tower|battle|event/i.test(walk.report), 'the report says health, points, shots, items, the run\'s time left (8.4.35) and the way you face, in that order, and nothing else: ' + walk.report);
+check(/ 1 shot\. 1 item\. (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?) left\. Facing north\.$/.test(walk.reportOne), 'one of each is said as one: ' + walk.reportOne);
 check(walk.empty === 0, 'firing with no ammo spends nothing (the empty click)');
 
 // --------------------------------------------------------------- ammo, shooting a chaser, points, the low-ammo tone
@@ -488,9 +489,9 @@ else {
   check(tower.afterThrow.held === 0 && tower.afterThrow.ammo === 3 && (tower.afterThrow.hits === 1 || !tower.afterThrow.alive), 'the attack throws the held item at the centred thrower, spending no ammo');
   check(tower.afterShot.ammo === 3 && tower.afterShot.played.includes('empty_click') && !tower.afterShot.played.includes('laser') && (!tower.afterShot.alive || tower.afterShot.hits === tower.afterThrow.hits), 'with no item held, the attack in a tower area is the empty click: no laser, no ammo spent: ' + JSON.stringify(tower.afterShot.played));
   check(tower.leftTower && tower.after === 3, `the items you hold go with you when you leave the tower area (${tower.after} of 3 still held)`);
-  check(/ 3 items\. Facing north\.$/.test(tower.report), 'and the report says how many, wherever you are: ' + tower.report);
+  check(/ 3 items\. (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?) left\. Facing north\.$/.test(tower.report), 'and the report says how many, wherever you are: ' + tower.report);
   check(tower.outside.ammo === 1 && tower.outside.items === 3 && tower.outside.played.includes('laser') && !tower.outside.played.includes('item_throw'), 'outside a tower area the attack is the laser, never a throw: ' + JSON.stringify(tower.outside));
-  check(/^Ultimate Mode\. World \d+\. Health \d+\. \d+ points?\. 1 shot\. 3 items\. Facing north\.( Compass on\.)?$/.test(tower.line) && / 1 shot\. 1 item\. Facing north\./.test(tower.lineOne), 'the line on the screen says the items after the shots, then the way you face: ' + tower.line + ' / ' + tower.lineOne);
+  check(/^Ultimate Mode\. World \d+\. (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?) left\. Health \d+\. \d+ points?\. 1 shot\. 3 items\. Facing north\.( Compass on\.)?$/.test(tower.line) && / 1 shot\. 1 item\. Facing north\./.test(tower.lineOne), 'the line on the screen says the items after the shots, then the way you face: ' + tower.line + ' / ' + tower.lineOne);
 }
 
 // --------------------------------------------------------------- regeneration
@@ -530,7 +531,7 @@ check(!regen.spoken.some((t) => /regenerat/i.test(t)), 'nothing is said about th
 check(regen.counts === 5, `Battle's countdown over the last five seconds (${regen.counts} beeps)`);
 check(regen.phases.includes('fading') && !regen.phases.includes('silence') && regen.phases.includes('fadein'), 'fade out, then the new world at once, no silence: ' + regen.phases.join(', '));
 check(regen.levels.some(([l, s]) => l === 0 && s === 2) && regen.levels.some(([l, s]) => l === 1 && s === 0.5), 'the world fades out over two seconds and the new one rises in half a second: ' + JSON.stringify(regen.levels));
-check(regen.worldTime > 119 && regen.worldTime <= 300 && Math.abs(regen.worldTime - regen.worldLen) < 1.5, `the next world's length is drawn afresh between two and five minutes (${regen.worldTime && regen.worldTime.toFixed(1)} of ${regen.worldLen && regen.worldLen.toFixed(1)})`);
+check(regen.worldTime > 44 && regen.worldTime <= 90 && Math.abs(regen.worldTime - regen.worldLen) < 1.5, `the next world's length is drawn afresh between 45 and 90 seconds (${regen.worldTime && regen.worldTime.toFixed(1)} of ${regen.worldLen && regen.worldLen.toFixed(1)})`);
 // Many worlds: the lengths vary, all within the range, and the status report never tells the time left.
 const lengths = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut;
@@ -540,12 +541,13 @@ const lengths = await page.evaluate(async () => {
     for (let i = 0; i < 40; i++) g.updateUltimateMode(1 / 30);
     out.lens.push(+u.worldLen.toFixed(1));
     u.worldTime = 12;
-    if (/regenerat|\d+ seconds/i.test(g.mode.status(g))) out.statusLeaks += 1;
+    u.elapsed = Math.min(u.elapsed, 300);   // (8.4.35: the run's clock is said; keep it far from its end)
+    if (/regenerat|\b12 seconds/i.test(g.mode.status(g))) out.statusLeaks += 1;
     await new Promise((r) => setTimeout(r, 30));
   }
   return out;
 });
-check(lengths.lens.every((l) => l >= 90 && l <= 180) && new Set(lengths.lens).size >= 5 && Math.max(...lengths.lens) - Math.min(...lengths.lens) > 30, 'world lengths are random within a minute and a half to three minutes (8.4.34): ' + lengths.lens.join(', '));
+check(lengths.lens.every((l) => l >= 45 && l <= 90) && new Set(lengths.lens).size >= 5 && Math.max(...lengths.lens) - Math.min(...lengths.lens) > 15, 'world lengths are random within 45 to 90 seconds (8.4.35): ' + lengths.lens.join(', '));
 check(lengths.statusLeaks === 0, 'the status report does not tell how long the world has left');
 check(regen.atEnd && regen.atStart && regen.atEnd.hp === regen.atStart.hp && regen.atEnd.ammo === regen.atStart.ammo && regen.atStart.ammo === 7, 'health and ammo carry over: ' + JSON.stringify([regen.atEnd, regen.atStart]));
 check(Math.abs(regen.mult - (1 + 0.5 * regen.worlds)) < 1e-9, `the multiplier is now ${regen.mult} (${regen.worlds} worlds survived)`);

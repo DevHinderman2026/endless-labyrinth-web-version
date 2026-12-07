@@ -171,7 +171,26 @@ export function quietFade(d, range) {
   if (d >= range) return 0;
   return Math.pow(0.5, d / AB_QUIET_HALF) * Math.min(1, (range - d) / AB_QUIET_TAIL);
 }
-export const AB_WALK_MOVE = 0.4;                // seconds a creature creeps after each walking step it hears (8.1.4; was 0.6)
+export const AB_WALK_MOVE = 0.4;                // seconds a creature creeps after each walking step it hears (8.1.4; was 0.6), at least
+// (8.4.35, Russell, 6 December 2026: "somebody can walk just as fast as a run", so the creatures
+// must move faster when you walk.) Swiping quickly, walking covered ground as fast as running,
+// while a creature that heard it still crept at 90 steps a minute: it could never keep up. Now a
+// creature that hears your walking keeps pace with it, at AB_WALK_FOLLOW of your walking pace
+// (as a charge is to your run: 220 against 280), never slower than its creep and never faster
+// than its charge, and it keeps moving until your next step is due. Walk slowly and it creeps
+// slowly; walk as fast as a run and it comes as fast as a charge, though still without the growl.
+// Walking keeps its own advantage: it is heard only within four steps, a run within twenty.
+export const AB_WALK_FOLLOW = 0.8;
+export const AB_WALK_PACE_GAP = 1.5;            // seconds: steps further apart than this are not a pace (it creeps)
+// How a creature follows a walking step it heard, given the gap since your last one: its speed
+// (units a second) and how long it moves.
+export function walkFollow(gap) {
+  const creep = stepsPerSecond(AB_CREEP_SPM);
+  if (!(gap > 0)) return { speed: creep, move: AB_WALK_MOVE };
+  const pace = AB_STEP / gap;     // your walking, in units a second
+  const speed = Math.max(creep, Math.min(stepsPerSecond(AB_CHARGE_SPM), AB_WALK_FOLLOW * pace));
+  return { speed, move: Math.max(AB_WALK_MOVE, Math.min(AB_WALK_PACE_GAP, gap * 1.25)) };
+}
 export const AB_RUN_MOVE = 0.3;                 // seconds it charges after each running step (they come every 0.21)
 // Wandering (6.2.0, Russell, 20 November 2026): a creature that is not hunting drifts
 // very slowly in a direction of its own, changing it now and then, never toward you,
@@ -496,15 +515,17 @@ const mixin = {
 
   // A step of yours, heard by every creature in range (unless the lightning covers
   // it): walking, they creep toward it a moment; running, they charge.
-  _abHeard(running) {
+  // (8.4.35) `gap`: seconds since your last walking step, when you are walking at a pace.
+  _abHeard(running, gap = null) {
     const ab = this.ab;
     if (ab.cover > 0) return;
     const range = running ? AB_RUN_HEAR : AB_WALK_HEAR;
+    const walk = walkFollow(gap);
     for (const c of ab.creatures) {
       if (c.storm > 0 || c.charge > 0) continue;
       if (dist2([c.x, c.y], this.playerPos) > range) continue;
-      c.move = running ? AB_RUN_MOVE : AB_WALK_MOVE;
-      c.moveSpeed = stepsPerSecond(running ? AB_CHARGE_SPM : AB_CREEP_SPM);
+      c.move = running ? AB_RUN_MOVE : walk.move;
+      c.moveSpeed = running ? stepsPerSecond(AB_CHARGE_SPM) : walk.speed;
       c.creep = !running;     // (8.1.4) creeping to a walking step: no growl
       c.target = [...this.playerPos];
     }
@@ -1048,6 +1069,13 @@ const mixin = {
     // a press of the up arrow arrives as the first step of a run (js/gestures.js sends run_start for both;
     // game.js _strideInput), so every step was taken as running, and walking was never quiet.
     const running = this.strideStepping === 'up' && !!this.stride;
+    // (8.4.35) Your walking pace: the gap since your last walking step.
+    let gap = null;
+    if (!running) {
+      const now = performance.now() / 1000;
+      if (ab.walkAt !== undefined && now - ab.walkAt > 0.05 && now - ab.walkAt <= AB_WALK_PACE_GAP) gap = now - ab.walkAt;
+      ab.walkAt = now;
+    }
     if (bank.length) this.audio.play(choice(bank), { volume: running ? 1.0 : AB_WALK_GAIN });   // (8.1.4) walking is softer
     if (ab.exit) {
       if (this._abLevelExit() < AB_EXIT_REACH) this._abLeaveByExit();
@@ -1057,7 +1085,7 @@ const mixin = {
       if (!ab.lift.ride && this._abLevelLift(0) < AB_LIFT_REACH) this._abRideUp();
       return;
     }
-    this._abHeard(running);
+    this._abHeard(running, gap);
     this._abFillCases();
     this._abFillCreatures();
   },
@@ -1110,7 +1138,7 @@ const mixin = {
 const HELP_SECTIONS = [
   ['The Abyss', [
     { title: 'The Abyss', sound: null, desc: 'The Abyss is a mode of its own, new in 6.2.0, inspired by Papa Sangre, the horror game made only of sound, where you creep through the dark past monsters you can only hear. You are in a huge, endless abyss, with no walls and no edge, and the whole floor is broken glass: every step you take can be heard. Creatures live all through it. Your goal is to smash as many glass cases as you can before the clock runs out. You turn and walk as in every walking mode (see General Turning). Double tap for the cases you have smashed, your lives, the seconds left and the way you are facing. Since 8.0.0, choosing The Abyss on the main menu opens a small menu: The Abyss, or its sub mode The Edge, where you cross the abyss on a narrow ledge (see The Edge).' },
-    { title: 'The Abyss The Creatures', sound: null, desc: 'The creatures are blind, just like you, and they hunt by sound, so they come for you only while you move. Walk, and your steps on the glass are soft: only a creature within about four steps hears them, and it creeps a little toward the sound, quietly, breathing rather than growling, so if you keep walking you leave it behind. Run, and your steps are loud: the ones within about twenty steps hear them and charge you, growling, a little slower than you can run. Stop, and they stop hunting you. Until you smash your first case, a creature that has not heard you only wanders the abyss very slowly, in no particular direction, never toward you. From your first case on, it prowls slowly back toward you instead, and stops about ten steps away; there it wanders, and it always turns away before it comes within three steps of you, so a creature that has not heard you can never stumble into you. Ten steps is near enough to hear a case smashed, or your running, but not your walking. Standing still never gets you away from them; it only holds them off, while the clock runs on. A wandering or creeping creature makes a quieter sound and faint footsteps, and it fades quickly as you leave it behind: half as loud about six steps away, a quarter by twelve, and only just heard further off. One charging you growls, with a footstep on the glass for every step it takes, and carries much further. One running to the lightning does not growl: you hear its footsteps and its breathing only. So a growl always means a creature has heard you. The creatures always keep about three steps apart from one another, and a creature that wakes does so fifteen to twenty-five steps from you, never right beside another. You cannot shoot them. If one catches you, you lose a life, and it is thrown far away.' },
+    { title: 'The Abyss The Creatures', sound: null, desc: 'The creatures are blind, just like you, and they hunt by sound, so they come for you only while you move. Walk, and your steps on the glass are soft: only a creature within about four steps hears them, and it follows the sound, quietly, breathing rather than growling, at your own pace: walk slowly and it creeps slowly, walk quickly and it comes quickly, though always a little slower than you, so if you keep walking you can still leave it behind, and once you are more than four steps from it, it loses you. Run, and your steps are loud: the ones within about twenty steps hear them and charge you, growling, a little slower than you can run. Stop, and they stop hunting you. Until you smash your first case, a creature that has not heard you only wanders the abyss very slowly, in no particular direction, never toward you. From your first case on, it prowls slowly back toward you instead, and stops about ten steps away; there it wanders, and it always turns away before it comes within three steps of you, so a creature that has not heard you can never stumble into you. Ten steps is near enough to hear a case smashed, or your running, but not your walking. Standing still never gets you away from them; it only holds them off, while the clock runs on. A wandering or creeping creature makes a quieter sound and faint footsteps, and it fades quickly as you leave it behind: half as loud about six steps away, a quarter by twelve, and only just heard further off. One charging you growls, with a footstep on the glass for every step it takes, and carries much further. One running to the lightning does not growl: you hear its footsteps and its breathing only. So a growl always means a creature has heard you. The creatures always keep about three steps apart from one another, and a creature that wakes does so fifteen to twenty-five steps from you, never right beside another. You cannot shoot them. If one catches you, you lose a life, and it is thrown far away.' },
     { title: 'The Abyss Lightning', sound: null, desc: 'Lightning is your cover. Every few seconds it strikes somewhere in the abyss, really loud: a thunderclap from where it strikes, while the wind and the hum of the cases dip under it. It lands fifteen to twenty-five steps from you, and every creature within about twenty-five steps of where it lands runs toward it, each to its own spot around the strike, so they spread out instead of crowding into one pack. A creature further from the strike than that stays where it is. None of them ever comes nearer to you on the way: one on the far side of you from the strike runs off away from you instead. For five seconds after a strike your steps are not heard, so that is the moment to move, and a creature running to the lightning cannot catch you, even if it runs right past you. At first it strikes every six to ten seconds; as you smash more cases it comes less often, but never more than twenty-five seconds apart.' },
     { title: 'The Abyss Glass Cases', sound: null, desc: 'A glass case hums where it stands. Three stand around you at a time, and new ones appear further away the more you smash, a step further for every three cases, with no end, so on a long run you walk further for each one; their hum carries further to match, but only one knocks: the nearest, from about fifteen steps away, faster and louder as you close in, so you can turn until the knocking is centred between your ears. The others only hum, more softly, and the knocking moves to another case only when you smash this one or come two steps nearer to another. When you are beside a case and facing it, a bell rings: tap with two fingers to smash it, or press the spacebar. Smashing glass is loud: every creature within about ten steps charges you for about three seconds, unless the five seconds after a lightning strike have not yet run out, so a case is best smashed just after the lightning. Each case gives you time: ten seconds at first, and one second more for every six cases you smash, so fifteen at case thirty and twenty at case sixty, to pay for the longer walks; the voice does not say it. About three cases in ten also hold lightning: as it breaks, lightning strikes somewhere in the abyss and the creatures run to it instead of to you. And about one case in twenty also holds an extra life: you hear the heart, and the voice says it with your lives, such as Extra life, 4 lives. There is no limit to how many lives you can have.' },
     { title: 'The Abyss Clock, Lives and Score', sound: null, desc: 'The clock starts at forty-five seconds, and only glass cases add to it, a little more for each case as the run goes on. You start with three lives, and a rare case gives you another, with no limit: when the clock runs out, or a creature catches you when you have one life left, the run is over. Every three cases you smash, one more creature wakes in the abyss, up to ten, the lightning comes a little less often, never more than twenty-five seconds apart, and new cases appear a step further away, with no end. Your score is the number of cases you smash, and The Abyss has its own high score board.' },

@@ -518,7 +518,7 @@ check(report.said[0] === 'north' && report.said[45] === 'north-east' && report.s
 check(report.said[30] === 'north-north-east' && report.said[60] === 'east-north-east' && report.said[120] === 'east-south-east' && report.said[150] === 'south-south-east' && report.said[210] === 'south-south-west' && report.said[240] === 'west-south-west' && report.said[300] === 'west-north-west' && report.said[330] === 'north-north-west',
   'each step of a quick turn has its own word: thirty degrees is north-north-east, sixty east-north-east, and so on round');
 check(report.said[10] === 'north' && report.said[13] === 'north-north-east' && report.said[350] === 'north' && report.said['359.5'] === 'north' && report.said[80] === 'east', 'in between, the nearest of the sixteen');
-check(/^\d+ health\. \d+ points?\. \d+ shots?\. \d+ items?\. Facing east\.$/.test(report.whole), 'the whole report: ' + report.whole);
+check(/^\d+ health\. \d+ points?\. \d+ shots?\. \d+ items?\. (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?) left\. Facing east\.$/.test(report.whole), 'the whole report: ' + report.whole);
 check(/ Facing east\.$/.test(report.line), 'the line on the screen says it too: ' + report.line);
 
 // --------------------------------------------------------------- 8. the compass turns you for real

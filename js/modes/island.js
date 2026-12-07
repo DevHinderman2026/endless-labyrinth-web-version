@@ -1476,6 +1476,8 @@ export default {
     if (game.islandShore !== undefined && !game.islandFirstShore) game._islandPrepareFirstShore();
   },
 
+  // (8.4.35) The run's score so far, saved as it goes (game.js _liveScoreTick); not on a chaos island.
+  liveScore(game) { return game.chaosMode ? null : { key: 'island', score: game.islandPoints || 0 }; },
   finish(game) {
     const g = game;
     if (g.chaosMode) {

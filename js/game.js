@@ -254,6 +254,7 @@ const isRunState = (st) => PLAYING.includes(st) || MODES.some((m) => (m.playStat
 const modeOf = (st) => MODES.find((m) => (m.playStates || []).includes(st)) || null;
 // A mode whose run passes through other modes' states (Chaos) answers for the whole
 // run while ownsRun is true: its finish and status line are used whatever the state.
+const LIVE_SCORE_EVERY = 10;   // (8.4.35) seconds of play between saves of a run's score so far (liveScore)
 const runOwner = (game) => MODES.find((m) => m.ownsRun && m.ownsRun(game)) || null;
 // (8.3.0, Russell, 5 December 2026: "there are so many modes now".) The help is grouped as the
 // main menu is: General, Story Mode, Classic Modes, Dark Modes, Ultimate Mode, Chaos Mode, Events.
@@ -1551,9 +1552,13 @@ export class Game {
       // below are the same for every mode; r.after is added after them.
       const r = m.finish(this, mode);
       if (r.custom) { this.tts.speak(r.message); return; }
-      prevHigh = this.scores.scores[r.key] || 0;
+      // (8.4.35) A run whose score was saved as it went is compared with the board from before it.
+      const before = this._liveRunId === this.runId && this._liveBefore && (r.key in this._liveBefore) ? this._liveBefore[r.key] : null;
+      prevHigh = before !== null ? before : (this.scores.scores[r.key] || 0);
       scoreValue = r.score;
-      isHigh = this.scores.update(r.key, r.score);
+      const wrote = this.scores.update(r.key, r.score);
+      isHigh = before !== null ? (!this.scores.readFailed && r.score > before) : wrote;
+      this._liveBefore = {};
       msg = r.message;
       this._finishAfter = r.after || '';
     } else if (mode === S.STANDARD) {
@@ -1602,6 +1607,7 @@ export class Game {
   // Called when the page is hidden: the phone locked, another app, another tab.
   autoPause() {
     this.scores.flushStats();
+    this._liveScoreTick(0, true);   // (8.4.35) the run's score so far, in case the page never comes back
     if (this.playing && !this.isPaused) {
       this.isPaused = true;
       this._pauseSounds();
@@ -1763,6 +1769,11 @@ export class Game {
         this.tts.speak(this.confirmYes ? 'Yes, return to the main menu.' : 'No, go back.');
       } else if (yes) {
         this.scores.flushStats();
+        // (8.4.35) A run that is quit never counted on its board: what it saved as it went is taken back.
+        if (this._liveRunId === this.runId && this._liveBefore && this.scores.putBack) {
+          for (const [k, v] of Object.entries(this._liveBefore)) this.scores.putBack(k, v);
+        }
+        this._liveBefore = {};
         this._stopRunSounds();
         this.runId += 1;
         this.menuIndex = 0;
@@ -2485,6 +2496,29 @@ export class Game {
       this.scores.runStarted(this._statsMode);
     }
     if (!this.isPaused && this._statsMode) this.scores.addPlayTime(this._statsMode, dt);
+    this._liveScoreTick(dt);
+  }
+
+  // (8.4.35, Russell, 6 December 2026: a long run of Ultimate Mode crashed the page, and the score
+  // he had played for was not saved, since a score was written only at the game over.) A mode
+  // with `liveScore(game)` -> { key, score } (Ultimate Mode, Island Mode) has the run's score
+  // written to its board as it goes: every LIVE_SCORE_EVERY seconds of play, and when the page is
+  // hidden. The board's value from before the run is kept (_liveBefore), so the game over still
+  // compares the run with your best from before it, and says "New high score" as it did.
+  _liveScoreTick(dt, now = false) {
+    if (this.runId !== this._liveRunId) { this._liveRunId = this.runId; this._liveBefore = {}; this._liveWait = LIVE_SCORE_EVERY; }
+    if (!this.playing || this.scores.readFailed) return;
+    if (!now) { if (this.isPaused) return; this._liveWait -= dt; if (this._liveWait > 0) return; }
+    this._liveWait = LIVE_SCORE_EVERY;
+    const m = runOwner(this) || modeOf(this.state === S.HELP || this.state === S.CONFIRM_EXIT ? this.prevState : this.state);
+    const r = m && m.liveScore ? m.liveScore(this) : null;
+    if (!r || !r.key || !(r.score > 0)) return;
+    if (this.scores.refresh) this.scores.refresh();
+    if (!(r.key in this._liveBefore)) {
+      if (r.score <= (this.scores.scores[r.key] || 0)) return;
+      this._liveBefore[r.key] = this.scores.scores[r.key] || 0;
+    }
+    this.scores.update(r.key, r.score);
   }
 
   // -------------------------------------------------------------- one frame
