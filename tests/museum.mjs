@@ -58,6 +58,7 @@ await page.waitForFunction(() => !!window.__el.game._muPickCharacter(), null, { 
 await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio;
   const t = window.__t = { said: [], played: [], placed: [] };
+  g.muNoClock = true;     // (8.4.43: the museum's clock is held for the checks that are not about it; see the clock's own checks)
   // (The game's own frame loop is held: the test steps every frame itself, in step with the clock.)
   const step = g.frame.bind(g); g.frame = () => {}; g._f = step;
   const play = a.play.bind(a);
@@ -110,7 +111,7 @@ check(start.state === 'museum' && start.museum === 1 && start.count === 3 && sta
 check(start.creatures === 1, 'the first museum has one creature');
 check(start.ch && start.lines && ['intro', 'call', 'pool', 'fiery', 'memory', 'open', 'goodbye'].every((k) => start.lines.includes(k)), `a character is chosen, with every kind of line: ${start.ch}`);
 check(start.amb && start.backgrounds.includes(start.stem), `the character's own world plays: ${start.stem}`);
-check(start.said.includes('Level 1.'), 'the voice says the level: ' + start.said.join(' | '));
+check(start.said.includes('Level 1. 1 minute 45 seconds.'), '(8.4.43) the voice says the level and its time: ' + start.said.join(' | '));
 check(start.queue.some((id) => /\.intro\.1$/.test(id)) || true, 'the character introduces themselves');
 check(start.turns, 'the museum turns with you');
 check(start.room === 'hall', 'the museum rings like a hall');
@@ -273,15 +274,15 @@ const pools = await page.evaluate(async () => {
   await t.frames(0.2);
   const round = { state: g.state, out: Math.hypot(g.playerPos[0], g.playerPos[1]) > 4, moved: g.playerPos[1] < 4.4 };
   g._face(0, true); g.playerPos = [0, 6];
-  // (8.4.42) The edge stops you once: the first step straight at it leaves you where you stand, with a splash and a warning.
+  // (8.4.42) The edge stops you once (8.4.43: when you run): a running step straight at it leaves you where you stand, with a splash and a warning.
   g.muSaid = []; mu.warnCool = 9; mu.warnNear = true;
   const placedE = t.placed.length; const playedE = t.played.length;
-  g.input('up');
+  g.strideStepping = 'up'; g.input('up'); g.strideStepping = null;
   await t.frames(0.2);
   const edge = { state: g.state, still: Math.abs(g.playerPos[1] - 6) < 0.01 && Math.abs(g.playerPos[0]) < 0.01,
     splash: t.placed.slice(placedE).some(([n]) => n === 'evt_water_splash') || t.played.slice(playedE).includes('evt_water_splash'),
     warned: (g.muSaid || []).some((id) => /\.pool\./.test(id)) };
-  g.input('up');           // the second step on: into the pool
+  g.input('up');           // then a walking step: into the pool
   await t.frames(0.2);
   return { heard, warnedEarly, warned, besideQuiet, behindQuiet, facingWarned, round, edge, state: g.state, said: t.said.slice(-2) };
 });
@@ -289,8 +290,8 @@ check(pools.heard, 'a pool bubbles where it lies');
 check(!pools.warnedEarly && pools.warned, 'the character warns you a step from its edge, not before');
 check(pools.besideQuiet && pools.behindQuiet && pools.facingWarned, 'a pool beside you or behind you is not called ahead; facing it, it is (7.2.1)');
 check(pools.round.state === 'museum' && pools.round.out && pools.round.moved, 'a pool off to your side, its edge across your way: you walk round it (7.2.10)');
-check(pools.edge.state === 'museum' && pools.edge.still && pools.edge.splash && pools.edge.warned, `(8.4.42) the edge stops you once: your first step at a pool leaves you at its edge, with a splash and the character's warning: ${JSON.stringify(pools.edge)}`);
-check(pools.state === 'game_over', 'a second step straight into the pool ends the run: ' + pools.said.join(' | '));
+check(pools.edge.state === 'museum' && pools.edge.still && pools.edge.splash && pools.edge.warned, `(8.4.42, 8.4.43) running, the edge stops you once: a running step at a pool leaves you at its edge, with a splash and the character's warning: ${JSON.stringify(pools.edge)}`);
+check(pools.state === 'game_over', 'then a walking step straight into the pool ends the run: ' + pools.said.join(' | '));
 check(pools.said.some((s) => /bottomless pool/.test(s) && /freed 0 souls/.test(s)), 'and the score is souls freed');
 
 // ------------------------------------------------------------------ the creatures
@@ -519,7 +520,46 @@ const report = await page.evaluate(async () => {
   await t.frames(0.1);
   return t.said.slice(-1)[0];
 });
-check(/^Level 1\. [1-3] of 3 found\./.test(report || ''), 'double tap: the level and the memories found: ' + report);
+check(/^Level 1\. [1-3] of 3 found\. 1 minute 45 seconds left\./.test(report || ''), 'double tap: the level, the memories found and (8.4.43) the time left: ' + report);
+// ------------------------------------------------------------------ the museum's clock (8.4.43)
+const clk = await page.evaluate(async () => {
+  const g = window.__el.game; const t = window.__t;
+  const { clockFor } = await import('/js/modes/museum.js');
+  const r = { sizes: [1, 2, 6, 11, 12, 15, 19, 30].map((n) => clockFor(n)) };
+  t.start('museum');
+  await t.frames(0.3);
+  const mu = g.mu; t.calm(); const sp = mu.speaker;
+  g.muNoClock = false;
+  // While the character introduces themselves, the clock waits.
+  r.held0 = mu.clock === 105 && (sp.queue.length > 0 || g._muTalking());
+  for (let i = 0; i < 300 && g._muClockHeld(); i++) await t.frames(0.1);
+  const c0 = mu.clock; await t.frames(1.0);
+  r.runs = c0 - mu.clock > 0.8 && c0 - mu.clock < 1.2;
+  // A memory's story: held again.
+  sp.queue.unshift(g._muLine('memory', 1));
+  const c1 = mu.clock; await t.frames(0.5);
+  r.storyHeld = Math.abs(mu.clock - c1) < 0.01;
+  g._muHush(0); sp.queue = []; sp.line = null; sp.until = 0;
+  t.said.length = 0;
+  mu.clock = 61; await t.frames(1.5);
+  r.sixty = t.said.includes('60 seconds left.');
+  mu.clock = 31; await t.frames(1.5);
+  r.thirty = t.said.includes('30 seconds left.');
+  const beeps0 = t.played.filter((n) => n === 'countdown').length;
+  mu.clock = 10.5; await t.frames(3.2);
+  r.beeps = t.played.filter((n) => n === 'countdown').length - beeps0;
+  r.status = window.__el.game.mode.status(g);
+  mu.clock = 1.0; await t.frames(2.5);
+  r.state = g.state; r.said = t.said.slice(-1)[0];
+  g.muNoClock = true;
+  return r;
+});
+check(JSON.stringify(clk.sizes) === JSON.stringify([105, 130, 230, 230, 220, 190, 150, 150]), `each museum's clock: 30 seconds and 25 a memory, then 10 seconds less a museum after the eleventh, never under two and a half minutes: ${clk.sizes}`);
+check(clk.held0 && clk.runs, 'the clock waits while the character introduces themselves, then runs');
+check(clk.storyHeld, "and it waits while they tell a memory's story");
+check(clk.sixty && clk.thirty && clk.beeps >= 3 && clk.beeps <= 4, `sixty and thirty seconds left are said, and the last ten seconds beep: ${clk.beeps} beeps in three seconds`);
+check(/seconds left\.$/.test(clk.status || ''), 'the status line has the time left: ' + clk.status);
+check(clk.state === 'game_over' && /^Time up\./.test(clk.said || ''), 'when it runs out, the run is over: ' + clk.said);
 const board = await page.evaluate(() => window.__el.game._scoreLines().find((l) => /Museum/.test(l)));
 check(/^The Museum: /.test(board || ''), 'The Museum has its own high score board: ' + board);
 
@@ -602,7 +642,7 @@ const chaos = await page.evaluate(async () => {
   g._face(0, true);
   g.towerHp = 120;
   // (8.4.42) The character is in the middle of a memory: it is held while they cry out and Bella says your health, then carries on.
-  g.input('up'); await t.frames(0.1);
+  g.strideStepping = 'up'; g.input('up'); g.strideStepping = null; await t.frames(0.1);
   r.edgeFirst = g.state === 'museum' && g.towerHp === 120;
   const sp = mu2.speaker; const story = g._muLine('memory', 1);
   for (let i = 0; i < 40 && g._muTalking(); i++) await t.frames(0.1);
@@ -630,8 +670,9 @@ const chaos = await page.evaluate(async () => {
   for (const c of mu2.creatures) { c.x = 38; c.y = 38; }
   g.towerHp = 40;
   g.playerPos = [0, 5]; g._face(0, true);
-  g.input('up'); await t.frames(0.1);
+  g.strideStepping = 'up'; g.input('up'); g.strideStepping = null; await t.frames(0.1);
   r.edgeAgain = g.state === 'museum';
+  mu2.edgeStop = null;     // (no edge stop before it: a walking step still takes you straight in)
   g.input('up'); await t.frames(0.2);
   r.end = g.state; r.said = t.said.slice(-1)[0];
   return r;
@@ -645,10 +686,10 @@ check(chaos.door && chaos.clockWaits, 'every memory found: the door, and the cha
 check(chaos.next && chaos.points === 10, 'the door leads on to the next level, for ten points');
 check(chaos.out.state === 'museum' && chaos.out.hp === 70 && Math.abs(chaos.out.edge - 6) < 0.05 && chaos.out.away > 0.99 && chaos.out.side && chaos.out.safe,
   `a pool costs 50 health: pulled out, two steps from its edge on the side you came from, facing away, and safe a moment (7.2.17): ${JSON.stringify(chaos.out)}`);
-check(chaos.edgeFirst, '(8.4.42) in Chaos too, the edge stops your first step');
+check(chaos.edgeFirst, '(8.4.42) in Chaos too, the edge stops a running step');
 check(chaos.held && chaos.gasp && chaos.bellaWaits, `(8.4.42) a fall: the memory being told is held, the character cries out, and the game's voice waits its turn: ${JSON.stringify({ held: chaos.held, gasp: chaos.gasp, waits: chaos.bellaWaits })}`);
 check(chaos.bella && chaos.resumed, `then the game's voice says your health, and the memory carries on where it was held: ${JSON.stringify({ bella: chaos.bella, resumed: chaos.resumed })}`);
-check(chaos.edgeAgain, 'pulled out and set down, the next edge stops you again');
+check(chaos.edgeAgain, 'pulled out and set down, the next edge you run at stops you again');
 check(chaos.end === 'game_over' && /bottomless pool/.test(chaos.said || ''), 'with 50 health or less, a pool ends the chaos run: ' + chaos.said);
 
 check(errors.length === 0, 'no errors: ' + errors.slice(0, 5).join(' | '));
