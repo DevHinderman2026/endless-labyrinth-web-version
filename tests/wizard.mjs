@@ -43,7 +43,7 @@ const start = await page.evaluate(async () => {
   t.said.length = 0; g.input('enter'); g.frame(1 / 30);
   const cp = g.cp;
   out.state = g.state; out.lives = cp.lives; out.shots = cp.shots; out.wz = cp.wz;
-  out.fight = !!cp.fight && cp.level === 1 && cp.fight.need === 5 && cp.fight.speed === 3;
+  out.fight = !!cp.fight && cp.level === 1 && cp.fight.need === 8 && cp.fight.speed === 3;     // (8.4.28: half again more hits)
   out.noRides = cp.rides.length === 0 && !(cp.lvl && cp.lvl.queue && cp.lvl.queue.length);
   await t.frames(0.1);
   out.line = /^wizard\.duel\.fight\./.test(cp.speaker ? cp.speaker.ln.id : '');     // (8.4.1: his own lines here)
@@ -76,9 +76,9 @@ const round = await page.evaluate(async () => {
     if (r) { r.alive = false; if (r.voice) r.voice.stop(); cp.rides = cp.rides.filter((x) => x.alive); f.ride = null; } }
   f.distractIn = 1e9;
   // (8.4.8) His incantation begins the moment he appears.
-  await t.frames(0.1); out.castAtOnce = !f.starting && !f.cast && f.castIn > 0.5;     // (8.4.27: one quiet second)     // (8.4.9: three quiet seconds first, as before 8.4.8)
+  await t.frames(0.1); out.castAtOnce = !f.starting && !f.cast && f.castIn > 1.5;     // (8.4.28: two quiet seconds)     // (8.4.9: three quiet seconds first, as before 8.4.8)
   t.said.length = 0; g._cpReport(); out.report = t.said[t.said.length - 1] || '';
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < 8; k++) {     // (8.4.28: eight hits in round 1)
     for (let i = 0; i < 30 && f.hidden > 0; i++) await t.frames(0.1);
     if (k === 1) { await t.frames(0.1); out.castOnReturn = !f.cast; }     // (8.4.9: and not at once when he reappears)
     t.face(f.pos); t.played.length = 0; g.input('space');
@@ -119,7 +119,7 @@ const round = await page.evaluate(async () => {
   out.board = g.scores.scores.wizard === 1;
   return out;
 });
-check(/^Round 1\. 5 hits to go\. 40 lives\. 40 shots\. 0 rounds won\./.test(round.report), 'a double tap: the round, the hits he still needs, lives, shots, rounds won: ' + round.report);
+check(/^Round 1\. 8 hits to go\. 40 lives\. 40 shots\. 0 rounds won\./.test(round.report), 'a double tap: the round, the hits he still needs, lives, shots, rounds won: ' + round.report);
 check(round.appearSpell, '(8.4.13) when his line ends, he appears with the shimmering spell');
 check(round.rideNear, '(8.4.11) a distracting ride wakes 26 to 34 steps away, not in a far corner');
 check(round.castAtOnce && round.castOnReturn, '(8.4.9) three quiet seconds before his incantation when he appears and when he reappears, as before 8.4.8');
@@ -129,8 +129,8 @@ check(round.endless, '(8.4.3) the break gives cartridges one at a time for as lo
 check(round.brk && /^Round 1\. Break, \d+ seconds\./.test(round.brkReport), 'then a quiet break of thirty seconds (8.4.9), three or four cartridges one at a time, no incantation: ' + round.brkReport);
 check(round.next && round.returnLine, 'round 2: seven hits, a little faster, and his return line');
 check(round.life && round.noFeat, 'a one in four chance of a life for each round won, and no feats');
-check(round.grow === '5/3,7/3.5,9/4,10/4.1,15/4.63,16/4.73,16/4.83,18/5.25,21/5.25,26/5.25', `(8.4.24) rounds 1-3 as before; a hit a round to 15 at round 9, then one every two; speed evenly to 5.25 at round 15: ${round.grow}`);
-check(round.distract === '20-40,15-35,10-30,8-22.5,6-15,6-15', `(8.4.24) his distractions from every 20 to 40 seconds down to every 6 to 15 at round 15: ${round.distract}`);
+check(round.grow === '8/3,11/3.5,14/4,15/4.1,23/4.63,24/4.73,24/4.83,27/5.25,32/5.25,39/5.25', `(8.4.24) rounds 1-3 as before; a hit a round to 15 at round 9, then one every two; speed evenly to 5.25 at round 15: ${round.grow}`);
+check(round.distract === '16-32,12-28,8-24,6.4-18,4.8-12,4.8-12', `(8.4.24) his distractions from every 20 to 40 seconds down to every 6 to 15 at round 15: ${round.distract}`);
 check(round.over && round.board, 'the last life lost ends the run, with the rounds won, on its board');
 
 // ------------------------------------------------------------------ the voice
