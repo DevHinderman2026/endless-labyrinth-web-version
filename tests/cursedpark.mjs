@@ -199,7 +199,7 @@ const feats = await page.evaluate(async () => {
   // (8.3.3) The rides stop growing faster at level 12 (Chaos as before).
   { const lv = cp.level; const sp = []; for (const L of [1, 7, 8, 9, 12, 40]) { cp.level = L; sp.push(+g._cpSpeed().toFixed(2)); } cp.level = lv; out.speedCap = sp.join(); }
   out.ammo = JSON.stringify([CP_BREAK_CARTS, CP_FIGHT_CARTS, CP_CART_SHOTS, CP_BONUS_CHANCE, CP_BONUS]) === JSON.stringify([[2, 3], [3, 4], [1, 2], 1 / 5, [1, 2]]);
-  out.cast = CP_CAST_EVERY === 6;
+  out.cast = CP_CAST_EVERY === 4;     // (8.4.27: one quiet second; 6 from 8.3.2)
   out.levelRides = [1, 3, 4, 7, 10, 13, 30].map(levelRidesFor).join();
   await t.frames(6);
   // Lives run out: the run is over.
@@ -216,7 +216,7 @@ check(feats.odds, '(8.4.11) extra lives rarer: 1 in 25, 1 in 20, 1 in 15, 1 in 1
 check(feats.onePerLevel, '(8.3.3) never more than one extra life in a level');
 check(feats.speedCap === '3,4.5,4.75,4.75,4.75,4.75', `(8.4.16) ride speed: from 3, a quarter more each level, no faster from level 8: ${feats.speedCap}`);
 check(feats.ammo, '(8.3.2) less ammo: two or three cartridges a break (three or four before the wizard), one or two shots each; bonus shots 1 or 2, one ride in five');
-check(feats.cast, '(8.3.2) the wizard casts every six seconds');
+check(feats.cast, '(8.4.27) the wizard casts every four seconds');
 check(feats.levelRides === '4,4,5,6,7,8,13', `(8.3.2) rides in a level: four on level 1, one more every three levels: ${feats.levelRides}`);
 check(feats.overQuiet, '(8.3.5) the run over: a wave still on its way is stopped; only the hit is heard');
 check(feats.over, 'the last life lost ends the run, with the rides destroyed, the level and the score');
