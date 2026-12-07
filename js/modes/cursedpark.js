@@ -1219,6 +1219,10 @@ const mixin = {
     f.hits += peak ? CP_PEAK_HITS : 1;
     if (peak) {
       f.cast = null;
+      // (8.4.29, Russell: the glass broke but the spell went on) A broken spell restarts the beat as a
+      // bolt does: two quiet seconds before the next chant. (In 8.4.28 the countdown stayed at zero,
+      // so a new chant began the moment he vanished.)
+      f.castIn = CP_CAST_EVERY - CP_CAST_RISE;
       if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(80); cp.incant = null; }
       const brk = this.audio.has(CP_SPELL_BREAK) ? CP_SPELL_BREAK : aliasRecording(this.audio, 'evt_glass_smash', 'event_sfx_file_evt_glass_smash');
       if (brk && this.audio.has(brk)) this._cpShot(brk, f.pos, 1.0, true);
