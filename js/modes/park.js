@@ -1194,6 +1194,8 @@ export default {
   inputStates: { [MACHINE_STATE]: (game, g) => game._pkMachineInput(g) },
   // (8.3.0) At the token machine the gestures are a menu's: a double tap buys, a triple tap leaves.
   gestureMode(game) { return game.state === MACHINE_STATE ? 'menu' : null; },
+  // (8.4.30) The Cursed Park's free park is played here: the wizard's incantation is held with the pause.
+  paused(game, on) { if (game.cp && game.cp.inPark && game._cpPaused) game._cpPaused(on); },
   mixin,
   init(game) {
     game.pk = null;

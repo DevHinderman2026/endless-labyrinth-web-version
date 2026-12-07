@@ -153,6 +153,7 @@ export const CP_VANISH = 1.5;                  // seconds gone after a hit
 export const CP_PEAK = 1.0;
 export const CP_PEAK_HITS = 2;
 export const CP_SPELL_BREAK = 'ut_glass_smash';   // (8.4.26, Russell: the Abyss's glass smash, its glass cases'; evt_glass_smash in 8.4.25)
+export const CP_RESUME_QUIET = 3.0;             // (8.4.30, Russell) after a pause, seconds of quiet before his next chant
 export const CP_AFTER_BOLT = 0.75;               // (8.4.26) seconds after his bolt before he reappears, when he was hit mid-spell
 export const CP_DISTRACT = [[20, 40], [15, 35], [10, 30]];
 export const CP_PRIZE_LIVES = 2;               // (8.4.20, Russell: with the wizard stronger sooner; 1 in 8.4.11 to 8.4.19, 2 before)
@@ -1186,6 +1187,27 @@ const mixin = {
     }
   },
 
+  // (8.4.30, Russell: paused, the wizard went on chanting, and on resuming a life was gone at once.)
+  // Pausing cancels a spell in progress (no bolt) and silences his chant; on resuming you have
+  // CP_RESUME_QUIET seconds before his next chant begins, six before any bolt. Any other incantation
+  // (a break's, the free park's) is held with the pause and carries on after it.
+  _cpPaused(on) {
+    const cp = this.cp;
+    if (!cp) return;
+    const f = cp.fight;
+    if (on) {
+      if (f && !f.down && f.cast) {
+        f.cast = null;
+        if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(120); cp.incant = null; }
+      }
+      if (f && !f.down) f.castIn = Math.max(f.castIn, CP_RESUME_QUIET);
+      if (cp.incant && cp.incant.voice && !cp.incant.voice.paused) { try { cp.incant.voice.pause(); cp.incant.held = true; } catch (e) { /* gone */ } }
+    } else if (cp.incant && cp.incant.held) {
+      cp.incant.held = false;
+      try { cp.incant.voice.resume(); } catch (e) { /* gone */ }
+    }
+  },
+
   // His spell counting down to its bolt (from _cpUpdateFight, also while he is gone since 8.4.25).
   // True when the bolt ended the run.
   _cpCastTick(f, dt) {
@@ -1532,6 +1554,7 @@ export default {
   update(game, dt) { game.updateCursed(dt); },
   input: cpInput,
   stopAll(game) { if (game.cp) game._cpStopAll(); },
+  paused(game, on) { game._cpPaused(on); },     // (8.4.30)
   // (The free park and the finale are the Water Park's own state: the run is still this mode's.)
   ownsRun(game) { return !!(game.cp && game.cp.inPark && !game.cp.chaos); },
   finish(game) {

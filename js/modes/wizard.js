@@ -76,6 +76,7 @@ export default {
   update(game, dt) { game.updateCursed(dt); },
   input: cpInput,
   stopAll(game) { if (game.cp && game.cp.wz) game._cpStopAll(); },
+  paused(game, on) { game._cpPaused(on); },     // (8.4.30: his spell is cancelled, his chant silenced)
   finish(game) {
     const cp = game.cp;
     const n = cp ? cp.score : 0;
