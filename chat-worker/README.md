@@ -27,7 +27,8 @@ Tests (no network, no Cloudflare account needed), from the repository's folder:
    address goes into `js/chat-config.js` on the website (CHAT_API).
 4. In the Worker's **Settings**, under **Variables and Secrets**, add a **Secret** named `DEV_KEY`.
    Its value is the developer passphrase: long, and known to nobody else. Until it is set, the chat
-   stays closed.
+   stays closed. (A secret kept in the account's Secrets Store works too, if it is bound to the Worker
+   under Settings, Bindings, with the variable name `DEV_KEY`.)
 
 From then on, every change pushed to this folder is deployed by Cloudflare by itself.
 

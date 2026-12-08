@@ -143,6 +143,14 @@ check(checkMessage('I saw a zebra', ['zebra']).why === 'word' && checkMessage('I
   check((await c.post('/dev', { key: 'anything', action: 'check' })).body.why === 'unset' && /No developer passphrase is set in Cloudflare/.test((await c.post('/dev', { key: 'x', action: 'check' })).body.say), 'and a sign-in is told plainly that no passphrase is set');
 }
 
+// ---------------------------------------------------------------- a passphrase from the Secrets Store
+{
+  const c = makeChat({ devKey: '' });
+  c.env.DEV_KEY = { get: async () => KEY };          // (a Secrets Store binding: get() gives it)
+  check((await c.get('/chat')).body.open === true && (await c.post('/dev', { key: KEY, action: 'check' })).status === 200, 'a passphrase bound from the Secrets Store works too');
+  check((await c.post('/dev', { key: 'wrong', action: 'check' })).body.why === 'key', 'and a wrong one is still wrong');
+}
+
 // ---------------------------------------------------------------- the Worker's own checks
 {
   const c = makeChat();

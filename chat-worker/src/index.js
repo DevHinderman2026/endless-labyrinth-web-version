@@ -23,14 +23,30 @@ const BODY_MAX = 4000;       // bytes of a request's body
 export class ChatRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.key = ''; this.keyAt = 0;
     this.room = new Room({
       sql: (query, ...values) => ctx.storage.sql.exec(query, ...values).toArray(),
-      devKey: () => (typeof env.DEV_KEY === 'string' ? env.DEV_KEY : ''),
+      devKey: () => this.key,
     });
   }
 
+  // The developer's passphrase, however it was given to the Worker: a secret of the Worker's own
+  // (Settings, Variables and Secrets: a string), or a secret of the account's Secrets Store bound to
+  // the Worker under the same name (Settings, Bindings: an object whose get() gives it; read again
+  // at most once a minute).
+  async _loadKey() {
+    const k = this.env.DEV_KEY;
+    if (typeof k === 'string') { this.key = k; return; }
+    if (k && typeof k.get === 'function') {
+      if (this.key && Date.now() - this.keyAt < 60e3) return;
+      try { this.key = String((await k.get()) || ''); this.keyAt = Date.now(); } catch (e) { /* kept as it was */ }
+      return;
+    }
+    this.key = '';
+  }
+
   // One request, as src/room.js takes it; its answer, { status, body }.
-  async handle(req) { return this.room.handle(req); }
+  async handle(req) { await this._loadKey(); return this.room.handle(req); }
 }
 
 function allowed(origin, env) {
