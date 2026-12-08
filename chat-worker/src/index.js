@@ -19,6 +19,7 @@ import { Room } from './room.js';
 // The website's own address, and a computer's own for the tests.
 const SITE = 'https://devhinderman2026.github.io';
 const BODY_MAX = 4000;       // bytes of a request's body
+const VERSION = '8.8.0';      // the website version this program was last changed in
 
 export class ChatRoom extends DurableObject {
   constructor(ctx, env) {
@@ -79,7 +80,14 @@ export default {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': from, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' } });
     }
-    if (url.pathname === '/' && request.method === 'GET') return answer(200, { ok: true, what: 'The Endless Labyrinth chat. See the Chat page of the website.' }, from);
+    if (url.pathname === '/' && request.method === 'GET') {
+      // The front door: what this is, which version of it is running, and whether the developer's
+      // passphrase reaches it (never the passphrase itself): for setting it up.
+      const k = env.DEV_KEY;
+      const passphrase = typeof k === 'string' ? (k ? 'set, as a secret of this Worker' : 'empty')
+        : k && typeof k.get === 'function' ? 'set, from the Secrets Store' : k === undefined ? 'not set' : `given, but as ${typeof k}, not text`;
+      return answer(200, { ok: true, what: 'The Endless Labyrinth chat. See the Chat page of the website.', version: VERSION, passphrase }, from);
+    }
     // Only the website's own pages may post (a browser says where a request comes from).
     if (request.method === 'POST' && !allowed(origin, env)) return answer(403, { ok: false, why: 'origin', say: 'The chat can only be used from the Endless Labyrinth website.' }, from);
     if (request.method !== 'GET' && request.method !== 'POST') return answer(405, { ok: false, why: 'method', say: 'That is not something the chat can do.' }, from);
