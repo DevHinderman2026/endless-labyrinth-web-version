@@ -117,6 +117,9 @@ body.game { position: fixed; inset: 0; overflow: hidden; }
   text-align: center;
 }
 #intro { max-width: 34rem; }
+/* (8.5.17) The Daily Challenge screen, while it is being read: taller than most screens, so the page
+   scrolls from its top (js/main.js syncReading). Any other time the play page stays still, as before. */
+body.daily-reading #stage { justify-content: flex-start; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
 #intro h1 { font-size: 1.9rem; margin: 0 0 0.75rem; }
 #intro p { color: var(--text); }
 #progress { color: var(--muted); min-height: 1.5em; }

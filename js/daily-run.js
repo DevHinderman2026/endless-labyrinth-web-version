@@ -27,7 +27,11 @@ const PROGRESS = {
   wizard: (g) => (g.cp ? g.cp.score : 0),
   drive: (g) => g.driveKills || 0,
   volcanic: (g) => (g.vc ? g.vc.depth : 0),
-  tower: (g) => Math.max(0, (g.towerFloor || 1) - 1),
+  // (8.5.17, bug review: this read the floor you stand on, which goes back to one when a tower is
+  // topped. A tower is three to ten floors high, so on a day whose first tower was no higher than
+  // the task, "climb five floors" was only met five floors up the second tower, or never. Tower's
+  // own score counts every floor climbed, across towers.)
+  tower: (g) => Math.max(0, g.level || 0),
   island: (g) => g.islandCrossed || 0,
   findvoice: (g) => (g.fv ? g.fv.completed * g.fv.quota + g.fv.finds : 0),
   abyss: (g) => (g.ab ? g.ab.smashed : 0),

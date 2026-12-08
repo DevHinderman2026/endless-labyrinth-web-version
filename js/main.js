@@ -157,7 +157,13 @@ async function start() {
   }
   speech.speak(text);
   ready = true;
+  // (8.5.17, bug review) The button was left switched off once the sounds had loaded, so after a
+  // Daily Challenge try "Press Play the Game for the main menu" led nowhere: a button switched off
+  // takes no press, and only loading the page again reached the main menu. It is on again from here
+  // (pressed before the game has begun, it does nothing: the swipe up begins).
+  $('start').disabled = false;
   if (dailyChosen) dailyWaiting = true;     // (8.5.0) a swipe up or Enter now starts the Daily Challenge
+  syncReading();
 }
 
 // An earlier version kept a list of problems on the phone, for testing; it is no
@@ -283,7 +289,15 @@ function onGesture(g) {
     }
     return;
   }
+  // (8.5.17, bug review) After a Daily Challenge try, back at the play page's own buttons: the game
+  // waits behind them. Its main menu used to take every swipe and key there, unheard of on the page:
+  // a double tap, or Enter on Play the Game, started whatever the menu stood on, under this screen.
+  if (started && !$('intro').hidden) return;
   if (!started) {
+    // (8.5.17, bug review) With the sounds already loaded by Play the Game and the Daily Challenge
+    // screen then opened, a swipe up or the up arrow on that screen began the try at once, and counted
+    // it, before Start the challenge had been pressed. The screen waits for its own button.
+    if (dailyOpen && !dailyWaiting) return;
     if (g === 'up' || (g === 'enter' && ready)) begin();
     return;
   }
@@ -295,7 +309,11 @@ gestures.braille = braille;
 // are that control's own. The game's keys are listened for from the moment the page opens,
 // and took them: on a computer, Enter on the Start button did nothing.
 $('intro').addEventListener('keydown', (e) => {
-  if ((!audio || dailyOpen) && !dailyWaiting && (e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest && e.target.closest('button, a')) e.stopPropagation();
+  // (8.5.17, bug review) ... and so they are whenever this screen is showing, unless the game is
+  // waiting for the key that begins it (after the sounds have loaded, a try asked for, or the main
+  // menu asked for). After a try, Enter on Play the Game went to the game's hidden menu instead.
+  const beginKey = dailyWaiting || mainMenuWaiting || (ready && !started && !dailyOpen);
+  if (!beginKey && (e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest && e.target.closest('button, a')) e.stopPropagation();
 });
 
 $('start').addEventListener('click', start);
@@ -378,6 +396,18 @@ function fillDaily() {
   return ch;
 }
 
+// (8.5.17, bug review) The Daily Challenge screen is taller than most screens, and the play page
+// never scrolled: without a screen reader, its lower part, with Start the challenge and Back, could
+// not be reached by touch or by eye. While the screen is being read (open, and not yet waiting for
+// the swipe up that begins the try) the page scrolls, and a touch is the browser's own (js/gestures.js
+// leaves alone what is marked data-native). The moment a swipe is the game's again, it is as before.
+function syncReading() {
+  const reading = dailyOpen && !dailyWaiting;
+  document.body.classList.toggle('daily-reading', reading);
+  if (reading) $('stage').dataset.native = '1'; else delete $('stage').dataset.native;
+  if (!reading) $('stage').scrollTop = 0;
+}
+
 function openDaily(fromRun = false) {
   dailyOpen = true;
   dailyWaiting = false;
@@ -389,6 +419,8 @@ function openDaily(fromRun = false) {
   if (fromRun) braille.hold(false);
   if (!fromRun) setText('lead', 'The Daily Challenge: one task a day, the same for everyone.');
   dailyChosen = fillDaily();
+  syncReading();
+  $('stage').scrollTop = 0;
   $('daily-heading').focus();
 }
 
@@ -396,9 +428,13 @@ function closeDaily() {
   dailyOpen = false;
   dailyWaiting = false;
   if (!dailyRunning) dailyChosen = null;
+  syncReading();
   $('daily-panel').hidden = true;
   $('home-buttons').hidden = false;
-  setText('lead', game ? 'Press Play the Game for the main menu.' : 'Wear headphones. Press Play the Game to load the game\'s sounds. The game will then ask you to turn your screen reader off while you play.');
+  // (8.5.17, bug review) Sounds loaded but the game not begun yet: the swipe up still begins it, and
+  // Play the Game has nothing more to load, so the words say that again.
+  setText('lead', game ? 'Press Play the Game for the main menu.' : ready ? 'Sounds loaded. ' + offInstructions()
+    : 'Wear headphones. Press Play the Game to load the game\'s sounds. The game will then ask you to turn your screen reader off while you play.');
   $('daily').focus();
 }
 
@@ -415,6 +451,7 @@ function dailyStartPressed() {
   if (!ready) return;                             // still loading
   if (!dailyWaiting) {
     dailyWaiting = true;
+    syncReading();
     const text = dailyOffInstructions();
     setText('lead', text);
     speech.speak(text);
@@ -428,6 +465,7 @@ function startDailyRun() {
   const ch = dailyChosen && dailyChosen.day === easternDay() ? dailyChosen : challengeFor(easternDay());
   dailyOpen = false;
   dailyWaiting = false;
+  syncReading();
   $('intro').hidden = true;
   document.body.classList.add('playing');
   if (windowsOnly()) { $('console').hidden = false; braille.hold(true); }
@@ -452,6 +490,7 @@ function toMainMenu() {
   dailyOpen = false;
   dailyWaiting = false;
   dailyChosen = null;
+  syncReading();
   $('daily-panel').hidden = true;
   $('home-buttons').hidden = false;
   const text = offInstructions();
