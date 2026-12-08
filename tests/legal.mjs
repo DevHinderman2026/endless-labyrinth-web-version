@@ -1,5 +1,5 @@
 // The Terms of Use, Privacy Policy and Accessibility Statement (web 1.1.0), in a
-// real browser engine: 22 numbered sections as real headings, numbered
+// real browser engine: 25 numbered sections (web 8.9.0) as real headings, numbered
 // subsections, lettered lists, the common questions with YouTube's links, a last
 // updated date on each page, and the three in every page's footer. Run with the
 // site served:
@@ -19,13 +19,13 @@ await page.goto(base + '/terms.html');
 {
   const h2s = await page.locator('main h2').allTextContents();
   const numbered = h2s.filter((t) => /^\d+\. /.test(t));
-  check(numbered.length === 24, `24 numbered sections, each a real heading: ${numbered.length}`);
-  check(numbered.every((t, i) => t.startsWith(`${i + 1}. `)), 'numbered 1 to 24 in order');
+  check(numbered.length === 25, `25 numbered sections, each a real heading: ${numbered.length}`);
+  check(numbered.every((t, i) => t.startsWith(`${i + 1}. `)), 'numbered 1 to 25 in order');
   const titles = numbered.map((t) => t.replace(/^\d+\. /, ''));
   for (const want of ['Acceptance of these Terms', 'All ages', 'Hacking and security', 'Cheating and tampering', 'Bots and automated access', 'Attacks and overload',
     'Malware, phishing and impersonation', 'Copying and redistribution', 'No selling', 'The sounds', 'Names and identity', 'Share buttons and outside services',
     'AI assistance and copyright', 'Enforcement', 'No warranty', 'Limitation of liability', 'Changes to these Terms', 'Severability and entire agreement', 'Contact',
-    'Assistive technology is always allowed', 'Recording, streaming and responsible reporting', 'The Windows version', 'The Chat']) {
+    'Assistive technology is always allowed', 'Recording, streaming and responsible reporting', 'The Windows version', 'The Chat', 'The Leaderboards']) {
     check(titles.includes(want), `section: ${want}`);
   }
   const h3s = await page.locator('main h3').allTextContents();
@@ -35,7 +35,7 @@ await page.goto(base + '/terms.html');
   const contents = await page.locator('nav.contents a').evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(1)));
   const missing = [];
   for (const id of contents) if (!(await page.locator('#' + id).count())) missing.push(id);
-  check(contents.length === 25 && missing.length === 0, `every contents link has its section ${missing}`);
+  check(contents.length === 26 && missing.length === 0, `every contents link has its section ${missing}`);
   check(/Last updated: \d+ \w+ 2026\./.test(await page.locator('header.site p').textContent()), 'the date last updated is at the top');
   const text = await page.locator('main').textContent();
   check(/The game is free, and it stays free/.test(text) && /No one may sell, rent, license or charge money/.test(text), 'no selling is stated plainly in its own section');
@@ -77,6 +77,15 @@ await page.goto(base + '/terms.html');
   check(/The Chat has no private messages/.test(text) && /only with the Developer's own passphrase/.test(text) && /not monitored at all times/.test(text), 'the Chat: public only, the developer known by his passphrase, not always monitored');
   check(/from one hour to thirty days at most/.test(text) && /may pause the Chat/.test(text) && !/innit/.test(text), 'the Chat: kept one hour to thirty days, as set; it may be paused; the withdrawn service is not named');
   check(q.some((t) => /Is there a chat/.test(t)), 'a common question explains the chat');
+  // Web 8.9.0: the Leaderboards (weekly Chaos board, Daily Challenge and event boards, the winner's reward).
+  for (const sub of ['25.1 What the Leaderboards are', '25.2 What is sent, and the Leaderboards setting', '25.3 Names and the Developer\'s entries', '25.4 Fair play', '25.5 The weekly winner and the reward', '25.6 The ceremony', '25.7 Event and Daily Challenge boards', '25.8 Signed results and availability']) check(h3s.includes(sub), `Leaderboards subsection: ${sub}`);
+  check(/sends its score, how long it lasted and a random identifier/.test(text) && /while it is off, nothing is sent/.test(text), 'the Leaderboards: what each run sends, and the setting');
+  check(/four weeks after the week of a weekly board/.test(text) && /thirty days after the day of a Daily Challenge board or the end of an Event/.test(text) && /kept there permanently/.test(text), 'the Leaderboards: kept four weeks or thirty days; signed results kept for good');
+  check(/script, a bot or any other automated means/.test(text) && /removed or passed over/.test(text) && /keep a browser off the Leaderboards/.test(text), 'the Leaderboards: cheating rules, removal and barring');
+  check(/one extra life where a mode has lives, and otherwise 25 percent more starting health; 50 percent more starting ammo; or 30 extra seconds on the starting clock/.test(text) && /except in the Daily Challenge/.test(text), 'the Leaderboards: the weekly winner\'s reward');
+  check(/every player hears it announced once/.test(text) && /shows its best player as soon as they score/.test(text) && /may remove any entry from any board/.test(text), 'the Leaderboards: the ceremony, event boards, removal');
+  check(!/from the Website, through his developer tools|published from the website/i.test(text), 'events are not said to be published from the website');
+  check(q.some((t) => /leaderboards work/.test(t)), 'a common question explains the leaderboards');
 }
 
 // ------------------------------------------------------------ the other two
@@ -84,7 +93,8 @@ for (const [pg, title, must] of [
   ['privacy.html', 'Privacy Policy', [/collects no personal data/, /only when you tap one of their buttons/, /GitHub Pages/, /IP address/, /sends nothing about you during play/,
     /covers the website, the game it plays, and the Windows version/, /players folder, on your own computer/, /newer version of the game has been released/, /only if a sound in its sounds folder is missing or damaged/, /NV Access/,
     /when you choose Check for Updates and confirm the update by pressing Y/, /contains no automatic update facility/, /players folder, containing your Save Data, is not read, transmitted or altered by an update/, /trading as DevHinderman2026/,
-    /8\. The Chat/, /only after you press the button that opens the Chat/, /The Chat does not store your IP address/, /from one hour to thirty days at most/, /not open to anyone under 13/, /Cloudflare's Privacy Policy/, /9\. Changes to this Policy and contact/]],
+    /8\. The Chat/, /only after you press the button that opens the Chat/, /The Chat does not store your IP address/, /from one hour to thirty days at most/, /not open to anyone under 13/, /Cloudflare's Privacy Policy/,
+    /9\. The leaderboards/, /how long the run lasted/, /random identifier/, /one-way scramble of your connection's IP address/, /never made merely by visiting the Website/, /four weeks after its week ends/, /thirty days after its day/, /kept permanently/, /While it is off, the Game sends nothing to the leaderboards/, /can remove an entry/, /10\. Changes to this Policy and contact/]],
   ['accessibility-statement.html', 'Accessibility Statement', [/VoiceOver on an iPhone, iPad or Mac, TalkBack on Android, ChromeVox on a Chromebook, and Orca on Linux/, /turn your screen reader off while you play/, /remains available to Windows computers as a download/, /Chrome, Edge and Safari/, /high contrast and bigger text/,
     /NVDA and JAWS/, /Check for Updates/, /region named Alert/]],
 ]) {
