@@ -327,6 +327,10 @@ export async function loadResult(now = Date.now()) {
 }
 export const result = () => current;
 export const pendingNow = () => pending;
+// (8.9.3) Whether what was read is for a week that is no longer last week: the game was left open over
+// Saturday midnight (a game on a phone's Home Screen can stay open for days). It is then looked for
+// afresh, and until it has been, nothing of the older week is announced.
+export const stale = (now = Date.now()) => currentFor !== addWeeks(weekOf(now), -1);
 
 // The reward this browser has now, if it won last week: 'health', 'ammo', 'time' or null. Only in
 // the week straight after the result's week.
@@ -345,7 +349,7 @@ export const time = (s) => (reward() === 'time' ? s + REWARD_TIME : s);
 
 // Everyone hears the ceremony by itself once a week, once the result is signed.
 let seenWeek = '';            // (also kept here, for a browser whose storage is blocked: heard once a visit at most)
-export function ceremonyDue() { return !!(current && store.get(SEEN_KEY) !== current.week && seenWeek !== current.week); }
+export function ceremonyDue(now = Date.now()) { return !!(current && !stale(now) && store.get(SEEN_KEY) !== current.week && seenWeek !== current.week); }
 export function ceremonySeen() { if (current) { seenWeek = current.week; store.set(SEEN_KEY, current.week); } }
 
 // For the tests: forget what was read, or set it.

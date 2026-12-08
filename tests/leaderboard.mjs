@@ -312,6 +312,55 @@ check(wel.order[0] === 'Welcome to Endless Labyrinth.' && /^Congratulations!/.te
   `the welcome, then the ceremony at once, then the rest of the welcome: ${wel.order.map((s) => s.slice(0, 40)).join(' | ')}`);
 check(wel.sounds.length >= 1, 'the ceremony\'s pen and applause play before the rest of the welcome: ' + wel.sounds.join(', '));
 
+// (8.9.3) A swipe during the pen or the applause has already named the menu's option: the rest of the
+// welcome is not said after it. (It ended by naming the option the menu stood on before the swipe, so a
+// player heard the wrong option last.)
+const wel2 = await page.evaluate(async (pub) => {
+  const g = window.__el.game; const t = window.__t; const lb = t.lb;
+  lb._reset(); lb._setPubKey(pub); localStorage.removeItem('el-lb-ceremony'); t.stop();
+  await lb.loadResult();
+  t.said.length = 0; t.played.length = 0;
+  g.menuIndex = 0; g._refreshMenu();
+  g.welcome();
+  for (let i = 0; i < 900 && !t.played.includes('lb_pen'); i++) await new Promise((res) => setTimeout(res, 50));
+  const pen = t.played.includes('lb_pen');
+  g.input('down');
+  const option = g.menuOptions[g.menuIndex];
+  for (let i = 0; i < 260; i++) await new Promise((res) => setTimeout(res, 50));      // (thirteen seconds: past the applause)
+  const after = t.said.slice();
+  g._lbStopCeremony(); g.menuIndex = 0; g._refreshMenu();
+  return { pen, option, after, last: after[after.length - 1] };
+}, TEST_PUB);
+check(wel2.pen && !wel2.after.some((s) => /^Please wear headphones/.test(s)) && String(wel2.last).includes(wel2.option),
+  `a swipe during the pen: the rest of the welcome is not said over it, and the last thing heard is the option the menu is on (${wel2.option}): ${String(wel2.last).slice(0, 50)}`);
+
+// (8.9.3) A game left open over Saturday midnight: what it read is for a week that is no longer last
+// week. Nothing of the older week is announced, and the new week's result is looked for on the next
+// return to the main menu (it never was, until the page was opened again).
+const staleWeek = await page.evaluate(async (pub) => {
+  const g = window.__el.game; const t = window.__t; const lb = t.lb;
+  lb._reset(); lb._setPubKey(pub); localStorage.removeItem('el-lb-ceremony'); t.stop();
+  await lb.loadResult();
+  const o = { freshDue: lb.ceremonyDue(), freshStale: lb.stale(), reward: lb.reward() };
+  const real = Date.now; const later = real() + 7 * 86400e3;
+  Date.now = () => later + (real() - (later - 7 * 86400e3));
+  o.stale = lb.stale(); o.due = lb.ceremonyDue(); o.rewardLater = lb.reward();
+  t.said.length = 0;
+  window.__rawBefore = performance.getEntriesByType('resource').filter((e) => /events\/weekly\//.test(e.name)).length;
+  o.played = g._lbMaybeCeremony();
+  for (let i = 0; i < 40; i++) await new Promise((res) => setTimeout(res, 50));
+  o.asked = performance.getEntriesByType('resource').filter((e) => /events\/weekly\//.test(e.name)).map((e) => e.name.split('/').pop());
+  o.newLast = lb.addWeeks(lb.weekOf(), -1) + '.json';
+  o.said = t.said.slice();
+  Date.now = real;
+  lb._reset(); await lb.loadResult();
+  return o;
+}, TEST_PUB);
+check(staleWeek.freshDue && !staleWeek.freshStale && staleWeek.reward === 'time', 'this week: the result is last week\'s, its ceremony is due and the winner has the reward');
+check(staleWeek.stale && !staleWeek.due && staleWeek.rewardLater === null && staleWeek.played === false && !staleWeek.said.some((s) => /winner/.test(s)),
+  'a week later, the game still open: it is known to be out of date, its ceremony is not played, and its reward is over');
+check(staleWeek.asked[staleWeek.asked.length - 1] === staleWeek.newLast, `and the new week's result is looked for on the return to the menu: ${staleWeek.asked.slice(-1)[0]}`);
+
 // ------------------------------------------------------------------ the reward: only the winner, only the week after
 const rw = await page.evaluate(async ({ id, last }) => {
   const g = window.__el.game; const t = window.__t; const lb = t.lb;

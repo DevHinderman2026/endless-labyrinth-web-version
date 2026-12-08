@@ -166,8 +166,15 @@ export const DailyRun = {
         d.hasLives = kinds(this.ev).some((k) => k.count > 0) || eventLives(this) > (Number(this.evLives) || 0);
         if (d.bonus && !d.bonusUsed) {
           d.bonusUsed = true;
-          if (d.hasLives) this.evLives = (Number(this.evLives) || 1) + 1;
-          else if (this.evClock) this.timeLeft += 30;
+          // (8.9.3) The extra life goes to the lives the mission itself counts. It always went to the
+          // lives a creature's touch costs, which a mission with lives of its own (Dodge, Defuse,
+          // Reflex, Red Light, a minefield...) never reads: the promised life was not there.
+          if (d.hasLives) {
+            const own = ['xLives', 'mDodgeLives', 'mBombLives', 'mReflexLives', 'mTreasureLives'].find((k) => (Number(this[k]) || 0) > 0);
+            if (own) this[own] += 1;
+            else if (this.x && typeof this.x.lives === 'number' && this.x.lives > 0) this.x.lives += 1;
+            else this.evLives = (Number(this.evLives) || 1) + 1;
+          } else if (this.evClock) this.timeLeft += 30;
         }
         d.startLives = eventLives(this);
         d.last = d.startLives;

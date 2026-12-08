@@ -27,7 +27,7 @@ import { Room } from './room.js';
 // The website's own address, and a computer's own for the tests.
 const SITE = 'https://devhinderman2026.github.io';
 const BODY_MAX = 4000;       // bytes of a request's body
-const VERSION = '8.9.0';      // the website version this program was last changed in
+const VERSION = '8.9.3';      // the website version this program was last changed in
 
 export class ChatRoom extends DurableObject {
   constructor(ctx, env) {
@@ -110,19 +110,24 @@ export default {
       if (!body || typeof body !== 'object' || Array.isArray(body)) return answer(400, { ok: false, why: 'body', say: 'The chat could not read that.' }, from);
     }
     let out;
+    const ask = () => env.ROOM.get(env.ROOM.idFromName('main')).handle({
+      method: request.method,
+      path: url.pathname,
+      since: url.searchParams.get('since') || '0',
+      query: Object.fromEntries(url.searchParams),
+      raw: url.pathname === '/lb/remove' ? raw : undefined,     // (8.9.0) the signed text, read as Python reads it
+      body,
+      ip: request.headers.get('CF-Connecting-IP') || '',
+    });
     try {
-      const room = env.ROOM.get(env.ROOM.idFromName('main'));
-      out = await room.handle({
-        method: request.method,
-        path: url.pathname,
-        since: url.searchParams.get('since') || '0',
-        query: Object.fromEntries(url.searchParams),
-        raw: url.pathname === '/lb/remove' ? raw : undefined,     // (8.9.0) the signed text, read as Python reads it
-        body,
-        ip: request.headers.get('CF-Connecting-IP') || '',
-      });
+      out = await ask();
     } catch (e) {
-      out = { status: 503, body: { ok: false, why: 'down', say: 'The chat cannot be reached at the moment. Please try again shortly.' } };
+      // (8.9.3) The room was restarting (as it does for a moment whenever a new version of this program
+      // arrives): a request that only reads is asked once more, of the room afresh, before giving up.
+      // One that writes is not, since it may already have been done.
+      out = null;
+      if (request.method === 'GET') { try { out = await ask(); } catch (e2) { out = null; } }
+      if (!out) out = { status: 503, body: { ok: false, why: 'down', say: 'The chat cannot be reached at the moment. Please try again shortly.' } };
     }
     return answer(out.status, out.body, from);
   },

@@ -23,7 +23,10 @@ await page.waitForSelector('nav.site a');
 check((await page.locator('header.site h1').textContent()) === 'Chat', 'the Chat page has its heading');
 check((await page.locator('nav.site a[aria-current="page"]').textContent()) === 'Chat', 'the site menu marks Chat as this page');
 check(/Announcements from Russell Hinderman, the developer/.test(await page.locator('#announcements').textContent()), 'the announcements section, named for the developer');
-check((await page.locator('section[aria-labelledby="announcements"] h3').count()) >= 1, 'an announcement, under its date');
+// (8.9.3) No announcement is written into the page itself any more (it read as one nobody could remove):
+// with the chat out of reach, as here, the page says so, with a button to try again.
+await page.waitForFunction(() => /could not be loaded just now/.test(document.getElementById('ann-list').textContent), null, { timeout: 15000 });
+check((await page.locator('section[aria-labelledby="announcements"] h3').count()) === 0 && (await page.locator('#ann-again').count()) === 1, 'with the chat out of reach: no made-up announcement, and a button to load them again');
 const html = await page.content();
 check(!/minnit/i.test(html) && (await page.locator('iframe').count()) === 0 && asked.length === 0, 'nothing of the withdrawn chat service is on the page, or asked for');
 

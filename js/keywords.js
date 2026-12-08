@@ -178,7 +178,8 @@ const PHRASES = [
   // (8.4.47, bug review: The Museum's Bottomless Pools topic, since 8.4.43, said "one swipe at a time" on a computer.)
   [/\bWalk into a pool, one swipe at a time\b/g, 'Walk into a pool, one press of the up arrow at a time'],
   // (8.6.3, bug review: the General Daily Challenge topic, since 8.5.0, said "swipe up, or press Enter" on a computer.)
-  [/; swipe up, or press Enter, and the task begins/g, '; press Enter, and the task begins'],
+  // (8.9.3: on a phone the topic still named the Enter key; it now says "swipe up" there, and this makes it Enter here.)
+  [/; swipe up, and the task begins/g, '; press Enter, and the task begins'],
   [/\bswipe in the same order\b/g, 'press the arrows in the same order'],
   [/\bA wrong or late swipe\b/g, 'A wrong or late arrow'],
   [/\bwhat a two-finger tap hits\b/g, 'what Space hits'],

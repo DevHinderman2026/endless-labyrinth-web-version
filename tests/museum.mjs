@@ -647,7 +647,7 @@ const chaos = await page.evaluate(async () => {
   await t.frames(14);
   r.next = g.state !== 'museum' || g.mu !== mu;
   r.points = g.chaosPoints - points;
-  r.doneSaid = t.said.some((x) => /^15 more seconds\.$/.test(x));     // (8.4.32)
+  r.doneSaid = t.said.some((x) => /^60 more seconds\.$/.test(x));     // (8.5.13; 15 from 8.4.32)
   r.hp = g.towerHp;
   r.room = [g._utHpRoom({ chaos: true, hp: 145 }), g._utHpRoom({ chaos: true, hp: 150 }), g._utHpCap({ chaos: true, hp: 120 }, 180), g._utHpRoom({ chaos: false, hp: 400 })];
   // A pool costs fifty health, and you are pulled out (7.2.17); with fifty or less, it ends the run.
@@ -698,7 +698,7 @@ const chaos = await page.evaluate(async () => {
 });
 check(chaos.state === 'museum' && chaos.chaos && chaos.count === 3, 'Chaos has museums: three memories the first time');
 check(chaos.time === 0, `a memory puts no time on the chaos clock (7.2.15): ${chaos.time}`);
-check(chaos.done === 15 && chaos.doneSaid, `(8.4.32) completing the museum puts fifteen seconds on the chaos clock, and says so (halved; thirty from 8.1.5): ${chaos.done}`);
+check(chaos.done === 60 && chaos.doneSaid, `(8.5.13, Russell) completing the museum puts sixty seconds on the chaos clock, and says so (fifteen from 8.4.32; thirty from 8.1.5): ${chaos.done}`);
 check(chaos.hp === 146, `(8.4.32) chaos health has no cap: 145 and a level's one make 146: ${chaos.hp}`);
 check(JSON.stringify(chaos.room) === JSON.stringify([null, null, 180, null]), `(8.4.32) a chaos world stage's health has no cap either, as Ultimate Mode's: ${JSON.stringify(chaos.room)}`);
 check(chaos.door && chaos.clockWaits, 'every memory found: the door, and the chaos clock waits');

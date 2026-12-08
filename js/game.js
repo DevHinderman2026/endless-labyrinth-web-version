@@ -670,7 +670,7 @@ export class Game {
       this.scores.settings.homeTipSaid = true;
       this.scores.save();
     }
-    welcomeWithCeremony(this, first, line + this.menuOptions[this.menuIndex]);     // (8.9.2)
+    welcomeWithCeremony(this, first, () => line + this.menuOptions[this.menuIndex]);     // (8.9.2; 8.9.3: the menu's option as it is when it is said)
   }
 
   // -------------------------------------------------------------- state

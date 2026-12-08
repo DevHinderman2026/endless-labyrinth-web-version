@@ -38,7 +38,7 @@ check(checkMessage('I saw a zebra', ['zebra']).why === 'word' && checkMessage('I
   check(!('dh' in r0.body.messages[0]) && !('ih' in r0.body.messages[0]) && !JSON.stringify(r0.body).includes('203.0.113'), 'nothing of a device or an address is ever sent out');
   const r1 = await c.get('/chat?since=1');
   check(r1.body.messages.length === 1 && r1.body.messages[0].id === 2, 'reading since a message gives only the newer ones');
-  check(c.db.prepare('SELECT COUNT(*) AS c FROM messages WHERE ih LIKE \'%203%\' OR length(ih) != 32').get().c === 0, 'the database holds a scramble of the address, never the address');
+  check(c.db.prepare('SELECT COUNT(*) AS c FROM messages WHERE ih LIKE \'%203.0%\' OR ih LIKE \'%.%\' OR length(ih) != 32').get().c === 0, 'the database holds a scramble of the address, never the address');     // (8.9.3: it looked for "203", which a scramble of 32 hexadecimal characters holds by chance about once in seventy runs)
 
   // ---------------------------------------------------------------- pace
   const fast = await c.post('/say', { d: B, text: 'again at once' }, { ip: '203.0.113.6' });
@@ -166,6 +166,27 @@ check(checkMessage('I saw a zebra', ['zebra']).why === 'word' && checkMessage('I
   check(o.status === 204, 'a browser\'s question beforehand is answered');
   const d = await c.fetch(new Request('https://chat.test/chat', { method: 'DELETE' }));
   check(d.status === 405, 'other methods are refused');
+}
+
+// ---------------------------------------------------------------- (8.9.3) the room restarting
+// For a moment whenever a new version of the program arrives on Cloudflare, the room cannot answer. A
+// request that only reads is asked once more; one that writes is not (it may already have been done).
+{
+  const c = makeChat();
+  await c.post('/dev', { key: KEY, action: 'announce', text: 'Still here.' });
+  const real = c.env.ROOM.get;
+  let throws = 0; let calls = 0;
+  c.env.ROOM.get = (...a) => { const room = real(...a); return { handle: async (req) => { calls += 1; if (throws > 0) { throws -= 1; throw new Error('Durable Object reset because its code was updated.'); } return room.handle(req); } }; };
+  throws = 1; calls = 0;
+  const n = await c.get('/news');
+  check(n.status === 200 && n.body.announcements.length === 1 && calls === 2, 'the room restarting once: a read is asked again and answered');
+  throws = 2; calls = 0;
+  const n2 = await c.get('/news');
+  check(n2.status === 503 && n2.body.why === 'down' && calls === 2, 'restarting still: the page is told the chat cannot be reached (asked twice, no more)');
+  throws = 1; calls = 0;
+  const p = await c.post('/say', { d: A, text: 'hello' });
+  check(p.status === 503 && calls === 1, 'a message is never sent twice: a write is not asked again');
+  check((await c.get('/')).body.version === '8.9.3', 'the front door gives the version this program was last changed in');
 }
 
 console.log(failures ? `${failures} FAILED` : 'ALL PASSED');

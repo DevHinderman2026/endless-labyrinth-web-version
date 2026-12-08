@@ -54,6 +54,12 @@ export const MissionsMixin = {
     this.mAmmo = [];                 // hunt: ammo boxes
     this.mAmmoTimer = ev.hunt.ammo_every_seconds;
     this.mRelayStart = true;
+    // (8.9.3) Lives a mission counts for itself, set below by the mission that has them. They were
+    // never cleared, so after a run of Dodge, Defend the Treasure, Defuse or Reflex the count it ended
+    // with stayed behind into every later event of the visit. No event read another's, but a Daily
+    // Challenge mission adds up every kind of life to know whether anything can cost one (which
+    // decides its gold medal's rule and its bonus), and counted these.
+    this.mDodgeLives = 0; this.mTreasureLives = 0; this.mBombLives = 0; this.mReflexLives = 0;
     const load = (f, role) => this.loadEventRecording(f, role);
     if (m === 'deliver') {
       const dv = ev.deliver;

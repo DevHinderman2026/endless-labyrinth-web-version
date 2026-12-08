@@ -9,7 +9,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0c0f14">
-  <link rel="stylesheet" href="css/site.css?v=8.9.2">
+  <link rel="stylesheet" href="css/site.css?v=8.9.3">
 </head>
 <body>
   <header class="site">
@@ -71,7 +71,7 @@
 
     <h2 id="p8">8. The Chat</h2>
     <h3 id="p8-1">8.1 A separate, optional part of the Website</h3>
-    <p>The <a href="chat.html">Chat page</a> of the Website offers a public chat room. It is the Developer's own: a small program written for the Website, which runs on the service of Cloudflare, Inc. ("Cloudflare"). The same program also keeps the leaderboards of the Web Game (section 9), which are read by the Game and by the Leaderboards page of the Website; nothing else in the Game or on the Website contacts it. When you open the Chat page, your browser asks that program for the Developer's announcements, which is an ordinary request that stores nothing. Messages are read, and anything is sent, only after you press the button that opens the Chat.</p>
+    <p>The <a href="chat.html">Chat page</a> of the Website offers a public chat room. It is the Developer's own: a small program written for the Website, which runs on the service of Cloudflare, Inc. ("Cloudflare"). The same program also keeps the leaderboards of the Web Game (section 9), which are read by the Game, by the Leaderboards page of the Website and, for the Events that are on, by the Events page; nothing else in the Game or on the Website contacts it. When you open the Chat page, and again when you return to it after it has been left open for a time, your browser asks that program for the Developer's announcements, which is an ordinary request that stores nothing. Messages are read, and anything is sent, only after you press the button that opens the Chat.</p>
     <h3 id="p8-2">8.2 What the Chat keeps</h3>
     <p>For each message, the Chat keeps the words of the message, the time, and the name that the Chat assigned to your browser. It also keeps two one-way scrambles, from which neither original can be recovered: one of a random identifier that your browser made, and one of your IP address. They are used solely to limit how fast messages may be sent and to mute a person who breaks the rules. The Chat does not store your IP address, and it requests no name, email address or account. All of this is deleted with the message, after a period that the Developer sets and the Chat states: from one hour to thirty days at most, and sooner when the Chat is very busy. A mute lapses after thirty days.</p>
     <h3 id="p8-3">8.3 What is stored in your browser</h3>
@@ -85,7 +85,7 @@
 
     <h2 id="p9">9. The leaderboards</h2>
     <h3 id="p9-1">9.1 What the leaderboards are</h3>
-    <p>The Web Game has leaderboards: a weekly board of Chaos Mode scores, a board for each day's Daily Challenge, and a board for each Event. They are kept by the same program on Cloudflare as the Chat (section 8.1), and they are shown in the Game and on the <a href="leaderboard.html">Leaderboards page</a> of the Website. The Windows Program has no leaderboards and sends nothing to them.</p>
+    <p>The Web Game has leaderboards: a weekly board of Chaos Mode scores, a board for each day's Daily Challenge, and a board for each Event. They are kept by the same program on Cloudflare as the Chat (section 8.1), and they are shown in the Game and on the <a href="leaderboard.html">Leaderboards page</a> of the Website; the Events page shows the best player of each Event that is on, and sends no identifier to do so. The Windows Program has no leaderboards and sends nothing to them.</p>
     <h3 id="p9-2">9.2 What each finished run sends</h3>
     <p>When a Chaos Mode run, a Daily Challenge try or an Event run begins, the Web Game asks the leaderboards for a ticket, sending the random identifier described in section 8.3 and which board the run is for. The ticket request also says which day's Daily Challenge or which Event the run is for. When the run is finished, it sends the run's score (for Chaos Mode, its points and the number of levels reached; for the Daily Challenge, its medal, the lives lost and whether the task was finished or lasted out; for an Event, its points and medal), how long the run lasted, the day or Event, the ticket, a check figure worked out from them, and the random identifier. The program works out a one-way scramble of your connection's IP address, the same scramble that the Chat uses, solely to limit how fast runs may be started and scores sent from one connection; it does not store your IP address. Nothing else is sent: no name, no account, no location, no other score, and none of your Save Data. A run that you quit sends no score, although its ticket was asked for when it began. When you read a board, in the Game or on the Leaderboards page, the random identifier is sent with the request, if your browser has one and Leaderboards is on, so that your own place can be shown; nothing is kept from that request. Nothing about sending is said to you during play.</p>
     <h3 id="p9-3">9.3 What is kept, and for how long</h3>
@@ -107,85 +107,85 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/accessibility.js": "./js/accessibility.js?v=8.9.2",
-      "./js/achievements.js": "./js/achievements.js?v=8.9.2",
-      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=8.9.2",
-      "./js/audio.js": "./js/audio.js?v=8.9.2",
-      "./js/backup.js": "./js/backup.js?v=8.9.2",
-      "./js/backups-page.js": "./js/backups-page.js?v=8.9.2",
-      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.9.2",
-      "./js/bella-words.js": "./js/bella-words.js?v=8.9.2",
-      "./js/braille.js": "./js/braille.js?v=8.9.2",
-      "./js/calendar.js": "./js/calendar.js?v=8.9.2",
-      "./js/chat-config.js": "./js/chat-config.js?v=8.9.2",
-      "./js/chat-page.js": "./js/chat-page.js?v=8.9.2",
-      "./js/daily-page.js": "./js/daily-page.js?v=8.9.2",
-      "./js/daily-run.js": "./js/daily-run.js?v=8.9.2",
-      "./js/daily.js": "./js/daily.js?v=8.9.2",
-      "./js/device.js": "./js/device.js?v=8.9.2",
-      "./js/display.js": "./js/display.js?v=8.9.2",
-      "./js/game.js": "./js/game.js?v=8.9.2",
-      "./js/gestures.js": "./js/gestures.js?v=8.9.2",
-      "./js/help-data.js": "./js/help-data.js?v=8.9.2",
-      "./js/help-page.js": "./js/help-page.js?v=8.9.2",
-      "./js/keywords.js": "./js/keywords.js?v=8.9.2",
-      "./js/leaderboard-menu.js": "./js/leaderboard-menu.js?v=8.9.2",
-      "./js/leaderboard-page.js": "./js/leaderboard-page.js?v=8.9.2",
-      "./js/leaderboard.js": "./js/leaderboard.js?v=8.9.2",
-      "./js/main.js": "./js/main.js?v=8.9.2",
-      "./js/modefinder.js": "./js/modefinder.js?v=8.9.2",
-      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.9.2",
-      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.9.2",
-      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=8.9.2",
-      "./js/modes/driving.js": "./js/modes/driving.js?v=8.9.2",
-      "./js/modes/edge.js": "./js/modes/edge.js?v=8.9.2",
-      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.9.2",
-      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.9.2",
-      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.9.2",
-      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.9.2",
-      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.9.2",
-      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.9.2",
-      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.9.2",
-      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.9.2",
-      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.9.2",
-      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.9.2",
-      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.9.2",
-      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.9.2",
-      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.9.2",
-      "./js/modes/events.js": "./js/modes/events.js?v=8.9.2",
-      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.9.2",
-      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.9.2",
-      "./js/modes/index.js": "./js/modes/index.js?v=8.9.2",
-      "./js/modes/island.js": "./js/modes/island.js?v=8.9.2",
-      "./js/modes/museum.js": "./js/modes/museum.js?v=8.9.2",
-      "./js/modes/park.js": "./js/modes/park.js?v=8.9.2",
-      "./js/modes/story.js": "./js/modes/story.js?v=8.9.2",
-      "./js/modes/tower.js": "./js/modes/tower.js?v=8.9.2",
-      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.9.2",
-      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.9.2",
-      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.9.2",
-      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.9.2",
-      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.9.2",
-      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.9.2",
-      "./js/modes/wizard.js": "./js/modes/wizard.js?v=8.9.2",
-      "./js/packs.js": "./js/packs.js?v=8.9.2",
-      "./js/play-guard.js": "./js/play-guard.js?v=8.9.2",
-      "./js/site.js": "./js/site.js?v=8.9.2",
-      "./js/sound-rules.js": "./js/sound-rules.js?v=8.9.2",
-      "./js/speech.js": "./js/speech.js?v=8.9.2",
-      "./js/stats.js": "./js/stats.js?v=8.9.2",
-      "./js/storage.js": "./js/storage.js?v=8.9.2",
-      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.9.2",
-      "./js/turning.js": "./js/turning.js?v=8.9.2",
-      "./js/update-alert.js": "./js/update-alert.js?v=8.9.2",
-      "./js/version.js": "./js/version.js?v=8.9.2",
-      "./js/voice-text.js": "./js/voice-text.js?v=8.9.2",
-      "./js/voice.js": "./js/voice.js?v=8.9.2",
-      "./js/wetworker.js": "./js/wetworker.js?v=8.9.2"
+      "./js/accessibility.js": "./js/accessibility.js?v=8.9.3",
+      "./js/achievements.js": "./js/achievements.js?v=8.9.3",
+      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=8.9.3",
+      "./js/audio.js": "./js/audio.js?v=8.9.3",
+      "./js/backup.js": "./js/backup.js?v=8.9.3",
+      "./js/backups-page.js": "./js/backups-page.js?v=8.9.3",
+      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.9.3",
+      "./js/bella-words.js": "./js/bella-words.js?v=8.9.3",
+      "./js/braille.js": "./js/braille.js?v=8.9.3",
+      "./js/calendar.js": "./js/calendar.js?v=8.9.3",
+      "./js/chat-config.js": "./js/chat-config.js?v=8.9.3",
+      "./js/chat-page.js": "./js/chat-page.js?v=8.9.3",
+      "./js/daily-page.js": "./js/daily-page.js?v=8.9.3",
+      "./js/daily-run.js": "./js/daily-run.js?v=8.9.3",
+      "./js/daily.js": "./js/daily.js?v=8.9.3",
+      "./js/device.js": "./js/device.js?v=8.9.3",
+      "./js/display.js": "./js/display.js?v=8.9.3",
+      "./js/game.js": "./js/game.js?v=8.9.3",
+      "./js/gestures.js": "./js/gestures.js?v=8.9.3",
+      "./js/help-data.js": "./js/help-data.js?v=8.9.3",
+      "./js/help-page.js": "./js/help-page.js?v=8.9.3",
+      "./js/keywords.js": "./js/keywords.js?v=8.9.3",
+      "./js/leaderboard-menu.js": "./js/leaderboard-menu.js?v=8.9.3",
+      "./js/leaderboard-page.js": "./js/leaderboard-page.js?v=8.9.3",
+      "./js/leaderboard.js": "./js/leaderboard.js?v=8.9.3",
+      "./js/main.js": "./js/main.js?v=8.9.3",
+      "./js/modefinder.js": "./js/modefinder.js?v=8.9.3",
+      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.9.3",
+      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.9.3",
+      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=8.9.3",
+      "./js/modes/driving.js": "./js/modes/driving.js?v=8.9.3",
+      "./js/modes/edge.js": "./js/modes/edge.js?v=8.9.3",
+      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.9.3",
+      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.9.3",
+      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.9.3",
+      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.9.3",
+      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.9.3",
+      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.9.3",
+      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.9.3",
+      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.9.3",
+      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.9.3",
+      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.9.3",
+      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.9.3",
+      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.9.3",
+      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.9.3",
+      "./js/modes/events.js": "./js/modes/events.js?v=8.9.3",
+      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.9.3",
+      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.9.3",
+      "./js/modes/index.js": "./js/modes/index.js?v=8.9.3",
+      "./js/modes/island.js": "./js/modes/island.js?v=8.9.3",
+      "./js/modes/museum.js": "./js/modes/museum.js?v=8.9.3",
+      "./js/modes/park.js": "./js/modes/park.js?v=8.9.3",
+      "./js/modes/story.js": "./js/modes/story.js?v=8.9.3",
+      "./js/modes/tower.js": "./js/modes/tower.js?v=8.9.3",
+      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.9.3",
+      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.9.3",
+      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.9.3",
+      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.9.3",
+      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.9.3",
+      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.9.3",
+      "./js/modes/wizard.js": "./js/modes/wizard.js?v=8.9.3",
+      "./js/packs.js": "./js/packs.js?v=8.9.3",
+      "./js/play-guard.js": "./js/play-guard.js?v=8.9.3",
+      "./js/site.js": "./js/site.js?v=8.9.3",
+      "./js/sound-rules.js": "./js/sound-rules.js?v=8.9.3",
+      "./js/speech.js": "./js/speech.js?v=8.9.3",
+      "./js/stats.js": "./js/stats.js?v=8.9.3",
+      "./js/storage.js": "./js/storage.js?v=8.9.3",
+      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.9.3",
+      "./js/turning.js": "./js/turning.js?v=8.9.3",
+      "./js/update-alert.js": "./js/update-alert.js?v=8.9.3",
+      "./js/version.js": "./js/version.js?v=8.9.3",
+      "./js/voice-text.js": "./js/voice-text.js?v=8.9.3",
+      "./js/voice.js": "./js/voice.js?v=8.9.3",
+      "./js/wetworker.js": "./js/wetworker.js?v=8.9.3"
     }
   }
   </script>
   <!-- end of versions -->
-  <script type="module" src="js/site.js?v=8.9.2"></script>
+  <script type="module" src="js/site.js?v=8.9.3"></script>
 </body>
 </html>

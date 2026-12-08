@@ -74,7 +74,8 @@ async function open(opts = {}, before = null) {
   const names = async (id) => page.locator(`#${id} article h3`).allTextContents();
   const live = await names('live'); const up = await names('upcoming'); const past = await names('past');
   check(live.join('|') === 'Turkey Hunt', `on now: ${live}`);
-  check(up.join('|') === 'Trapped in Darkness|Call of Fate|The Jewel Heist|Count the Chimes|Dungeon Keys|Pumpkin Hunt, Second Addition|Shattered Heaven|The Angry Papa|The Music Box|Christmas Presents', `coming soon, soonest first: ${up}`);
+  // (8.9.3: the order as the events are published now; Call of Fate's dates were moved since this was written.)
+  check(up.join('|') === 'Trapped in Darkness|The Jewel Heist|Count the Chimes|Dungeon Keys|Pumpkin Hunt, Second Addition|Shattered Heaven|The Angry Papa|The Music Box|Call of Fate|Christmas Presents', `coming soon, soonest first: ${up}`);
   check(past.join('|') === 'Pumpkin Hunt', `past: ${past}`);
   const all = [...live, ...up, ...past];
   check(!all.some((n) => /Altered|Unsigned/.test(n)), 'an altered or unsigned event is never shown');

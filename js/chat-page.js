@@ -20,6 +20,15 @@
 // - (8.8.0, Russell) Pause: for a time he chooses or until he resumes, with a notice, the messages
 //   hidden if he wishes. How long messages are kept: one hour to thirty days. Announcements: a
 //   heading, words, a link, an end date; edited, pinned, moved up and down, removed.
+// - (8.9.3, Russell: an announcement "could disappear ... the developer cannot find them in the tools or
+//   delete them".) The announcements were built afresh at every look for new messages (every five
+//   seconds in the chat), which took the button a screen reader stood on away from under it; they are
+//   now left exactly as they are unless something about them has changed, and the focus stays where
+//   it was when they do change. They were also never asked for when the developer's own check failed
+//   as the page opened, and a failure to reach the chat left words written into the page, with a date,
+//   that looked like an announcement nobody could remove. Now the page says which it is: loading, none
+//   yet, or could not be loaded (and it tries again by itself). The developer's tools list every
+//   announcement, each with its buttons, so they are found there too.
 
 import { chatApi } from './chat-config.js';
 
@@ -45,7 +54,13 @@ function el(tag, text, attrs = {}) {
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
   return e;
 }
-const say = (id, text) => { const e = $(id); if (e) e.textContent = text; };
+const telling = {};
+const say = (id, text) => { clearTimeout(telling[id]); const e = $(id); if (e) e.textContent = text; };
+// The same, but only when the words differ: a line that has not changed is not touched (a screen
+// reader may read a line again whenever it is written, and loses its place in one that is replaced).
+const put = (id, text) => { const e = $(id); if (e && e.textContent !== text) e.textContent = text; };
+// A status line said afresh, even if its words are the same as last time.
+const tell = (id, text) => { say(id, ''); telling[id] = setTimeout(() => say(id, text), 50); };
 function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* kept for this visit only */ } }
 function stored(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 
@@ -88,45 +103,120 @@ export function timeWords(t, now = Date.now()) {
 const dateWords = (t) => new Date(t).toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' });
 
 // ------------------------------------------------------------------ announcements
+const ANN_NONE = 'There are no announcements yet.';
+const annTitle = (a) => a.head || dateWords(a.t);
+function annWhen(a) {
+  const when = [`Posted ${dateWords(a.t)}`];
+  if (a.edited) when.push(`updated ${dateWords(a.edited)}`);
+  if (a.pinned) when.unshift('Pinned');
+  if (a.ends) when.push(`until ${dateWords(a.ends)}`);
+  return when.join(', ') + '.';
+}
+
+// One announcement's buttons, for the developer. Each button knows its announcement and what it does
+// (data-ann, data-act), so the focus can be put back on it after the list is built again.
+function annButtons(a, i, list) {
+  const title = annTitle(a);
+  const tools = el('p', null, { class: 'ann-tools' });
+  const add = (words, label, act, what, done) => {
+    const b = el('button', words, { type: 'button', class: 'button small', 'aria-label': `${label}: ${title}`, 'data-ann': String(a.id), 'data-act': act });
+    b.addEventListener('click', what || (() => devDo(done[0], done[1])));
+    tools.append(b, ' ');
+  };
+  add('Edit', 'Edit announcement', 'edit', () => annEdit(a));
+  if (i > 0 && list[i - 1].pinned === a.pinned) add('Move up', 'Move up announcement', 'up', null, [{ action: 'up', id: a.id }, 'Moved up.']);
+  if (i < list.length - 1 && list[i + 1].pinned === a.pinned) add('Move down', 'Move down announcement', 'down', null, [{ action: 'down', id: a.id }, 'Moved down.']);
+  add(a.pinned ? 'Unpin' : 'Pin to the top', a.pinned ? 'Unpin announcement' : 'Pin to the top announcement', 'pin', null, [{ action: a.pinned ? 'unpin' : 'pin', id: a.id }, a.pinned ? 'Unpinned.' : 'Pinned to the top.']);
+  add('Remove', 'Remove announcement', 'remove', null, [{ action: 'unannounce', id: a.id }, 'Announcement removed.']);
+  return tools;
+}
+
+// Which announcement button has the focus, if one has; and the focus put back after the lists are
+// built again: on the same button, or the same announcement's Edit, or the list's own heading.
+const ANN_PLACES = [['ann-list', 'announcements'], ['dev-ann-posted', 'dev-ann-heading']];
+function annHeld() {
+  const a = document.activeElement;
+  if (!a || !a.dataset || !a.dataset.ann) return null;
+  const place = ANN_PLACES.find(([id]) => $(id) && $(id).contains(a));
+  return place ? { box: place[0], heading: place[1], ann: a.dataset.ann, act: a.dataset.act } : null;
+}
+function annHold(held) {
+  if (!held) return;
+  const box = $(held.box);
+  const b = box.querySelector(`button[data-ann="${held.ann}"][data-act="${held.act}"]`) || box.querySelector(`button[data-ann="${held.ann}"][data-act="edit"]`);
+  const to = b || $(held.heading);
+  if (to) to.focus();
+}
+
+// The announcements as the chat has them: under the page's heading for everyone, and, for the
+// developer, listed again in his tools. Nothing on the page is touched unless something about them,
+// or about who is looking, has changed.
 function showAnnouncements(list) {
   const box = $('ann-list');
   if (!box || !Array.isArray(list)) return;
+  clearTimeout(st.annRetry);
   st.annList = list;
-  if (!list.length) {
-    if (st.annFromChat) box.replaceChildren(el('p', 'No announcements at the moment.'));
-    return;                     // (nothing from the chat yet: the page's own words stay)
-  }
-  st.annFromChat = true;
+  st.annLoaded = true;
+  st.annAt = Date.now();
+  const sig = JSON.stringify([list, !!st.devKey]);
+  if (sig === st.annSig) return;
+  st.annSig = sig;
+  const held = annHeld();
   box.replaceChildren();
+  if (!list.length) box.append(el('p', ANN_NONE));
   list.forEach((a, i) => {
-    const title = a.head || dateWords(a.t);
-    box.append(el('h3', title));
-    const when = [`Posted ${dateWords(a.t)}`];
-    if (a.edited) when.push(`updated ${dateWords(a.edited)}`);
-    if (a.pinned) when.unshift('Pinned');
-    if (a.ends) when.push(`until ${dateWords(a.ends)}`);
-    box.append(el('p', when.join(', ') + '.', { class: 'ann-when' }));
+    box.append(el('h3', annTitle(a)));
+    box.append(el('p', annWhen(a), { class: 'ann-when' }));
     for (const para of String(a.text).split('\n')) if (para.trim()) box.append(el('p', para));
     if (a.link) {
       const p = el('p');
       p.append(el('a', a.linkWords || 'Read more', { href: a.link }));
       box.append(p);
     }
-    if (st.devKey) {
-      const tools = el('p', null, { class: 'ann-tools' });
-      const add = (words, label, what, done) => {
-        const b = el('button', words, { type: 'button', class: 'button small', 'aria-label': `${label}: ${title}` });
-        b.addEventListener('click', what || (() => devDo(done[0], done[1])));
-        tools.append(b, ' ');
-      };
-      add('Edit', 'Edit announcement', () => annEdit(a));
-      if (i > 0 && list[i - 1].pinned === a.pinned) add('Move up', 'Move up announcement', null, [{ action: 'up', id: a.id }, 'Moved up.']);
-      if (i < list.length - 1 && list[i + 1].pinned === a.pinned) add('Move down', 'Move down announcement', null, [{ action: 'down', id: a.id }, 'Moved down.']);
-      add(a.pinned ? 'Unpin' : 'Pin to the top', a.pinned ? 'Unpin announcement' : 'Pin to the top announcement', null, [{ action: a.pinned ? 'unpin' : 'pin', id: a.id }, a.pinned ? 'Unpinned.' : 'Pinned to the top.']);
-      add('Remove', 'Remove announcement', null, [{ action: 'unannounce', id: a.id }, 'Announcement removed.']);
-      box.append(tools);
-    }
+    if (st.devKey) box.append(annButtons(a, i, list));
   });
+  // The developer's own list of them, in his tools.
+  const posted = $('dev-ann-posted');
+  if (posted) {
+    posted.replaceChildren();
+    if (st.devKey) {
+      list.forEach((a, i) => {
+        const li = el('li');
+        const words = String(a.text).replace(/\s+/g, ' ');
+        li.append(el('strong', annTitle(a)), ` ${annWhen(a)} ${words.length > 90 ? words.slice(0, 90).trim() + '...' : words}`, annButtons(a, i, list));
+        posted.append(li);
+      });
+    }
+    put('dev-ann-count', !st.devKey ? '' : !list.length ? 'You have no announcements posted.' : `You have ${list.length} ${list.length === 1 ? 'announcement' : 'announcements'} posted. ${list.length === 1 ? 'It is' : 'They are'} listed here, and in the section at the top of the page, with ${list.length === 1 ? 'its' : 'their'} buttons.`);
+  }
+  annHold(held);
+}
+
+// The announcements could not be had. Any already shown stay as they are; with none shown yet, the
+// page says so plainly (never old words that look like an announcement), offers a button, and tries
+// again by itself a few times.
+const ANN_RETRY_MS = [3000, 8000, 20000];
+function annFailed() {
+  const box = $('ann-list');
+  if (!box || st.annLoaded) return;
+  if (!st.annFailedShown) {
+    st.annFailedShown = true;
+    const again = el('button', 'Load the announcements again', { type: 'button', class: 'button small', id: 'ann-again' });
+    again.addEventListener('click', async () => {
+      put('ann-note', 'Loading the announcements.');
+      const body = await loadNews();
+      if (!body.ok) tell('ann-note', 'The announcements still could not be loaded. Check your connection, then try again.');
+      else $('announcements').focus();        // (the button has gone with the note: the section's heading takes the focus)
+    });
+    const p = el('p'); p.append(again);
+    box.replaceChildren(el('p', 'The announcements could not be loaded just now. Check your connection, then try again.', { id: 'ann-note', role: 'status' }), p);
+  }
+  const n = st.annTries || 0;
+  if (n < ANN_RETRY_MS.length) {
+    st.annTries = n + 1;
+    clearTimeout(st.annRetry);
+    st.annRetry = setTimeout(() => { if (!st.annLoaded && !document.hidden) loadNews(); }, ANN_RETRY_MS[n]);
+  }
 }
 
 // The announcement form, filled with one already posted, to change it.
@@ -137,15 +227,22 @@ function annEdit(a) {
   $('dev-ann-link').value = a.link || '';
   $('dev-ann-link-words').value = a.linkWords || '';
   $('dev-ann-ends').value = '0';
-  $('dev-ann-date').value = a.ends ? new Date(a.ends).toISOString().slice(0, 10) : '';
+  // (8.9.3) Its end, as the date it falls on here (it was shown as the date in Greenwich, a day late
+  // in the evening); left exactly as it is unless the end is changed.
+  st.editEnds = a.ends || 0;
+  st.editDate = a.ends ? localDate(a.ends) : '';
+  $('dev-ann-date').value = st.editDate;
   $('dev-ann-submit').textContent = 'Save the changes';
   $('dev-ann-cancel').hidden = false;
-  say('dev-ann-mode', `Editing: ${a.head || dateWords(a.t)}.`);
-  $('dev-ann-heading').focus();
+  put('dev-ann-form-heading', 'Change the announcement');
+  say('dev-ann-mode', `Editing: ${annTitle(a)}.`);
+  $('dev-ann-form-heading').focus();
 }
+const localDate = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 function annReset() {
-  st.editing = 0;
+  st.editing = 0; st.editEnds = 0; st.editDate = '';
+  put('dev-ann-form-heading', 'Post an announcement');
   for (const id of ['dev-ann-head', 'dev-ann', 'dev-ann-link', 'dev-ann-link-words', 'dev-ann-date']) $(id).value = '';
   $('dev-ann-ends').value = '0';
   $('dev-ann-submit').textContent = 'Post the announcement';
@@ -157,6 +254,7 @@ function annReset() {
 // days from now, or never (0).
 function annEnds() {
   const date = $('dev-ann-date').value;
+  if (st.editing && date === st.editDate && $('dev-ann-ends').value === '0') return st.editEnds;      // (not changed)
   if (date) { const [y, m, d] = date.split('-').map(Number); return new Date(y, m - 1, d, 23, 59, 59).getTime(); }
   const days = Number($('dev-ann-ends').value) || 0;
   return days ? Date.now() + days * 86400e3 : 0;
@@ -223,26 +321,37 @@ function showState(body) {
     notice += st.devKey ? ' You can still post as the developer.' : body.hidden ? '' : ' You can read, but not post.';
   }
   if ($('chat-notice').textContent !== notice) say('chat-notice', notice);
-  if (body.keepWords && $('chat-keep')) say('chat-keep', `Messages are kept for ${body.keepWords}.`);
+  if (body.keepWords && $('chat-keep')) put('chat-keep', `Messages are kept for ${body.keepWords}.`);
   if ($('dev-state')) {
-    say('dev-state', body.open ? 'The chat is open to everyone.'
+    put('dev-state', body.open ? 'The chat is open to everyone.'
       : `The chat is paused${body.until ? ` until ${timeWords(body.until)}` : ' until you resume it'}${body.hidden ? ', with the messages hidden from everyone but you' : ''}.`);
   }
-  if ($('dev-keep-state') && body.keepWords) say('dev-keep-state', `Messages are kept for ${body.keepWords}.`);
+  if ($('dev-keep-state') && body.keepWords) put('dev-keep-state', `Messages are kept for ${body.keepWords}.`);
   if ($('dev-keep') && typeof body.keep === 'number' && !st.keepTouched) $('dev-keep').value = String(body.keep);
   const empty = $('chat-empty');
-  if (empty) empty.textContent = body.hidden && !st.devKey ? 'The messages are hidden while the chat is paused.' : 'No messages yet. Be the first to say hello.';
+  if (empty) put('chat-empty', body.hidden && !st.devKey ? 'The messages are hidden while the chat is paused.' : 'No messages yet. Be the first to say hello.');
 }
 
 // Everything read afresh, quietly (at first, and whenever the developer has changed something).
 async function refill(announce) {
   const body = await readChat(0);
-  if (!body.ok) { st.down = true; say('chat-result', body.say); return false; }
+  if (!body.ok) {
+    if (body.why === 'key' && st.devKey) { devSignedOut('Your developer passphrase is no longer accepted. Sign in again.'); return false; }
+    st.down = true; say('chat-result', body.say); return false;
+  }
   st.down = false;
   setLive(false);
-  $('chat-log').replaceChildren();
+  // (8.9.3) The focus, if it is on a message's button, is put back on it, or on the log if that message has gone.
+  const log = $('chat-log');
+  const at = document.activeElement;
+  const held = at && at.tagName === 'BUTTON' && log.contains(at) ? { id: at.closest('.msg').dataset.id, act: at.textContent } : null;
+  log.replaceChildren();
   st.ids.clear(); st.since = 0;
   const n = addMessages(body.messages || [], true);
+  if (held) {
+    const again = [...log.querySelectorAll(`.msg[data-id="${held.id}"] button`)].find((b) => b.textContent === held.act);
+    (again || log).focus();
+  }
   showState(body);
   showAnnouncements(body.announcements);
   setTimeout(() => setLive(true), 600);
@@ -255,6 +364,7 @@ async function poll() {
   const body = await readChat(st.since);
   if (!st.joined) return;
   if (!body.ok) {
+    if (body.why === 'key' && st.devKey) { devSignedOut('Your developer passphrase is no longer accepted. Sign in again.'); return; }
     if (!st.down) say('chat-result', body.say + ' Trying again.');
     st.down = true;
   } else {
@@ -343,7 +453,8 @@ function devSignedOut(words) {
   store(DEV_KEY, null);
   devShow();
   say('dev-status', words);
-  if (st.joined) refill(false);
+  if (st.annLoaded) showAnnouncements(st.annList);       // (their buttons go with the passphrase)
+  if (st.joined) { refill(false); schedule(); }
 }
 
 function showWords(list) {
@@ -355,10 +466,10 @@ async function devDo(what, done) {
   const out = await ask('/dev', { key: st.devKey, ...what });
   if (!out.ok) {
     if (out.why === 'key') devSignedOut('Your developer passphrase was not accepted. Sign in again.');
-    else say('dev-status', out.say || 'That could not be done.');
+    else tell('dev-status', out.say || 'That could not be done.');
     return null;
   }
-  say('dev-status', done || '');
+  tell('dev-status', typeof done === 'function' ? done(out) : (done || ''));
   showState(out);
   showWords(out.words);
   showAnnouncements(out.announcements);
@@ -381,6 +492,7 @@ async function devSignIn(e) {
   devShow();
   showState(out);
   showWords(out.words);
+  showAnnouncements(out.announcements);
   say('dev-status', `Signed in as ${DEV_LABEL}. Your messages are now marked as the developer's, and each message has Remove and Mute buttons.`);
   if (st.joined) await refill(false); else await loadNews();
   $('dev-tools-heading').focus();
@@ -388,6 +500,7 @@ async function devSignIn(e) {
 
 async function loadNews() {
   const body = await ask('/news');
+  if (!body.ok) annFailed();
   if (body.ok) { showAnnouncements(body.announcements); if (typeof body.rev === 'number' && !st.joined) st.rev = body.rev; if ($('dev-state') && typeof body.open === 'boolean') showState({ ...body, rev: st.joined ? st.rev : body.rev }); }
   return body;
 }
@@ -397,6 +510,7 @@ function start() {
   if (!API) {
     // Not switched on: the page says so and contacts nothing.
     say('chat-status', 'The chat is not switched on yet. It will open here soon.');
+    $('ann-list').replaceChildren(el('p', ANN_NONE));
     $('chat-open').disabled = true;
     $('dev-section').hidden = true;
     return;
@@ -415,6 +529,7 @@ function start() {
     if (await devDo(what, st.editing ? 'Announcement changed.' : 'Announcement posted. It stays at the top of this page until you remove it, or until the end you gave it.')) annReset();
   });
   $('dev-ann-cancel').addEventListener('click', () => { annReset(); say('dev-status', 'Editing cancelled.'); $('dev-ann-head').focus(); });
+  $('dev-ann-reload').addEventListener('click', () => devDo({ action: 'check' }, (out) => { const n = (out.announcements || []).length; return `Announcements loaded again: ${n === 0 ? 'none are' : n === 1 ? 'one is' : n + ' are'} posted.`; }));
   $('dev-pause').addEventListener('click', () => {
     const minutes = Number($('dev-pause-for').value) || 0;
     const words = $('dev-pause-for').selectedOptions[0].textContent;
@@ -430,17 +545,30 @@ function start() {
   $('dev-word-remove').addEventListener('click', async () => { if (await devDo({ action: 'word_remove', word: $('dev-word').value }, 'Word no longer blocked.')) $('dev-word').value = ''; });
   $('dev-unmute').addEventListener('click', () => devDo({ action: 'unmute' }, 'Everyone you had muted can post again.'));
   $('dev-clear').addEventListener('click', () => devDo({ action: 'clear' }, 'Every message is removed.'));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && st.joined) poll(); else clearTimeout(st.timer); });
+  // Back on the page: in the chat, a look for new messages at once; outside it, the announcements
+  // again if they are more than a minute old (a phone keeps a page open for days), or were never had.
+  const back = () => {
+    if (document.hidden) { clearTimeout(st.timer); return; }
+    if (st.joined) poll();
+    else if (!st.annLoaded || Date.now() - (st.annAt || 0) > 60e3) loadNews();
+  };
+  document.addEventListener('visibilitychange', back);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) back(); });
 
   // The developer's own device: signed in again by itself, if the passphrase still holds.
+  // (8.9.3) The announcements are asked for whatever becomes of his own check: they used to wait for it,
+  // and were never shown if it failed for any reason but a wrong passphrase.
   const kept = stored(DEV_KEY);
   if (kept) {
     st.devKey = kept;
     devShow();
     ask('/dev', { key: kept, action: 'check' }).then((out) => {
-      if (out.ok) { showState(out); showWords(out.words); loadNews(); } else if (out.why === 'key') devSignedOut('Your developer passphrase is no longer accepted. Sign in again.');
+      if (out.ok) { showState(out); showWords(out.words); showAnnouncements(out.announcements); }
+      else if (out.why === 'key') devSignedOut('Your developer passphrase is no longer accepted. Sign in again.');
+      else say('dev-status', `Your developer tools could not be checked just now. ${out.say || ''} They are shown, and work again once the chat answers. Press Load the announcements again to try.`);
     });
-  } else loadNews();
+  }
+  loadNews();
 }
 
 if (typeof document !== 'undefined' && $('chat-open')) start();

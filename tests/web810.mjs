@@ -90,7 +90,7 @@ const r = await page.evaluate(async ({ OLD, EVENTS }) => {
   return JSON.parse(JSON.stringify(out));
 }, { OLD, EVENTS });
 
-check(r.mark === Date.UTC(2026, 11, 7, 5, 0, 0), 'The Abyss has a reset of its own (8.4.36: 7 December 2026, midnight Eastern; 8.1.4: 26 November 2026, 8 PM Eastern, with The Edge; 8.2.13 and 8.2.14: 28 November 2026, 7 PM and then 8 PM Eastern, The Abyss alone)');
+check(r.mark === Date.UTC(2026, 11, 8, 6, 15, 0), 'The Abyss has a reset of its own (8.5.8 to 8.5.12: 8 December 2026, last at 1:15 AM Eastern; 8.4.36: 7 December 2026, midnight Eastern; 8.1.4: 26 November 2026, 8 PM Eastern, with The Edge; 8.2.13 and 8.2.14: 28 November 2026, 7 PM and then 8 PM Eastern, The Abyss alone)');
 check(r.page[0] === 0 && r.page[1] === 0 && r.page[2] === 0 && r.page[3] === 410 && r.page[4] === 900, 'the Game Stats page shows no Abyss score or stats from before the reset, even before the game is opened: ' + JSON.stringify(r.page));
 const L = r.load;
 check(L.scores.abyss === 0 && L.abyssTime === 0 && L.abyssRuns === 0 && L.saved === 0 && L.mark === r.mark, 'opened on 8.1.0, The Abyss\'s score, play time and runs go to zero, and the save is marked: ' + JSON.stringify(L));
@@ -105,9 +105,9 @@ check(r.newBackup[0] === 15 && r.newBackup[1] === 2 && r.newBackup[2] === 15 && 
 // ------------------------------------------------------------------ 8.2.16: Standard and Chaos, the scores only
 {
   const M = Date.UTC(2026, 10, 29, 5, 0, 0);
-  const MC = Date.UTC(2026, 11, 7, 5, 0, 0);   // (8.4.36: Chaos's board reset again, 7 December 2026, midnight Eastern)
+  const MC = Date.UTC(2026, 11, 8, 6, 25, 0);   // (8.5.13: Chaos's board reset again, 8 December 2026, 1:25 AM Eastern; 8.4.36: 7 December, midnight Eastern)     (8.9.3: this and The Abyss's mark above brought up to the game's)
   const l = r.load816;
-  check(l.want[0] === M && l.want[1] === MC, '8.2.16: Standard and Chaos each have a reset of their own (29 November 2026, midnight Eastern; Chaos again on 7 December, 8.4.36)');
+  check(l.want[0] === M && l.want[1] === MC, '8.2.16: Standard and Chaos each have a reset of their own (29 November 2026, midnight Eastern; Chaos again on 7 December, 8.4.36, and on 8 December, 8.5.13)');
   check(JSON.stringify(r.page816) === JSON.stringify([0, 0, 700, 6, 800, 7]), '8.2.16: the Game Stats page shows no Standard or Chaos score from before the reset, and keeps their play time and runs: ' + JSON.stringify(r.page816));
   check(l.standard === 0 && l.chaos === 0 && l.saved[0] === 0 && l.saved[1] === 0 && l.marks[0] === M && l.marks[1] === MC, '8.2.16: opened, the Standard and Chaos scores go to zero and the save is marked: ' + JSON.stringify(l));
   check(JSON.stringify(l.stats) === JSON.stringify([700, 6, 800, 7]), '8.2.16: their play time and runs are kept (Russell asked for the scores): ' + JSON.stringify(l.stats));

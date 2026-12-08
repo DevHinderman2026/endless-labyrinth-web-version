@@ -270,7 +270,10 @@ export const mixin = {
   _lbMaybeCeremony(done = null) {
     if (this.state !== 'menu') return false;
     if (!lb.ceremonyDue()) {
-      if (lb.pendingNow() && Date.now() - lbLooked > RECHECK_MS) {
+      // (8.9.3) ...and so is a result read for a week that is no longer last week: a game left open
+      // over Saturday midnight looks for the new week's result (it never did, until the page was opened
+      // again, so its player heard no ceremony and a winner had no reward).
+      if ((lb.pendingNow() || lb.stale()) && Date.now() - lbLooked > RECHECK_MS) {
         lbLooked = Date.now();
         lb.loadResult().then(() => { if (lb.ceremonyDue() && this.state === 'menu' && !this.lbCer) this._lbMaybeCeremony(); }).catch(() => {});
       }
@@ -296,14 +299,22 @@ let earlyKnown = false;
 // known (it is looked for while the sounds load): "Welcome to Endless Labyrinth.", the ceremony straight
 // away, then the rest of the welcome and the menu. Otherwise the welcome is said whole, as before, and
 // the ceremony, if it turns out to be due, follows it.
+// (8.9.3) rest: a function giving the rest of the welcome as it stands when it is said. It is said only
+// if the player has done nothing meanwhile: a swipe during the pen or the applause has already named
+// the menu's option, and the rest of the welcome, coming after it, ended by naming the option the menu
+// stood on before the swipe.
 export function welcomeWithCeremony(game, first, rest) {
   prefetchResult();
+  const words = typeof rest === 'function' ? rest : () => rest;
   if (earlyKnown && lb.ceremonyDue()) {
-    const goOn = () => game.tts.speak(rest, { interrupt: false });
-    game.tts.speak(first, { after: () => { if (!(game.state === 'menu' && game._lbMaybeCeremony(goOn))) goOn(); } });
+    game.tts.speak(first, { after: () => {
+      const gen = game.tts.gen;
+      const goOn = () => { if (game.state === 'menu' && game.tts.gen === gen) game.tts.speak(words(), { interrupt: false }); };
+      if (!(game.state === 'menu' && game._lbMaybeCeremony(goOn))) goOn();
+    } });
     return;
   }
-  game.tts.speak(first + ' ' + rest);
+  game.tts.speak(first + ' ' + words());
   startLeaderboard(game);
 }
 

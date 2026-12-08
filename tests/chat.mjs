@@ -22,6 +22,7 @@ async function newPage(ctx) {
   await page.route(API + '/**', async (route) => {
     const rq = route.request();
     asked.push(`${rq.method()} ${new URL(rq.url()).pathname}`);
+    if (page.__fail && page.__fail(`${rq.method()} ${new URL(rq.url()).pathname}`)) { await route.abort(); return; }      // (8.9.3) the chat out of reach
     if (rq.method() === 'POST') chat.clock.t += 6000;       // (the chat's own clock: every message a little later)
     const headers = { ...rq.headers(), 'CF-Connecting-IP': rq.headers()['x-test-ip'] || '203.0.113.5' };
     const r = await chat.fetch(new Request(rq.url(), { method: rq.method(), headers, body: rq.method() === 'POST' ? rq.postData() : undefined }));
@@ -39,7 +40,7 @@ const count = (what) => asked.filter((a) => a === what).length;
   await page.waitForTimeout(400);
   check(await page.isDisabled('#chat-open') && /not switched on yet/.test(await page.textContent('#chat-status')), 'with no address set, the page says the chat is not switched on');
   check(await page.isHidden('#dev-section') && asked.length === 0, 'and it shows no developer sign-in and asks nothing of anyone');
-  check((await page.locator('#ann-list h3').count()) === 1, 'the page\'s own announcement shows');
+  check((await page.locator('#ann-list h3').count()) === 0 && (await page.textContent('#ann-list')).trim() === 'There are no announcements yet.', '(8.9.3) no announcement is written into the page: it says there are none yet');
   await page.close();
 }
 
@@ -54,6 +55,7 @@ check(await page.isHidden('#chat-area') && !(await page.isDisabled('#chat-open')
 check((await page.textContent('#chat-open')) === 'I am 13 or older and I accept the rules: open the chat', 'the button says what pressing it confirms');
 check((await page.locator('#rules + ol > li').count()) === 8, 'eight rules');
 check(await page.evaluate(() => !localStorage.getItem('el-chat-id')), 'no identifier is made before the chat is opened');
+check((await page.textContent('#ann-list')).trim() === 'There are no announcements yet.' && (await page.locator('#ann-list h3').count()) === 0, '(8.9.3, Russell) with none posted, the page says "There are no announcements yet.", with no heading and no date');
 
 // Someone else has already said something; and something that looks like page code.
 await chat.post('/say', { d: 'eeeeeeee-5555-4555-8555-eeeeeeeeeeee', text: 'Hello, is anyone here?' }, { ip: '198.51.100.7' });
@@ -147,6 +149,10 @@ await dev.click('#dev-ann-submit');
 await dev.waitForFunction(() => /Version 9 arrives on Friday/.test(document.getElementById('ann-list').textContent));
 check((await dev.textContent('#ann-list h3')) === 'Version 9' && (await dev.getAttribute('#ann-list a', 'href')) === 'history.html' && (await dev.textContent('#ann-list a')) === 'What is new', 'the developer posts an announcement with a heading and a link');
 check((await dev.locator('#ann-list button').count()) === 3 && (await dev.inputValue('#dev-ann')) === '', 'it shows at once, with Edit, Pin and Remove (one announcement cannot move)');
+// (8.9.3, Russell: "the developer cannot find them in the tools") His tools list it too, with the same buttons.
+check((await dev.locator('#dev-ann-posted li').count()) === 1 && (await dev.locator('#dev-ann-posted button').count()) === 3 && /^Version 9 Posted .*Version 9 arrives on Friday\./.test((await dev.textContent('#dev-ann-posted li')).trim()),
+  'his tools list the announcement, with its Edit, Pin and Remove');
+check(/^You have 1 announcement posted\./.test(await dev.textContent('#dev-ann-count')), `and say how many are posted: ${(await dev.textContent('#dev-ann-count')).slice(0, 40)}`);
 const annLabels = await dev.locator('#ann-list button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')));
 check(annLabels.every((l) => / announcement: Version 9$/.test(l) || /^Pin to the top announcement: Version 9$/.test(l)), `each button names the announcement: ${annLabels.join(' | ')}`);
 // A second, a third; reorder, pin, edit, an end.
@@ -170,7 +176,7 @@ await dev.click('#ann-list button[aria-label="Pin to the top announcement: Versi
 await dev.waitForFunction(() => document.querySelectorAll('#ann-list h3')[0].textContent === 'Version 9');
 check(/^Pinned, /.test(await dev.locator('.ann-when').first().textContent()), 'moved down, and Version 9 pinned to the top, said as pinned');
 await dev.click('#ann-list button[aria-label="Edit announcement: Version 9"]');
-check((await dev.inputValue('#dev-ann')) === 'Version 9 arrives on Friday.' && (await dev.textContent('#dev-ann-submit')) === 'Save the changes' && (await dev.evaluate(() => document.activeElement.id)) === 'dev-ann-heading', 'Edit fills the form with it and goes there');
+check((await dev.inputValue('#dev-ann')) === 'Version 9 arrives on Friday.' && (await dev.textContent('#dev-ann-submit')) === 'Save the changes' && (await dev.evaluate(() => document.activeElement.id)) === 'dev-ann-form-heading' && (await dev.textContent('#dev-ann-form-heading')) === 'Change the announcement', 'Edit fills the form with it and goes there');
 await dev.fill('#dev-ann', 'Version 9 arrives on Saturday instead.');
 await dev.click('#dev-ann-submit');
 await dev.waitForFunction(() => /Saturday instead/.test(document.getElementById('ann-list').textContent));
@@ -184,6 +190,26 @@ check((await page.locator('#ann-list button').count()) === 0, 'visitors see them
 
 await dev.click('#chat-open');
 await dev.waitForFunction(() => document.querySelectorAll('#chat-log .msg').length === 4);
+await dev.waitForFunction(() => document.activeElement.id === 'chat-heading');
+// (8.9.3, Russell: an announcement "could disappear") In the chat the page looks for new messages every five
+// seconds. The announcements used to be built afresh each time, taking the button a screen reader stood on
+// away from under it. Now nothing of theirs is touched unless something has changed.
+for (const box of ['ann-list', 'dev-ann-posted']) {
+  await dev.evaluate((id) => { const b = document.querySelector(`#${id} button[data-act="remove"]`); b.focus(); window.__b = b; window.__h = document.querySelector('#ann-list h3'); window.__n = 0; }, box);
+  const polls = asked.length;
+  await dev.waitForTimeout(11500);
+  const kept = await dev.evaluate(() => ({ same: window.__h === document.querySelector('#ann-list h3'), there: document.contains(window.__b), focus: document.activeElement === window.__b }));
+  check(asked.length - polls >= 2 && kept.same && kept.there && kept.focus, `through ${asked.length - polls} looks for new messages, the announcements are left as they are and the focus stays on Remove (${box})`);
+}
+// When they do change, the focus goes with the announcement: pinned, its button is now Unpin; removed, the list's heading.
+await dev.evaluate(() => document.querySelector('#dev-ann-posted button[data-act="pin"]').focus());
+const pinWas = await dev.evaluate(() => document.activeElement.textContent);
+await dev.keyboard.press('Enter');
+await dev.waitForFunction((was) => document.activeElement.dataset && document.activeElement.dataset.act === 'pin' && document.activeElement.textContent !== was, pinWas);
+check(await dev.evaluate(() => !!document.activeElement.closest('#dev-ann-posted')), `after ${pinWas}, the focus is on the same announcement's ${await dev.evaluate(() => document.activeElement.textContent)}`);
+await dev.keyboard.press('Enter');
+await dev.waitForFunction((was) => document.activeElement.textContent === was, pinWas);
+
 check(/signed in as Russell Hinderman, the developer/.test(await dev.textContent('#chat-you')), 'in the chat, the developer is told he is signed in');
 await dev.fill('#chat-text', 'Welcome, everyone.');
 await dev.click('#chat-send');
@@ -202,8 +228,11 @@ await guest2.close();
 // Remove and Mute.
 const labels = await dev.locator('#chat-log .msg button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')));
 check(labels.length === 9 && labels.every((l) => /^(Remove|Mute) /.test(l)), `for him every message has Remove, and every visitor's Mute, each named: ${labels.length}`);
-await dev.locator('#chat-log .msg', { hasText: 'level 20' }).locator('button', { hasText: 'Remove' }).click();
+await dev.locator('#chat-log .msg', { hasText: 'level 20' }).locator('button', { hasText: 'Remove' }).focus();
+await dev.keyboard.press('Enter');
 await dev.waitForFunction(() => !/level 20/.test(document.getElementById('chat-log').textContent));
+await dev.waitForFunction(() => document.activeElement.id === 'chat-log');
+check(true, '(8.9.3) the message removed, the focus stays in the log, not lost');
 await page.waitForFunction(() => !/level 20/.test(document.getElementById('chat-log').textContent), null, { timeout: 12000 });
 check(true, 'a message he removes disappears for him, and for visitors within seconds');
 await dev.locator('#chat-log .msg', { hasText: 'Hello from the test' }).locator('button', { hasText: 'Mute' }).click();
@@ -264,6 +293,67 @@ await dev.waitForFunction(() => !document.getElementById('dev-tools').hidden);
 check((await dev.locator('#ann-list button').count()) >= 3, 'after a reload his device is still signed in');
 await dev.click('#dev-out');
 check(await dev.isHidden('#dev-tools') && await dev.evaluate(() => !localStorage.getItem('el-chat-dev')), 'Sign out: the tools go, and the device no longer holds the passphrase');
+
+// ---------------------------------------------------------------- (8.9.3) announcements that seemed to vanish
+// Russell, 8 December: an announcement "could disappear on browsers once they were posted, and then the
+// developer cannot find them in the tools or delete them". The chat still had it. The page never asked
+// for the announcements when the developer's own check failed as the page opened (the chat restarting,
+// a moment without a connection, too many wrong passphrases from the address), and words written into
+// the page, with a date, stood in their place.
+{
+  const ctxE = await browser.newContext();
+  const d2 = await newPage(ctxE);
+  await d2.goto(`${base}/chat.html?api=${API}`);
+  await d2.fill('#dev-key', KEY); await d2.click('#dev-form button');
+  await d2.waitForFunction(() => !document.getElementById('dev-tools').hidden && document.querySelectorAll('#dev-ann-posted li').length === 2);
+  check((await d2.locator('#ann-list h3').count()) === 2, 'signing in shows the two announcements at once, in his tools and at the top');
+  // His check cannot be reached as the page opens.
+  d2.__fail = (w) => w === 'POST /dev';
+  await d2.reload();
+  await d2.waitForFunction(() => document.querySelectorAll('#ann-list h3').length === 2 && /could not be checked just now/.test(document.getElementById('dev-status').textContent));
+  check((await d2.locator('#dev-ann-posted li').count()) === 2 && (await d2.locator('#ann-list button[data-act="remove"]').count()) === 2, 'his check out of reach as the page opens: the announcements still show, with their buttons, and he is told why the tools may not answer');
+  d2.__fail = null;
+  await d2.click('#dev-ann-reload');
+  await d2.waitForFunction(() => /^Announcements loaded again: 2 are posted\.$/.test(document.getElementById('dev-status').textContent));
+  check(true, 'Load the announcements again says how many are posted');
+  // Too many wrong passphrases from his address (anyone on the same connection): locked out for ten minutes.
+  for (let i = 0; i < 5; i++) await chat.post('/dev', { key: `wrong ${i}`, action: 'check' });
+  await d2.reload();
+  await d2.waitForFunction(() => document.querySelectorAll('#ann-list h3').length === 2 && /Too many wrong passphrases/.test(document.getElementById('dev-status').textContent));
+  check((await d2.locator('#dev-ann-posted li').count()) === 2, 'locked out: the announcements still show, and the status line says why');
+  chat.clock.t += 11 * 60e3;
+  // Nothing of the chat can be reached: the page says so, never old words that look like an announcement.
+  d2.__fail = () => true;
+  await d2.reload();
+  await d2.waitForFunction(() => /could not be loaded just now/.test(document.getElementById('ann-list').textContent));
+  check((await d2.locator('#ann-list h3').count()) === 0 && (await d2.locator('#ann-again').count()) === 1 && (await d2.getAttribute('#ann-note', 'role')) === 'status', 'the chat out of reach: "The announcements could not be loaded", with a button to try again, and no heading or date');
+  await d2.click('#ann-again');
+  await d2.waitForFunction(() => /still could not be loaded/.test(document.getElementById('ann-note').textContent));
+  check((await d2.evaluate(() => document.activeElement.id)) === 'ann-again', 'pressed while still out of reach, it says so and the button keeps the focus');
+  // Back in reach: the page tries again by itself.
+  d2.__fail = null;
+  await d2.waitForFunction(() => document.querySelectorAll('#ann-list h3').length === 2, null, { timeout: 30000 });
+  check(true, 'back in reach, the announcements arrive by themselves, with no reload');
+  // A visitor who has not joined, coming back to a page left open: the announcements are read again.
+  const v2 = await newPage(ctxA);
+  await v2.goto(`${base}/chat.html?api=${API}`);
+  await v2.waitForFunction(() => document.querySelectorAll('#ann-list h3').length === 2);
+  await d2.reload(); await d2.waitForFunction(() => document.querySelectorAll('#dev-ann-posted li').length === 2);
+  // Removing: from his tools; the focus goes to the list's heading; the last one gone, the page says there are none.
+  await d2.evaluate(() => document.querySelector('#dev-ann-posted button[data-act="remove"]').focus());
+  await d2.keyboard.press('Enter');
+  await d2.waitForFunction(() => document.querySelectorAll('#dev-ann-posted li').length === 1 && document.activeElement.id === 'dev-ann-heading');
+  await d2.evaluate(() => document.querySelector('#ann-list button[data-act="remove"]').focus());
+  await d2.keyboard.press('Enter');
+  await d2.waitForFunction(() => document.querySelectorAll('#dev-ann-posted li').length === 0 && document.activeElement.id === 'announcements');
+  check((await d2.textContent('#ann-list')).trim() === 'There are no announcements yet.' && (await d2.textContent('#dev-ann-count')) === 'You have no announcements posted.' && (await d2.locator('#ann-list h3').count()) === 0,
+    'removed from his tools and from the top, the focus going to each list\'s heading; with none left: "There are no announcements yet."');
+  await v2.evaluate(() => { window.__old = Date.now; const t = Date.now() + 2 * 60e3; Date.now = () => t; document.dispatchEvent(new Event('visibilitychange')); });
+  await v2.waitForFunction(() => document.getElementById('ann-list').textContent.trim() === 'There are no announcements yet.');
+  check(true, 'a visitor returning to a page left open sees the announcements as they are now');
+  await d2.click('#dev-out');
+  await d2.close(); await v2.close();
+}
 
 // Leaving: nothing more is asked.
 await page.click('#chat-leave');
