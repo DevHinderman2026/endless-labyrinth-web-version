@@ -18,6 +18,7 @@ import { freshen } from './version.js';
 export const NAV = [
   ['index.html', 'Home'],
   ['play.html', 'Play'],
+  ['modefinder.html', 'Mode Finder'],
   ['about.html', 'About and how to play'],
   ['help.html', 'Help'],
   ['story.html', 'The Story of the Game'],

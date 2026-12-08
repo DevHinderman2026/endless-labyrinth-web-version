@@ -202,3 +202,10 @@ html[data-contrast="high"] button.topic-toggle, html[data-contrast="high"] div.t
    out of the way for the eye. */
 .console { position: fixed; left: 0.5rem; bottom: 0.5rem; width: 14rem; height: 2.4rem; opacity: 0.35; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 0.3rem; padding: 0.3rem; overflow: hidden; }
 .console:focus { opacity: 0.6; outline: 2px solid currentColor; }
+
+/* The Mode Finder page (web 8.4.51): each question a group of radio buttons. */
+form.finder fieldset { background: var(--panel); border: 1px solid #3a4a60; border-radius: 12px; padding: 0.9rem 1.1rem; margin: 1rem 0; }
+form.finder legend { font-weight: 700; font-size: 1.1rem; padding: 0 0.3rem; }
+form.finder label { display: block; padding: 0.35rem 0; cursor: pointer; }
+form.finder input[type="radio"] { width: 1.2rem; height: 1.2rem; vertical-align: middle; margin-right: 0.4rem; }
+html[data-contrast="high"] form.finder fieldset { border: 2px solid #fff; }
