@@ -1301,6 +1301,7 @@ const mixin = {
     this.kills += 1;
     this.islandKillsHere += 1;
     this.islandPoints += ISLAND_POINTS_ENEMY;
+    if (this.chaosMode) this._chaosKillTime('enemy');     // (8.5.13) five seconds on the chaos clock
     this._later(d * 0.015, 'explosion', [hit.x, hit.y]);
   },
 

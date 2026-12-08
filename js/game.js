@@ -1293,6 +1293,7 @@ export class Game {
       if (hit.channel) hit.channel.stop();
       this.obstacles.splice(this.obstacles.indexOf(hit), 1);
       this.kills += 1;
+      if (this.chaosMode) this._chaosKillTime('enemy');     // (8.5.13) five seconds on the chaos clock
       this._later(minDist * 0.015, 'explosion', [hit.x, hit.y]);
       this._battleCheer(minDist * 0.015);
       this.waveKills += 1;

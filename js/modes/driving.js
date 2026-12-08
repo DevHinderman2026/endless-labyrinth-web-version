@@ -674,6 +674,7 @@ const mixin = {
     this.audio.play('explosion');
     this.driveKills += 1;
     if (!this.chaosMode) this.level = this.driveKills;
+    else this._chaosKillTime('car');     // (8.5.13) two seconds on the chaos clock
   },
 
   driveChangeLane(delta) {

@@ -71,8 +71,10 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 // mark 1:10 AM Eastern.)
 // (8.5.12, the same night: the lightning's cover back to five seconds, in The Abyss and Chaos's Abyss levels; The
 // Abyss's board with its stats and Chaos's board, score only, cleared once more, marks 1:15 AM Eastern.)
+// (8.5.13, the same night: in Chaos a kill puts time on the clock and a museum sixty seconds; Chaos's board, score
+// only, cleared once more, mark 1:25 AM Eastern.)
 export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 8, 6, 15, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0),
-  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 11, 8, 6, 15, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0),
+  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 11, 8, 6, 25, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0),
   park_attractions: Date.UTC(2026, 11, 6, 10, 0, 0), wizard: Date.UTC(2026, 11, 7, 0, 45, 0),
   ultimate: Date.UTC(2026, 11, 7, 7, 30, 0), museum: Date.UTC(2026, 11, 7, 9, 10, 0),
   cursed: Date.UTC(2026, 11, 7, 14, 45, 0) };   // (8.4.48, Russell: "we need to reset the score" for The Cursed Park, with more rides at once without end, the wizard twice as strong and feat lives at most every two levels; score only, 9:45 AM Eastern 7 December)   // (8.4.44, Russell: a much tighter clock in every museum; reset again, score only, 4:10 AM Eastern 7 December; 8.4.43: 3:45 AM)
