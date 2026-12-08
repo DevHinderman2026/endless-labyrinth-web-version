@@ -163,7 +163,8 @@ export class Room {
   // Whether the passphrase sent is the developer's. Wrong tries from one address are limited.
   async _isDev(key, ih) {
     const real = this.devKey();
-    if (!real || typeof key !== 'string' || !key) return { ok: false, why: 'key' };
+    if (!real) return { ok: false, why: 'unset' };
+    if (typeof key !== 'string' || !key) return { ok: false, why: 'key' };
     const [a, b] = [await sha('k|' + key), await sha('k|' + real)];
     const now = this.now();
     const tries = this.sql('SELECT COUNT(*) AS c FROM tries WHERE ih = ? AND t > ?', ih, now - LIMITS.KEY_TRIES_MS)[0].c;
@@ -174,6 +175,7 @@ export class Room {
   }
 
   _keyRefusal(why) {
+    if (why === 'unset') return refuse(403, 'unset', 'No developer passphrase is set in Cloudflare yet. Add the secret DEV_KEY to the chat Worker, under Settings, Variables and Secrets, and press Deploy.');
     return why === 'tries' ? refuse(429, 'tries', 'Too many wrong passphrases. Wait ten minutes and try again.')
       : refuse(403, 'key', 'That is not the developer passphrase.');
   }

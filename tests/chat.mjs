@@ -34,7 +34,7 @@ const count = (what) => asked.filter((a) => a === what).length;
 // ---------------------------------------------------------------- not switched on: nothing is asked
 {
   const page = await newPage();
-  await page.goto(base + '/chat.html');
+  await page.goto(base + '/chat.html?api=off');
   await page.waitForSelector('nav.site a');
   await page.waitForTimeout(400);
   check(await page.isDisabled('#chat-open') && /not switched on yet/.test(await page.textContent('#chat-status')), 'with no address set, the page says the chat is not switched on');

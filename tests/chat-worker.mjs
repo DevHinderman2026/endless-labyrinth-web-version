@@ -140,6 +140,7 @@ check(checkMessage('I saw a zebra', ['zebra']).why === 'word' && checkMessage('I
   const r = (await c.get('/chat')).body;
   check(r.open === false && /not open yet/.test(r.notice), 'with no developer passphrase set in Cloudflare, the chat is closed');
   check((await c.post('/say', { d: A, text: 'hello' })).body.why === 'closed' && (await c.post('/dev', { key: '', action: 'check' })).status === 403, 'nobody can post, and an empty passphrase is nobody\'s');
+  check((await c.post('/dev', { key: 'anything', action: 'check' })).body.why === 'unset' && /No developer passphrase is set in Cloudflare/.test((await c.post('/dev', { key: 'x', action: 'check' })).body.say), 'and a sign-in is told plainly that no passphrase is set');
 }
 
 // ---------------------------------------------------------------- the Worker's own checks
