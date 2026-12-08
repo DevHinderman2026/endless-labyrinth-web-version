@@ -1640,9 +1640,14 @@ export const EngineMixin = {
     this.bLastReason = reason;
     this._evReason = reason;
     this._evFinishing = true;
+    // (8.9.4) The event is kept here for its board: the game over's message (_eventFinishMessage) counts
+    // the run's last points and then lets go of this.ev, so the score, sent after it, found no event and
+    // was never sent. No event run reached an event's board from 8.9.0 to 8.9.3.
+    const ev = this.ev;
+    const daily = this.daily;
     this.triggerGameOver();
     this._evFinishing = false;
-    if (!this.daily && this._lbEventEnd) this._lbEventEnd();     // (8.9.0) the run's points to the event's board (nothing is said of it)
+    if (!daily && !this.daily && this._lbEventEnd) this._lbEventEnd(ev);     // (8.9.0) the run's points to the event's board (nothing is said of it)
   },
 
   _eventFinishMessage() {

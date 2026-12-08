@@ -353,7 +353,7 @@ async function signedEvent(fields, seed = TEST_SEED) {
   for (const [id, words] of [['missing-2026', 'missing'], ['forged-2026', 'changed after signing'], ['other-key-2026', 'signed with another key'], ['wrong-id-2026', 'holding another id'], ['stopped-2026', 'stopped'], ['later-2026', 'not begun']]) {
     check((await start(c, A, 'event', { event: id })).why === 'event', `start refused for an event ${words}`);
   }
-  // A ticket for one event cannot score another; the end, with ten minutes' grace.
+  // A ticket for one event cannot score another; the end.
   const tk = (await start(c, A, 'event', { event: 'test-event-2026' })).ticket;
   check((await score(c, A, 'event', ev('stopped-2026', 10), { ticket: tk })).why === 'event', 'a ticket for one event cannot score another');
   const late = makeChat({ fetch: fake, eventKeyHex: TEST_PUB, start: Date.parse('2026-12-09T23:58:00Z') });
@@ -361,9 +361,54 @@ async function signedEvent(fields, seed = TEST_SEED) {
   const t2 = (await start(late, B, 'event', { event: 'test-event-2026' })).ticket;
   late.clock.t = Date.parse('2026-12-10T00:09:00Z');
   check((await score(late, A, 'event', ev('test-event-2026', 30, 500), { ticket: t1, wait: false })).ok, 'a run finishing nine minutes after the event\'s end still counts');
-  late.clock.t = Date.parse('2026-12-10T00:11:00Z');
-  check((await score(late, B, 'event', ev('test-event-2026', 30, 500), { ticket: t2, wait: false })).why === 'event', 'eleven minutes after, it does not');
-  check((await start(late, C, 'event', { event: 'test-event-2026' })).why === 'event', 'and no run can begin after the end');
+  // (8.9.4) A run that began while the event was on counts whenever it ends (within its ticket's three
+  // hours), as the game's own Event High Scores count it: it used to be refused from ten minutes after.
+  late.clock.t = Date.parse('2026-12-10T00:41:00Z');
+  check((await score(late, B, 'event', ev('test-event-2026', 30, 2500), { ticket: t2, wait: false })).ok, 'and so does one finishing forty-one minutes after it: it began while the event was on');
+  check((await start(late, C, 'event', { event: 'test-event-2026' })).why === 'event', 'but no run can begin after the end');
+  {
+    // An event stopped while a run is on takes no score; one started again is known within two minutes;
+    // a board's deletion follows the event's end as it is now.
+    const mine = { ...files };
+    const own = async (url) => { const name = String(url).slice(EVENTS_RAW.length); return mine[name] ? new Response(mine[name], { status: 200 }) : new Response('404: Not Found', { status: 404 }); };
+    const s = makeChat({ fetch: own, eventKeyHex: TEST_PUB });
+    const tkS = (await start(s, A, 'event', { event: 'test-event-2026' })).ticket;
+    mine['test-event-2026.json'] = await signedEvent({ enabled: false });
+    s.clock.t += 11 * MIN;
+    const stopped = await score(s, A, 'event', ev('test-event-2026', 20, 300), { ticket: tkS, wait: false });
+    check(stopped.why === 'event' && /stopped/.test(stopped.say), 'an event the developer stops while a run is on takes no score from it');
+    // Started again (the same id, on once more): the stopped copy is believed for two minutes only.
+    mine['test-event-2026.json'] = await signedEvent({});
+    s.clock.t += 2 * MIN + SEC;
+    check((await start(s, B, 'event', { event: 'test-event-2026' })).ok, 'an event started again is known two minutes later (not ten)');
+    mine['ended-2026.json'] = await signedEvent({ id: 'ended-2026', start: '2026-12-01T00:00:00Z', end: '2026-12-08T00:00:00Z' });
+    check((await start(s, B, 'event', { event: 'ended-2026' })).why === 'event', 'an event that has ended gives no ticket');
+    mine['ended-2026.json'] = await signedEvent({ id: 'ended-2026', start: '2026-12-01T00:00:00Z', end: '2026-12-20T00:00:00Z' });
+    s.clock.t += MIN;
+    check((await start(s, B, 'event', { event: 'ended-2026' })).why === 'event', 'given a later end, it is still refused for the two minutes its old copy is believed');
+    s.clock.t += MIN + SEC;
+    check((await score(s, B, 'event', ev('ended-2026', 40, 60), { start: { event: 'ended-2026' } })).ok, 'and after them its runs are taken');
+    // The board's deletion: thirty days after the event's end, as the end is now.
+    const exp = () => s.db.prepare('SELECT DISTINCT expires FROM lb_entries WHERE board = \'event\' AND scope = \'ended-2026\'').all().map((r) => r.expires);
+    check(exp().join() === String(Date.parse('2026-12-20T00:00:00Z') + 30 * DAY), 'its entries are to be deleted thirty days after its end');
+    mine['ended-2026.json'] = await signedEvent({ id: 'ended-2026', start: '2026-12-01T00:00:00Z', end: '2026-12-27T00:00:00Z' });
+    s.clock.t += 11 * MIN;
+    check((await score(s, C, 'event', ev('ended-2026', 50, 60), { start: { event: 'ended-2026' }, opts: { ip: '198.51.100.9' } })).ok && exp().join() === String(Date.parse('2026-12-27T00:00:00Z') + 30 * DAY), 'an event given a later end: every entry on its board, old and new, is kept until thirty days after the new end');
+    mine['ended-2026.json'] = await signedEvent({ id: 'ended-2026', start: '2026-12-01T00:00:00Z', end: '2026-12-09T00:00:00Z' });
+    s.clock.t += 11 * MIN;
+    await start(s, A, 'event', { event: 'ended-2026' });
+    check(exp().join() === String(Date.parse('2026-12-09T00:00:00Z') + 30 * DAY), 'an event ended early: its board is deleted thirty days after the end it has now');
+    // The developer's tools on an event's board, as the Windows Event Maker uses them: the list with
+    // entry ids, and a removal signed with the event key, naming the event.
+    const listed = await lbList(s, { board: 'event', event: 'ended-2026' });
+    check(listed.ok && listed.event === 'ended-2026' && listed.entries.length === 2 && listed.entries[0].points === 50 && listed.entries.every((e) => Number.isInteger(e.id) && e.medal === 'gold'), 'GET /lb/list gives an event\'s board with entry ids');
+    check((await lbRemove(s, { board: 'event', event: 'test-event-2026', id: listed.entries[0].id })).body.why === 'gone', 'an event removal naming another event removes nothing');
+    const gone = await lbRemove(s, { board: 'event', event: 'ended-2026', id: listed.entries[0].id });
+    check(gone.body.ok && (await s.get('/lb/event?event=ended-2026')).body.entries.map((e) => e.points).join() === '40', 'a signed removal takes an entry off an event\'s board');
+    check((await score(s, C, 'event', ev('ended-2026', 90, 60), { start: { event: 'ended-2026' }, opts: { ip: '198.51.100.9' } })).why === 'removed'
+      && (await score(s, C, 'event', ev('test-event-2026', 90, 60), { start: { event: 'test-event-2026' }, opts: { ip: '198.51.100.9' } })).ok, 'that browser\'s later runs are kept off that event\'s board, and not off another event\'s');
+    check(s.db.prepare('SELECT expires FROM lb_blocked WHERE board = \'event\'').get().expires === Date.parse('2026-12-09T00:00:00Z') + 30 * DAY, 'the removal is kept as long as the board: thirty days after the event ends');
+  }
   check((await score(c, A, 'event', ev('test-event-2026', LIMITS.EVENT_POINTS_BASE + LIMITS.EVENT_POINTS_PER_SECOND * 10 + 1, 10), { start: { event: 'test-event-2026' } })).why === 'implausible', 'an event score beyond the limits is refused');
   // Unreachable GitHub: what was known is used; nothing known, refused for now.
   files['test-event-2026.json'] = 'down';

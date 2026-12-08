@@ -12,7 +12,7 @@
 // - Each browser keeps its best per board: Chaos per week, the daily board per day, an event per event.
 // - A score is taken only with an unused ticket from the start of the same run, no more than three
 //   hours old, after at least the run's length in real time, sealed as the game seals it, within the
-//   limits below, and (events) for a real, signed, live event.
+//   limits below, and (events) for a real, signed event that was on when the run began.
 // - The developer's own scores (sent with his passphrase) show as "Russell Hinderman, the developer",
 //   ranked with everyone's so players can try to beat him, but never counted as a player and never
 //   the week's winner.
@@ -55,9 +55,9 @@ export const LIMITS = {
   EVENT_POINTS_BASE: 1000,      // points allowed at any length ...
   EVENT_POINTS_PER_SECOND: 200, // ... plus this many for every second
   EVENT_POINTS_MAX: 1000000,
-  EVENT_GRACE_MS: 10 * MIN,     // a run finishing up to ten minutes after the event's end still counts
-  EVENT_CACHE_MS: 10 * MIN,     // an event file read from GitHub is kept this long
-  EVENT_MISS_CACHE_MS: 2 * MIN, // a missing or unsigned one, this long
+  EVENT_GRACE_MS: 10 * MIN,     // a run finishing up to ten minutes after the event's end counts, whenever it began
+  EVENT_CACHE_MS: 10 * MIN,     // an event file read from GitHub is kept this long while it says the event is on
+  EVENT_MISS_CACHE_MS: 2 * MIN, // a missing or unsigned one, or one not on (stopped, not begun, ended), this long
   // Keeping.
   CHAOS_KEEP_MS: 28 * DAY,      // after the week ends
   DAILY_KEEP_MS: 30 * DAY,      // after the day ends
@@ -155,11 +155,14 @@ export class Boards {
 
   // ---------------------------------------------------------------- events, as GitHub has them
   // { ok, why, name, enabled, start, end } for an event id: read from the events repository, its
-  // signature checked with the developer's public key; kept for ten minutes.
+  // signature checked with the developer's public key; kept for ten minutes while it says the event is on.
+  // (8.9.4) A copy that says the event is not on (stopped, not begun yet, ended) is believed for two
+  // minutes only: an event the developer has just started again, or given a later end, was refused for
+  // up to ten minutes after the game itself had it, and those runs never reached its board.
   async event(id) {
     const now = this.now();
     const row = this.sql('SELECT * FROM lb_events WHERE id = ?', id)[0];
-    if (row && now - row.fetched < (row.ok ? LIMITS.EVENT_CACHE_MS : LIMITS.EVENT_MISS_CACHE_MS)) return row;
+    if (row && now - row.fetched < (Boards.live(row, now) ? LIMITS.EVENT_CACHE_MS : LIMITS.EVENT_MISS_CACHE_MS)) return row;
     let res; let text = '';
     try {
       res = await this.room.fetch(EVENTS_RAW + id + '.json', { headers: { 'User-Agent': 'endless-labyrinth-chat' } });
@@ -185,6 +188,14 @@ export class Boards {
     }
     this.sql('INSERT INTO lb_events (id, ok, why, name, enabled, start, end, fetched) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET ok = excluded.ok, why = excluded.why, name = excluded.name, enabled = excluded.enabled, start = excluded.start, end = excluded.end, fetched = excluded.fetched',
       id, out.ok, out.why, out.name, out.enabled, out.start, out.end, this.now());
+    // (8.9.4) The event's end as it is now decides when its board is deleted: thirty days after it. (An
+    // entry kept the date worked out when it was sent, so the scores of an event given a later end were
+    // deleted too early, some before others, and those of one ended early were kept too long.)
+    if (out.ok) {
+      const expires = this.expiresFor('event', id, out.end);
+      this.sql('UPDATE lb_entries SET expires = ? WHERE board = ? AND scope = ? AND expires <> ?', expires, 'event', id, expires);
+      this.sql('UPDATE lb_blocked SET expires = ? WHERE board = ? AND scope = ? AND expires <> ?', expires, 'event', id, expires);
+    }
     return out;
   }
 
@@ -325,7 +336,11 @@ export class Boards {
       scope = result.day; expires = this.expiresFor('daily', scope);
     } else {
       if (result.event !== t.scope || !ev) return refuse(403, 'event', 'That ticket is for another event.');
-      if (!Boards.live(ev, now, LIMITS.EVENT_GRACE_MS)) return Boards.eventRefusal(ev);
+      // (8.9.4) A run that began while the event was on counts whenever it ends, as it does in the game's
+      // own Event High Scores (the game looks at the dates only as a run starts; several events have no
+      // clock, and a run in an event's last minutes can outlast it by more than the ten minutes' grace).
+      // The ticket is from its start, and is good for three hours. An event stopped meanwhile takes no score.
+      if (!Boards.live(ev, now, LIMITS.EVENT_GRACE_MS) && !Boards.live(ev, t.issued)) return Boards.eventRefusal(ev);
       scope = result.event; expires = this.expiresFor('event', scope, ev.end);
     }
     const key = dev ? 'dev' : dh;

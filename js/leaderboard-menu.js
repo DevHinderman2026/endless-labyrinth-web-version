@@ -93,12 +93,12 @@ export const mixin = {
     lb.finishRun(run, result, this.scores.settings).catch(() => {});
   },
 
-  // An event run has ended (events/engine.js _eventFinish), its points counted.
-  _lbEventEnd() {
+  // An event run has ended (events/engine.js _eventFinish), its points counted. ev: the event that was
+  // played ((8.9.4) given by the engine, which has let go of this.ev by now).
+  _lbEventEnd(ev = this.ev) {
     if (this.daily) return;
     const run = this._lbTake('event');
-    const ev = this.ev;
-    if (!run || !ev) return;
+    if (!run || !ev || ev.id !== run.extra.event) return;
     const points = Math.max(0, Math.floor(Number(this.evPoints) || 0));
     if (points <= 0) return;
     const medal = this._eventMedal ? this._eventMedal(ev, this.evPoints) : null;
