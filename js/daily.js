@@ -7,8 +7,9 @@
 //   silver  completed within its target time;
 //   gold    completed within that time without the day's mistake (where nothing counts as a
 //           mistake, as in The Edge, within a tighter time).
-// A mission with no natural finish line (Lamplighter, Musical Chairs, Rhythm...) is a task to last
-// until its clock ends: bronze for lasting, silver for losing at most one life, gold for losing none.
+// A mission with no finish line of its own, where lasting is itself the challenge (Dodge, Lamplighter,
+// Musical Chairs, Rhythm...), is a task to last until its clock ends: bronze for lasting, silver for
+// losing at most one life, gold for losing none. Every other mission is given a finish line (8.6.3).
 // Gold earns a small bonus in the next day's challenge: an extra life where it has lives, otherwise
 // thirty more seconds on its clock (Island: thirty more seconds of air on the first dive), otherwise
 // twenty five more health. A streak counts the days in a row with at least bronze.
@@ -145,7 +146,61 @@ export const MODE_TASKS = [
 // challenge as random as possible"). These end by themselves once their targets are done; every
 // other mission is a task to last until its clock ends.
 export const FINISHING_MISSIONS = ['collect', 'deliver', 'catch', 'relay', 'seek', 'detector', 'bomb', 'rescue',
-  'fishing', 'whack', 'herd', 'cover'];
+  'fishing', 'whack', 'herd', 'cover',
+  // (8.6.3) ... and these, which also end once the day's number of items is taken (see below).
+  'sneak', 'smash', 'echo', 'lure', 'tables', 'snake', 'steps', 'rival'];
+
+// (8.6.3, bug review of 8 December 2026, Russell's choice: "give each a real goal".) A mission day
+// with no finish line was "last until the clock ends, gold for losing no life". In thirty-one of the
+// sixty-one missions nothing comes for you, so a player who stood still for the whole clock earned
+// gold (found by playing every mission with a player who does nothing). Each of those now has a goal
+// of its own, by the engine's own means, and is a finishing mission with a clock:
+// - the eight above take the day's number of items (Race a rival: more of them than the rival);
+// - the twenty-one below end after a number of their own rounds, rooms, mazes or crossings (the
+//   event engine's ending block, as the Event Maker sets "how the run ends");
+// - Hold the Spot and Tag, which only ever score by the second, are done at a number of seconds held,
+//   or of points (OWN_GOALS; watched by js/daily-run.js).
+// The eighteen left to "last until the clock ends" all end the run of a player who does nothing.
+// Each: the fewest and the most of the day's number, the seconds one is expected to take (the clock is
+// two and a half times that for them all, never under two minutes; first estimates, to be tuned from
+// real play), and the task in words.
+export const LEVEL_GOALS = {
+  decoys: [2, 4, 35, (n) => `Clear ${plural(n, 'level', 'levels')} of Real and False`],
+  order: [3, 5, 25, (n) => `Clear ${plural(n, 'round', 'rounds')} of In Order`],
+  escape: [3, 5, 25, (n) => `Escape ${plural(n, 'room', 'rooms')}`],
+  memory: [3, 5, 20, (n) => `Repeat ${plural(n, 'tune', 'tunes')} on the pads`],
+  pairs: [2, 3, 50, (n) => `Clear ${plural(n, 'round', 'rounds')} of Find the Pairs`],
+  keys: [3, 5, 30, (n) => `Find the key and go through the door of ${plural(n, 'room', 'rooms')}`],
+  memories: [2, 4, 40, (n) => `Find every memory on ${plural(n, 'level', 'levels')}`],
+  silent: [2, 4, 40, (n) => `Escape ${plural(n, 'room', 'rooms')} without waking the creatures`],
+  song: [2, 3, 45, (n) => `Rebuild ${plural(n, 'song', 'songs')}`],
+  odd: [4, 6, 15, (n) => `Find the odd one out in ${plural(n, 'round', 'rounds')}`],
+  sonar: [2, 3, 50, (n) => `Escape ${plural(n, 'maze', 'mazes')}`],
+  courier: [3, 5, 30, (n) => `Serve ${plural(n, 'customer', 'customers')}`],
+  mirror: [3, 5, 30, (n) => `Steer the twin onto ${plural(n, 'spot', 'spots')}`],
+  push: [2, 4, 40, (n) => `Push ${plural(n, 'crate', 'crates')} home`],
+  code: [2, 4, 35, (n) => `Crack ${plural(n, 'code', 'codes')}`],
+  map: [3, 5, 25, (n) => `Dig up ${plural(n, 'treasure', 'treasures')}`],
+  redlight: [3, 5, 25, (n) => `Reach ${plural(n, 'goal', 'goals')}`],
+  mines: [2, 4, 35, (n) => `Cross ${plural(n, 'minefield', 'minefields')}`],
+  stones: [3, 5, 25, (n) => `Make ${plural(n, 'crossing', 'crossings')} of the stepping stones`],
+  count: [4, 6, 15, (n) => `Play ${plural(n, 'round', 'rounds')} of Count the chimes`],
+  crossing: [3, 5, 25, (n) => `Cross ${plural(n, 'road', 'roads')}`],
+};
+export const OWN_GOALS = {
+  // Seconds stood in the spot, in all (the engine counts them: mHeld). It moves every twelve seconds.
+  hold: [30, 45, 150, 'held', (n) => `Stand in the calling spot for ${timeWords(n)} in all, before the clock runs out. It moves every few seconds.`],
+  // Points: one for every second you are not it.
+  tag: [40, 60, 150, 'points', (n) => `Score ${words(n)} points before the clock runs out: one for every second you are not it.`],
+};
+// The item missions whose task has words of its own (the others: "Complete ... before the clock runs out").
+const ITEM_TASKS = {
+  collect: (n, w) => `Find ${words(n)} ${w}`, sneak: (n, w) => `Take ${words(n)} ${w} from round the sleeping guard`,
+  smash: (n, w) => `Smash and grab ${words(n)} ${w}`, echo: (n, w) => `Find ${words(n)} hidden ${w} by their notes`,
+  lure: (n, w) => `Collect ${words(n)} ${w}, luring the creatures away`, tables: (n, w) => `Collect ${words(n)} ${w} while the creatures come for you`,
+  snake: (n, w) => `Collect ${words(n)} ${w} without stepping on your own tail`, steps: (n, w) => `Collect ${words(n)} ${w} within your step limit`,
+  rival: (n, w) => `Take more of the ${words(n)} ${w} than your rival`,
+};
 // The reasons an event run gives for ending that mean its targets were done.
 export const DONE_REASONS = ['all', 'covered', 'finished', 'all_down'];
 // The reasons that mean its clock ran out (or, in Surviving, that you lasted).
@@ -185,14 +240,26 @@ const THEME_PLURALS = { pumpkin: 'pumpkins', bell: 'bells', gem: 'gems', star: '
 export function missionEvent(day, mission, rnd) {
   const themes = Object.keys(THEMES);
   const theme = themes[Math.floor(rnd() * themes.length)];
-  const finishing = FINISHING_MISSIONS.includes(mission);
-  const total = finishing ? 6 + Math.floor(rnd() * 7) : 0;              // six to twelve targets
-  const limit = finishing ? 150 + 30 * Math.floor(rnd() * 4) : 90 + 30 * Math.floor(rnd() * 3);   // 150 to 240 s; 90 to 150 s
+  // How the day's mission is finished (8.6.3): 'total' items taken, 'levels' of its own done, a goal of
+  // its 'own', or, where lasting is the whole challenge, 'last' until the clock ends.
+  const levels = LEVEL_GOALS[mission]; const own = OWN_GOALS[mission];
+  const goal = levels ? 'levels' : own ? 'own' : FINISHING_MISSIONS.includes(mission) ? 'total' : 'last';
+  const finishing = goal !== 'last';
+  let total = goal === 'total' ? 6 + Math.floor(rnd() * 7) : 0;          // six to twelve targets
+  let limit = goal === 'total' ? 150 + 30 * Math.floor(rnd() * 4) : 90 + 30 * Math.floor(rnd() * 3);   // 150 to 240 s; 90 to 150 s
+  let n = total;
+  if (goal === 'total' && mission === 'rival' && total % 2 === 0) n = total += 1;      // an odd number: no draw
+  if (goal === 'levels') {
+    n = levels[0] + Math.floor(rnd() * (levels[1] - levels[0] + 1));
+    limit = Math.min(360, Math.max(120, 30 * Math.ceil((n * levels[2] * 2.5) / 30)));
+  }
+  if (goal === 'own') { n = own[0] + 5 * Math.floor(rnd() * (Math.floor((own[1] - own[0]) / 5) + 1)); limit = own[2]; }
   const data = {
     id: `daily-${day}`, name: `Daily Challenge, ${missionTitle(mission)}`, mission,
     start: `${day}T00:00:00Z`, end: `${shiftDay(day, 2)}T00:00:00Z`, time_limit_seconds: limit,
     item: { theme, name: theme, plural: THEME_PLURALS[theme] || theme + 's', total },
   };
+  if (goal === 'levels') data.ending = { kind: 'fixed', levels: n, levels_most: n, finish_bonus: 0 };
   // What some missions need that the defaults leave out (the checker says so): creatures, the
   // weapon, walls. A creature's touch costs a life, of three.
   const needs = MISSION_NEEDS[mission];
@@ -200,7 +267,7 @@ export function missionEvent(day, mission, rnd) {
   let ev = null; let errors = [];
   try { [ev, errors] = checkEvent(data); } catch (e) { ev = null; errors = [String(e)]; }
   if (!ev || (errors && errors.length)) return null;
-  return { ev, theme, total, limit, finishing };
+  return { ev, theme, total, limit, finishing, goal, n };
 }
 
 // ------------------------------------------------------------------ the day's challenge
@@ -235,7 +302,8 @@ function baseChallenge(day, attempt = 0) {
     const title = missionTitle(mission);
     return {
       day, kind: 'mission', key: 'mission', mission, name: `Mission: ${title}`, title, level: 'Mission',
-      theme: built.theme, n: built.total, limit: built.limit, finishing: built.finishing, ev: built.ev,
+      theme: built.theme, n: built.n, limit: built.limit, finishing: built.finishing, goal: built.goal, ev: built.ev,
+      own: built.goal === 'own' ? OWN_GOALS[mission][3] : null,       // 'held' (seconds in the spot) or 'points',
       silver: built.finishing ? Math.round(built.limit * 0.6) : null, goldTime: built.finishing ? Math.round(built.limit * 0.45) : null,
       bonus: null,       // a mission's bonus is chosen as it starts: a life if it has lives, else time
       seed: `endless-labyrinth-daily-run|${day}`,
@@ -254,7 +322,10 @@ function baseChallenge(day, attempt = 0) {
 function missionTask(ch) {
   const word = THEME_PLURALS[ch.theme] || 'targets';
   if (!ch.finishing) return `Last until the clock ends: ${timeWords(ch.limit)}.`;
-  return ch.mission === 'collect' ? `Find ${words(ch.n)} ${word} before the clock runs out.` : `Complete ${ch.title} before the clock runs out.`;
+  if (ch.goal === 'levels') return `${LEVEL_GOALS[ch.mission][3](ch.n)} before the clock runs out.`;
+  if (ch.goal === 'own') return OWN_GOALS[ch.mission][4](ch.n);
+  const own = ITEM_TASKS[ch.mission];
+  return own ? `${own(ch.n, word)} before the clock runs out.` : `Complete ${ch.title} before the clock runs out.`;
 }
 
 // ------------------------------------------------------------------ the day's twist

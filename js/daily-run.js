@@ -10,7 +10,7 @@
 // Pausing, the help and quitting work as in any run; a try counts from the moment it starts.
 
 import { seeded, medalFor, recordMedal, countTry, triesLeft, streak, titleReached, MEDALS, DONE_REASONS, CLOCK_REASONS,
-  FINISHING_MISSIONS, words, timeWords, hasBonus, BONUS_WORDS, dayResult } from './daily.js';
+  words, timeWords, hasBonus, BONUS_WORDS, dayResult } from './daily.js';
 import { kinds } from './modes/events/schema.js';
 import { S_EVENT, S_EVENTS_MENU } from './modes/events/engine.js';
 
@@ -170,6 +170,10 @@ export const DailyRun = {
       const lives = eventLives(this);
       if (lives < d.last) d.mistakes += d.last - lives;
       d.last = lives;
+      // (8.6.3) A mission whose goal is its own count: seconds stood in the spot (Hold the Spot), or
+      // points (Tag). Reached, the try is done at once.
+      if (ch.own === 'held' && (Number(this.mHeld) || 0) >= ch.n) this._dailyEnd(true);
+      else if (ch.own === 'points' && (Number(this.evPoints) || 0) >= ch.n) this._dailyEnd(true);
       return;
     }
     if (!this.playing || this.isPaused) return;
@@ -204,8 +208,14 @@ export const DailyRun = {
       const reason = this._evReason;
       const lives = eventLives(this);
       if (typeof d.last === 'number' && lives < d.last) d.mistakes += d.last - lives;
+      // (8.6.3) Race a rival: done by finishing with more than the rival, however the run ended.
+      if (ch.mission === 'rival') {
+        const won = ['rival_end', 'all', 'time'].includes(reason) && (Number(this.evCollected) || 0) > (this.x && Number(this.x.got) || 0);
+        this._dailyEnd(won);
+        return;
+      }
       if (DONE_REASONS.includes(reason)) { this._dailyEnd(true); return; }
-      if (CLOCK_REASONS.includes(reason) && !FINISHING_MISSIONS.includes(ch.mission)) { this._dailyEnd(true); return; }
+      if (CLOCK_REASONS.includes(reason) && !ch.finishing) { this._dailyEnd(true); return; }
     }
     this._dailyEnd(false);
   },
