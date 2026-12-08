@@ -17781,6 +17781,861 @@
 "end": 1,
 "text": "Chapter 27 of 27, Help and settings.",
 "from": "js/modes/story.js _smReport (8.4.42)"
+},
+{
+"name": "vb_lb1",
+"kind": "line",
+"end": 1,
+"text": "Their reward, all this week: one extra life, or 25 percent more health where there are no lives.",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2",
+"kind": "line",
+"end": 1,
+"text": "Your reward, in every run all this week: one extra life, or 25 percent more health where there are no lives.",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb3",
+"kind": "line",
+"end": 1,
+"text": "Their reward, all this week: 50 percent more ammo.",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb4",
+"kind": "line",
+"end": 1,
+"text": "Your reward, in every run all this week: 50 percent more ammo.",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb5",
+"kind": "line",
+"end": 1,
+"text": "Their reward, all this week: 30 extra seconds on every starting clock.",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb6",
+"kind": "line",
+"end": 1,
+"text": "Your reward, in every run all this week: 30 extra seconds on every starting clock.",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb7",
+"kind": "line",
+"end": 1,
+"text": "Congratulations!",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb8",
+"kind": "line",
+"end": 1,
+"text": "The developer signs the win.",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb9",
+"kind": "line",
+"end": 1,
+"text": "The developer signs your win.",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lba",
+"kind": "line",
+"end": 1,
+"text": "A note from the developer: last week had no winner, so there is no reward this week.",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbb",
+"kind": "line",
+"end": 1,
+"text": "Play Chaos Mode this week for your chance to win.",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbc",
+"kind": "line",
+"end": 0,
+"text": "Last week's winner",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbd",
+"kind": "line",
+"end": 0,
+"text": "scored",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbe",
+"kind": "line",
+"end": 0,
+"text": "You are last week's winner",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbf",
+"kind": "line",
+"end": 0,
+"text": "with",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbg",
+"kind": "word",
+"end": 0,
+"text": "brave",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbh",
+"kind": "word",
+"end": 0,
+"text": "clever",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbi",
+"kind": "word",
+"end": 0,
+"text": "swift",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbj",
+"kind": "word",
+"end": 0,
+"text": "quiet",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbk",
+"kind": "word",
+"end": 0,
+"text": "bright",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbl",
+"kind": "word",
+"end": 0,
+"text": "gentle",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbm",
+"kind": "word",
+"end": 0,
+"text": "bold",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbn",
+"kind": "word",
+"end": 0,
+"text": "calm",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbo",
+"kind": "word",
+"end": 0,
+"text": "merry",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbp",
+"kind": "word",
+"end": 0,
+"text": "lucky",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbq",
+"kind": "word",
+"end": 0,
+"text": "kind",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbr",
+"kind": "word",
+"end": 0,
+"text": "steady",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbs",
+"kind": "word",
+"end": 0,
+"text": "nimble",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbt",
+"kind": "word",
+"end": 0,
+"text": "sunny",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbu",
+"kind": "word",
+"end": 0,
+"text": "daring",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbv",
+"kind": "word",
+"end": 0,
+"text": "friendly",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbw",
+"kind": "word",
+"end": 0,
+"text": "curious",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbx",
+"kind": "word",
+"end": 0,
+"text": "patient",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lby",
+"kind": "word",
+"end": 0,
+"text": "cheerful",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lbz",
+"kind": "word",
+"end": 0,
+"text": "mighty",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb10",
+"kind": "word",
+"end": 0,
+"text": "noble",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb11",
+"kind": "word",
+"end": 0,
+"text": "jolly",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb12",
+"kind": "word",
+"end": 0,
+"text": "keen",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb13",
+"kind": "word",
+"end": 0,
+"text": "wise",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb14",
+"kind": "word",
+"end": 0,
+"text": "eager",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb15",
+"kind": "word",
+"end": 0,
+"text": "hardy",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb16",
+"kind": "word",
+"end": 0,
+"text": "lively",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb17",
+"kind": "word",
+"end": 0,
+"text": "plucky",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb18",
+"kind": "word",
+"end": 0,
+"text": "sturdy",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb19",
+"kind": "word",
+"end": 0,
+"text": "trusty",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1a",
+"kind": "word",
+"end": 0,
+"text": "witty",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1b",
+"kind": "word",
+"end": 0,
+"text": "zesty",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1c",
+"kind": "word",
+"end": 0,
+"text": "golden",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1d",
+"kind": "word",
+"end": 0,
+"text": "silver",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1e",
+"kind": "word",
+"end": 0,
+"text": "crimson",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1f",
+"kind": "word",
+"end": 0,
+"text": "amber",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1g",
+"kind": "word",
+"end": 0,
+"text": "misty",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1h",
+"kind": "word",
+"end": 0,
+"text": "starry",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1i",
+"kind": "word",
+"end": 0,
+"text": "northern",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1j",
+"kind": "word",
+"end": 0,
+"text": "roaming",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1k",
+"kind": "word",
+"end": 0,
+"text": "otter",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1l",
+"kind": "word",
+"end": 0,
+"text": "falcon",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1m",
+"kind": "word",
+"end": 0,
+"text": "badger",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1n",
+"kind": "word",
+"end": 0,
+"text": "heron",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1o",
+"kind": "word",
+"end": 0,
+"text": "lynx",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1p",
+"kind": "word",
+"end": 0,
+"text": "dolphin",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1q",
+"kind": "word",
+"end": 0,
+"text": "robin",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1r",
+"kind": "word",
+"end": 0,
+"text": "fox",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1s",
+"kind": "word",
+"end": 0,
+"text": "owl",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1t",
+"kind": "word",
+"end": 0,
+"text": "wolf",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1u",
+"kind": "word",
+"end": 0,
+"text": "hare",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1v",
+"kind": "word",
+"end": 0,
+"text": "seal",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1w",
+"kind": "word",
+"end": 0,
+"text": "raven",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1x",
+"kind": "word",
+"end": 0,
+"text": "stag",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1y",
+"kind": "word",
+"end": 0,
+"text": "wren",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb1z",
+"kind": "word",
+"end": 0,
+"text": "panda",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb20",
+"kind": "word",
+"end": 0,
+"text": "tiger",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb21",
+"kind": "word",
+"end": 0,
+"text": "koala",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb22",
+"kind": "word",
+"end": 0,
+"text": "bison",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb23",
+"kind": "word",
+"end": 0,
+"text": "finch",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb24",
+"kind": "word",
+"end": 0,
+"text": "gecko",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb25",
+"kind": "word",
+"end": 0,
+"text": "moose",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb26",
+"kind": "word",
+"end": 0,
+"text": "puffin",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb27",
+"kind": "word",
+"end": 0,
+"text": "beaver",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb28",
+"kind": "word",
+"end": 0,
+"text": "eagle",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb29",
+"kind": "word",
+"end": 0,
+"text": "turtle",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2a",
+"kind": "word",
+"end": 0,
+"text": "lark",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2b",
+"kind": "word",
+"end": 0,
+"text": "pony",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2c",
+"kind": "word",
+"end": 0,
+"text": "swan",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2d",
+"kind": "word",
+"end": 0,
+"text": "marten",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2e",
+"kind": "word",
+"end": 0,
+"text": "osprey",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2f",
+"kind": "word",
+"end": 0,
+"text": "walrus",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2g",
+"kind": "word",
+"end": 0,
+"text": "bat",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2h",
+"kind": "word",
+"end": 0,
+"text": "hedgehog",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2i",
+"kind": "word",
+"end": 0,
+"text": "kestrel",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2j",
+"kind": "word",
+"end": 0,
+"text": "lemur",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2k",
+"kind": "word",
+"end": 0,
+"text": "narwhal",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2l",
+"kind": "word",
+"end": 0,
+"text": "penguin",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2m",
+"kind": "word",
+"end": 0,
+"text": "sparrow",
+"from": [
+"leaderboard ceremony"
+]
+},
+{
+"name": "vb_lb2n",
+"kind": "word",
+"end": 0,
+"text": "yak",
+"from": [
+"leaderboard ceremony"
+]
 }
 ],
 "guide": [

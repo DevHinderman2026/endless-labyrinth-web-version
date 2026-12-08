@@ -80,7 +80,7 @@ export class Speech {
   // after: a function to run once this line has been said to its end.
   // now: start speaking within this very call. Phones allow speech to begin only
   // straight from a touch, so the first line, said as Start is pressed, uses it.
-  speak(text, { interrupt = true, after = null, now = false, device = false } = {}) {
+  speak(text, { interrupt = true, after = null, now = false, device = false, bella = false } = {}) {
     if (text && this.words) text = this.words(text);
     if (text) this.show(text);
     if (interrupt) {
@@ -91,7 +91,7 @@ export class Speech {
       this.speaking = false;
     }
     if (!text || !String(text).trim()) return;
-    this.queue.push({ text: String(text), after, gen: this.gen, device });
+    this.queue.push({ text: String(text), after, gen: this.gen, device, bella });     // (8.9.1: bella, Bella even on the menus)
     if (!this.speaking) this._next(now);
   }
 
@@ -120,7 +120,7 @@ export class Speech {
     if (item.device || !this.bella) return false;
     let run = false;
     try { run = !!this.inRun(); } catch (e) { run = false; }
-    return run && this.bella.canSay(item.text);
+    return (run || !!item.bella) && this.bella.canSay(item.text);
   }
 
   _next(now = false) {

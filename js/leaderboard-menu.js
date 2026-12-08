@@ -207,11 +207,12 @@ export const mixin = {
   },
 
   // ---------------------------------------------------------------- the ceremony
-  // Bella's words of 7.2.0, now naming the winner. (Said by the device's voice, as every line on the
-  // menus is: Bella's recordings speak only during a run, and a winner's name cannot be recorded.)
+  // Bella's words of 7.2.0, now naming the winner. (8.9.1, Russell: Bella says the ceremony, pieced
+  // together from her recordings: each word of the friendly names (chat-worker/src/room.js), the
+  // numbers, and the ceremony's own phrases; any line she cannot say is the device voice's.)
   _lbCeremonyWords(r) {
     if (!r.winner) {
-      return `A note from the developer: last week, from ${lb.dayWords(r.week)}, had no winner, so there is no reward this week. `
+      return 'A note from the developer: last week had no winner, so there is no reward this week. '
         + 'Play Chaos Mode this week for your chance to win.';
     }
     const reward = lb.REWARD_WORDS[r.reward];
@@ -247,7 +248,7 @@ export const mixin = {
       else later(length(LB_PEN), () => { this.lbCer = null; });
     };
     for (const n of [LB_PEN, LB_APPLAUSE, APPLAUSE_STANDIN]) if (this.audio.has(n) && this.audio.prepare) this.audio.prepare(n);
-    this.tts.speak(this._lbCeremonyWords(r), { interrupt: !auto, after: () => { if (this.lbCer === cer) later(PEN_GAP, pen); } });
+    this.tts.speak(this._lbCeremonyWords(r), { interrupt: !auto, bella: true, after: () => { if (this.lbCer === cer) later(PEN_GAP, pen); } });
     return true;
   },
 

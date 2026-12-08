@@ -1,8 +1,8 @@
 {
  "packs": {
   "core": {
-   "file": "core-166282e1e6.elpack",
-   "bytes": 102761
+   "file": "core-bcde3a75da.elpack",
+   "bytes": 239743
   },
   "standard": {
    "file": "standard-22aa06da30.elpack",
@@ -115,6 +115,10 @@
   "voice-bella2": {
    "file": "voice-bella2-a364705b5c.elpack",
    "bytes": 1320618
+  },
+  "voice-bella3": {
+   "file": "voice-bella3-183e723a50.elpack",
+   "bytes": 724415
   }
  }
 }

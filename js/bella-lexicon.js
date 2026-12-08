@@ -676,6 +676,9 @@ export const LEXICON = Object.freeze({
   // Web 8.4.42: words of lines said during a run that had no pronunciation, so those lines fell to the
   // device's voice (Story Mode's report, the wizard's defeat, a bomb in Chaos).
   "chapter": "ʧˈæptəɹ", "defeated": "dəfˈiɾᵻd", "blown": "blˈOn", "fights": "fˈIts", "task": "tˈæsk",
+  // (8.9.0: the weekly leaderboard's ceremony, said by Bella: the friendly names' words
+  // (chat-worker/src/room.js ADJECTIVES and ANIMALS) and the ceremony's own. Written by hand, 8 December 2026.)
+  "swift": "swˈɪft", "bold": "bˈOld", "merry": "mˈɛɹi", "nimble": "nˈɪmbᵊl", "daring": "dˈɛɹɪŋ", "friendly": "fɹˈɛndli", "curious": "kjˈʊɹiəs", "patient": "pˈAʃənt", "cheerful": "ʧˈɪɹfəl", "mighty": "mˈIɾi", "noble": "nˈObᵊl", "jolly": "ʤˈɑli", "keen": "kˈin", "wise": "wˈIz", "eager": "ˈiɡəɹ", "hardy": "hˈɑɹdi", "lively": "lˈIvli", "plucky": "plˈʌki", "sturdy": "stˈɜɹdi", "trusty": "tɹˈʌsti", "witty": "wˈɪɾi", "zesty": "zˈɛsti", "crimson": "kɹˈɪmzən", "amber": "ˈæmbəɹ", "misty": "mˈɪsti", "starry": "stˈɑɹi", "northern": "nˈɔɹðəɹn", "roaming": "ɹˈOmɪŋ", "otter": "ˈɑɾəɹ", "falcon": "fˈælkən", "badger": "bˈæʤəɹ", "heron": "hˈɛɹən", "lynx": "lˈɪŋks", "dolphin": "dˈɑlfɪn", "robin": "ɹˈɑbɪn", "fox": "fˈɑks", "seal": "sˈil", "stag": "stˈæɡ", "wren": "ɹˈɛn", "panda": "pˈændə", "tiger": "tˈIɡəɹ", "koala": "kOˈɑlə", "bison": "bˈIsən", "finch": "fˈɪnʧ", "gecko": "ɡˈɛkO", "moose": "mˈus", "puffin": "pˈʌfɪn", "beaver": "bˈivəɹ", "eagle": "ˈiɡᵊl", "turtle": "tˈɜɹɾᵊl", "lark": "lˈɑɹk", "pony": "pˈOni", "swan": "swˈɑn", "marten": "mˈɑɹtᵊn", "osprey": "ˈɑspɹi", "walrus": "wˈɔlɹəs", "hedgehog": "hˈɛʤhˌɔɡ", "kestrel": "kˈɛstɹəl", "lemur": "lˈiməɹ", "narwhal": "nˈɑɹwəl", "penguin": "pˈɛŋɡwɪn", "sparrow": "spˈɛɹO", "yak": "jˈæk", "winner": "wˈɪnəɹ", "signs": "sˈInz", "congratulations": "kənɡɹˌæʧəlˈAʃənz",
 });
 
 // Words said differently by what comes next (see bella-words.js): "the" and "to"
