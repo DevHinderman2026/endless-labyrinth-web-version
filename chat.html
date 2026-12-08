@@ -4,140 +4,112 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Chat: Endless Labyrinth</title>
-  <meta name="description" content="Say hello and talk about Endless Labyrinth with other players in the public chat, for ages 13 and over, and read announcements from the developer.">
+  <meta name="description" content="Announcements from the developer of Endless Labyrinth. The public chat is being rebuilt.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0c0f14">
-  <link rel="stylesheet" href="css/site.css?v=8.6.0">
+  <link rel="stylesheet" href="css/site.css?v=8.6.1">
 </head>
 <body>
   <header class="site">
     <h1>Chat</h1>
-    <p>Say hello, and talk about the game with other players.</p>
+    <p>Announcements from the developer. The chat itself is being rebuilt.</p>
   </header>
   <nav class="site" aria-label="Site" data-page="chat"></nav>
   <main class="page">
     <!-- Announcements (web 8.6.0, Russell, 8 December 2026): written by the developer alone, as part of
-         the website itself, so they stay however old the chat's messages are (the chat service clears
-         its messages after about a day). The newest goes first: a heading with its date, then its words. -->
+         the website itself. The newest goes first: a heading with its date, then its words. -->
     <section class="panel" aria-labelledby="announcements">
       <h2 id="announcements">Announcements from Russell Hinderman, the developer</h2>
       <p>This section is part of the website itself. Only the developer can write here, so anything in it is official.</p>
-      <h3>8 December 2026</h3>
-      <p>The Endless Labyrinth chat opens today. Come in, say hello, and tell me what you think of the game.</p>
+      <h3>8 December 2026: the chat is removed for now</h3>
+      <p>The chat has been removed from this page, effective immediately. The ready-made chat service it used had buttons, its Send button among them, that a screen reader could not name, and that is not good enough for this game. This page stays. A new chat, built for Endless Labyrinth itself and for screen readers from the start, is being made now and will run on Cloudflare. It will appear here when it is ready.</p>
     </section>
 
-    <h2 id="rules">Before you join</h2>
-    <ol>
-      <li><strong>Ages 13 and over.</strong> The game is for all ages, but the chat is not: you must be 13 or older to use it, and if you are under 18 you need a parent's or guardian's permission. This is the chat service's own rule.</li>
-      <li><strong>The chat is public.</strong> Everyone can read what you write. There are no private messages.</li>
-      <li><strong>Keep personal details out of it.</strong> Do not post your full name, address, phone number, email address, school, passwords, or anyone else's.</li>
-      <li><strong>Be kind.</strong> No swearing, insults, bullying, hateful or sexual content, and no spam or advertising.</li>
-      <li><strong>You need no account and no username.</strong> The chat gives you a friendly name by itself.</li>
-      <li><strong>Only one person here is the developer.</strong> Russell Hinderman holds the chat's Owner rank, which nobody else can have. Anyone else who says they are the developer is not.</li>
-      <li><strong>Messages do not last.</strong> The chat clears them after about a day.</li>
-      <li><strong>Messages may be removed.</strong> The developer may remove a message, or ban a person who breaks these rules. The chat is not watched at every hour. To report a problem, write to the contact address at the foot of this page.</li>
-    </ol>
-    <p>The chat is provided by Minnit Chat, a separate company, and not by the developer: <a href="https://minnit.chat/terms">Minnit's Terms</a> and <a href="https://minnit.chat/privacy">Minnit's Privacy Policy</a> apply to it. Nothing of Minnit's is loaded on this website until you press one of the two buttons below. The <a href="terms.html#s24">Terms of Use</a> and the <a href="privacy.html#p8">Privacy Policy</a> of this website say more.</p>
-
-    <h2 id="join">Join the chat</h2>
-    <p>By opening the chat with either button, you confirm that you are 13 or older and that you accept the rules above.</p>
-    <p><button id="chat-open" class="button" type="button">Open the chat on this page</button>
-      <a id="chat-link" class="button" href="https://organizations.minnit.chat/709017278305487/Main">Open the chat in its own page</a></p>
-    <p>Both lead to the same chat. If the chat on this page is awkward with your screen reader, or you want to sign in to a Minnit account, use Open the chat in its own page.</p>
-    <p id="chat-status" role="status"></p>
-
-    <section id="chat-area" aria-labelledby="chat-heading" hidden>
-      <h2 id="chat-heading" tabindex="-1">The chat</h2>
-      <p>The chat is in the frame below this line. Move into it, find the message field, type your message and send it. Close the chat with the button after the frame.</p>
-      <div id="chat-frame" class="chat-frame"></div>
-      <p><button id="chat-close" class="button" type="button">Close the chat</button></p>
-    </section>
-
-    <p>You do not have to chat to play. The game itself never opens the chat, and nothing you do in the game is sent to it.</p>
+    <h2 id="chat-heading">The chat</h2>
+    <p id="chat-status">There is no chat on this page at the moment. Nothing on this page contacts any chat service.</p>
+    <p>You do not need a chat to play: <a href="play.html">play Endless Labyrinth</a>, or read the <a href="history.html">Update History</a> for what is new.</p>
   </main>
   <footer class="site"></footer>
   <!-- versions: written by tools/stamp-version.mjs from version.json -->
   <script type="importmap">
   {
     "imports": {
-      "./js/accessibility.js": "./js/accessibility.js?v=8.6.0",
-      "./js/achievements.js": "./js/achievements.js?v=8.6.0",
-      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=8.6.0",
-      "./js/audio.js": "./js/audio.js?v=8.6.0",
-      "./js/backup.js": "./js/backup.js?v=8.6.0",
-      "./js/backups-page.js": "./js/backups-page.js?v=8.6.0",
-      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.6.0",
-      "./js/bella-words.js": "./js/bella-words.js?v=8.6.0",
-      "./js/braille.js": "./js/braille.js?v=8.6.0",
-      "./js/calendar.js": "./js/calendar.js?v=8.6.0",
-      "./js/chat-page.js": "./js/chat-page.js?v=8.6.0",
-      "./js/daily-page.js": "./js/daily-page.js?v=8.6.0",
-      "./js/daily-run.js": "./js/daily-run.js?v=8.6.0",
-      "./js/daily.js": "./js/daily.js?v=8.6.0",
-      "./js/device.js": "./js/device.js?v=8.6.0",
-      "./js/display.js": "./js/display.js?v=8.6.0",
-      "./js/game.js": "./js/game.js?v=8.6.0",
-      "./js/gestures.js": "./js/gestures.js?v=8.6.0",
-      "./js/help-data.js": "./js/help-data.js?v=8.6.0",
-      "./js/help-page.js": "./js/help-page.js?v=8.6.0",
-      "./js/keywords.js": "./js/keywords.js?v=8.6.0",
-      "./js/main.js": "./js/main.js?v=8.6.0",
-      "./js/modefinder.js": "./js/modefinder.js?v=8.6.0",
-      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.6.0",
-      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.6.0",
-      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=8.6.0",
-      "./js/modes/driving.js": "./js/modes/driving.js?v=8.6.0",
-      "./js/modes/edge.js": "./js/modes/edge.js?v=8.6.0",
-      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.6.0",
-      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.6.0",
-      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.6.0",
-      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.6.0",
-      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.6.0",
-      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.6.0",
-      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.6.0",
-      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.6.0",
-      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.6.0",
-      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.6.0",
-      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.6.0",
-      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.6.0",
-      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.6.0",
-      "./js/modes/events.js": "./js/modes/events.js?v=8.6.0",
-      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.6.0",
-      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.6.0",
-      "./js/modes/index.js": "./js/modes/index.js?v=8.6.0",
-      "./js/modes/island.js": "./js/modes/island.js?v=8.6.0",
-      "./js/modes/museum.js": "./js/modes/museum.js?v=8.6.0",
-      "./js/modes/park.js": "./js/modes/park.js?v=8.6.0",
-      "./js/modes/story.js": "./js/modes/story.js?v=8.6.0",
-      "./js/modes/tower.js": "./js/modes/tower.js?v=8.6.0",
-      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.6.0",
-      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.6.0",
-      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.6.0",
-      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.6.0",
-      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.6.0",
-      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.6.0",
-      "./js/modes/wizard.js": "./js/modes/wizard.js?v=8.6.0",
-      "./js/packs.js": "./js/packs.js?v=8.6.0",
-      "./js/play-guard.js": "./js/play-guard.js?v=8.6.0",
-      "./js/site.js": "./js/site.js?v=8.6.0",
-      "./js/sound-rules.js": "./js/sound-rules.js?v=8.6.0",
-      "./js/speech.js": "./js/speech.js?v=8.6.0",
-      "./js/stats.js": "./js/stats.js?v=8.6.0",
-      "./js/storage.js": "./js/storage.js?v=8.6.0",
-      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.6.0",
-      "./js/turning.js": "./js/turning.js?v=8.6.0",
-      "./js/update-alert.js": "./js/update-alert.js?v=8.6.0",
-      "./js/version.js": "./js/version.js?v=8.6.0",
-      "./js/voice-text.js": "./js/voice-text.js?v=8.6.0",
-      "./js/voice.js": "./js/voice.js?v=8.6.0",
-      "./js/wetworker.js": "./js/wetworker.js?v=8.6.0"
+      "./js/accessibility.js": "./js/accessibility.js?v=8.6.1",
+      "./js/achievements.js": "./js/achievements.js?v=8.6.1",
+      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=8.6.1",
+      "./js/audio.js": "./js/audio.js?v=8.6.1",
+      "./js/backup.js": "./js/backup.js?v=8.6.1",
+      "./js/backups-page.js": "./js/backups-page.js?v=8.6.1",
+      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.6.1",
+      "./js/bella-words.js": "./js/bella-words.js?v=8.6.1",
+      "./js/braille.js": "./js/braille.js?v=8.6.1",
+      "./js/calendar.js": "./js/calendar.js?v=8.6.1",
+      "./js/daily-page.js": "./js/daily-page.js?v=8.6.1",
+      "./js/daily-run.js": "./js/daily-run.js?v=8.6.1",
+      "./js/daily.js": "./js/daily.js?v=8.6.1",
+      "./js/device.js": "./js/device.js?v=8.6.1",
+      "./js/display.js": "./js/display.js?v=8.6.1",
+      "./js/game.js": "./js/game.js?v=8.6.1",
+      "./js/gestures.js": "./js/gestures.js?v=8.6.1",
+      "./js/help-data.js": "./js/help-data.js?v=8.6.1",
+      "./js/help-page.js": "./js/help-page.js?v=8.6.1",
+      "./js/keywords.js": "./js/keywords.js?v=8.6.1",
+      "./js/main.js": "./js/main.js?v=8.6.1",
+      "./js/modefinder.js": "./js/modefinder.js?v=8.6.1",
+      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.6.1",
+      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.6.1",
+      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=8.6.1",
+      "./js/modes/driving.js": "./js/modes/driving.js?v=8.6.1",
+      "./js/modes/edge.js": "./js/modes/edge.js?v=8.6.1",
+      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.6.1",
+      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.6.1",
+      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.6.1",
+      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.6.1",
+      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.6.1",
+      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.6.1",
+      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.6.1",
+      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.6.1",
+      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.6.1",
+      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.6.1",
+      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.6.1",
+      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.6.1",
+      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.6.1",
+      "./js/modes/events.js": "./js/modes/events.js?v=8.6.1",
+      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.6.1",
+      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.6.1",
+      "./js/modes/index.js": "./js/modes/index.js?v=8.6.1",
+      "./js/modes/island.js": "./js/modes/island.js?v=8.6.1",
+      "./js/modes/museum.js": "./js/modes/museum.js?v=8.6.1",
+      "./js/modes/park.js": "./js/modes/park.js?v=8.6.1",
+      "./js/modes/story.js": "./js/modes/story.js?v=8.6.1",
+      "./js/modes/tower.js": "./js/modes/tower.js?v=8.6.1",
+      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.6.1",
+      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.6.1",
+      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.6.1",
+      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.6.1",
+      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.6.1",
+      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.6.1",
+      "./js/modes/wizard.js": "./js/modes/wizard.js?v=8.6.1",
+      "./js/packs.js": "./js/packs.js?v=8.6.1",
+      "./js/play-guard.js": "./js/play-guard.js?v=8.6.1",
+      "./js/site.js": "./js/site.js?v=8.6.1",
+      "./js/sound-rules.js": "./js/sound-rules.js?v=8.6.1",
+      "./js/speech.js": "./js/speech.js?v=8.6.1",
+      "./js/stats.js": "./js/stats.js?v=8.6.1",
+      "./js/storage.js": "./js/storage.js?v=8.6.1",
+      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.6.1",
+      "./js/turning.js": "./js/turning.js?v=8.6.1",
+      "./js/update-alert.js": "./js/update-alert.js?v=8.6.1",
+      "./js/version.js": "./js/version.js?v=8.6.1",
+      "./js/voice-text.js": "./js/voice-text.js?v=8.6.1",
+      "./js/voice.js": "./js/voice.js?v=8.6.1",
+      "./js/wetworker.js": "./js/wetworker.js?v=8.6.1"
     }
   }
   </script>
   <!-- end of versions -->
-  <script type="module" src="js/site.js?v=8.6.0"></script>
-  <script type="module" src="js/chat-page.js?v=8.6.0"></script>
+  <script type="module" src="js/site.js?v=8.6.1"></script>
 </body>
 </html>

@@ -70,12 +70,8 @@ await page.goto(base + '/terms.html');
   check(/"as is" and "as available"/.test(text) && /merchantability/.test(text), 'the warranty disclaimer is complete');
   check(h3s.includes('23.5 Updates to the program') && /only at your request/.test(text) && /contains no automatic update facility/.test(text) && /players folder, containing your Save Data, is not altered by an update/.test(text), 'section 23.5 covers Check for Updates: by request only, no automatic updates, saves untouched');
   check(q.some((t) => /How does the Windows game update/.test(t)), 'a common question explains updating');
-  // Web 8.6.0: the Chat, a separate page provided by Minnit, for ages 13 and over.
-  for (const sub of ['24.1 What the Chat is', '24.2 Ages 13 and over', '24.3 Public messages only', '24.4 Conduct', '24.5 Names and the Developer', '24.6 Moderation', '24.7 Your messages', '24.8 Availability']) check(h3s.includes(sub), `Chat subsection: ${sub}`);
-  check(/The Game itself contains no chat facility/.test(text) && /open only to persons aged 13 or over/.test(text), 'the game has no chat; the Chat page is 13 and over');
-  check(/only if you are 13 years of age or older/.test(text) && /permission of a parent or guardian/.test(text), 'the Chat: 13 and over, under 18 with permission');
-  check(/The Chat has no private messages/.test(text) && /rank of Owner/.test(text) && /not monitored at all times/.test(text), 'the Chat: public only, the Developer is the Owner, not always monitored');
-  check(links.includes('https://minnit.chat/terms') && links.includes('https://minnit.chat/privacy'), 'the Terms link to Minnit\'s own terms and privacy policy');
+  // Web 8.6.1: the chat of 8.6.0 (a ready-made service) is withdrawn; section 24 says no Chat is open.
+  check(/The Game itself contains no chat facility/.test(text) && /No Chat is open at the date of these Terms/.test(text) && !/innit/.test(text), 'the game has no chat; no Chat is open; the withdrawn service is not named');
   check(q.some((t) => /Is there a chat/.test(t)), 'a common question explains the chat');
 }
 
@@ -84,7 +80,7 @@ for (const [pg, title, must] of [
   ['privacy.html', 'Privacy Policy', [/collects no personal data/, /only when you tap one of their buttons/, /GitHub Pages/, /IP address/, /sends nothing about you during play/,
     /covers the website, the game it plays, and the Windows version/, /players folder, on your own computer/, /newer version of the game has been released/, /only if a sound in its sounds folder is missing or damaged/, /NV Access/,
     /when you choose Check for Updates and confirm the update by pressing Y/, /contains no automatic update facility/, /players folder, containing your Save Data, is not read, transmitted or altered by an update/, /trading as DevHinderman2026/,
-    /8\. The Chat, provided by Minnit/, /loaded only when you press Open the chat on this page/, /not open to anyone under 13/, /generally erased within six months/, /9\. Changes to this Policy and contact/]],
+    /8\. The Chat page/, /the Chat page collects and transmits nothing/, /9\. Changes to this Policy and contact/]],
   ['accessibility-statement.html', 'Accessibility Statement', [/VoiceOver on an iPhone, iPad or Mac, TalkBack on Android, ChromeVox on a Chromebook, and Orca on Linux/, /turn your screen reader off while you play/, /remains available to Windows computers as a download/, /Chrome, Edge and Safari/, /high contrast and bigger text/,
     /NVDA and JAWS/, /Check for Updates/, /region named Alert/]],
 ]) {

@@ -222,7 +222,3 @@ html[data-contrast="high"] form.finder fieldset { border: 2px solid #fff; }
 #daily-panel .button + .button { margin-left: 0.6rem; }
 @media (max-width: 34rem) { #daily-panel .button { display: block; margin: 0.6rem 0; } #daily-panel .button + .button { margin-left: 0; } }
 html[data-contrast="high"] #daily-panel { border: 2px solid #fff; }
-
-/* The Chat page (web 8.6.0): the frame that holds the chat service's own page. */
-.chat-frame iframe { display: block; width: 100%; height: 36rem; max-height: 85vh; border: 1px solid #3a4a60; border-radius: 12px; background: #fff; }
-html[data-contrast="high"] .chat-frame iframe { border: 2px solid #fff; }
