@@ -1,0 +1,93 @@
+// The Endless Labyrinth chat on Cloudflare (web 8.7.0): the Worker that answers the website, and the
+// one Durable Object that is the chat room. The room's rules are all in src/room.js.
+//
+// The Worker itself does very little: it checks where a request comes from and how big it is, hands
+// it to the room, and sends the room's answer back. It keeps no logs and stores nothing.
+//
+// What the website asks (all as plain text holding JSON, so a browser sends it without a question
+// of its own first, which would use up the free plan's daily requests twice as fast):
+//   GET  /news                the developer's announcements, and whether the chat is open
+//   GET  /chat?since=N        the messages after N (or the newest), with the same
+//   POST /hello  { d }        a visitor arrives: the name the room gives them
+//   POST /say    { d, text }  a message (with key: the developer's)
+//   POST /dev    { key, action, ... }   the developer's tools
+// The developer's passphrase is the secret DEV_KEY, set in Cloudflare by Russell alone.
+
+import { DurableObject } from 'cloudflare:workers';
+import { Room } from './room.js';
+
+// The website's own address, and a computer's own for the tests.
+const SITE = 'https://devhinderman2026.github.io';
+const BODY_MAX = 4000;       // bytes of a request's body
+
+export class ChatRoom extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.room = new Room({
+      sql: (query, ...values) => ctx.storage.sql.exec(query, ...values).toArray(),
+      devKey: () => (typeof env.DEV_KEY === 'string' ? env.DEV_KEY : ''),
+    });
+  }
+
+  // One request, as src/room.js takes it; its answer, { status, body }.
+  async handle(req) { return this.room.handle(req); }
+}
+
+function allowed(origin, env) {
+  if (!origin) return false;
+  if (origin === SITE) return true;
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+  // More addresses, if ever needed (a test server): the variable MORE_ORIGINS, separated by commas.
+  const more = typeof env.MORE_ORIGINS === 'string' ? env.MORE_ORIGINS.split(',').map((s) => s.trim()) : [];
+  return more.includes(origin);
+}
+
+function answer(status, body, origin) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': origin || SITE,
+      Vary: 'Origin',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get('Origin') || '';
+    const from = allowed(origin, env) ? origin : SITE;
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': from, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' } });
+    }
+    if (url.pathname === '/' && request.method === 'GET') return answer(200, { ok: true, what: 'The Endless Labyrinth chat. See the Chat page of the website.' }, from);
+    // Only the website's own pages may post (a browser says where a request comes from).
+    if (request.method === 'POST' && !allowed(origin, env)) return answer(403, { ok: false, why: 'origin', say: 'The chat can only be used from the Endless Labyrinth website.' }, from);
+    if (request.method !== 'GET' && request.method !== 'POST') return answer(405, { ok: false, why: 'method', say: 'That is not something the chat can do.' }, from);
+
+    let body = null;
+    if (request.method === 'POST') {
+      const raw = await request.text();
+      if (raw.length > BODY_MAX) return answer(413, { ok: false, why: 'long', say: 'That is too long.' }, from);
+      try { body = JSON.parse(raw); } catch (e) { body = null; }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return answer(400, { ok: false, why: 'body', say: 'The chat could not read that.' }, from);
+    }
+    let out;
+    try {
+      const room = env.ROOM.get(env.ROOM.idFromName('main'));
+      out = await room.handle({
+        method: request.method,
+        path: url.pathname,
+        since: url.searchParams.get('since') || '0',
+        body,
+        ip: request.headers.get('CF-Connecting-IP') || '',
+      });
+    } catch (e) {
+      out = { status: 503, body: { ok: false, why: 'down', say: 'The chat cannot be reached at the moment. Please try again shortly.' } };
+    }
+    return answer(out.status, out.body, from);
+  },
+};

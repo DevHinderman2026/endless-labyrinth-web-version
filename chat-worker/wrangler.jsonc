@@ -1,0 +1,12 @@
+// The Endless Labyrinth chat (web 8.7.0): one small program on Cloudflare's free plan.
+// The Worker's name here must be the name given to it in the Cloudflare dashboard.
+{
+  "name": "endless-labyrinth-chat",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  // The one chat room, with its own small database (kept by Cloudflare beside the program).
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "ChatRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatRoom"] }]
+}

@@ -2,7 +2,7 @@
 // 8.6.0 put a ready-made chat service's widget on it. Russell tried it by ear the same night: five
 // buttons at its top and its Send button had no names for a screen reader. 8.6.1 took it out at once:
 // the page stays, with the developer's announcements, and contacts no chat service at all.
-// (The chat built for the site itself has its own test: tests/chat.mjs.)
+// (The chat built for the site itself, 8.7.0, has its own tests: tests/chat.mjs and tests/chat-worker.mjs.)
 //   node --import ./tests/github-stub.mjs tests/web860.mjs http://localhost:8765
 
 import { chromium } from 'playwright';

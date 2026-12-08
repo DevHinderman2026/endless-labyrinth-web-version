@@ -222,3 +222,18 @@ html[data-contrast="high"] form.finder fieldset { border: 2px solid #fff; }
 #daily-panel .button + .button { margin-left: 0.6rem; }
 @media (max-width: 34rem) { #daily-panel .button { display: block; margin: 0.6rem 0; } #daily-panel .button + .button { margin-left: 0; } }
 html[data-contrast="high"] #daily-panel { border: 2px solid #fff; }
+
+/* The Chat page (web 8.7.0): the site's own chat. */
+.chat-log { max-height: 26rem; overflow-y: auto; background: var(--panel); border: 1px solid #3a4a60; border-radius: 12px; padding: 0.6rem 0.9rem; margin: 0.5rem 0 1rem; }
+.chat-log:empty { display: none; }
+.chat-log .msg { margin: 0.45rem 0; overflow-wrap: anywhere; }
+.chat-log .msg .who { font-weight: 700; }
+.chat-log .msg .when { color: var(--muted); }
+.chat-log .msg.dev { border-left: 4px solid var(--accent); padding-left: 0.6rem; }
+.chat-log .msg.dev .who { color: var(--accent); }
+.chat-form { margin: 0.75rem 0; }
+.chat-form label { display: block; margin-bottom: 0.3rem; }
+.chat-form input[type="text"], .chat-form input[type="password"], .chat-form textarea { display: block; width: 100%; max-width: 34rem; font: inherit; font-size: 1.05rem; padding: 0.55rem 0.7rem; margin-bottom: 0.6rem; border-radius: 8px; border: 1px solid #3a4a60; background: var(--bg); color: var(--text); }
+.button.small { font-size: 0.9rem; padding: 0.25rem 0.6rem; }
+html[data-contrast="high"] .chat-log, html[data-contrast="high"] .chat-form input, html[data-contrast="high"] .chat-form textarea { border: 2px solid #fff; }
+
