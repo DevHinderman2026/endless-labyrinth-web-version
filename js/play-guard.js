@@ -41,7 +41,7 @@ if (refresh) {
 let failed = false;
 window.addEventListener('error', () => { if (!ready()) failed = true; });
 const NOT_LOADED = 'The game could not load. Press Refresh and check for updates, at the top of this page.';
-const STILL = 'The game is still loading. Press Start again in a moment.';
+const STILL = 'The game is still loading. Press Play the Game again in a moment.';
 const start = $('start');
 if (start) {
   start.addEventListener('click', () => {

@@ -393,7 +393,7 @@ function closeDaily() {
   if (!dailyRunning) dailyChosen = null;
   $('daily-panel').hidden = true;
   $('home-buttons').hidden = false;
-  setText('lead', game ? 'Press Start for the main menu.' : 'Wear headphones. Press Start to load the game\'s sounds. The game will then ask you to turn your screen reader off while you play.');
+  setText('lead', game ? 'Press Play the Game for the main menu.' : 'Wear headphones. Press Play the Game to load the game\'s sounds. The game will then ask you to turn your screen reader off while you play.');
   $('daily').focus();
 }
 

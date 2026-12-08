@@ -140,7 +140,7 @@ export async function showStats() {
     `Longest streak: ${count(best, 'day')}.`,
     `Medals earned: ${mc.gold} gold, ${mc.silver} silver, ${mc.bronze} bronze.`,
   ]));
-  $('daily-stats').append(el('p', { text: 'Play the Daily Challenge from its button on the play page, beside Start.' }));
+  $('daily-stats').append(el('p', { text: 'Play the Daily Challenge from its button on the play page, above Play the Game.' }));
 
   // Events: which are still published, if GitHub can be reached.
   const evs = Object.entries(play.events).filter(([, r]) => r.runs > 0 || r.best > 0);
