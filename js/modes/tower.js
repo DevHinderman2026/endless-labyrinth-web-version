@@ -139,7 +139,7 @@ const towerAmb = (n) => TOWER_DRONES[n % TOWER_DRONES.length];
 const STATE = 'tower';
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const uniform = (a, b) => a + (b - a) * rand();
 const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
@@ -500,7 +500,7 @@ const mixin = {
   // (8.2.21) Tower Mode's clock for a new floor: a random time (TOWER_FLOOR_TIME), whatever was
   // left of the floor below's. Returns the seconds.
   _towerStartClock() {
-    const secs = towerFloorTime();
+    const secs = towerFloorTime() + this._dailyTake('time');     // (8.5.0: a Daily Challenge's gold bonus, on the first floor)
     this.timeLeft = secs;
     this.thirtySecAnnounced = secs <= 30.0;
     // The calls on the way down above 30 seconds (30 seconds has its own): the first is never

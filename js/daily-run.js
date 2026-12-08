@@ -1,0 +1,282 @@
+// A Daily Challenge run (web 8.5.0; the rules and the day's plan are in js/daily.js). Joins the
+// game's own methods, as the modes' do.
+//
+// The run is the mode's own run, or an event room for a mission, started straight from the play
+// page's Daily Challenge screen (js/main.js), with three differences:
+// - its random numbers come from the date, so everyone starts the day in the same layout;
+// - it ends the moment the task is done (or failed), with the day's medal, not a high score: the
+//   mode's own high score boards, its live scores and the Event High Scores are never touched;
+// - a gold medal the day before gives a small bonus (_dailyTake).
+// Pausing, the help and quitting work as in any run; a try counts from the moment it starts.
+
+import { seeded, medalFor, recordMedal, countTry, triesLeft, streak, MEDALS, DONE_REASONS, CLOCK_REASONS,
+  FINISHING_MISSIONS, words, timeWords, hasBonus, BONUS_WORDS, dayResult } from './daily.js';
+import { kinds } from './modes/events/schema.js';
+import { S_EVENT, S_EVENTS_MENU } from './modes/events/engine.js';
+
+const BONUS_AMOUNT = { life: 1, time: 30, air: 30, health: 25 };
+const HALF_HEALTH = 50;                   // Ultimate's silver: at least half of its hundred to start with
+
+// Each mode task: how far the run has got, and, where the gold mistake shows in a number, the number
+// that falling marks one (it is watched every frame). Mistakes that are an event are counted by
+// wrapping the method that makes them (MISTAKE_METHODS).
+const PROGRESS = {
+  standard: (g) => (g.state === 'standard' ? g.level - 1 : 0),
+  battle: (g) => g.kills || 0,
+  toymemory: (g) => (g.tm ? g.tm.solved : 0),
+  wizard: (g) => (g.cp ? g.cp.score : 0),
+  drive: (g) => g.driveKills || 0,
+  volcanic: (g) => (g.vc ? g.vc.depth : 0),
+  tower: (g) => Math.max(0, (g.towerFloor || 1) - 1),
+  island: (g) => g.islandCrossed || 0,
+  findvoice: (g) => (g.fv ? g.fv.completed * g.fv.quota + g.fv.finds : 0),
+  abyss: (g) => (g.ab ? g.ab.smashed : 0),
+  edge: (g) => (g.ed ? g.ed.crossed : 0),
+  park: (g) => (g.pk ? g.pk.completed : 0),
+  cursed: (g) => (g.cp ? g.cp.destroyed : 0),
+  museum: (g) => (g.mu ? g.mu.freed : 0),
+  chaos: (g) => Math.max(0, (g.level || 1) - 1),
+};
+// A number that going down is the day's mistake.
+const FALLING = {
+  wizard: (g) => (g.cp ? g.cp.lives : null),
+  cursed: (g) => (g.cp ? g.cp.lives : null),
+  findvoice: (g) => (g.fv ? g.fv.lives : null),
+  abyss: (g) => (g.ab ? g.ab.lives : null),
+  tower: (g) => g.towerHp,
+  chaos: (g) => g.towerHp,
+  ultimate: (g) => (g.ut ? g.ut.hp : null),
+  toymemory: (g) => (g.tm ? -g.tm.wrong : null),          // (a wrong shot counts up: watched as falling)
+};
+// A mistake that is a moment: the method that makes it.
+const MISTAKE_METHODS = { drive: ['_driveCrash'], park: ['_pkWhistle'], museum: ['_muShove'] };
+
+// The lives an event run keeps, of every kind, added up.
+function eventLives(g) {
+  let n = Number(g.evLives) || 0;
+  for (const k of ['mBombLives', 'mDodgeLives', 'mReflexLives', 'mTreasureLives', 'xLives']) n += Number(g[k]) || 0;
+  if (g.x && typeof g.x.lives === 'number') n += g.x.lives;
+  return n;
+}
+
+export const DailyRun = {
+  // ---------------------------------------------------------------- starting
+  // Start the day's try (ch: js/daily.js challengeFor). Returns false if no try is left.
+  startDaily(ch) {
+    const settings = this.scores.settings;
+    if (triesLeft(settings, ch.day) <= 0) return false;
+    countTry(settings, ch.day);
+    this.scores.save();
+    const d = this.daily = {
+      ch, over: false, secs: 0, mistakes: 0, last: null, wrapped: [], bonus: hasBonus(settings, ch.day), bonusUsed: false,
+      bonusKind: ch.bonus, tryNo: dayResult(settings, ch.day).tries, startLives: null, done: false,
+      random: Math.random,
+    };
+    // The run's random numbers, from the date: the same starting layout for everyone today.
+    Math.random = seeded(ch.seed);
+    this.menuGroup = null;
+    if (ch.kind === 'mission') {
+      // An event room, unpacked as the Events menu does (it starts once its sounds are ready).
+      this.state = S_EVENTS_MENU;
+      this._eventLoadThenStart(ch.ev);
+    } else {
+      for (const name of MISTAKE_METHODS[ch.key] || []) {
+        const own = this[name];
+        if (typeof own !== 'function') continue;
+        this[name] = function wrapped(...args) { if (d.secs > 0 || d.started) d.mistakes += 1; return own.apply(this, args); };
+        d.wrapped.push(name);
+      }
+      if (ch.key === 'volcanic') {
+        const own = this._vcBombCheck;
+        this._vcBombCheck = function wrapped(...args) {
+          const before = this.vc ? this.vc.bombs.length : 0;
+          const r = own.apply(this, args);
+          if (this.vc && this.vc.bombs.length < before) d.mistakes += 1;
+          return r;
+        };
+        d.wrapped.push('_vcBombCheck');
+      }
+      if (ch.key === 'battle') {
+        const own = this.fireLaser;
+        this.fireLaser = function wrapped(...args) {
+          const ammo = this.ammo; const kills = this.kills;
+          const r = own.apply(this, args);
+          if (this.ammo < ammo && this.kills === kills) d.mistakes += 1;      // a shot that hit nothing
+          return r;
+        };
+        d.wrapped.push('fireLaser');
+      }
+      DAILY_START[ch.key](this);
+    }
+    d.started = true;
+    const intro = `Daily Challenge, try ${words(d.tryNo)} of three. ${ch.task}`
+      + (d.bonus && ch.kind === 'mode' && ch.bonus ? ` Your gold yesterday gives you ${BONUS_WORDS[ch.bonus]}.` : '');
+    this.tts.speak(intro, { interrupt: false });
+    return true;
+  },
+
+  // A gold medal's bonus, taken by a mode as its run begins: how much more of `kind` to give
+  // (lives, seconds, health), once, and only in a Daily Challenge with the bonus.
+  _dailyTake(kind) {
+    const d = this.daily;
+    if (!d || !d.bonus || d.bonusUsed || d.ch.kind !== 'mode' || d.bonusKind !== kind) return 0;
+    d.bonusUsed = true;
+    return BONUS_AMOUNT[kind] || 0;
+  },
+
+  // ---------------------------------------------------------------- every frame
+  _dailyTick(dt) {
+    const d = this.daily;
+    if (!d || d.over) return;
+    const ch = d.ch;
+    if (ch.kind === 'mission') {
+      if (this.state !== S_EVENT || !this.ev) return;
+      if (d.startLives === null) {
+        // The room has begun: the bonus, and what counts as a life lost.
+        d.hasLives = kinds(this.ev).some((k) => k.count > 0) || eventLives(this) > (Number(this.evLives) || 0);
+        if (d.bonus && !d.bonusUsed) {
+          d.bonusUsed = true;
+          if (d.hasLives) { this.evLives = (Number(this.evLives) || 1) + 1; this.tts.speak(`Your gold yesterday gives you ${BONUS_WORDS.life}.`, { interrupt: false }); }
+          else if (this.evClock) { this.timeLeft += 30; this.tts.speak(`Your gold yesterday gives you ${BONUS_WORDS.time}.`, { interrupt: false }); }
+        }
+        d.startLives = eventLives(this);
+        d.last = d.startLives;
+      }
+      if (!this.isPaused) d.secs += dt;
+      const lives = eventLives(this);
+      if (lives < d.last) d.mistakes += d.last - lives;
+      d.last = lives;
+      return;
+    }
+    if (!this.playing || this.isPaused) return;
+    d.secs += dt;
+    // The day's mistake, where it shows in a number.
+    const fall = FALLING[ch.key];
+    if (fall) {
+      const v = fall(this);
+      if (typeof v === 'number') {
+        if (typeof d.last === 'number' && v < d.last) d.mistakes += 1;
+        d.last = v;
+      }
+    }
+    if (ch.key === 'standard' && this.state === 'standard' && this.timeLeft <= 30 && !d.lowClock) { d.lowClock = this.level; d.mistakes += 1; }
+    if (ch.key === 'standard' && d.lowClock && d.lowClock !== this.level) d.lowClock = 0;
+    if (ch.key === 'island' && this.islandPhase === 'seabed' && this.islandAir <= 5 && !d.lowAir) { d.lowAir = true; d.mistakes += 1; }
+    if (ch.key === 'island' && this.islandPhase !== 'seabed') d.lowAir = false;
+    // Done?
+    if (ch.survive) {
+      if (d.secs >= ch.n * 60) this._dailyEnd(true);
+      return;
+    }
+    const at = PROGRESS[ch.key];
+    if (at && at(this) >= ch.n) this._dailyEnd(true);
+  },
+
+  // The mode or the event ended the run itself (game.js triggerGameOver hands it here).
+  _dailyGameOver() {
+    const d = this.daily;
+    const ch = d.ch;
+    if (ch.kind === 'mission') {
+      const reason = this._evReason;
+      const lives = eventLives(this);
+      if (typeof d.last === 'number' && lives < d.last) d.mistakes += d.last - lives;
+      if (DONE_REASONS.includes(reason)) { this._dailyEnd(true); return; }
+      if (CLOCK_REASONS.includes(reason) && !FINISHING_MISSIONS.includes(ch.mission)) { this._dailyEnd(true); return; }
+    }
+    this._dailyEnd(false);
+  },
+
+  // ---------------------------------------------------------------- the end of a try
+  _dailyEnd(done) {
+    const d = this.daily;
+    if (!d || d.over) return;
+    d.over = true;
+    const ch = d.ch;
+    const settings = this.scores.settings;
+    const halfHealth = !!(this.ut && this.ut.hp >= HALF_HEALTH);
+    this._dailyRestore();
+    this.scores.flushStats();
+    this._stopRunSounds();
+    this.runId += 1;          // anything a mode had waiting for this run is called off
+    this.state = 'game_over';
+    this._wake(false);
+    const medal = medalFor(ch, { done, secs: d.secs, mistakes: d.mistakes, halfHealth, hasLives: !!d.hasLives });
+    const before = dayResult(settings, ch.day).medal;
+    recordMedal(settings, ch.day, medal);
+    this.scores.save();
+    const left = triesLeft(settings, ch.day);
+    let msg;
+    if (done) {
+      this.audio.play('event_toll_end');
+      msg = ch.kind === 'mission' && !ch.finishing ? 'Challenge complete: you lasted until the clock ended. '
+        : `Challenge complete, in ${timeWords(d.secs)}. `;
+      msg += medal ? `${MEDALS[medal].charAt(0).toUpperCase() + MEDALS[medal].slice(1)} medal! ` : '';
+      if (medal < 3) msg += this._dailyWhyNot(ch, d, medal);
+      if (medal === 3) msg += 'Gold gives you a small bonus in tomorrow\'s challenge. ';
+    } else {
+      msg = 'Challenge failed: no medal this try. ';
+    }
+    if (before && medal <= before) msg += `Your best today is still ${MEDALS[before]}. `;
+    else if (before && medal > before) msg += `That beats your ${MEDALS[before]} from earlier today. `;
+    const run = streak(settings, ch.day);
+    if (run > 1) msg += `Streak: ${words(run)} days in a row. `;
+    msg += left ? `${left === 1 ? 'One try' : `${words(left).charAt(0).toUpperCase() + words(left).slice(1)} tries`} left today. ` : 'No tries left today; a new challenge comes at midnight, Eastern time. ';
+    msg += 'Double tap to return to the Daily Challenge.';
+    this.tts.speak(msg);
+  },
+
+  // What kept a finished try from a better medal, in a few words.
+  _dailyWhyNot(ch, d, medal) {
+    if (ch.kind === 'mission' && !ch.finishing) return `You lost ${words(d.mistakes)} ${d.mistakes === 1 ? 'life' : 'lives'}. `;
+    if (ch.survive) return d.mistakes ? 'You took a hit. ' : '';
+    if (medal === 1) return `Silver needs ${timeWords(ch.silver)} or less. `;
+    if (ch.kind === 'mission') return d.hasLives ? 'Gold needs no life lost. ' : `Gold needs ${timeWords(ch.goldTime)} or less. `;
+    if (!ch.mistake) return `Gold needs ${timeWords(ch.goldTime)} or less. `;
+    return `Gold was lost by ${ch.mistake}. `;
+  },
+
+  // The game's own random numbers and methods back as they were.
+  _dailyRestore() {
+    const d = this.daily;
+    if (!d) return;
+    if (d.random) { Math.random = d.random; d.random = null; }
+    for (const name of d.wrapped) delete this[name];
+    d.wrapped = [];
+  },
+
+  // Back to the play page's Daily Challenge screen: after a try's end, or a try quit.
+  _dailyLeave(quit = false) {
+    this._dailyRestore();
+    if (quit) {
+      this.scores.flushStats();
+      this._stopRunSounds();
+      this.runId += 1;
+    }
+    this.daily = null;
+    this.state = 'menu';
+    this._wake(false);
+    this.tts.speak((quit ? 'Challenge try ended. It still counts as a try. ' : '')
+      + 'Back to the Daily Challenge. Turn your screen reader back on to read it.');
+    if (this.onDailyDone) this.onDailyDone();
+  },
+};
+
+// How each mode task starts: the same as choosing it on its menu.
+const DAILY_START = {
+  standard: (g) => g.startGame('standard'),
+  battle: (g) => g.startGame('battle'),
+  toymemory: (g) => g.startToyMemory(),
+  wizard: (g) => g.startWizard(),
+  drive: (g) => g.startDrive(),
+  volcanic: (g) => g.startVolcanic(),
+  tower: (g) => g.startTower(),
+  island: (g) => g.startIsland(),
+  findvoice: (g) => g.startFindVoice(),
+  abyss: (g) => g.startAbyss(),
+  edge: (g) => g.startEdge(),
+  park: (g) => g.startPark(),
+  cursed: (g) => g.startCursedPark(),
+  museum: (g) => g.startMuseum(),
+  ultimate: (g) => g.startUltimate(),
+  chaos: (g) => g.startChaos(),
+};

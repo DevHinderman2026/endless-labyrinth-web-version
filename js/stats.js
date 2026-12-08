@@ -11,6 +11,7 @@
 import { KEY, readStats, STAT_MODES, SCORES_RESET_AT, staleBoards, clearBoards } from './storage.js';
 import { EventFeed, EVENT_SCORES_KEY } from './modes/events/feed.js';
 import { count } from './calendar.js';
+import { easternDay, streak, bestStreak, medalCounts, dayResult, triesLeft, TRIES, MEDALS, challengeFor } from './daily.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -119,6 +120,27 @@ export async function showStats() {
 
   // Best scores.
   $('scores').replaceChildren(list(BOARDS.map(([k, label, fmt]) => `${label}: ${play.scores[k] > 0 ? fmt(play.scores[k]) : 'No score yet'}`)));
+
+  // (8.5.0) The Daily Challenge: kept in the game's own settings.
+  const settings = (readJson(KEY).data || {}).settings || {};
+  const today = easternDay();
+  const res = dayResult({ ...settings }, today);
+  const mc = medalCounts({ ...settings });
+  const run = streak({ ...settings }, today);
+  const best = bestStreak({ ...settings });
+  let todayLine;
+  try { todayLine = `Today's challenge: ${challengeFor(today).name}. `; } catch (e) { todayLine = ''; }
+  const left = triesLeft({ ...settings }, today);
+  const triesWords = `${left} of ${TRIES} ${left === 1 ? 'try' : 'tries'} left`;
+  todayLine += res.medal ? `Your best today: ${MEDALS[res.medal]}, with ${triesWords}.`
+    : res.tries ? `No medal yet today, ${triesWords}.` : 'Not played yet today.';
+  $('daily-stats').replaceChildren(list([
+    todayLine,
+    `Current streak: ${count(run, 'day')} in a row with a medal.`,
+    `Longest streak: ${count(best, 'day')}.`,
+    `Medals earned: ${mc.gold} gold, ${mc.silver} silver, ${mc.bronze} bronze.`,
+  ]));
+  $('daily-stats').append(el('p', { text: 'Play the Daily Challenge from its button on the play page, beside Start.' }));
 
   // Events: which are still published, if GitHub can be reached.
   const evs = Object.entries(play.events).filter(([, r]) => r.runs > 0 || r.best > 0);

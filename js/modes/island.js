@@ -174,7 +174,7 @@ import { apartFrom } from '../ammo-spacing.js';
 import { aliasRecording } from './events/sounds.js';
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const uniform = (a, b) => a + (b - a) * rand();
 const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
@@ -906,7 +906,7 @@ const mixin = {
     this.arenaLimit = SEABED_ARENA;
     this.playerPos = [0.0, 0.0];
     this.playerFacing = [0, -1];
-    this.islandAir = ISLAND_AIR;
+    this.islandAir = ISLAND_AIR + this._dailyTake('air');     // (8.5.0: the Daily Challenge's gold bonus, on the first dive)
     this.islandAirWarned = false;
     this.islandLastAirBeep = -1;
     this.islandAirBeepIn = 0;

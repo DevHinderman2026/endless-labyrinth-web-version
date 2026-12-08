@@ -98,7 +98,7 @@ const RATE = 44100;
 const VOICE_ROOMS = ['lab', 'tower', 'battle', 'cathedral', 'hall'];
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const uniform = (a, b) => a + (b - a) * rand();
 const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
@@ -220,7 +220,7 @@ const mixin = {
     this._wake(true);
     if (this.ambienceChannel) { this.ambienceChannel.stop(); this.ambienceChannel = null; }
     if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
-    this._fvBegin({ chaos: false, level: 1, quota: FV_FINDS_PER_LEVEL, lives: FV_LIVES });
+    this._fvBegin({ chaos: false, level: 1, quota: FV_FINDS_PER_LEVEL, lives: FV_LIVES + this._dailyTake('life') });     // (8.5.0: the Daily Challenge's gold bonus)
     // (6.0.1, Russell: only the level is said; the mode's name was just heard on the menu.)
     this.tts.speak('Level 1.', { interrupt: true });
   },

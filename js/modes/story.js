@@ -204,7 +204,7 @@ export const SM_DONE_KEY = 'storyDone2';
 export const TWISTS = ['battle', 'guardian', 'abyss'];
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const uniform = (a, b) => a + (b - a) * rand();
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
 const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

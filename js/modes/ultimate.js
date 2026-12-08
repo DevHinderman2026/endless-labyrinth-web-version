@@ -570,7 +570,7 @@ export const MERCY_SOUND = 'evt_magic_twinkle';
 export const GIFT_DICE = { roll: () => Math.random() };
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const uniform = (a, b) => a + (b - a) * rand();
 const shuffle = (arr) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
 const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
@@ -738,7 +738,7 @@ const mixin = {
     return {
       run: this.runId,
       worldNo: 0, worlds: 0, elapsed: 0.0, worldTime: 0.0, worldLen: 0.0, phase: 'play', gap: 0.0, safe: 0.0, lastCount: -1,
-      hp: START_HP, ammo: randint(START_AMMO[0], START_AMMO[1]), items: randint(START_ITEMS[0], START_ITEMS[1]),
+      hp: START_HP + (this._dailyTake ? this._dailyTake('health') : 0), ammo: randint(START_AMMO[0], START_AMMO[1]), items: randint(START_ITEMS[0], START_ITEMS[1]),
       points: 0, worldPoints: 0, worldDamage: 0, kills: 0, speedBonus: 1.0,
       world: null, area: null, areaSounds: new Map(), enemies: [], projectiles: [], towerItems: new Map(),
       pickups: [], timers: [], respawn: new Map(), potionDue: new Map(), hitCooldown: 0, lowWarned: false,

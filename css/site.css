@@ -209,3 +209,12 @@ form.finder legend { font-weight: 700; font-size: 1.1rem; padding: 0 0.3rem; }
 form.finder label { display: block; padding: 0.35rem 0; cursor: pointer; }
 form.finder input[type="radio"] { width: 1.2rem; height: 1.2rem; vertical-align: middle; margin-right: 0.4rem; }
 html[data-contrast="high"] form.finder fieldset { border: 2px solid #fff; }
+
+/* The Daily Challenge screen on the play page (web 8.5.0). */
+#daily-panel { background: var(--panel); border-radius: 12px; padding: 1rem 1.2rem; margin: 1rem 0; }
+#daily-panel h2 { margin-top: 0; }
+#daily-panel h3 { font-size: 1.05rem; margin: 1rem 0 0.3rem; }
+#daily-panel ul { margin: 0.3rem 0; padding-left: 1.2rem; }
+#daily-panel .button + .button { margin-left: 0.6rem; }
+@media (max-width: 34rem) { #daily-panel .button { display: block; margin: 0.6rem 0; } #daily-panel .button + .button { margin-left: 0; } }
+html[data-contrast="high"] #daily-panel { border: 2px solid #fff; }

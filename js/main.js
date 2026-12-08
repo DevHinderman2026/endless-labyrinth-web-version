@@ -11,6 +11,8 @@ import { keyWords } from './keywords.js';
 import { applyDisplay, followDisplay } from './display.js';
 import { Braille } from './braille.js';
 import { GameVoice } from './voice.js';
+import { easternDay, challengeFor, triesLeft, dayResult, streak, hasBonus, MEDALS, BONUS_WORDS, timeWords, secondsToNextDay, TRIES, words, missionTitle } from './daily.js';
+import { eventHelp } from './modes/events/help.js';
 
 const $ = (id) => document.getElementById(id);
 const kind = deviceKind();
@@ -32,6 +34,12 @@ let audio = null;
 let game = null;
 let ready = false;      // sounds loaded, waiting for the swipe up
 let started = false;
+// (8.5.0) The Daily Challenge: the day's challenge chosen on its screen, waiting for the swipe up
+// (dailyWaiting) or being played (dailyRunning); the screen is open (dailyOpen).
+let dailyChosen = null;
+let dailyWaiting = false;
+let dailyRunning = false;
+let dailyOpen = false;
 
 function setText(id, text) { $(id).textContent = text; }
 
@@ -87,7 +95,12 @@ function offInstructions() {
 }
 
 async function start() {
-  if (audio) return;
+  if (audio) {
+    // (8.5.0) After a Daily Challenge try the sounds are loaded and the game is there: Start opens
+    // its main menu.
+    if (game && !dailyRunning && !$('intro').hidden) toMainMenu();
+    return;
+  }
   $('start').disabled = true;
   document.body.dataset.playing = '1';   // (8.4.19: js/play-guard.js leaves Refresh alone from now on)
   // Sound and speech are both started inside the press itself: phones allow them
@@ -133,7 +146,7 @@ async function start() {
   }
   setText('progress', '');
   try { if (speech.bella) speech.bella.attach(); } catch (e) { speech.bella = null; }
-  const text = 'Sounds loaded. ' + offInstructions();
+  const text = 'Sounds loaded. ' + (dailyChosen ? dailyOffInstructions() : offInstructions());
   setText('lead', text);
   if (windowsOnly()) {
     // From here the keyboard focus lives in the game area: NVDA and JAWS go to
@@ -144,6 +157,7 @@ async function start() {
   }
   speech.speak(text);
   ready = true;
+  if (dailyChosen) dailyWaiting = true;     // (8.5.0) a swipe up or Enter now starts the Daily Challenge
 }
 
 // An earlier version kept a list of problems on the phone, for testing; it is no
@@ -160,8 +174,10 @@ function begin() {
     view: (s) => { if (statusLine.textContent !== s) statusLine.textContent = s; },
     leave: () => { braille.hold(false); location.href = 'index.html'; },
   });
+  game.onDailyDone = dailyDone;
   audio.wake();
-  game.welcome();
+  if (dailyChosen) startDailyRun();
+  else game.welcome();
   let last = performance.now();
   const loop = (now) => {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
@@ -250,6 +266,23 @@ for (const type of ['touchend', 'pointerup', 'click', 'keydown']) {
 
 function onGesture(g) {
   if (audio) audio.resume();
+  // (8.5.0) The Daily Challenge screen is open after a try: the game waits; a swipe up or Enter
+  // starts the next try once it has been asked for.
+  if (started && dailyOpen) {
+    if (dailyWaiting && (g === 'up' || g === 'enter')) startDailyRun();
+    return;
+  }
+  // (8.5.0) Start pressed after a Daily Challenge try: the main menu once the screen reader is off.
+  if (started && mainMenuWaiting) {
+    if (g === 'up' || g === 'enter') {
+      mainMenuWaiting = false;
+      if (windowsOnly()) { $('console').hidden = false; braille.hold(true); }
+      $('intro').hidden = true;
+      document.body.classList.add('playing');
+      game.welcome();
+    }
+    return;
+  }
   if (!started) {
     if (g === 'up' || (g === 'enter' && ready)) begin();
     return;
@@ -262,10 +295,13 @@ gestures.braille = braille;
 // are that control's own. The game's keys are listened for from the moment the page opens,
 // and took them: on a computer, Enter on the Start button did nothing.
 $('intro').addEventListener('keydown', (e) => {
-  if (!audio && (e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest && e.target.closest('button, a')) e.stopPropagation();
+  if ((!audio || dailyOpen) && !dailyWaiting && (e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest && e.target.closest('button, a')) e.stopPropagation();
 });
 
 $('start').addEventListener('click', start);
+$('daily').addEventListener('click', () => openDaily());
+$('daily-back').addEventListener('click', () => closeDaily());
+$('daily-start').addEventListener('click', () => dailyStartPressed());
 // (7.1.4) Refresh and check for updates, and (8.4.19) the update check as the page opens, are
 // wired up by js/play-guard.js, loaded on its own before this file, so that they work even
 // when a file of the game cannot load. This file says when the game is ready to start.
@@ -283,3 +319,139 @@ document.addEventListener('visibilitychange', () => {
 
 // For the tests: the running game, when there is one.
 window.__el = { get game() { return game; }, get audio() { return audio; }, speech, braille, gestures };
+
+// ------------------------------------------------------------------ the Daily Challenge (8.5.0)
+// Its screen, read with the screen reader on: the day's task, its medals, how it works, the tries
+// left and the streak; then Start the challenge, which loads the sounds (the first time), asks for
+// the screen reader to be turned off, and starts the try at the swipe up or Enter, with no main menu.
+// After the try, the game comes back here.
+
+function el(tag, text) { const e = document.createElement(tag); if (text) e.textContent = text; return e; }
+
+function missionHelp(ch) {
+  const want = ('Events ' + missionTitle(ch.mission)).toLowerCase();
+  const item = eventHelp().find((h) => h.title.toLowerCase() === want);
+  return item ? item.desc : '';
+}
+
+function fillDaily() {
+  const day = easternDay();
+  const ch = challengeFor(day);
+  const settings = store.settings;
+  const r = dayResult(settings, day);
+  const left = triesLeft(settings, day);
+  const info = $('daily-info');
+  info.replaceChildren();
+  info.append(el('h3', `Today: ${ch.name}`));
+  if (ch.kind === 'mode') info.append(el('p', `Difficulty: ${ch.level}.`));
+  info.append(el('p', ch.task));
+  info.append(el('h3', 'Medals'));
+  const ul = el('ul');
+  for (const line of ch.medalWords) ul.append(el('li', line));
+  info.append(ul);
+  info.append(el('h3', 'How it works'));
+  info.append(el('p', `Everyone gets the same challenge today, starting in the same layout. You have ${words(TRIES)} tries, and your best medal counts. `
+    + 'A try counts from the moment it starts, even if you quit it. The challenge ends the moment you complete the task, or fail it. '
+    + 'Pause, help and quitting work as in any run. A gold medal gives you a small bonus in the next day\'s challenge. '
+    + `A new challenge comes at midnight, Eastern time, in ${timeWords(Math.round(secondsToNextDay() / 60) * 60)}.`));
+  if (ch.kind === 'mission') {
+    const how = missionHelp(ch);
+    if (how) { info.append(el('h3', `About ${ch.title}`)); info.append(el('p', how)); }
+  }
+  info.append(el('h3', 'You today'));
+  info.append(el('p', `Tries left: ${words(left)} of ${words(TRIES)}. `
+    + (r.medal ? `Best medal today: ${MEDALS[r.medal]}.` : r.tries ? 'No medal yet today.' : 'Not played yet today.')));
+  const run = streak(settings, day);
+  info.append(el('p', `Streak: ${run ? `${words(run)} ${run === 1 ? 'day' : 'days'} in a row with a medal` : 'none yet'}.`));
+  if (hasBonus(settings, day)) {
+    info.append(el('p', ch.kind === 'mode' && ch.bonus ? `Your gold yesterday gives you ${BONUS_WORDS[ch.bonus]} today.`
+      : 'Your gold yesterday gives you an extra life today, or thirty more seconds where nothing can cost you a life.'));
+  }
+  const btn = $('daily-start');
+  btn.disabled = left <= 0;
+  btn.textContent = left <= 0 ? 'No tries left today' : 'Start the challenge';
+  return ch;
+}
+
+function openDaily(fromRun = false) {
+  dailyOpen = true;
+  dailyWaiting = false;
+  $('intro').hidden = false;
+  $('home-buttons').hidden = true;
+  $('daily-panel').hidden = false;
+  document.body.classList.remove('playing');
+  // (Windows) The game area lets go of the keyboard focus while the screen is read.
+  if (fromRun) braille.hold(false);
+  if (!fromRun) setText('lead', 'The Daily Challenge: one task a day, the same for everyone.');
+  dailyChosen = fillDaily();
+  $('daily-heading').focus();
+}
+
+function closeDaily() {
+  dailyOpen = false;
+  dailyWaiting = false;
+  if (!dailyRunning) dailyChosen = null;
+  $('daily-panel').hidden = true;
+  $('home-buttons').hidden = false;
+  setText('lead', game ? 'Press Start for the main menu.' : 'Wear headphones. Press Start to load the game\'s sounds. The game will then ask you to turn your screen reader off while you play.');
+  $('daily').focus();
+}
+
+function dailyOffInstructions() {
+  return offInstructions().replace(/to begin\./, 'to begin the Daily Challenge.');
+}
+
+function dailyStartPressed() {
+  if (dailyRunning) return;
+  const day = easternDay();
+  if (!dailyChosen || dailyChosen.day !== day) dailyChosen = fillDaily();     // midnight has passed
+  if (triesLeft(store.settings, day) <= 0) { fillDaily(); return; }
+  if (!audio) { start(); return; }                // the first time: load the sounds; begin() starts the try
+  if (!ready) return;                             // still loading
+  if (!dailyWaiting) {
+    dailyWaiting = true;
+    const text = dailyOffInstructions();
+    setText('lead', text);
+    speech.speak(text);
+    return;
+  }
+  startDailyRun();
+}
+
+function startDailyRun() {
+  if (!game || dailyRunning) return;
+  const ch = dailyChosen && dailyChosen.day === easternDay() ? dailyChosen : challengeFor(easternDay());
+  dailyOpen = false;
+  dailyWaiting = false;
+  $('intro').hidden = true;
+  document.body.classList.add('playing');
+  if (windowsOnly()) { $('console').hidden = false; braille.hold(true); }
+  if (!game.startDaily(ch)) {
+    // No try left (another copy of the game used it): back to the screen.
+    speech.speak('No tries left today. Turn your screen reader back on to read the Daily Challenge.');
+    openDaily(true);
+    return;
+  }
+  dailyRunning = true;
+}
+
+// The try has ended and its result has been said: back to the screen.
+function dailyDone() {
+  dailyRunning = false;
+  openDaily(true);
+  setText('lead', 'Your try has ended. Turn your screen reader back on to read your result below.');
+}
+
+// Start, after a Daily Challenge try: the game's main menu, as a normal start would give.
+function toMainMenu() {
+  dailyOpen = false;
+  dailyWaiting = false;
+  dailyChosen = null;
+  $('daily-panel').hidden = true;
+  $('home-buttons').hidden = false;
+  const text = offInstructions();
+  setText('lead', text);
+  speech.speak(text);
+  mainMenuWaiting = true;
+}
+let mainMenuWaiting = false;

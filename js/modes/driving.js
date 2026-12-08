@@ -105,7 +105,7 @@ const CHAOS_CREDIT_ROAD_GAP = 2000.0;
 const STATE = 'drive';
 
 // ------------------------------------------------------------------ helpers (as in game.js)
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const uniform = (a, b) => a + (b - a) * rand();
 const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
@@ -173,7 +173,7 @@ const mixin = {
     this.ammo = 8;
     this.level = 0;          // score is cars destroyed
 
-    this.timeLeft = DRIVE_TIME_LIMIT;
+    this.timeLeft = DRIVE_TIME_LIMIT + this._dailyTake('time');     // (8.5.0: a Daily Challenge's gold bonus)
     this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / DRIVE_TIME_ANNOUNCE) * DRIVE_TIME_ANNOUNCE;
     this.thirtySecAnnounced = false;
     this.lastBeepSecond = -1;

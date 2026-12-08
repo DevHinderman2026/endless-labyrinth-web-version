@@ -311,7 +311,7 @@ export const AB_DUCK = [1.2, 0.8];              // seconds held down, then secon
 export const AB_DUCK_TO = 0.35;                 // the background and the hums, under a strike
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const uniform = (a, b) => a + (b - a) * rand();
 const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
@@ -374,7 +374,7 @@ const mixin = {
     this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
     this.thirtySecAnnounced = this.timeLeft <= 30.0;
     this.lastBeepSecond = -1;
-    this._abBegin({ chaos: false, quota: 0, lives: AB_LIVES });
+    this._abBegin({ chaos: false, quota: 0, lives: AB_LIVES + this._dailyTake('life') });     // (8.5.0: the Daily Challenge's gold bonus)
   },
 
   // A run, or a chaos stage (quota: the cases wanted; 0 for a run of its own).

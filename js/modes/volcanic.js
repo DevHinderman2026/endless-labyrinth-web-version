@@ -236,7 +236,7 @@ export const VC_STAND_INS = {
 export const VC_RECORDINGS = [VC_AIR, VC_LAVA, VC_TICK, VC_TOCK, VC_BOOM, VC_ROCK, VC_POP, VC_LAND];
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
 const plural = (n, word, many = word + 's') => (n === 1 ? word : many);
@@ -369,7 +369,7 @@ const mixin = {
     if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
     this.vc = null;
     this._face(0, true);
-    this.timeLeft = VC_START_TIME;
+    this.timeLeft = VC_START_TIME + this._dailyTake('time');     // (8.5.0: a Daily Challenge's gold bonus)
     this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / this._announceStep()) * this._announceStep();
     this.thirtySecAnnounced = this.timeLeft <= 30.0;
     this.lastBeepSecond = -1;

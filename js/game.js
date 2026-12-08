@@ -5,6 +5,7 @@
 import { apartFrom, nearestOf } from './ammo-spacing.js';
 import { HELP as BASE_HELP } from './help-data.js';
 import { MODES } from './modes/index.js';
+import { DailyRun } from './daily-run.js';     // (8.5.0) the Daily Challenge's run
 import { RATES } from './speech.js';
 import { keyboardDevice, windowsOnly } from './device.js';
 import { HIT_REACTIONS, HIT_REACT_LEVEL, HIT_REACT_AFTER } from './modes/ultimate.js';
@@ -351,7 +352,7 @@ export function helpRoomFor(name) {
 }
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const uniform = (a, b) => a + (b - a) * rand();
 const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
@@ -882,14 +883,14 @@ export class Game {
       this.ambienceChannel = this.audio.play(LABYRINTH_DRONES[amb], { loops: -1, volume: 0.8, fadeMs: CHAOS_AMBIENCE_FADE * 1000 });
     }
     if (mode === S.STANDARD) {
-      this.timeLeft = STANDARD_START_TIME;
+      this.timeLeft = STANDARD_START_TIME + this._dailyTake('time');
       this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
       this.thirtySecAnnounced = this.timeLeft <= 30.0;
       this.lastBeepSecond = -1;
       this.generateLabyrinth();
     } else {
       this.ammo = this._battleTargetsNeeded() + 3;
-      this.timeLeft = BATTLE_TIME_LIMIT;
+      this.timeLeft = BATTLE_TIME_LIMIT + this._dailyTake('time');
       this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / BATTLE_TIME_ANNOUNCE) * BATTLE_TIME_ANNOUNCE;
       this.thirtySecAnnounced = this.timeLeft <= 30.0;
       this.lastBeepSecond = -1;
@@ -1559,6 +1560,8 @@ export class Game {
   }
 
   triggerGameOver() {
+    // (8.5.0) A Daily Challenge try ends its own way: a medal, never a high score (js/daily-run.js).
+    if (this.daily) { if (!this.daily.over) this._dailyGameOver(); return; }
     const mode = this.state;
     this.state = S.GAME_OVER;
     this.scores.flushStats();
@@ -1673,7 +1676,8 @@ export class Game {
     const held = modeOf(this.prevState);    // this.mode is null now: the state is the question
     if (held && held.hold) held.hold(this, true);
     this.confirmYes = false;
-    this.tts.speak('Are you sure you want to return to the main menu? Your score will not be saved. Swipe up or down to choose, then double tap. No.');
+    this.tts.speak(this.daily ? 'Are you sure you want to end this Daily Challenge try? It will still count as one of your three tries. Swipe up or down to choose, then double tap. No.'
+      : 'Are you sure you want to return to the main menu? Your score will not be saved. Swipe up or down to choose, then double tap. No.');
   }
 
   // (8.3.0) The help's three levels: the groups (General, Story Mode, Classic Modes, Dark Modes,
@@ -1756,6 +1760,8 @@ export class Game {
     this.audio.resume();
     this.lastInputAt = performance.now();
     this._checkSound();
+    // (8.5.0) A Daily Challenge mission's room is being unpacked: nothing to do until it starts.
+    if (this.daily && this.state === 'events_menu') return;
     if (this.state === S.PRACTICE) { this._practiceInput(g); return; }
     if (this.state === S.KEY_TEST) { if (g === 'back' && this.braille) this.braille.endKeyTest(); return; }
     if (g === 'run_start' || g === 'back_start' || g === 'stride_end') { this._strideInput(g); return; }
@@ -1788,7 +1794,9 @@ export class Game {
       if (g === 'up' || g === 'down') {
         this.confirmYes = !this.confirmYes;
         this.audio.play('menu_move');
-        this.tts.speak(this.confirmYes ? 'Yes, return to the main menu.' : 'No, go back.');
+        this.tts.speak(this.confirmYes ? (this.daily ? 'Yes, end this try.' : 'Yes, return to the main menu.') : 'No, go back.');
+      } else if (yes && this.daily) {
+        this._dailyLeave(true);       // (8.5.0) back to the Daily Challenge screen; the try still counts
       } else if (yes) {
         this.scores.flushStats();
         // (8.4.35) A run that is quit never counted on its board: what it saved as it went is taken back.
@@ -1826,6 +1834,7 @@ export class Game {
       case S.CONFIRM_RESET: this._resetInput(g); return;
       case S.HIGH_SCORES: this._scoresInput(g); return;
       case S.GAME_OVER:
+        if ((g === 'enter' || g === 'back') && this.daily) { this._dailyLeave(); return; }
         if (g === 'enter' || g === 'back') this._toMenu();
         return;
       default: break;
@@ -2533,7 +2542,7 @@ export class Game {
   // compares the run with your best from before it, and says "New high score" as it did.
   _liveScoreTick(dt, now = false) {
     if (this.runId !== this._liveRunId) { this._liveRunId = this.runId; this._liveBefore = {}; this._liveWait = LIVE_SCORE_EVERY; }
-    if (!this.playing || this.scores.readFailed) return;
+    if (!this.playing || this.scores.readFailed || this.daily) return;     // (8.5.0: never in a Daily Challenge)
     if (!now) { if (this.isPaused) return; this._liveWait -= dt; if (this._liveWait > 0) return; }
     this._liveWait = LIVE_SCORE_EVERY;
     const m = runOwner(this) || modeOf(this.state === S.HELP || this.state === S.CONFIRM_EXIT ? this.prevState : this.state);
@@ -2592,6 +2601,7 @@ export class Game {
     else if (this.state === S.BATTLE) this.updateBattleMode(dt);
     else if (md && md.update) md.update(this, dt);
     for (const m of MODES) if (m.tick) m.tick(this, dt);
+    if (this.daily) this._dailyTick(dt);    // (8.5.0) the Daily Challenge: done yet?
     this._tickStride(dt);
     this.view(this._statusLine());
   }
@@ -2621,3 +2631,4 @@ export const STATES = S;
 // Each added mode's methods become the game's own (written with the desktop's
 // names, in camelCase, so they read like the desktop code).
 for (const m of MODES) if (m.mixin) Object.assign(Game.prototype, m.mixin);
+Object.assign(Game.prototype, DailyRun);

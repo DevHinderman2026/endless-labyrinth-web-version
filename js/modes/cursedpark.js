@@ -277,7 +277,7 @@ export function duelLine(type, n) { const t = WIZARD_DUEL_LINES[type]; return t 
 const RATE = 44100;
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const uniform = (a, b) => a + (b - a) * rand();
 const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
@@ -424,7 +424,7 @@ const mixin = {
     const prev = this.cp;
     if (prev) this._cpSilence(prev);
     this.cp = {
-      run: this.runId, chaos, level: 0, lives: wz ? WZ_LIVES : CP_LIVES,
+      run: this.runId, chaos, level: 0, lives: (wz ? WZ_LIVES : CP_LIVES) + (chaos ? 0 : this._dailyTake('life')),
       shots: ult ? (this.ut ? this.ut.ammo : 0) : chaos ? (this.cpChaosShots ?? CP_CHAOS_SHOTS) : (wz ? WZ_START_SHOTS : CP_START_SHOTS), ult,
       state: wz ? WZ_STATE : STATE,
       score: 0, destroyed: 0, rides: [], carts: [], brk: null, fight: null, fights: 0, defeats: 0,
@@ -855,6 +855,19 @@ const mixin = {
     // once you surface (_cpAura and the cartridge update start them again).
     if (cp.fight && cp.fight.aura) { cp.fight.aura.fadeout(200); cp.fight.aura = null; }
     for (const c of cp.carts || []) if (c.voice) { c.voice.fadeout(200); c.voice = null; }
+    // (8.5.0, Russell, 7 December 2026: in a wizard fight, pulled under by a diving pool, his chant
+    // went on looping all the while you swam, and on surfacing its bolt struck where you had stood.)
+    // As a pause does (_cpPaused): a spell in progress is cancelled, no bolt, and his chant falls
+    // silent; once you surface, CP_RESUME_QUIET seconds before his next chant begins.
+    const f = cp.fight;
+    if (f && !f.down) {
+      if (f.cast) {
+        f.cast = null;
+        if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(120); cp.incant = null; }
+        if (f.hidden > 0) f.hidden = Math.min(f.hidden, CP_VANISH);
+      }
+      f.castIn = Math.max(f.castIn, CP_RESUME_QUIET);
+    }
   },
 
   _cpUpdateUnder(dt) {

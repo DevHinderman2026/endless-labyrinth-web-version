@@ -145,7 +145,7 @@ export const CHAOS_CHEST_POINTS = 50;
 export const CHAOS_CHEST_BEACONS = ['ut_chest', 'treasure_beacon'];
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const uniform = (a, b) => a + (b - a) * rand();
 const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
@@ -169,7 +169,7 @@ const mixin = {
     if (this.beatChannel) this.beatChannel.stop();
 
     // One flat five minute budget for the ENTIRE run, so every run is worth the same.
-    this.timeLeft = CHAOS_TIME_LIMIT;
+    this.timeLeft = CHAOS_TIME_LIMIT + this._dailyTake('time');     // (8.5.0: a Daily Challenge's gold bonus)
     this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 120.0) * 120.0;
     this.thirtySecAnnounced = false;
     this.lastBeepSecond = -1;

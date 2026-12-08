@@ -234,7 +234,7 @@ const RATE = 44100;
 const VOICE_ROOMS = ['lab', 'tower', 'battle', 'cathedral', 'hall'];
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const uniform = (a, b) => a + (b - a) * rand();
 const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
@@ -482,7 +482,7 @@ const mixin = {
       speaker: { pos: null, voice: null, beacon: null, until: chaos ? 0.3 : MU_AFTER_LEVEL, wait: 0.6, phase: 'intro', target: null, line: null, queue: [], lastCall: null, waitSince: 0, pause: 0, loadWait: 0 },
       warnCool: 0, warnNear: false,
       door: null, walk: null, done: false, dead: false, steps: [],
-      clock: chaos ? null : clockFor(museum, count), clockSaid: 0, clockBeep: null, timeUp: false,
+      clock: chaos ? null : clockFor(museum, count) + this._dailyTake('time'),     /* (8.5.0: the Daily Challenge's gold bonus) */ clockSaid: 0, clockBeep: null, timeUp: false,
       levelWait: chaos ? 0 : MU_LEVEL_WAIT_MAX,
       amb: null, tunesMade: memories.map((m) => m.tune),
     };

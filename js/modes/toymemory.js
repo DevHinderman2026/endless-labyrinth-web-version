@@ -118,7 +118,7 @@ export const TM_STAND_INS = {
 export const TM_RECORDINGS = [TM_AMBIENCE, TM_BEACON, TM_OPEN, TM_WRONG, TM_VANISH];
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
 const plural = (n, word, many = word + 's') => (n === 1 ? word : many);
@@ -190,7 +190,7 @@ const mixin = {
     this.arenaLimit = TM_ARENA;
     this.stride = null;
     const tm = this.tm = {
-      run: this.runId, chaos, quota, solved: 0, lives: chaos ? 0 : TM_LIVES,
+      run: this.runId, chaos, quota, solved: 0, lives: chaos ? 0 : TM_LIVES + this._dailyTake('life'),
       phase: 'box', t: 0, box: null, boxes: 0, beacon: null, amb: null,
       toy: null, toyPlays: 0, enemies: [], turn: 0, rounds: 0, turns: [],
       shotT: 0, shots: 0, wrong: 0, missed: 0, dead: false, done: false,

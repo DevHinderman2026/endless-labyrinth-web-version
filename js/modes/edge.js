@@ -176,7 +176,7 @@ export const EDGE_STAND_INS = {
 const RATE = 44100;
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const uniform = (a, b) => a + (b - a) * rand();
 const randint = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
@@ -316,7 +316,7 @@ const mixin = {
     if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
     this.ed = null;
     this._face(0, true);
-    this.timeLeft = ED_START_TIME;
+    this.timeLeft = ED_START_TIME + this._dailyTake('time');     // (8.5.0: a Daily Challenge's gold bonus)
     this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / this._announceStep()) * this._announceStep();
     this.thirtySecAnnounced = this.timeLeft <= 30.0;
     this.lastBeepSecond = -1;

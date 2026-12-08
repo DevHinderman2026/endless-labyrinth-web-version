@@ -208,7 +208,7 @@ export const PK_STAND_INS = {
 export const PK_MACHINE_GAIN = 1.0;             // (8.4.7, Russell: too quiet; as loud as the duck stand's organ, with the recording raised too. 8.4.34, Russell: 3 decibels louder than the organ, raised in its decoded copy: js/audio.js DECODE_GAIN_DB)
 
 // ------------------------------------------------------------------ helpers
-const rand = Math.random;
+const rand = () => Math.random();   // (8.5.0) read afresh each time, so the Daily Challenge can seed it (js/daily.js)
 const uniform = (a, b) => a + (b - a) * rand();
 const choice = (arr) => arr[Math.floor(rand() * arr.length)];
 const plural = (n, word, many = word + 's') => (n === 1 ? word : many);
@@ -290,7 +290,7 @@ const mixin = {
       return;
     }
     if (!chaos) {
-      this.timeLeft = clockFor(park, count);
+      this.timeLeft = clockFor(park, count) + this._dailyTake('time');     // (8.5.0: the Daily Challenge's gold bonus, in the first park)
       pk.clockFull = this.timeLeft;
       if (park >= PK_MACHINE_FROM && rand() < PK_MACHINE_CHANCE) this._pkPlaceMachine();
       this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
