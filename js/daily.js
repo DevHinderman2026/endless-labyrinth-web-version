@@ -323,9 +323,24 @@ export function medalFor(ch, { done, secs = 0, mistakes = 0, halfHealth = false,
 // ------------------------------------------------------------------ results kept on the device
 // Kept in the game's own settings (js/storage.js), so they live with the other scores and go into
 // Score Backups with them: { days: { 'YYYY-MM-DD': { tries, medal } } }.
+// A day's results cleared for every player, once (as js/storage.js resets a board): the day, and the
+// moment of the reset. A save whose own mark for that day is older has that day's tries and medal
+// cleared, and is marked, so it happens once.
+// (8.5.5, Russell, 7 December 2026: the first day's Standard targets changed in 8.5.2, so everyone's
+// tries and medals for that day are cleared: three fresh tries under the new targets.)
+export const DAY_RESETS = { '2026-12-07': Date.UTC(2026, 11, 8, 4, 40, 0) };
+
 export function dailyData(settings) {
-  const d = settings.daily && typeof settings.daily === 'object' ? settings.daily : {};
-  if (!d.days || typeof d.days !== 'object') d.days = {};
+  let d = settings.daily && typeof settings.daily === 'object' ? settings.daily : {};
+  if (!d.days || typeof d.days !== 'object') d = { ...d, days: {} };
+  const marks = d.marks && typeof d.marks === 'object' ? d.marks : {};
+  const stale = Object.entries(DAY_RESETS).filter(([day, at]) => !((Number(marks[day]) || 0) >= at));
+  if (stale.length) {
+    // (A fresh object: see countTry.)
+    const days = { ...d.days }; const newMarks = { ...marks };
+    for (const [day, at] of stale) { delete days[day]; newMarks[day] = at; }
+    d = { ...d, days, marks: newMarks };
+  }
   settings.daily = d;
   return d;
 }
