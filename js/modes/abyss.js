@@ -66,13 +66,10 @@ export const AB_START_TIME = 45.0;              // the clock at the start of a r
 // fifteen seconds, set back to fifteen by every case smashed, never more. Cases appear further away as
 // the run goes on, so in the end the next one is out of reach. (Chaos's Abyss levels keep the chaos clock.)
 export const AB_CASE_CLOCK = 15.0;
-// (8.5.9, Russell, 8 December 2026) Its countdown: the Water Park bucket's bell every second, from fifteen
-// down, with an echo of its own over the open abyss (two softer repeats; the abyss has no room echo);
-// Bella says "10 seconds left." at ten, and counts five, four, three, two, one with the last five bells.
-export const AB_CLOCK_BELL = 'evt_bell_real_6';
-export const AB_CLOCK_BELL_LEVEL = 0.75;
-export const AB_CLOCK_ECHO = [[0.22, 0.35], [0.45, 0.15]];   // [seconds after, loudness] of each repeat
-export const AB_CLOCK_BELL_RING = 0.9;             // seconds a bell rings before the next one fades it
+// Its countdown (8.5.10, Russell, 8 December 2026): quiet from fifteen down; Bella says "10 seconds left."
+// at ten, and over the last five seconds the clock's own countdown beep sounds each second while she counts
+// five, four, three, two, one. (In 8.5.9 the Water Park bucket's bell rang every second from fifteen down;
+// Russell had it removed.)
 export const AB_LIVES = 3;
 // A case's time: always 10 (8.0.2; 6.3.4 to 8.0.1: 10 mostly, sometimes 20).
 // (8.2.11, Russell, 27 November 2026: too much time; he got the clock up to 90 seconds.) A case
@@ -413,7 +410,6 @@ const mixin = {
     // creature waits for its recording to be decoded again.
     for (const [stem, name] of this.abNames) if (name) this.audio.prepare(name, stem === AB_BACKGROUND ? null : `abyss:${stem}`);
     if (this.audio.has(AB_ROAR)) this.audio.prepare(AB_ROAR, `abyss:${AB_ROAR}`);     // (8.5.8) the roar before a smash's charge
-    if (this.audio.has(AB_CLOCK_BELL)) this.audio.prepare(AB_CLOCK_BELL, `abyss:${AB_CLOCK_BELL}`);     // (8.5.9) the case clock's bell
     this.playerPos = [0.0, 0.0];
     this.arenaLimit = 1e9;
     this.stride = null;
@@ -1165,8 +1161,8 @@ const mixin = {
   },
 
   // Everything of the mode stopped and forgotten (a game over, quitting, a chaos stage ending).
-  // (8.5.9) The case clock's countdown, in The Abyss itself (not Chaos's Abyss levels, nor below the
-  // Edge): a bell each second as the clock passes fifteen, fourteen... one; Bella at ten and from five.
+  // The case clock's countdown, in The Abyss itself (not Chaos's Abyss levels, nor below the Edge):
+  // Bella at ten seconds, then the countdown beep and her count each second from five.
   // (game.js _advanceTimer leaves its own countdown beeps to this.)
   _abClockBell() {
     const ab = this.ab;
@@ -1174,27 +1170,13 @@ const mixin = {
     const s = Math.ceil(this.timeLeft);
     if (s === ab.bellSec || s > AB_CASE_CLOCK || s <= 0) return;
     ab.bellSec = s;
-    for (const v of ab.bells || []) { try { v.fadeout(250); } catch (e) { /* gone */ } }
-    ab.bells = [];
-    if (this.audio.has(AB_CLOCK_BELL)) {
-      ab.bells.push(this.audio.play(AB_CLOCK_BELL, { volume: AB_CLOCK_BELL_LEVEL, keep: true }));
-      const run = this.runId; const sec = s;
-      for (const [after, level] of AB_CLOCK_ECHO) {
-        setTimeout(() => {
-          if (this.runId !== run || this.ab !== ab || ab.bellSec !== sec || this.isPaused || this.state !== STATE) return;
-          ab.bells.push(this.audio.play(AB_CLOCK_BELL, { volume: AB_CLOCK_BELL_LEVEL * level, keep: true }));
-        }, after * 1000);
-      }
-    } else this.audio.play('countdown');
     if (s === 10) this.tts.speak('10 seconds left.', { interrupt: true });
-    else if (s <= 5) this.tts.speak(`${s}.`, { interrupt: true });
+    else if (s <= 5) { this.audio.play('countdown'); this.tts.speak(`${s}.`, { interrupt: true }); }
   },
 
   _abStopAll() {
     const ab = this.ab;
     if (!ab) return;
-    for (const v of ab.bells || []) { try { v.stop(); } catch (e) { /* gone */ } }
-    ab.bells = [];
     for (const c of ab.creatures) if (c.voice) { c.voice.stop(); c.voice = null; }
     for (const c of ab.cases) if (c.voice) { c.voice.stop(); c.voice = null; }
     if (ab.amb && ab.amb.voice) ab.amb.voice.stop();
@@ -1207,7 +1189,7 @@ const mixin = {
       ab.lift = null;
     }
     ab.stopped = true;
-    for (const stem of [...AB_THUNDERS, AB_IDLE, AB_GROWL, AB_ROAR, AB_CLOCK_BELL]) this.audio.pins.delete(`abyss:${stem}`);
+    for (const stem of [...AB_THUNDERS, AB_IDLE, AB_GROWL, AB_ROAR]) this.audio.pins.delete(`abyss:${stem}`);
   },
 };
 
@@ -1218,7 +1200,7 @@ const HELP_SECTIONS = [
     { title: 'The Abyss The Creatures', sound: null, desc: 'The creatures are blind, just like you, and they hunt by sound, so they come for you only while you move. Walk, and your steps on the glass are soft: only a creature within about four steps hears them, and it follows the sound, quietly, breathing rather than growling, at your own pace: walk slowly and it creeps slowly, walk quickly and it comes quickly, though always a little slower than you, so if you keep walking you can still leave it behind, and once you are more than four steps from it, it loses you. Run, and your steps are loud: the ones within about twenty steps hear them and charge you, growling, a little slower than you can run. Stop, and they stop hunting you. Until you smash your first case, a creature that has not heard you only wanders the abyss very slowly, in no particular direction, never toward you. From your first case on, it prowls slowly back toward you instead, and stops about ten steps away; there it wanders, and it always turns away before it comes within three steps of you, so a creature that has not heard you can never stumble into you. Ten steps is near enough to hear a case smashed, or your running, but not your walking. Standing still never gets you away from them; it only holds them off, while the clock runs on. A wandering or creeping creature makes a quieter sound and faint footsteps, and it fades quickly as you leave it behind: half as loud about six steps away, a quarter by twelve, and only just heard further off. One charging you growls, with a footstep on the glass for every step it takes, and carries much further. One running to the lightning does not growl: you hear its footsteps and its breathing only. So a growl always means a creature has heard you. The creatures always keep about three steps apart from one another, and a creature that wakes does so fifteen to twenty-five steps from you, never right beside another. You cannot shoot them. If one catches you, you lose a life, and it is thrown far away.' },
     { title: 'The Abyss Lightning', sound: null, desc: 'Lightning is your cover. Every few seconds it strikes somewhere in the abyss, really loud: a thunderclap from where it strikes, while the wind and the hum of the cases dip under it. It lands fifteen to twenty-five steps from you, and every creature within about twenty-five steps of where it lands runs toward it, each to its own spot around the strike, so they spread out instead of crowding into one pack. A creature further from the strike than that stays where it is. None of them ever comes nearer to you on the way: one on the far side of you from the strike runs off away from you instead. For five seconds after a strike your steps are not heard, growing as the run goes on to ten seconds by the twentieth case (since 8.5.8), so that is the moment to move, and a creature running to the lightning cannot catch you, even if it runs right past you. At first it strikes every six to ten seconds; as you smash more cases it comes a little less often, but in The Abyss itself never more than twelve seconds apart (since 8.5.9), so a strike always comes within the time you have for the next case. In Chaos Mode it can be up to twenty-five seconds apart.' },
     { title: 'The Abyss Glass Cases', sound: null, desc: 'A glass case hums where it stands. Three stand around you at a time, and new ones appear further away the more you smash, a step further for every three cases, with no end, so on a long run you walk further for each one; their hum carries further to match, but only one knocks: the nearest, from about fifteen steps away, faster and louder as you close in, so you can turn until the knocking is centred between your ears. The others only hum, more softly, and the knocking moves to another case only when you smash this one or come two steps nearer to another. When you are beside a case and facing it, a bell rings: tap with two fingers to smash it, or press the spacebar. Smashing glass is loud: of the creatures within about ten steps, the nearest three hear it; the nearest roars, and a second later the three charge you for about three seconds, so start running the clear way at the roar. The others carry on wandering. None charge if the lightning\'s cover has not yet run out, so a case is best smashed just after the lightning. Each case gives you time: ten seconds at first, and one second more for every six cases you smash, so fifteen at case thirty and twenty at case sixty, to pay for the longer walks; the voice does not say it. About three cases in ten also hold lightning: as it breaks, lightning strikes somewhere in the abyss and the creatures run to it instead of to you. And about one case in twenty also holds an extra life: you hear the heart, and the voice says it with your lives, such as Extra life, 4 lives. There is no limit to how many lives you can have.' },
-    { title: 'The Abyss Clock, Lives and Score', sound: null, desc: 'Since 8.5.9 the clock is the time you have to reach the next glass case: fifteen seconds, and every case you smash sets it back to fifteen, never more, so you can never build up spare time. Its countdown is the Water Park bucket\'s bell, ringing every second from fifteen down, with an echo over the abyss; at ten seconds the voice says 10 seconds left, and over the last five seconds it counts five, four, three, two, one with the bell. When it runs out, the run is over. You start with three lives, and a rare case gives you another, with no limit; since 8.5.8 they come more often as the run goes on, one case in twenty up to the tenth case, one in fourteen up to the twentieth, and one in ten after that: when the clock runs out, or a creature catches you when you have one life left, the run is over. Ten creatures are awake when you begin, and every five cases you smash, one more wakes, up to twenty. Every three cases, the lightning comes a little less often, never more than twelve seconds apart, and new cases appear a step further away, with no end, so in the end the next case is out of reach in fifteen seconds. Your score is the number of cases you smash, and The Abyss has its own high score board.' },
+    { title: 'The Abyss Clock, Lives and Score', sound: null, desc: 'Since 8.5.9 the clock is the time you have to reach the next glass case: fifteen seconds, and every case you smash sets it back to fifteen, never more, so you can never build up spare time. At ten seconds the voice says 10 seconds left, and over the last five seconds the countdown beeps each second while the voice counts five, four, three, two, one. When it runs out, the run is over. You start with three lives, and a rare case gives you another, with no limit; since 8.5.8 they come more often as the run goes on, one case in twenty up to the tenth case, one in fourteen up to the twentieth, and one in ten after that: when the clock runs out, or a creature catches you when you have one life left, the run is over. Ten creatures are awake when you begin, and every five cases you smash, one more wakes, up to twenty. Every three cases, the lightning comes a little less often, never more than twelve seconds apart, and new cases appear a step further away, with no end, so in the end the next case is out of reach in fifteen seconds. Your score is the number of cases you smash, and The Abyss has its own high score board.' },
     { title: 'The Abyss in Chaos Mode', sound: null, desc: 'Chaos Mode has Abyss levels too. You know you are in one at once: lightning strikes the moment you arrive, so move. There you must smash a set number of cases: three or four the first time in a run, and one more each time after, at most eight. Each case adds five seconds to the chaos clock. When you have smashed enough, the creatures, the cases and the lightning all go, and over the wind of the abyss, which plays on, an exit is heard, the battle exit\'s Morse signal; the chaos clock waits until you walk through it. There a catch costs 25 health from the one health bar of the chaos run (see Chaos Health) instead of a life. There, double tap for the cases smashed, then your health, the clock and the points. Since 8.1.4 these levels follow The Abyss\'s own rules for the creatures, the lightning and the cases, as described above, but keep their own rewards. A fall from the edge of an abyss in Chaos Mode also lands you on an abyss\'s floor, with cases to smash and an elevator back up instead of an exit (see The Edge in Chaos Mode).' },
   ]],
 ];

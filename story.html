@@ -9,7 +9,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0c0f14">
-  <link rel="stylesheet" href="css/site.css?v=8.5.9">
+  <link rel="stylesheet" href="css/site.css?v=8.5.10">
 </head>
 <body>
   <header class="site">
@@ -131,6 +131,11 @@
     <h2 id="storymode">Story Mode</h2>
     <p>Story Mode, version 7.3.0, is the game's own guided tour. Since version 7.4.0 it is a tour of how the game works, told by Bella, twenty-three chapters long since 7.5.0 and twenty-six since 8.2.27: the basics of hearing in 3D, turning, walking and running, then a room for every mode, each with one small task. When a task is done, a door opens, and you find it by ear. Nothing can hurt you there. Well, almost nothing: midway, not everything is so easy.</p>
 
+    <h2 id="balance">Finding the balance</h2>
+    <p>Not every version adds something new. Since late November, a lot of the versions have simply been rebalancing the game: playing each mode again and again, and asking what works for people, what is too difficult, and what is too easy. A change that feels right on paper can be far too hard in my hands, or far too easy, and the only way to know is to play it.</p>
+    <p>The Abyss shows it best. Its clock, its creatures and its lightning have been changed more times than anything else in the game. It began with a few creatures and a clock that grew with every glass case; then the creatures grew to twenty, so many that late in a run I could not outrun them; then the lightning's cover grew and only the nearest creatures charged, and a run went to eighty-six cases before the clock, which had banked far too much time, finally ran out. So now there is no banking: fifteen seconds to reach each case, every time. Each change showed me something the last one had hidden.</p>
+    <p>The Abyss is not alone. Wizard, The Cursed Park, Tower Mode, Ultimate Mode and the Daily Challenge's medal targets have all been through the same, and some high score boards have been reset along the way, so that a new score is never measured against an old one made under easier rules. Rebalancing is slow, and it is never really finished, but it is how the game becomes fair to someone playing it for the first time, and still a challenge for someone who has played it every day.</p>
+
     <h2 id="how">How I make the game</h2>
     <p>Endless Labyrinth is AI assisted, and I am open about how. I am the designer and the tester. Claude writes the code. I have worked this way since the game's first days, when its first version was made in Gemini, and over time it has become a method.</p>
 
@@ -188,6 +193,8 @@
       <dt>23 November 2026</dt><dd>Web version 7.0.0: Water Park, web only, and a water park in Chaos Mode; and the static, traced to the sound being converted to the phone's rate, fixed at its source. Later that day, versions 7.1.0 to 7.1.5: the duck stand, a Refresh button, and a second cause of the static, the 3D sounds' directions worked out far more often than needed while turning, fixed. Then version 7.2.0: The Museum, web only, and museums in Chaos Mode.</dd>
       <dt>25 November 2026</dt><dd>Web version 7.3.0: Story Mode, a guided tour told by Bella; in version 7.4.0 it became a tour of how the game works, and in 7.5.0, twenty-three chapters long and first on the main menu. Web version 8.0.0: The Edge, a sub mode of The Abyss, web only, and Edge levels in Chaos Mode.</dd>
       <dt>3 December 2026</dt><dd>Windows version 4.0.0: every change of the website up to web version 8.2.30 comes to the Windows game, which is now completely up to date with the website. Web version 8.2.31 says so.</dd>
+      <dt>7 December 2026</dt><dd>Web versions 8.5.0 to 8.5.7: the Daily Challenge, one task a day for everyone, with medals, twists and streaks; a Mode Finder, an Achievements page and a search for the Help page; and a reorganized home page.</dd>
+      <dt>8 December 2026</dt><dd>Web versions 8.5.8 to 8.5.10: The Abyss rebalanced, ending with fifteen seconds to reach each glass case.</dd>
     </dl>
 
     <h2 id="sources">Sources</h2>
@@ -208,80 +215,80 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/accessibility.js": "./js/accessibility.js?v=8.5.9",
-      "./js/achievements.js": "./js/achievements.js?v=8.5.9",
-      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=8.5.9",
-      "./js/audio.js": "./js/audio.js?v=8.5.9",
-      "./js/backup.js": "./js/backup.js?v=8.5.9",
-      "./js/backups-page.js": "./js/backups-page.js?v=8.5.9",
-      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.5.9",
-      "./js/bella-words.js": "./js/bella-words.js?v=8.5.9",
-      "./js/braille.js": "./js/braille.js?v=8.5.9",
-      "./js/calendar.js": "./js/calendar.js?v=8.5.9",
-      "./js/daily-page.js": "./js/daily-page.js?v=8.5.9",
-      "./js/daily-run.js": "./js/daily-run.js?v=8.5.9",
-      "./js/daily.js": "./js/daily.js?v=8.5.9",
-      "./js/device.js": "./js/device.js?v=8.5.9",
-      "./js/display.js": "./js/display.js?v=8.5.9",
-      "./js/game.js": "./js/game.js?v=8.5.9",
-      "./js/gestures.js": "./js/gestures.js?v=8.5.9",
-      "./js/help-data.js": "./js/help-data.js?v=8.5.9",
-      "./js/help-page.js": "./js/help-page.js?v=8.5.9",
-      "./js/keywords.js": "./js/keywords.js?v=8.5.9",
-      "./js/main.js": "./js/main.js?v=8.5.9",
-      "./js/modefinder.js": "./js/modefinder.js?v=8.5.9",
-      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.5.9",
-      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.5.9",
-      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=8.5.9",
-      "./js/modes/driving.js": "./js/modes/driving.js?v=8.5.9",
-      "./js/modes/edge.js": "./js/modes/edge.js?v=8.5.9",
-      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.5.9",
-      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.5.9",
-      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.5.9",
-      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.5.9",
-      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.5.9",
-      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.5.9",
-      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.5.9",
-      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.5.9",
-      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.5.9",
-      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.5.9",
-      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.5.9",
-      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.5.9",
-      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.5.9",
-      "./js/modes/events.js": "./js/modes/events.js?v=8.5.9",
-      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.5.9",
-      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.5.9",
-      "./js/modes/index.js": "./js/modes/index.js?v=8.5.9",
-      "./js/modes/island.js": "./js/modes/island.js?v=8.5.9",
-      "./js/modes/museum.js": "./js/modes/museum.js?v=8.5.9",
-      "./js/modes/park.js": "./js/modes/park.js?v=8.5.9",
-      "./js/modes/story.js": "./js/modes/story.js?v=8.5.9",
-      "./js/modes/tower.js": "./js/modes/tower.js?v=8.5.9",
-      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.5.9",
-      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.5.9",
-      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.5.9",
-      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.5.9",
-      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.5.9",
-      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.5.9",
-      "./js/modes/wizard.js": "./js/modes/wizard.js?v=8.5.9",
-      "./js/packs.js": "./js/packs.js?v=8.5.9",
-      "./js/play-guard.js": "./js/play-guard.js?v=8.5.9",
-      "./js/site.js": "./js/site.js?v=8.5.9",
-      "./js/sound-rules.js": "./js/sound-rules.js?v=8.5.9",
-      "./js/speech.js": "./js/speech.js?v=8.5.9",
-      "./js/stats.js": "./js/stats.js?v=8.5.9",
-      "./js/storage.js": "./js/storage.js?v=8.5.9",
-      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.5.9",
-      "./js/turning.js": "./js/turning.js?v=8.5.9",
-      "./js/update-alert.js": "./js/update-alert.js?v=8.5.9",
-      "./js/version.js": "./js/version.js?v=8.5.9",
-      "./js/voice-text.js": "./js/voice-text.js?v=8.5.9",
-      "./js/voice.js": "./js/voice.js?v=8.5.9",
-      "./js/wetworker.js": "./js/wetworker.js?v=8.5.9"
+      "./js/accessibility.js": "./js/accessibility.js?v=8.5.10",
+      "./js/achievements.js": "./js/achievements.js?v=8.5.10",
+      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=8.5.10",
+      "./js/audio.js": "./js/audio.js?v=8.5.10",
+      "./js/backup.js": "./js/backup.js?v=8.5.10",
+      "./js/backups-page.js": "./js/backups-page.js?v=8.5.10",
+      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.5.10",
+      "./js/bella-words.js": "./js/bella-words.js?v=8.5.10",
+      "./js/braille.js": "./js/braille.js?v=8.5.10",
+      "./js/calendar.js": "./js/calendar.js?v=8.5.10",
+      "./js/daily-page.js": "./js/daily-page.js?v=8.5.10",
+      "./js/daily-run.js": "./js/daily-run.js?v=8.5.10",
+      "./js/daily.js": "./js/daily.js?v=8.5.10",
+      "./js/device.js": "./js/device.js?v=8.5.10",
+      "./js/display.js": "./js/display.js?v=8.5.10",
+      "./js/game.js": "./js/game.js?v=8.5.10",
+      "./js/gestures.js": "./js/gestures.js?v=8.5.10",
+      "./js/help-data.js": "./js/help-data.js?v=8.5.10",
+      "./js/help-page.js": "./js/help-page.js?v=8.5.10",
+      "./js/keywords.js": "./js/keywords.js?v=8.5.10",
+      "./js/main.js": "./js/main.js?v=8.5.10",
+      "./js/modefinder.js": "./js/modefinder.js?v=8.5.10",
+      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.5.10",
+      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.5.10",
+      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=8.5.10",
+      "./js/modes/driving.js": "./js/modes/driving.js?v=8.5.10",
+      "./js/modes/edge.js": "./js/modes/edge.js?v=8.5.10",
+      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.5.10",
+      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.5.10",
+      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.5.10",
+      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.5.10",
+      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.5.10",
+      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.5.10",
+      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.5.10",
+      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.5.10",
+      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.5.10",
+      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.5.10",
+      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.5.10",
+      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.5.10",
+      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.5.10",
+      "./js/modes/events.js": "./js/modes/events.js?v=8.5.10",
+      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.5.10",
+      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.5.10",
+      "./js/modes/index.js": "./js/modes/index.js?v=8.5.10",
+      "./js/modes/island.js": "./js/modes/island.js?v=8.5.10",
+      "./js/modes/museum.js": "./js/modes/museum.js?v=8.5.10",
+      "./js/modes/park.js": "./js/modes/park.js?v=8.5.10",
+      "./js/modes/story.js": "./js/modes/story.js?v=8.5.10",
+      "./js/modes/tower.js": "./js/modes/tower.js?v=8.5.10",
+      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.5.10",
+      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.5.10",
+      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.5.10",
+      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.5.10",
+      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.5.10",
+      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.5.10",
+      "./js/modes/wizard.js": "./js/modes/wizard.js?v=8.5.10",
+      "./js/packs.js": "./js/packs.js?v=8.5.10",
+      "./js/play-guard.js": "./js/play-guard.js?v=8.5.10",
+      "./js/site.js": "./js/site.js?v=8.5.10",
+      "./js/sound-rules.js": "./js/sound-rules.js?v=8.5.10",
+      "./js/speech.js": "./js/speech.js?v=8.5.10",
+      "./js/stats.js": "./js/stats.js?v=8.5.10",
+      "./js/storage.js": "./js/storage.js?v=8.5.10",
+      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.5.10",
+      "./js/turning.js": "./js/turning.js?v=8.5.10",
+      "./js/update-alert.js": "./js/update-alert.js?v=8.5.10",
+      "./js/version.js": "./js/version.js?v=8.5.10",
+      "./js/voice-text.js": "./js/voice-text.js?v=8.5.10",
+      "./js/voice.js": "./js/voice.js?v=8.5.10",
+      "./js/wetworker.js": "./js/wetworker.js?v=8.5.10"
     }
   }
   </script>
   <!-- end of versions -->
-  <script type="module" src="js/site.js?v=8.5.9"></script>
+  <script type="module" src="js/site.js?v=8.5.10"></script>
 </body>
 </html>

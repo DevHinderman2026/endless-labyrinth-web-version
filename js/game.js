@@ -1051,7 +1051,7 @@ export class Game {
       this.thirtySecAnnounced = true;
     }
     const currentSec = Math.trunc(this.timeLeft);
-    // (8.5.9) The Abyss itself counts its fifteen-second case clock down with its own bell (abyss.js _abClockBell).
+    // (8.5.9, 8.5.10) The Abyss itself counts its fifteen-second case clock down its own way (abyss.js _abClockBell).
     const ownBell = this.state === 'abyss' && this.ab && !this.ab.chaos && !this.ab.below;
     if (this.timeLeft <= 15.0 && this.timeLeft > 0 && currentSec !== this.lastBeepSecond && !ownBell) {
       this.lastBeepSecond = currentSec;
