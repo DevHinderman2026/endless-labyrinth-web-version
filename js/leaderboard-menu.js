@@ -23,11 +23,19 @@ export const APPLAUSE_GAP = 0.3;     // seconds from the end of the pen to the a
 
 export const LB_HOW = 'How it works. Every Chaos Mode score counts. Each week runs from Sunday to Saturday, Eastern time, '
   + 'and each player\'s best score of the week is on the board, under the friendly name the game gives your browser, such as Brave Otter 27: the same name as in the website\'s chat. '
-  + 'After the week, the developer checks the best score and signs the result. The winner gets a reward in every run for the whole of the next week, except in the Daily Challenge, events and Story Mode: '
-  + 'the rewards take turns, week by week, between extra health, extra ammo and extra time. Everyone hears the winner announced, once, the first time on the main menu after the result is signed. '
+  + 'After the week, the developer checks the best score and signs the result. The winner\'s reward is not only for Chaos Mode: it works in every mode, at the start of every run, for the whole of the next week, '
+  + 'except in the Daily Challenge, events and Story Mode. The rewards take turns, week by week, and each reaches only the modes it names: the next three lines say which. '
+  + 'Everyone hears the winner announced, once, the first time on the main menu after the result is signed. '
   + 'Each finished Chaos Mode run, Daily Challenge try and event run sends its score, how long it lasted and a random number that stands for your browser, and nothing else about you. '
   + 'To send nothing, turn Leaderboards off in Settings. Scores are kept for four weeks, or thirty days for the Daily Challenge and events. '
   + 'The Leaderboards page and the Privacy Policy on the website say more.';
+
+// (8.9.6, Russell: "it's very vague") Exactly where each reward reaches, said after How it works.
+export const LB_REWARD_LINES = [
+  'Extra health weeks: 25 percent more health at the start in Tower Mode, Ultimate Mode and Chaos Mode, and one extra life in Find the Voice, The Abyss, The Cursed Park, Wizard and Toy Memory. Other modes play as usual that week.',
+  'Extra ammo weeks: 50 percent more ammo at the start in Battle Mode, Driving Mode, Island Mode, Ultimate Mode and Chaos Mode, and 50 percent more lightning shots in The Cursed Park and Wizard. Other modes play as usual that week.',
+  'Extra time weeks: 30 extra seconds on the starting clock in Standard Mode, Battle Mode, Driving Mode, Volcanic Caves, The Edge and Chaos Mode, and on the first clock of a run in Tower Mode (its first floor), Water Park (its first park), The Abyss (its first case) and The Museum (its first museum). Other modes play as usual that week.',
+];
 
 export const mixin = {
   // ---------------------------------------------------------------- the setting
@@ -171,6 +179,7 @@ export const mixin = {
       add(line);
     }
     add(LB_HOW);
+    for (const line of LB_REWARD_LINES) add(line);
     add('Back to the main menu.', 'back');
     this.lbLines = lines; this.lbItems = items;
     if (this.lbIndex >= lines.length) this.lbIndex = 0;

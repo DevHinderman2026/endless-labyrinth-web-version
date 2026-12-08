@@ -92,7 +92,11 @@ await page.goto(base + '/terms.html');
   check(/sends its score, how long it lasted and a random identifier/.test(text) && /while it is off, nothing is sent/.test(text), 'the Leaderboards: what each run sends, and the setting');
   check(/four weeks after the week of a weekly board/.test(text) && /thirty days after the day of a Daily Challenge board or the end of an Event/.test(text) && /kept there permanently/.test(text), 'the Leaderboards: kept four weeks or thirty days; signed results kept for good');
   check(/script, a bot or any other automated means/.test(text) && /removed or passed over/.test(text) && /keep a browser off the Leaderboards/.test(text), 'the Leaderboards: cheating rules, removal and barring');
-  check(/one extra life where a mode has lives, and otherwise 25 percent more starting health; 50 percent more starting ammo; or 30 extra seconds on the starting clock/.test(text) && /except in the Daily Challenge/.test(text), 'the Leaderboards: the weekly winner\'s reward');
+  check(/in every mode of the Web Game, and not in Chaos Mode alone/.test(text) && /except in the Daily Challenge/.test(text)
+    && /25 percent more starting health in Tower Mode, Ultimate Mode and Chaos Mode, and one extra life in Find the Voice, The Abyss, The Cursed Park, Wizard and Toy Memory/.test(text)
+    && /50 percent more starting ammo in Battle Mode, Driving Mode, Island Mode, Ultimate Mode and Chaos Mode/.test(text)
+    && /30 extra seconds on the starting clock in Standard Mode, Battle Mode, Driving Mode, Volcanic Caves, The Edge and Chaos Mode/.test(text)
+    && /A mode not named for a week's reward is unchanged that week/.test(text), 'the Leaderboards: the weekly winner\'s reward, in every mode, and exactly which modes each reward reaches (8.9.6)');
   check(/every player hears it announced once/.test(text) && /shows its best player as soon as they score/.test(text) && /may remove any entry from any board/.test(text), 'the Leaderboards: the ceremony, event boards, removal');
   check(!/from the Website, through his developer tools|published from the website/i.test(text), 'events are not said to be published from the website');
   check(q.some((t) => /leaderboards work/.test(t)), 'a common question explains the leaderboards');

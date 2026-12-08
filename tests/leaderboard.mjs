@@ -290,6 +290,8 @@ check(/^This week, from Sunday \d+ \w+ to Saturday \d+ \w+: 3 players\.$/.test(w
 check(win.lines[1] === 'First place: Quick Fox 40, 900 points.' && win.lines[2] === 'Second place: Brave Otter 27, 500 points. That is you.' && win.lines[3] === 'Third place: Russell Hinderman, the developer, 120 points.', 'the top places, with names, yours and the developer\'s: ' + win.lines.slice(1, 4).join(' | '));
 check(win.lines.includes('Your best this week: 500 points, place 2 of 3.'), 'your own best this week, and your place');
 check(win.lines.some((l) => l.startsWith('Last week\'s winner: Brave Otter 27, with 2345 points.') && l.includes('30 extra seconds') && l.includes('That is you!')), 'last week\'s signed winner, the reward, and that it is you');
+check(['Extra health weeks: 25 percent more health at the start in Tower Mode', 'Extra ammo weeks: 50 percent more ammo at the start in Battle Mode', 'Extra time weeks: 30 extra seconds on the starting clock in Standard Mode'].every((s, i) => win.lines[win.lines.findIndex((l) => l.startsWith('How it works.')) + 1 + i].startsWith(s))
+  && win.lines.some((l) => /not only for Chaos Mode: it works in every mode/.test(l)), 'How it works says the reward is for every mode, then one line for each reward naming its modes (8.9.6)');
 check(win.lines.includes('Replay the ceremony.') && win.lines.some((l) => l.startsWith('How it works.')) && win.lines[win.lines.length - 1] === 'Back to the main menu.', 'Replay the ceremony, how it works, and the way back');
 check(win.replay.some((s) => /^Congratulations!/.test(s)), 'Replay the ceremony plays it again');
 check(win.state === 'menu' && win.at === 'weekly', 'Back returns to the main menu, on Weekly Leaderboard');
