@@ -27,7 +27,7 @@ for (const pg of ['index.html', 'story.html']) {
   check(await page.locator('footer.site nav.share button', { hasText: 'Copy the link' }).count() === 1, `${pg}: a Copy the link button`);
 }
 // Web 1.1.1: from a link to a section, the page itself is shared, not the section.
-await page.goto(base + '/terms.html#s22');
+await page.goto(base + '/terms.html#s5');
 {
   const fb = await page.locator('footer.site nav.share a').first().getAttribute('href');
   check(fb === `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(base + '/terms.html')}`, `a section link shares the page itself: ${decodeURIComponent(fb.split('u=')[1])}`);
