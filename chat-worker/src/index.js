@@ -1,4 +1,4 @@
-// The Endless Labyrinth chat on Cloudflare (web 8.7.0): the Worker that answers the website, and the
+// The Endless Labyrinth chat on Cloudflare (web 8.7.0; leaderboards, 8.9.0): the Worker that answers the website, and the
 // one Durable Object that is the chat room. The room's rules are all in src/room.js.
 //
 // The Worker itself does very little: it checks where a request comes from and how big it is, hands
@@ -11,7 +11,15 @@
 //   POST /hello  { d }        a visitor arrives: the name the room gives them
 //   POST /say    { d, text }  a message (with key: the developer's)
 //   POST /dev    { key, action, ... }   the developer's tools
-// The developer's passphrase is the secret DEV_KEY, set in Cloudflare by Russell alone.
+// (8.9.0) The leaderboards (src/leaderboard.js):
+//   POST /lb/start  { d, board, day | event }                  a run begins: its ticket
+//   POST /lb/score  { d, ticket, board, result, seal, key? }   a run's result
+//   GET  /lb/chaos?week=  /lb/daily?day=  /lb/event?event=     a board (with &d=, that browser's place)
+//   GET  /lb/list?board=...                                    the top hundred with entry ids
+//   POST /lb/remove  a removal signed with the developer's event key (the Windows Event Maker, on his
+//                    computer: a program sends no Origin; the signature guards it, not a passphrase)
+// The developer's passphrase is the secret DEV_KEY, set in Cloudflare by Russell alone. The Worker holds
+// no other secret: it checks event signatures with the public key both games carry.
 
 import { DurableObject } from 'cloudflare:workers';
 import { Room } from './room.js';
@@ -19,7 +27,7 @@ import { Room } from './room.js';
 // The website's own address, and a computer's own for the tests.
 const SITE = 'https://devhinderman2026.github.io';
 const BODY_MAX = 4000;       // bytes of a request's body
-const VERSION = '8.8.0';      // the website version this program was last changed in
+const VERSION = '8.9.0';      // the website version this program was last changed in
 
 export class ChatRoom extends DurableObject {
   constructor(ctx, env) {
@@ -88,13 +96,15 @@ export default {
         : k && typeof k.get === 'function' ? 'set, from the Secrets Store' : k === undefined ? 'not set' : `given, but as ${typeof k}, not text`;
       return answer(200, { ok: true, what: 'The Endless Labyrinth chat. See the Chat page of the website.', version: VERSION, passphrase }, from);
     }
-    // Only the website's own pages may post (a browser says where a request comes from).
-    if (request.method === 'POST' && !allowed(origin, env)) return answer(403, { ok: false, why: 'origin', say: 'The chat can only be used from the Endless Labyrinth website.' }, from);
+    // Only the website's own pages may post (a browser says where a request comes from). (8.9.0) The one
+    // exception is a signed removal from the leaderboards, sent by the Windows Event Maker, which sends no
+    // Origin: its signature with the developer's event key guards it.
+    if (request.method === 'POST' && !allowed(origin, env) && url.pathname !== '/lb/remove') return answer(403, { ok: false, why: 'origin', say: 'The chat can only be used from the Endless Labyrinth website.' }, from);
     if (request.method !== 'GET' && request.method !== 'POST') return answer(405, { ok: false, why: 'method', say: 'That is not something the chat can do.' }, from);
 
-    let body = null;
+    let body = null; let raw = '';
     if (request.method === 'POST') {
-      const raw = await request.text();
+      raw = await request.text();
       if (raw.length > BODY_MAX) return answer(413, { ok: false, why: 'long', say: 'That is too long.' }, from);
       try { body = JSON.parse(raw); } catch (e) { body = null; }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return answer(400, { ok: false, why: 'body', say: 'The chat could not read that.' }, from);
@@ -106,6 +116,8 @@ export default {
         method: request.method,
         path: url.pathname,
         since: url.searchParams.get('since') || '0',
+        query: Object.fromEntries(url.searchParams),
+        raw: url.pathname === '/lb/remove' ? raw : undefined,     // (8.9.0) the signed text, read as Python reads it
         body,
         ip: request.headers.get('CF-Connecting-IP') || '',
       });

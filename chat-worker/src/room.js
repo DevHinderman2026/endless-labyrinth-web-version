@@ -22,8 +22,12 @@
 // - No IP address is ever stored: only a one-way scramble of it, made with a secret the room made
 //   for itself, used to limit pace and to mute; it goes with the message it came with. A mute
 //   lapses after thirty days.
+// - (8.9.0) The leaderboards (src/leaderboard.js) live in this same room: the same database and salt,
+//   so a player's leaderboard name is their chat name.
 
 import { checkMessage, wordsOf } from './filter.js';
+import { Boards } from './leaderboard.js';
+import { EVENT_KEY_HEX } from './ed25519.js';
 
 export const LIMITS = {
   KEEP_MS: 7 * 86400e3,        // a message's life, until the developer chooses another (KEEP_CHOICES)
@@ -94,10 +98,14 @@ const refuse = (status, why, say) => reply(status, { ok: false, why, say });
 export class Room {
   // sql(query, ...values): runs one statement and returns its rows, as objects (none for a change).
   // devKey(): the developer's passphrase as Cloudflare holds it, or '' if it has not been set.
-  constructor({ sql, devKey, now = () => Date.now() }) {
+  // (8.9.0) fetch: how the room reads event files from GitHub, to check an event score (the tests give
+  // a stand-in).
+  constructor({ sql, devKey, now = () => Date.now(), fetch = (...a) => globalThis.fetch(...a) }) {
     this.sql = sql;
     this.devKey = devKey;
     this.now = now;
+    this.fetch = fetch;
+    this.eventKeyHex = EVENT_KEY_HEX;      // the developer's public event key (the tests give their own)
     for (const q of SCHEMA) sql(q);
     for (const col of ANN_COLUMNS) { try { sql(`ALTER TABLE announcements ADD COLUMN ${col}`); } catch (e) { /* there already */ } }
     // (Announcements from before 8.8.0 keep their order: newest first.)
@@ -114,6 +122,8 @@ export class Room {
     this.words = sql('SELECT w FROM words').map((r) => r.w);
     this._loadAnnouncements();
     this.lastPrune = 0;
+    // (8.9.0) The leaderboards.
+    this.boards = new Boards(this);
   }
 
   _set(k, v) {
@@ -184,6 +194,7 @@ export class Room {
       if (method === 'POST' && path === '/hello') return await this.hello(req.body || {});
       if (method === 'POST' && path === '/say') return await this.say(req.body || {}, req.ip || '');
       if (method === 'POST' && path === '/dev') return await this.dev(req.body || {}, req.ip || '');
+      if (path.startsWith('/lb/')) return await this.boards.handle(req);
       return refuse(404, 'nothing', 'There is nothing at that address.');
     } catch (e) {
       return refuse(500, 'error', 'The chat had a problem. Please try again.');

@@ -16,22 +16,31 @@ export async function resolve(specifier, context, next) {
 
 const worker = await import('../chat-worker/src/index.js');
 
-export function makeChat({ devKey = 'correct horse battery staple', start = Date.UTC(2026, 11, 8, 12, 0, 0) } = {}) {
+// (8.9.0) fetch: a stand-in for the network (GitHub's event files), never the real one; eventKeyHex:
+// the public event key the room trusts (a test key).
+export function makeChat({ devKey = 'correct horse battery staple', start = Date.UTC(2026, 11, 8, 12, 0, 0), fetch = null, eventKeyHex = null } = {}) {
   const db = new DatabaseSync(':memory:');
   const ctx = { storage: { sql: { exec: (query, ...values) => { const rows = db.prepare(query).all(...values); return { toArray: () => rows.map((r) => ({ ...r })) }; } } } };
   const env = { ROOM: null };
   if (devKey) env.DEV_KEY = devKey;
-  let room = new worker.ChatRoom(ctx, env);
   const clock = { t: start };
-  room.room.now = () => clock.t;
+  const noNetwork = async (url) => { throw new Error(`no network in the tests: ${url}`); };
+  const fit = (r) => {
+    r.room.now = () => clock.t;
+    r.room.fetch = (...a) => (fetch || noNetwork)(...a);
+    if (eventKeyHex) r.room.eventKeyHex = eventKeyHex;
+    return r;
+  };
+  let room = fit(new worker.ChatRoom(ctx, env));
   env.ROOM = { idFromName: (n) => n, get: () => room };
   const SITE = 'https://devhinderman2026.github.io';
   return {
     env, clock, db,
     get room() { return room.room; },
     // The room put to sleep and woken again, as Cloudflare does: its memory gone, its database kept.
-    wake() { room = new worker.ChatRoom(ctx, env); room.room.now = () => clock.t; },
+    wake() { room = fit(new worker.ChatRoom(ctx, env)); },
     fetch: (request) => worker.default.fetch(request, env),
+    setFetch(f) { fetch = f; },
     async get(path, { origin = SITE } = {}) {
       const r = await worker.default.fetch(new Request('https://chat.test' + path, { headers: origin ? { Origin: origin } : {} }), env);
       return { status: r.status, headers: r.headers, body: await r.json() };
