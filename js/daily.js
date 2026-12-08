@@ -283,7 +283,12 @@ export function dayResult(settings, day) {
   return { tries: Math.max(0, Math.min(TRIES, Number(r && r.tries) || 0)), medal: Math.max(0, Math.min(3, Number(r && r.medal) || 0)) };
 }
 
-export function triesLeft(settings, day) { return Math.max(0, TRIES - dayResult(settings, day).tries); }
+// (8.5.3, Russell: gold is the top medal, so a day with gold has no more tries; it also keeps the
+// next day's bonus from being won by replaying the same layout.)
+export function triesLeft(settings, day) {
+  const r = dayResult(settings, day);
+  return r.medal === 3 ? 0 : Math.max(0, TRIES - r.tries);
+}
 
 // A try begins: counted at once, so quitting it still uses it.
 export function countTry(settings, day) {

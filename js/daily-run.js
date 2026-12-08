@@ -109,9 +109,8 @@ export const DailyRun = {
       DAILY_START[ch.key](this);
     }
     d.started = true;
-    const intro = `Daily Challenge, try ${words(d.tryNo)} of three. ${ch.task}`
-      + (d.bonus && ch.kind === 'mode' && ch.bonus ? ` Your gold yesterday gives you ${BONUS_WORDS[ch.bonus]}.` : '');
-    this.tts.speak(intro, { interrupt: false });
+    // (8.5.3, Russell) Nothing is said of the task as the try begins: the screen, read with the screen
+    // reader on, has already said it, and the bonus.
     return true;
   },
 
@@ -136,8 +135,8 @@ export const DailyRun = {
         d.hasLives = kinds(this.ev).some((k) => k.count > 0) || eventLives(this) > (Number(this.evLives) || 0);
         if (d.bonus && !d.bonusUsed) {
           d.bonusUsed = true;
-          if (d.hasLives) { this.evLives = (Number(this.evLives) || 1) + 1; this.tts.speak(`Your gold yesterday gives you ${BONUS_WORDS.life}.`, { interrupt: false }); }
-          else if (this.evClock) { this.timeLeft += 30; this.tts.speak(`Your gold yesterday gives you ${BONUS_WORDS.time}.`, { interrupt: false }); }
+          if (d.hasLives) this.evLives = (Number(this.evLives) || 1) + 1;
+          else if (this.evClock) this.timeLeft += 30;
         }
         d.startLives = eventLives(this);
         d.last = d.startLives;
@@ -220,7 +219,8 @@ export const DailyRun = {
     else if (before && medal > before) msg += `That beats your ${MEDALS[before]} from earlier today. `;
     const run = streak(settings, ch.day);
     if (run > 1) msg += `Streak: ${words(run)} days in a row. `;
-    msg += left ? `${left === 1 ? 'One try' : `${words(left).charAt(0).toUpperCase() + words(left).slice(1)} tries`} left today. ` : 'No tries left today; a new challenge comes at midnight, Eastern time. ';
+    if (medal === 3 || before === 3) msg += 'You have gold today, so the challenge is done until tomorrow. ';
+    else msg += left ? `${left === 1 ? 'One try' : `${words(left).charAt(0).toUpperCase() + words(left).slice(1)} tries`} left today. ` : 'No tries left today; a new challenge comes at midnight, Eastern time. ';
     msg += 'Double tap to return to the Daily Challenge.';
     this.tts.speak(msg);
   },

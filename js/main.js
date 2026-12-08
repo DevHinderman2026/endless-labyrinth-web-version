@@ -351,7 +351,7 @@ function fillDaily() {
   info.append(ul);
   info.append(el('h3', 'How it works'));
   info.append(el('p', `Everyone gets the same challenge today, starting in the same layout. You have ${words(TRIES)} tries, and your best medal counts. `
-    + 'A try counts from the moment it starts, even if you quit it. The challenge ends the moment you complete the task, or fail it. '
+    + 'A try counts from the moment it starts, even if you quit it. Earn gold, and the challenge is done for the day. The challenge ends the moment you complete the task, or fail it. '
     + 'Pause, help and quitting work as in any run. A gold medal gives you a small bonus in the next day\'s challenge. '
     + `A new challenge comes at midnight, Eastern time, in ${timeWords(Math.round(secondsToNextDay() / 60) * 60)}.`));
   if (ch.kind === 'mission') {
@@ -359,7 +359,8 @@ function fillDaily() {
     if (how) { info.append(el('h3', `About ${ch.title}`)); info.append(el('p', how)); }
   }
   info.append(el('h3', 'You today'));
-  info.append(el('p', `Tries left: ${words(left)} of ${words(TRIES)}. `
+  info.append(el('p', r.medal === 3 ? 'You earned gold today, so today\'s challenge is done. Come back after midnight, Eastern time, for a new one.'
+    : `Tries left: ${words(left)} of ${words(TRIES)}. `
     + (r.medal ? `Best medal today: ${MEDALS[r.medal]}.` : r.tries ? 'No medal yet today.' : 'Not played yet today.')));
   const run = streak(settings, day);
   info.append(el('p', `Streak: ${run ? `${words(run)} ${run === 1 ? 'day' : 'days'} in a row with a medal` : 'none yet'}.`));
@@ -369,7 +370,7 @@ function fillDaily() {
   }
   const btn = $('daily-start');
   btn.disabled = left <= 0;
-  btn.textContent = left <= 0 ? 'No tries left today' : 'Start the challenge';
+  btn.textContent = r.medal === 3 ? 'Gold earned today' : left <= 0 ? 'No tries left today' : 'Start the challenge';
   return ch;
 }
 
