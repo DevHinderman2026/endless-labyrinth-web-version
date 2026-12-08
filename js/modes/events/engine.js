@@ -421,6 +421,7 @@ export const EngineMixin = {
         return;
       }
       this.evPreparing = null;
+      if (!this.daily && this._lbRunStart) this._lbRunStart('event', { event: ev.id });     // (8.9.0) the event's board: a ticket for this run
       this.startEvent(ev);
     });
   },
@@ -1641,6 +1642,7 @@ export const EngineMixin = {
     this._evFinishing = true;
     this.triggerGameOver();
     this._evFinishing = false;
+    if (!this.daily && this._lbEventEnd) this._lbEventEnd();     // (8.9.0) the run's points to the event's board (nothing is said of it)
   },
 
   _eventFinishMessage() {

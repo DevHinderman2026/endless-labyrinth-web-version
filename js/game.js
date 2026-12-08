@@ -6,6 +6,7 @@ import { apartFrom, nearestOf } from './ammo-spacing.js';
 import { HELP as BASE_HELP } from './help-data.js';
 import { MODES } from './modes/index.js';
 import { DailyRun } from './daily-run.js';     // (8.5.0) the Daily Challenge's run
+import { mixin as LB_MIXIN, startLeaderboard, LB_STATE } from './leaderboard-menu.js';     // (8.9.0) the leaderboards
 import { RATES } from './speech.js';
 import { keyboardDevice, windowsOnly } from './device.js';
 import { HIT_REACTIONS, HIT_REACT_LEVEL, HIT_REACT_AFTER } from './modes/ultimate.js';
@@ -569,7 +570,7 @@ export class Game {
     return {
       classic: { label: 'Classic Modes', count: 'modes', keys: ['standard', 'battle', 'drive', 'tower', 'island', 'park'] },
       dark: { label: 'Dark Modes', count: 'modes', keys: ['findvoice', 'abyss', 'cursed', 'museum'] },
-      settings: { label: 'Settings', count: 'settings', keys: ['rate', ...practice, ...windows] },
+      settings: { label: 'Settings', count: 'settings', keys: ['rate', 'leaderboards', ...practice, ...windows] },     // (8.9.0: Leaderboards, on or off)
     };
   }
 
@@ -580,21 +581,21 @@ export class Game {
     // (A mode not placed in a group, should one ever be added without one: before High Scores.)
     const other = items.map((i) => i.key).filter((k) => !known.has(k));
     const has = (k) => items.some((i) => i.key === k);
-    return [...['story'].filter(has), 'classic', 'dark', ...['ultimate', 'chaos', 'events', 'event_score'].filter(has), ...other, 'scores', 'settings', 'leave'];
+    return [...['story'].filter(has), 'classic', 'dark', ...['ultimate', 'chaos', 'events', 'event_score'].filter(has), ...other, 'scores', 'weekly', 'settings', 'leave'];     // (8.9.0: the Weekly Leaderboard)
   }
 
   _menuKeys() {
     const g = this.menuGroup && this._menuGroups()[this.menuGroup];
     if (!g) return this._menuTop();
     const have = new Set(this._menuItems().map((i) => i.key));
-    return [...g.keys.filter((k) => have.has(k) || ['standard', 'battle', 'rate', 'practice', 'speech', 'keytest'].includes(k)), 'back'];
+    return [...g.keys.filter((k) => have.has(k) || ['standard', 'battle', 'rate', 'leaderboards', 'practice', 'speech', 'keytest'].includes(k)), 'back'];
   }
 
   // Every item of the main menu in order, each group's items in its place (the tests).
   _menuAllKeys() {
     const groups = this._menuGroups();
     const have = new Set(this._menuItems().map((i) => i.key));
-    const own = ['standard', 'battle', 'rate', 'practice', 'speech', 'keytest'];
+    const own = ['standard', 'battle', 'rate', 'leaderboards', 'practice', 'speech', 'keytest'];
     return this._menuTop().flatMap((k) => (groups[k] ? groups[k].keys.filter((x) => have.has(x) || own.includes(x)) : [k]));
   }
 
@@ -628,6 +629,7 @@ export class Game {
       standard: 'Standard Mode', battle: 'Battle Mode', scores: 'High Scores', practice: 'Gesture Practice',
       rate: `Speech Rate: ${this.tts.rateLevel} of ${RATES.length}`, leave: 'Leave Game',
       speech: br ? br.speechLabel() : 'Speech', keytest: 'Braille Key Test', back: 'Back to the main menu',
+      weekly: 'Weekly Leaderboard', leaderboards: this._lbLabel(),     // (8.9.0)
     }[k];
   }
 
@@ -668,6 +670,7 @@ export class Game {
       this.scores.save();
     }
     this.tts.speak(line + this.menuOptions[this.menuIndex]);
+    startLeaderboard(this);     // (8.9.0) last week's signed result, and the ceremony once a week
   }
 
   // -------------------------------------------------------------- state
@@ -889,7 +892,7 @@ export class Game {
       this.lastBeepSecond = -1;
       this.generateLabyrinth();
     } else {
-      this.ammo = this._battleTargetsNeeded() + 3;
+      this.ammo = this._lbAmmo(this._battleTargetsNeeded() + 3);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
       this.timeLeft = this._dailyClock(BATTLE_TIME_LIMIT);
       this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / BATTLE_TIME_ANNOUNCE) * BATTLE_TIME_ANNOUNCE;
       this.thirtySecAnnounced = this.timeLeft <= 30.0;
@@ -1756,6 +1759,7 @@ export class Game {
     this._wake(false);
     this._refreshMenu();
     this.tts.speak((prefix === null ? this._menuPlace() : prefix) + this.menuOptions[this.menuIndex]);
+    this._lbMaybeCeremony();     // (8.9.0) the week's ceremony, once, if it is due
   }
 
   // -------------------------------------------------------------- input
@@ -1837,6 +1841,7 @@ export class Game {
       case S.HELP: this._helpInput(g); return;
       case S.CONFIRM_RESET: this._resetInput(g); return;
       case S.HIGH_SCORES: this._scoresInput(g); return;
+      case LB_STATE: this._lbInput(g); return;     // (8.9.0) the Weekly Leaderboard
       case S.GAME_OVER:
         if ((g === 'enter' || g === 'back') && this.daily) { this._dailyLeave(); return; }
         if (g === 'enter' || g === 'back') this._toMenu();
@@ -1892,6 +1897,8 @@ export class Game {
         this.scoreIndex = 0;
         this.tts.speak('High Scores Menu. Swipe up and down to hear scores. Double tap or triple tap to go back. ' + this._scoreLines()[0]);
       } else if (k === 'practice') this._startPractice();
+      else if (k === 'weekly') this._lbOpen();     // (8.9.0)
+      else if (k === 'leaderboards') this._lbToggle();
       else if (this._menuItems().some((i) => i.key === k)) this._menuItems().find((i) => i.key === k).select(this);
       else if (k === 'rate') this._changeRate(1, true);
       else if (k === 'speech' && this.braille) {
@@ -2625,6 +2632,7 @@ export class Game {
       case S.CONFIRM_RESET: return 'Reset all high scores?';
       case S.PRACTICE: return 'Gesture Practice';
       case S.KEY_TEST: return 'Braille Key Test';
+      case LB_STATE: return 'Weekly Leaderboard';
       default: return '';
     }
   }
@@ -2636,3 +2644,4 @@ export const STATES = S;
 // names, in camelCase, so they read like the desktop code).
 for (const m of MODES) if (m.mixin) Object.assign(Game.prototype, m.mixin);
 Object.assign(Game.prototype, DailyRun);
+Object.assign(Game.prototype, LB_MIXIN);     // (8.9.0) the leaderboards (js/leaderboard-menu.js)

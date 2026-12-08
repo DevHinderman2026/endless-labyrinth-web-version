@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Leaderboards: Endless Labyrinth</title>
+  <meta name="description" content="The weekly Chaos Mode leaderboard of Endless Labyrinth, last week's signed winner, today's Daily Challenge board, the best player of each event, and how the leaderboards work.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#0c0f14">
+  <link rel="stylesheet" href="css/site.css?v=8.8.0">
+</head>
+<body>
+  <header class="site">
+    <h1>Leaderboards</h1>
+    <p>The week's best Chaos Mode scores, the Daily Challenge's medals, and the best player of each event.</p>
+  </header>
+  <nav class="site" aria-label="Site" data-page="leaderboard"></nav>
+  <main class="page">
+    <p id="lb-status" class="panel" aria-live="polite">Loading the boards.</p>
+    <p id="lb-setting-note"></p>
+
+    <h2 id="this-week">This week's Chaos Mode board</h2>
+    <p id="lb-week"></p>
+    <p id="lb-week-note"></p>
+    <ol id="lb-week-list" hidden></ol>
+    <p id="lb-week-mine"></p>
+
+    <h2 id="last-week">Last week</h2>
+    <p id="lb-last-week"></p>
+    <p id="lb-winner"></p>
+    <p id="lb-last-note"></p>
+    <ol id="lb-last-list" hidden></ol>
+
+    <h2 id="daily">Today's Daily Challenge board</h2>
+    <p id="lb-day"></p>
+    <p id="lb-day-note"></p>
+    <ol id="lb-day-list" hidden></ol>
+    <p id="lb-day-mine"></p>
+    <p>Gold is above silver, and silver above bronze. Within a medal, the fastest finish comes first. On a day whose task is to last until the clock ends, fewer lives lost comes first, then the earlier try.</p>
+
+    <h2 id="events">Events on now</h2>
+    <div id="lb-events"><p>Checking the events.</p></div>
+    <p>Each event's best player is shown as soon as they score. The developer may remove an entry that breaks the rules.</p>
+
+    <h2 id="how">How it works</h2>
+    <h3 id="weekly">The weekly Chaos Mode board</h3>
+    <p>Every Chaos Mode score counts. A week runs from Sunday at 12:00 AM to Saturday at 11:59 PM, Eastern time, and each player's best score of the week is on the board, under the friendly name the game gives the browser, such as Brave Otter 27. It is the same name as in the website's <a href="chat.html">chat</a>; nobody types a name. The developer's own scores show as Russell Hinderman, the developer: they are on the board so that you can try to beat him, but he never wins.</p>
+    <p>You can also hear the board in the game: Weekly Leaderboard, on the main menu, after High Scores.</p>
+
+    <h3 id="winner">The weekly winner and the reward</h3>
+    <p>After each week, the developer checks the best score and signs the result with the same key that signs the game's events, so the game knows the result is real. Until then, last week's final board shows, and the winner is announced once he has signed it. The winner gets a reward in every run for the whole of the next week, Sunday to Saturday. The rewards take turns, week by week:</p>
+    <ul>
+      <li>Extra health: one extra life where a mode has lives, and otherwise 25 percent more health at the start.</li>
+      <li>Extra ammo: 50 percent more ammo at the start.</li>
+      <li>Extra time: 30 extra seconds on the starting clock.</li>
+    </ul>
+    <p>The reward is never given in the Daily Challenge, where everyone starts the same.</p>
+
+    <h3 id="ceremony">The ceremony</h3>
+    <p>Once the result is signed, everyone hears it announced, once that week, the first time they reach the game's main menu: the winner's name and score, and their reward, then the developer's pen signing, and applause. Anyone can hear it again from the Weekly Leaderboard menu.</p>
+
+    <h3 id="daily-events">The Daily Challenge and event boards</h3>
+    <p>Each Daily Challenge try that earns a medal goes on that day's board, with your best medal of the day and how long it took. Each event run that scores goes on that event's board, with your best score in it.</p>
+
+    <h3 id="what-is-sent">What is sent</h3>
+    <p>When a Chaos Mode run, a Daily Challenge try or an event run is finished, the game sends its score (points, or the medal), how long the run lasted, and a random number that stands for this browser. That random number is made the first time a run is finished, never just by visiting the website, and it is the same one the chat uses. The leaderboards' service also works out a one-way scramble of the connection's internet address, to stop one person flooding the boards; the address itself is never kept. Nothing else is sent: no name, no account, no location. A run that is quit is not sent.</p>
+
+    <h3 id="setting">The Leaderboards setting</h3>
+    <p>Leaderboards, in the game's Settings on the main menu, is on at first. Turn it off, and nothing is sent: your runs are not on any board. You can still read the boards here and in the game.</p>
+
+    <h3 id="kept">How long scores are kept</h3>
+    <p>A weekly board is deleted four weeks after its week ends. A Daily Challenge board is deleted thirty days after its day, and an event board thirty days after the event ends. The signed weekly results, which name only the winner's friendly name, score and run length, are kept for good with the game's events on GitHub.</p>
+
+    <h3 id="fair-play">Fair play</h3>
+    <p>Scores must come from playing the game yourself. Changing the game or what it sends, sending scores by any other means, or playing with a script or a bot that plays for you, is cheating. A score that looks impossible is skipped when the winner is chosen. The developer removes cheating scores, and may bar a browser from the boards. Each run's score is checked by the leaderboards' service before it is kept.</p>
+
+    <p>The <a href="privacy.html#p9">Privacy Policy</a> says exactly what is kept, and the <a href="terms.html#s25">Terms of Use</a> set out the rules for the leaderboards.</p>
+  </main>
+  <footer class="site"></footer>
+  <!-- versions: written by tools/stamp-version.mjs from version.json -->
+  <script type="importmap">
+  {
+    "imports": {
+      "./js/accessibility.js": "./js/accessibility.js?v=8.8.0",
+      "./js/achievements.js": "./js/achievements.js?v=8.8.0",
+      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=8.8.0",
+      "./js/audio.js": "./js/audio.js?v=8.8.0",
+      "./js/backup.js": "./js/backup.js?v=8.8.0",
+      "./js/backups-page.js": "./js/backups-page.js?v=8.8.0",
+      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.8.0",
+      "./js/bella-words.js": "./js/bella-words.js?v=8.8.0",
+      "./js/braille.js": "./js/braille.js?v=8.8.0",
+      "./js/calendar.js": "./js/calendar.js?v=8.8.0",
+      "./js/chat-config.js": "./js/chat-config.js?v=8.8.0",
+      "./js/chat-page.js": "./js/chat-page.js?v=8.8.0",
+      "./js/daily-page.js": "./js/daily-page.js?v=8.8.0",
+      "./js/daily-run.js": "./js/daily-run.js?v=8.8.0",
+      "./js/daily.js": "./js/daily.js?v=8.8.0",
+      "./js/device.js": "./js/device.js?v=8.8.0",
+      "./js/display.js": "./js/display.js?v=8.8.0",
+      "./js/game.js": "./js/game.js?v=8.8.0",
+      "./js/gestures.js": "./js/gestures.js?v=8.8.0",
+      "./js/help-data.js": "./js/help-data.js?v=8.8.0",
+      "./js/help-page.js": "./js/help-page.js?v=8.8.0",
+      "./js/keywords.js": "./js/keywords.js?v=8.8.0",
+      "./js/leaderboard-menu.js": "./js/leaderboard-menu.js?v=8.8.0",
+      "./js/leaderboard-page.js": "./js/leaderboard-page.js?v=8.8.0",
+      "./js/leaderboard.js": "./js/leaderboard.js?v=8.8.0",
+      "./js/main.js": "./js/main.js?v=8.8.0",
+      "./js/modefinder.js": "./js/modefinder.js?v=8.8.0",
+      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.8.0",
+      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.8.0",
+      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=8.8.0",
+      "./js/modes/driving.js": "./js/modes/driving.js?v=8.8.0",
+      "./js/modes/edge.js": "./js/modes/edge.js?v=8.8.0",
+      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.8.0",
+      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.8.0",
+      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.8.0",
+      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.8.0",
+      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.8.0",
+      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.8.0",
+      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.8.0",
+      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.8.0",
+      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.8.0",
+      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.8.0",
+      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.8.0",
+      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.8.0",
+      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.8.0",
+      "./js/modes/events.js": "./js/modes/events.js?v=8.8.0",
+      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.8.0",
+      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.8.0",
+      "./js/modes/index.js": "./js/modes/index.js?v=8.8.0",
+      "./js/modes/island.js": "./js/modes/island.js?v=8.8.0",
+      "./js/modes/museum.js": "./js/modes/museum.js?v=8.8.0",
+      "./js/modes/park.js": "./js/modes/park.js?v=8.8.0",
+      "./js/modes/story.js": "./js/modes/story.js?v=8.8.0",
+      "./js/modes/tower.js": "./js/modes/tower.js?v=8.8.0",
+      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.8.0",
+      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.8.0",
+      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.8.0",
+      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.8.0",
+      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.8.0",
+      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.8.0",
+      "./js/modes/wizard.js": "./js/modes/wizard.js?v=8.8.0",
+      "./js/packs.js": "./js/packs.js?v=8.8.0",
+      "./js/play-guard.js": "./js/play-guard.js?v=8.8.0",
+      "./js/site.js": "./js/site.js?v=8.8.0",
+      "./js/sound-rules.js": "./js/sound-rules.js?v=8.8.0",
+      "./js/speech.js": "./js/speech.js?v=8.8.0",
+      "./js/stats.js": "./js/stats.js?v=8.8.0",
+      "./js/storage.js": "./js/storage.js?v=8.8.0",
+      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.8.0",
+      "./js/turning.js": "./js/turning.js?v=8.8.0",
+      "./js/update-alert.js": "./js/update-alert.js?v=8.8.0",
+      "./js/version.js": "./js/version.js?v=8.8.0",
+      "./js/voice-text.js": "./js/voice-text.js?v=8.8.0",
+      "./js/voice.js": "./js/voice.js?v=8.8.0",
+      "./js/wetworker.js": "./js/wetworker.js?v=8.8.0"
+    }
+  }
+  </script>
+  <!-- end of versions -->
+  <script type="module" src="js/site.js?v=8.8.0"></script>
+  <script type="module" src="js/leaderboard-page.js?v=8.8.0"></script>
+</body>
+</html>

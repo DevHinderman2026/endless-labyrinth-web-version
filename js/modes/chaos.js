@@ -183,9 +183,9 @@ const mixin = {
     // What carries across the whole chaos run. Each kind of level that shoots -
     // battles, islands and roads - keeps its own ammo. The tower is one climb, a
     // floor at a time, with health and items carried from floor to floor.
-    this.chaosAmmo = { battle: ISLAND_START_AMMO, island: ISLAND_START_AMMO, drive: ISLAND_START_AMMO };
+    this.chaosAmmo = { battle: this._lbAmmo(ISLAND_START_AMMO), island: this._lbAmmo(ISLAND_START_AMMO), drive: this._lbAmmo(ISLAND_START_AMMO) };     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
     this.chaosAmmoKind = null;
-    this.ammo = ISLAND_START_AMMO;
+    this.ammo = this._lbAmmo(ISLAND_START_AMMO);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
     this.chaosTowerFloors = 0;
     this.chaosDriveCount = 0;
     this.chaosIslandCount = 0;
@@ -193,7 +193,7 @@ const mixin = {
     this.towerNumber = 1;
     this.towerHeight = randint(TOWER_FLOORS_MIN, TOWER_FLOORS_MAX);
     this.towerFloor = 1;
-    this.towerHp = CHAOS_HEALTH_START;
+    this.towerHp = this._lbHealth(CHAOS_HEALTH_START);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
     this.towerLowWarned = false;
     this.chaosDeath = null;
     this.chaosHitGrace = 0;
@@ -211,12 +211,12 @@ const mixin = {
     // Find the Voice stages: their count, their quota so far, and their own lives.
     this.chaosFvCount = 0;
     this.chaosFvQuota = null;
-    this.chaosFvLives = FV_LIVES;
+    this.chaosFvLives = this._lbLives(FV_LIVES);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
     this.chaosFvPreviewStem = null;
     // Abyss stages (web 6.2.0): their count, their quota so far, and their own lives.
     this.chaosAbyssCount = 0;
     this.chaosAbyssQuota = null;
-    this.chaosAbyssLives = AB_LIVES;
+    this.chaosAbyssLives = this._lbLives(AB_LIVES);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
     // Volcanic Caves levels (web 8.2.0): their count, which sets the holes each asks for.
     this.chaosVolcanicCount = 0;
     // Edge levels (web 8.0.0): their count, which sets each crossing's bends.
@@ -229,7 +229,7 @@ const mixin = {
     // five), and its lightning shots, kept for the whole run (five to start).
     this.chaosCursedCount = 0;
     this.chaosWizardCount = 0;     // (8.4.0: Wizard's stages, one more hit each time)
-    this.cpChaosShots = CP_CHAOS_SHOTS;
+    this.cpChaosShots = this._lbAmmo(CP_CHAOS_SHOTS);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
     // Museums (web 7.2.0): their count, and the character a ride's preview chose.
     this.chaosMuseumCount = 0;
     this.chaosMuNext = null;
@@ -238,6 +238,7 @@ const mixin = {
     this.chaosWorldCount = 0;
     this.chaosWorld = null;
 
+    this._lbRunStart('chaos');     // (8.9.0) the weekly leaderboard: a ticket for this run (nothing is said of it)
     this.tts.speak('Chaos Mode. Five minutes.', { interrupt: true });
     this._setupChaosLevel();
   },
@@ -1016,6 +1017,7 @@ export default {
     // so a death there ended with "Game Over." rather than "Out of health.")
     else if (game.towerHp <= 0 || (state === WORLD && game.ut && game.ut.hp <= 0)) opener = 'Out of health.';
     else opener = 'Game Over.';
+    if (game._lbChaosEnd) game._lbChaosEnd(score);     // (8.9.0) the run's points to the weekly leaderboard (nothing is said of it)
     return { key: 'chaos', score, message: `${opener} You scored ${score} points. ` };
   },
 

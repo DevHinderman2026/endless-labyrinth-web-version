@@ -57,7 +57,7 @@ const menu = await page.evaluate(() => {
   out.quit = [g.state, g.menuGroup, g.menuIndex];
   return out;
 });
-check(menu.top.join('|').replace(/Events: [^|]*/, 'Events') === 'Story Mode|Classic Modes|Dark Modes|Ultimate Mode|Chaos Mode|Events|Event High Scores|High Scores|Settings|Leave Game', 'the main menu is grouped (8.3.0): ' + menu.top.join(', '));
+check(menu.top.join('|').replace(/Events: [^|]*/, 'Events') === 'Story Mode|Classic Modes|Dark Modes|Ultimate Mode|Chaos Mode|Events|Event High Scores|High Scores|Weekly Leaderboard|Settings|Leave Game', 'the main menu is grouped (8.3.0; 8.9.0: Weekly Leaderboard after High Scores): ' + menu.top.join(', '));
 check(menu.state === 'menu' && /^Classic Modes\. 6 modes\. Swipe up and down to choose, double tap to start\. Triple tap to go back\. Standard Mode$/.test(menu.classicSaid), 'a group opens its own list, and says so: ' + menu.classicSaid);
 check(menu.classic.join('|') === 'Standard Mode|Battle Mode|Driving Mode|Tower Mode|Island Mode|Water Park|Back to the main menu', 'Classic Modes: ' + menu.classic.join(', '));
 check(menu.dark.join('|') === 'Find the Voice|The Abyss|The Cursed Park|The Museum|Back to the main menu', 'Dark Modes: ' + menu.dark.join(', '));

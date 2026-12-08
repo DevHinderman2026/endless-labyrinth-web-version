@@ -298,7 +298,7 @@ const mixin = {
     this._wake(true);
     if (this.ambienceChannel) { this.ambienceChannel.stop(); this.ambienceChannel = null; }
     if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
-    this.ammo = ISLAND_START_AMMO;
+    this.ammo = this._lbAmmo(ISLAND_START_AMMO);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
     this.kills = 0;
     this.islandNumber = 1;
     this.guardianPlan = {};

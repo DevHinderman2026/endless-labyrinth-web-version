@@ -13,6 +13,7 @@ import { Braille } from './braille.js';
 import { GameVoice } from './voice.js';
 import { easternDay, challengeFor, triesLeft, dayResult, streak, hasBonus, MEDALS, BONUS_WORDS, timeWords, secondsToNextDay, TRIES, triesAllowed, words, missionTitle, bestStreak, titleFor } from './daily.js';
 import { eventHelp } from './modes/events/help.js';
+import { board as lbBoard, entryWords as lbWords, api as lbApi } from './leaderboard.js';     // (8.9.0) today's board
 
 const $ = (id) => document.getElementById(id);
 const kind = deviceKind();
@@ -386,6 +387,7 @@ function fillDaily() {
   info.append(el('p', `Streak: ${run ? `${words(run)} ${run === 1 ? 'day' : 'days'} in a row with a medal` : 'none yet'}.`
     + (title ? ` Your title: ${title}.` : ' Seven days in a row makes you a Regular, thirty a Devoted, and one hundred a Legend.')));
   info.append(el('p', 'Past days, with your medal for each, are on the Daily Challenge page of the website.'));
+  if (lbApi()) showDailyBoard(info, day);
   if (hasBonus(settings, day)) {
     info.append(el('p', ch.kind === 'mode' && ch.bonus ? `Your gold yesterday gives you ${BONUS_WORDS[ch.bonus]} today.`
       : 'Your gold yesterday gives you an extra life today, or thirty more seconds where nothing can cost you a life.'));
@@ -394,6 +396,28 @@ function fillDaily() {
   btn.disabled = left <= 0;
   btn.textContent = r.medal === 3 ? 'Gold earned today' : left <= 0 ? 'No tries left today' : 'Start the challenge';
   return ch;
+}
+
+// (8.9.0) Today's board on the Daily Challenge screen: the top five and this browser's place, read
+// from the leaderboards (js/leaderboard.js) once the screen is showing. Nothing is sent.
+function showDailyBoard(info, day) {
+  const box = el('div');
+  box.className = 'daily-board';
+  box.append(el('h3', 'Today\'s board'));
+  const note = el('p', 'Loading today\'s board.');
+  box.append(note);
+  info.append(box);
+  lbBoard('daily', day, store.settings).then((b) => {
+    if (!box.isConnected) return;
+    if (!b) { note.textContent = 'Today\'s board could not be loaded.'; return; }
+    note.textContent = b.entries.length ? `The top ${Math.min(5, b.entries.length)} of ${b.players} with a medal today:` : 'Nobody has a medal today yet.';
+    if (b.entries.length) {
+      const ol = el('ol');
+      for (const e of b.entries.slice(0, 5)) ol.append(el('li', `${e.name}: ${lbWords(e, 'daily')}${b.me && b.me.place === e.place ? ' (you)' : ''}`));
+      box.append(ol);
+    }
+    box.append(el('p', b.me ? `Your place today: ${b.me.place} of ${b.players}.` : store.settings.leaderboards === false ? 'Leaderboards are off in the game\'s Settings, so your tries are not sent.' : 'You are not on today\'s board yet: a try that earns a medal puts you on it.'));
+  }).catch(() => { note.textContent = 'Today\'s board could not be loaded.'; });
 }
 
 // (8.5.17, bug review) The Daily Challenge screen is taller than most screens, and the play page

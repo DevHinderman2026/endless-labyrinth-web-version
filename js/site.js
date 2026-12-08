@@ -21,6 +21,7 @@ export const NAV = [
   ['modefinder.html', 'Mode Finder'],
   ['daily.html', 'Daily Challenge'],
   ['chat.html', 'Chat'],
+  ['leaderboard.html', 'Leaderboards'],     // (8.9.0)
   ['about.html', 'About and how to play'],
   ['help.html', 'Help'],
   ['story.html', 'The Story of the Game'],
