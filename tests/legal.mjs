@@ -75,7 +75,7 @@ await page.goto(base + '/terms.html');
   check(/The Game itself contains no chat facility/.test(text) && /open only to persons aged 13 or over/.test(text), 'the game has no chat; the Chat page is 13 and over');
   check(/only if you are 13 years of age or older/.test(text) && /permission of a parent or guardian/.test(text), 'the Chat: 13 and over, under 18 with permission');
   check(/The Chat has no private messages/.test(text) && /only with the Developer's own passphrase/.test(text) && /not monitored at all times/.test(text), 'the Chat: public only, the developer known by his passphrase, not always monitored');
-  check(/deleted from the Chat after seven days at most/.test(text) && !/innit/.test(text), 'the Chat: seven days; the withdrawn service is not named');
+  check(/from one hour to thirty days at most/.test(text) && /may pause the Chat/.test(text) && !/innit/.test(text), 'the Chat: kept one hour to thirty days, as set; it may be paused; the withdrawn service is not named');
   check(q.some((t) => /Is there a chat/.test(t)), 'a common question explains the chat');
 }
 
@@ -84,7 +84,7 @@ for (const [pg, title, must] of [
   ['privacy.html', 'Privacy Policy', [/collects no personal data/, /only when you tap one of their buttons/, /GitHub Pages/, /IP address/, /sends nothing about you during play/,
     /covers the website, the game it plays, and the Windows version/, /players folder, on your own computer/, /newer version of the game has been released/, /only if a sound in its sounds folder is missing or damaged/, /NV Access/,
     /when you choose Check for Updates and confirm the update by pressing Y/, /contains no automatic update facility/, /players folder, containing your Save Data, is not read, transmitted or altered by an update/, /trading as DevHinderman2026/,
-    /8\. The Chat/, /only after you press the button that opens the Chat/, /The Chat does not store your IP address/, /after seven days at most/, /not open to anyone under 13/, /Cloudflare's Privacy Policy/, /9\. Changes to this Policy and contact/]],
+    /8\. The Chat/, /only after you press the button that opens the Chat/, /The Chat does not store your IP address/, /from one hour to thirty days at most/, /not open to anyone under 13/, /Cloudflare's Privacy Policy/, /9\. Changes to this Policy and contact/]],
   ['accessibility-statement.html', 'Accessibility Statement', [/VoiceOver on an iPhone, iPad or Mac, TalkBack on Android, ChromeVox on a Chromebook, and Orca on Linux/, /turn your screen reader off while you play/, /remains available to Windows computers as a download/, /Chrome, Edge and Safari/, /high contrast and bigger text/,
     /NVDA and JAWS/, /Check for Updates/, /region named Alert/]],
 ]) {

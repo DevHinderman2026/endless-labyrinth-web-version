@@ -139,12 +139,48 @@ await dev.waitForFunction(() => !document.getElementById('dev-tools').hidden);
 check(await dev.isHidden('#dev-form') && (await dev.evaluate(() => document.activeElement.id)) === 'dev-tools-heading' && /Signed in as Russell Hinderman, the developer/.test(await dev.textContent('#dev-status')), 'the right one opens the developer tools');
 check((await dev.inputValue('#dev-key')) === '', 'the passphrase field is emptied');
 // An announcement, before even opening the chat.
+await dev.fill('#dev-ann-head', 'Version 9');
 await dev.fill('#dev-ann', 'Version 9 arrives on Friday.');
-await dev.click('#dev-ann-form button');
+await dev.fill('#dev-ann-link', 'history.html');
+await dev.fill('#dev-ann-link-words', 'What is new');
+await dev.click('#dev-ann-submit');
 await dev.waitForFunction(() => /Version 9 arrives on Friday/.test(document.getElementById('ann-list').textContent));
-check((await dev.locator('#ann-list button').count()) === 1 && (await dev.inputValue('#dev-ann')) === '', 'the developer posts an announcement; it shows at once, with its Remove button');
-await page.waitForFunction(() => /Version 9 arrives on Friday/.test(document.getElementById('ann-list').textContent), null, { timeout: 12000 });
-check((await page.locator('#ann-list button').count()) === 0, 'visitors see it within a few seconds, with no button');
+check((await dev.textContent('#ann-list h3')) === 'Version 9' && (await dev.getAttribute('#ann-list a', 'href')) === 'history.html' && (await dev.textContent('#ann-list a')) === 'What is new', 'the developer posts an announcement with a heading and a link');
+check((await dev.locator('#ann-list button').count()) === 3 && (await dev.inputValue('#dev-ann')) === '', 'it shows at once, with Edit, Pin and Remove (one announcement cannot move)');
+const annLabels = await dev.locator('#ann-list button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')));
+check(annLabels.every((l) => / announcement: Version 9$/.test(l) || /^Pin to the top announcement: Version 9$/.test(l)), `each button names the announcement: ${annLabels.join(' | ')}`);
+// A second, a third; reorder, pin, edit, an end.
+await dev.fill('#dev-ann', 'Tower Mode is harder now.');
+await dev.click('#dev-ann-submit');
+await dev.waitForFunction(() => document.querySelectorAll('#ann-list h3').length === 2);
+await dev.fill('#dev-ann-head', 'Bad link');
+await dev.fill('#dev-ann', 'x');
+await dev.fill('#dev-ann-link', 'javascript:alert(1)');
+await dev.click('#dev-ann-submit');
+await dev.waitForFunction(() => /The link must be a page of this website/.test(document.getElementById('dev-status').textContent));
+check((await dev.locator('#ann-list h3').count()) === 2, 'a link that is not a page or an https address is refused');
+await dev.fill('#dev-ann-head', 'Short news'); await dev.fill('#dev-ann', 'Gone tomorrow.'); await dev.fill('#dev-ann-link', ''); await dev.selectOption('#dev-ann-ends', '1');
+await dev.click('#dev-ann-submit');
+await dev.waitForFunction(() => document.querySelectorAll('#ann-list h3').length === 3);
+const order1 = await dev.locator('#ann-list h3').allTextContents();
+check(order1[0] === 'Short news' && /until /.test(await dev.locator('.ann-when').first().textContent()), `the newest first, with its end said: ${order1.join(' | ')}`);
+await dev.click('#ann-list button[aria-label="Move down announcement: Short news"]');
+await dev.waitForFunction(() => document.querySelectorAll('#ann-list h3')[1].textContent === 'Short news');
+await dev.click('#ann-list button[aria-label="Pin to the top announcement: Version 9"]');
+await dev.waitForFunction(() => document.querySelectorAll('#ann-list h3')[0].textContent === 'Version 9');
+check(/^Pinned, /.test(await dev.locator('.ann-when').first().textContent()), 'moved down, and Version 9 pinned to the top, said as pinned');
+await dev.click('#ann-list button[aria-label="Edit announcement: Version 9"]');
+check((await dev.inputValue('#dev-ann')) === 'Version 9 arrives on Friday.' && (await dev.textContent('#dev-ann-submit')) === 'Save the changes' && (await dev.evaluate(() => document.activeElement.id)) === 'dev-ann-heading', 'Edit fills the form with it and goes there');
+await dev.fill('#dev-ann', 'Version 9 arrives on Saturday instead.');
+await dev.click('#dev-ann-submit');
+await dev.waitForFunction(() => /Saturday instead/.test(document.getElementById('ann-list').textContent));
+check((await dev.locator('#ann-list h3').first().textContent()) === 'Version 9' && /updated /.test(await dev.locator('.ann-when').first().textContent()) && (await dev.textContent('#dev-ann-submit')) === 'Post the announcement', 'the edit keeps its place, says it was updated, and the form is ready for a new one');
+chat.clock.t += 2 * 86400e3;
+await dev.reload(); await dev.waitForFunction(() => !document.getElementById('dev-tools').hidden && document.querySelectorAll('#ann-list h3').length === 2);
+check(!/Short news/.test(await dev.textContent('#ann-list')), 'the one given a day is gone by itself after it');
+await dev.click('#ann-list button[aria-label="Remove announcement: Tower Mode is harder now."]').catch(() => {});
+await page.waitForFunction(() => /Version 9 arrives on Saturday instead/.test(document.getElementById('ann-list').textContent), null, { timeout: 12000 });
+check((await page.locator('#ann-list button').count()) === 0, 'visitors see them within a few seconds, with no buttons');
 
 await dev.click('#chat-open');
 await dev.waitForFunction(() => document.querySelectorAll('#chat-log .msg').length === 4);
@@ -184,13 +220,35 @@ check(true, 'Unmute everyone lets them post again');
 
 // Closing and opening.
 await dev.fill('#dev-notice', 'Back in the morning.');
-await dev.click('#dev-close');
-await page.waitForFunction(() => /Back in the morning\. You can read, but not post\./.test(document.getElementById('chat-notice').textContent), null, { timeout: 12000 });
-check(await page.isDisabled('#chat-text') && await page.isDisabled('#chat-send'), 'closed: visitors are told why, and their message field is switched off');
-check(!(await dev.isDisabled('#chat-text')) && /closed to everyone but you/.test(await dev.textContent('#dev-state')), 'the developer can still post');
-await dev.click('#dev-reopen');
+await dev.click('#dev-pause');
+await page.waitForFunction(() => /^The chat is paused\. Back in the morning\. You can read, but not post\.$/.test(document.getElementById('chat-notice').textContent), null, { timeout: 12000 });
+check(await page.isDisabled('#chat-text') && await page.isDisabled('#chat-send') && (await page.locator('#chat-log .msg').count()) > 0, 'paused: visitors are told why, can still read, and their message field is switched off');
+check(!(await dev.isDisabled('#chat-text')) && /paused until you resume it\.$/.test(await dev.textContent('#dev-state')), 'the developer can still post, and is told it is paused until he resumes it');
+await dev.click('#dev-resume');
 await page.waitForFunction(() => !document.getElementById('chat-text').disabled, null, { timeout: 12000 });
-check((await page.textContent('#chat-notice')) === '', 'opened again: visitors can post');
+check((await page.textContent('#chat-notice')) === '', 'resumed: visitors can post');
+// Paused with the messages hidden, for fifteen minutes: hidden from visitors, not from him; then by itself it resumes.
+await dev.fill('#dev-notice', '');
+await dev.selectOption('#dev-pause-for', '15');
+await dev.check('#dev-hide');
+await dev.click('#dev-pause');
+await page.waitForFunction(() => document.querySelectorAll('#chat-log .msg').length === 0 && /paused until .*The messages are hidden until it resumes\./.test(document.getElementById('chat-notice').textContent), null, { timeout: 12000 });
+check(/hidden while the chat is paused/.test(await page.textContent('#chat-empty')), 'hidden: visitors see no messages, and are told why and until when');
+await dev.waitForFunction(() => /for 15 minutes/.test(document.getElementById('dev-status').textContent));
+await dev.waitForTimeout(6500);
+check((await dev.locator('#chat-log .msg').count()) > 0 && /hidden from everyone but you/.test(await dev.textContent('#dev-state')), 'the developer still sees them');
+chat.clock.t += 16 * 60e3;
+await page.waitForFunction(() => document.querySelectorAll('#chat-log .msg').length > 0 && !document.getElementById('chat-text').disabled, null, { timeout: 15000 });
+check((await page.textContent('#chat-notice')) === '', 'fifteen minutes later the chat resumes by itself, the messages back');
+await dev.uncheck('#dev-hide');
+await dev.selectOption('#dev-pause-for', '0');
+// How long messages are kept.
+check(/Messages are kept for 7 days\./.test(await page.textContent('#chat-keep')) && /kept for 7 days/.test(await dev.textContent('#dev-keep-state')), 'everyone is told how long messages are kept: 7 days at first');
+await dev.selectOption('#dev-keep', '86400000');
+await dev.click('#dev-keep-save');
+await dev.waitForFunction(() => /now kept for 1 day/.test(document.getElementById('dev-status').textContent));
+await page.waitForFunction(() => /Messages are kept for 1 day\./.test(document.getElementById('chat-keep').textContent), null, { timeout: 12000 });
+check(true, 'he sets one day: everyone is told within seconds');
 // Blocked words.
 await dev.fill('#dev-word', 'Zebra');
 await dev.click('#dev-word-add');
@@ -203,7 +261,7 @@ check(true, 'a word he blocks is refused from then on');
 // His device stays signed in; signing out forgets the passphrase.
 await dev.reload();
 await dev.waitForFunction(() => !document.getElementById('dev-tools').hidden);
-check((await dev.locator('#ann-list button').count()) === 1, 'after a reload his device is still signed in');
+check((await dev.locator('#ann-list button').count()) >= 3, 'after a reload his device is still signed in');
 await dev.click('#dev-out');
 check(await dev.isHidden('#dev-tools') && await dev.evaluate(() => !localStorage.getItem('el-chat-dev')), 'Sign out: the tools go, and the device no longer holds the passphrase');
 

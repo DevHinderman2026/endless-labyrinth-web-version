@@ -9,7 +9,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0c0f14">
-  <link rel="stylesheet" href="css/site.css?v=8.7.0">
+  <link rel="stylesheet" href="css/site.css?v=8.8.0">
 </head>
 <body>
   <header class="site">
@@ -38,10 +38,10 @@
       <li><strong>Be kind.</strong> No swearing, insults, bullying, hateful or sexual content, and no spam or advertising. The chat refuses swearing by itself.</li>
       <li><strong>You need no account and no username.</strong> The chat gives your browser a friendly name, such as Brave Otter 27. Nobody types a name.</li>
       <li><strong>Only one person here is the developer.</strong> A message marked Russell Hinderman, the developer, can only be sent with his own passphrase. Nobody else can have that name.</li>
-      <li><strong>Messages do not last.</strong> They are removed after seven days, and sooner when the chat is busy.</li>
-      <li><strong>Messages may be removed.</strong> The developer may remove a message, mute a person who breaks these rules, or close the chat. The chat is not watched at every hour. To report a problem, write to the contact address at the foot of this page.</li>
+      <li><strong>Messages do not last.</strong> The developer sets how long they are kept, from one hour to thirty days, and the chat tells you; they also go sooner when the chat is very busy.</li>
+      <li><strong>Messages may be removed.</strong> The developer may remove a message, mute a person who breaks these rules, or pause the chat. The chat is not watched at every hour. To report a problem, write to the contact address at the foot of this page.</li>
     </ol>
-    <p>The chat is the website's own, and runs on Cloudflare. The <a href="terms.html#s24">Terms of Use</a> have its rules in full, and the <a href="privacy.html#p8">Privacy Policy</a> says exactly what it keeps: your messages and the name it gave you, for seven days at most, and never your IP address.</p>
+    <p>The chat is the website's own, and runs on Cloudflare. The <a href="terms.html#s24">Terms of Use</a> have its rules in full, and the <a href="privacy.html#p8">Privacy Policy</a> says exactly what it keeps: your messages and the name it gave you, for thirty days at most, and never your IP address.</p>
 
     <h2 id="join">Join the chat</h2>
     <p>By opening the chat, you confirm that you are 13 or older and that you accept the rules above.</p>
@@ -51,6 +51,7 @@
     <section id="chat-area" aria-labelledby="chat-heading" hidden>
       <h2 id="chat-heading" tabindex="-1">The chat</h2>
       <p id="chat-you"></p>
+      <p id="chat-keep"></p>
       <p id="chat-notice" role="status"></p>
       <h3 id="chat-log-heading">Messages</h3>
       <p id="chat-empty">No messages yet. Be the first to say hello.</p>
@@ -79,18 +80,63 @@
         <h3 id="dev-tools-heading" tabindex="-1">Developer tools</h3>
         <p>You are signed in on this device. <button id="dev-out" class="button small" type="button">Sign out</button></p>
         <p><label><input type="checkbox" id="dev-as" checked> Post my messages as Russell Hinderman, the developer</label></p>
+        <h3 id="dev-ann-heading" tabindex="-1">Announcements</h3>
+        <p>Each announcement in the section at the top of the page has its own buttons: Edit, Move up, Move down, Pin to the top, and Remove.</p>
+        <p id="dev-ann-mode" role="status"></p>
         <form id="dev-ann-form" class="chat-form">
-          <label for="dev-ann">New announcement</label>
-          <textarea id="dev-ann" rows="3" maxlength="600"></textarea>
-          <button class="button" type="submit">Post the announcement</button>
+          <label for="dev-ann-head">Heading (optional; without one, the date is the heading)</label>
+          <input id="dev-ann-head" type="text" maxlength="120" autocomplete="off">
+          <label for="dev-ann">Announcement</label>
+          <textarea id="dev-ann" rows="4" maxlength="1000"></textarea>
+          <label for="dev-ann-link">Link address (optional): a page of this site, such as history.html, or an address beginning https://</label>
+          <input id="dev-ann-link" type="text" maxlength="300" autocomplete="off" autocapitalize="none" inputmode="url">
+          <label for="dev-ann-link-words">Words of the link (optional; Read more if empty)</label>
+          <input id="dev-ann-link-words" type="text" maxlength="80" autocomplete="off">
+          <label for="dev-ann-ends">Remove it by itself after</label>
+          <select id="dev-ann-ends">
+            <option value="0">Never: it stays until I remove it</option>
+            <option value="1">1 day</option>
+            <option value="3">3 days</option>
+            <option value="7">1 week</option>
+            <option value="14">2 weeks</option>
+            <option value="30">30 days</option>
+          </select>
+          <label for="dev-ann-date">Or remove it by itself at the end of this date (optional)</label>
+          <input id="dev-ann-date" type="date">
+          <button id="dev-ann-submit" class="button" type="submit">Post the announcement</button>
+          <button id="dev-ann-cancel" class="button" type="button" hidden>Cancel editing</button>
         </form>
-        <h3>Open or close the chat</h3>
+        <h3>Pause or resume the chat</h3>
         <p id="dev-state"></p>
         <div class="chat-form">
-          <label for="dev-notice">What people are told while it is closed (optional)</label>
+          <label for="dev-notice">What people are told while it is paused (optional)</label>
           <input id="dev-notice" type="text" maxlength="200" autocomplete="off">
-          <button id="dev-close" class="button" type="button">Close the chat for everyone</button>
-          <button id="dev-reopen" class="button" type="button">Open the chat for everyone</button>
+          <label for="dev-pause-for">Pause for</label>
+          <select id="dev-pause-for">
+            <option value="0">Until I resume it</option>
+            <option value="15">15 minutes</option>
+            <option value="30">30 minutes</option>
+            <option value="60">1 hour</option>
+            <option value="120">2 hours</option>
+            <option value="1440">1 day</option>
+          </select>
+          <p><label><input type="checkbox" id="dev-hide"> Hide the messages from everyone while paused</label></p>
+          <button id="dev-pause" class="button" type="button">Pause the chat</button>
+          <button id="dev-resume" class="button" type="button">Resume the chat</button>
+        </div>
+        <h3>How long messages are kept</h3>
+        <p id="dev-keep-state"></p>
+        <div class="chat-form">
+          <label for="dev-keep">Keep messages for</label>
+          <select id="dev-keep">
+            <option value="3600000">1 hour</option>
+            <option value="86400000">1 day</option>
+            <option value="259200000">3 days</option>
+            <option value="604800000">7 days</option>
+            <option value="1209600000">14 days</option>
+            <option value="2592000000">30 days</option>
+          </select>
+          <button id="dev-keep-save" class="button" type="button">Save how long messages are kept</button>
         </div>
         <h3>Blocked words</h3>
         <p id="dev-words"></p>
@@ -111,83 +157,83 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/accessibility.js": "./js/accessibility.js?v=8.7.0",
-      "./js/achievements.js": "./js/achievements.js?v=8.7.0",
-      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=8.7.0",
-      "./js/audio.js": "./js/audio.js?v=8.7.0",
-      "./js/backup.js": "./js/backup.js?v=8.7.0",
-      "./js/backups-page.js": "./js/backups-page.js?v=8.7.0",
-      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.7.0",
-      "./js/bella-words.js": "./js/bella-words.js?v=8.7.0",
-      "./js/braille.js": "./js/braille.js?v=8.7.0",
-      "./js/calendar.js": "./js/calendar.js?v=8.7.0",
-      "./js/chat-config.js": "./js/chat-config.js?v=8.7.0",
-      "./js/chat-page.js": "./js/chat-page.js?v=8.7.0",
-      "./js/daily-page.js": "./js/daily-page.js?v=8.7.0",
-      "./js/daily-run.js": "./js/daily-run.js?v=8.7.0",
-      "./js/daily.js": "./js/daily.js?v=8.7.0",
-      "./js/device.js": "./js/device.js?v=8.7.0",
-      "./js/display.js": "./js/display.js?v=8.7.0",
-      "./js/game.js": "./js/game.js?v=8.7.0",
-      "./js/gestures.js": "./js/gestures.js?v=8.7.0",
-      "./js/help-data.js": "./js/help-data.js?v=8.7.0",
-      "./js/help-page.js": "./js/help-page.js?v=8.7.0",
-      "./js/keywords.js": "./js/keywords.js?v=8.7.0",
-      "./js/main.js": "./js/main.js?v=8.7.0",
-      "./js/modefinder.js": "./js/modefinder.js?v=8.7.0",
-      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.7.0",
-      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.7.0",
-      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=8.7.0",
-      "./js/modes/driving.js": "./js/modes/driving.js?v=8.7.0",
-      "./js/modes/edge.js": "./js/modes/edge.js?v=8.7.0",
-      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.7.0",
-      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.7.0",
-      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.7.0",
-      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.7.0",
-      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.7.0",
-      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.7.0",
-      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.7.0",
-      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.7.0",
-      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.7.0",
-      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.7.0",
-      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.7.0",
-      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.7.0",
-      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.7.0",
-      "./js/modes/events.js": "./js/modes/events.js?v=8.7.0",
-      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.7.0",
-      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.7.0",
-      "./js/modes/index.js": "./js/modes/index.js?v=8.7.0",
-      "./js/modes/island.js": "./js/modes/island.js?v=8.7.0",
-      "./js/modes/museum.js": "./js/modes/museum.js?v=8.7.0",
-      "./js/modes/park.js": "./js/modes/park.js?v=8.7.0",
-      "./js/modes/story.js": "./js/modes/story.js?v=8.7.0",
-      "./js/modes/tower.js": "./js/modes/tower.js?v=8.7.0",
-      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.7.0",
-      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.7.0",
-      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.7.0",
-      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.7.0",
-      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.7.0",
-      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.7.0",
-      "./js/modes/wizard.js": "./js/modes/wizard.js?v=8.7.0",
-      "./js/packs.js": "./js/packs.js?v=8.7.0",
-      "./js/play-guard.js": "./js/play-guard.js?v=8.7.0",
-      "./js/site.js": "./js/site.js?v=8.7.0",
-      "./js/sound-rules.js": "./js/sound-rules.js?v=8.7.0",
-      "./js/speech.js": "./js/speech.js?v=8.7.0",
-      "./js/stats.js": "./js/stats.js?v=8.7.0",
-      "./js/storage.js": "./js/storage.js?v=8.7.0",
-      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.7.0",
-      "./js/turning.js": "./js/turning.js?v=8.7.0",
-      "./js/update-alert.js": "./js/update-alert.js?v=8.7.0",
-      "./js/version.js": "./js/version.js?v=8.7.0",
-      "./js/voice-text.js": "./js/voice-text.js?v=8.7.0",
-      "./js/voice.js": "./js/voice.js?v=8.7.0",
-      "./js/wetworker.js": "./js/wetworker.js?v=8.7.0"
+      "./js/accessibility.js": "./js/accessibility.js?v=8.8.0",
+      "./js/achievements.js": "./js/achievements.js?v=8.8.0",
+      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=8.8.0",
+      "./js/audio.js": "./js/audio.js?v=8.8.0",
+      "./js/backup.js": "./js/backup.js?v=8.8.0",
+      "./js/backups-page.js": "./js/backups-page.js?v=8.8.0",
+      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=8.8.0",
+      "./js/bella-words.js": "./js/bella-words.js?v=8.8.0",
+      "./js/braille.js": "./js/braille.js?v=8.8.0",
+      "./js/calendar.js": "./js/calendar.js?v=8.8.0",
+      "./js/chat-config.js": "./js/chat-config.js?v=8.8.0",
+      "./js/chat-page.js": "./js/chat-page.js?v=8.8.0",
+      "./js/daily-page.js": "./js/daily-page.js?v=8.8.0",
+      "./js/daily-run.js": "./js/daily-run.js?v=8.8.0",
+      "./js/daily.js": "./js/daily.js?v=8.8.0",
+      "./js/device.js": "./js/device.js?v=8.8.0",
+      "./js/display.js": "./js/display.js?v=8.8.0",
+      "./js/game.js": "./js/game.js?v=8.8.0",
+      "./js/gestures.js": "./js/gestures.js?v=8.8.0",
+      "./js/help-data.js": "./js/help-data.js?v=8.8.0",
+      "./js/help-page.js": "./js/help-page.js?v=8.8.0",
+      "./js/keywords.js": "./js/keywords.js?v=8.8.0",
+      "./js/main.js": "./js/main.js?v=8.8.0",
+      "./js/modefinder.js": "./js/modefinder.js?v=8.8.0",
+      "./js/modes/abyss.js": "./js/modes/abyss.js?v=8.8.0",
+      "./js/modes/chaos.js": "./js/modes/chaos.js?v=8.8.0",
+      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=8.8.0",
+      "./js/modes/driving.js": "./js/modes/driving.js?v=8.8.0",
+      "./js/modes/edge.js": "./js/modes/edge.js?v=8.8.0",
+      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=8.8.0",
+      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=8.8.0",
+      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=8.8.0",
+      "./js/modes/events/help.js": "./js/modes/events/help.js?v=8.8.0",
+      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=8.8.0",
+      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=8.8.0",
+      "./js/modes/events/more.js": "./js/modes/events/more.js?v=8.8.0",
+      "./js/modes/events/py.js": "./js/modes/events/py.js?v=8.8.0",
+      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=8.8.0",
+      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=8.8.0",
+      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=8.8.0",
+      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=8.8.0",
+      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=8.8.0",
+      "./js/modes/events.js": "./js/modes/events.js?v=8.8.0",
+      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=8.8.0",
+      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=8.8.0",
+      "./js/modes/index.js": "./js/modes/index.js?v=8.8.0",
+      "./js/modes/island.js": "./js/modes/island.js?v=8.8.0",
+      "./js/modes/museum.js": "./js/modes/museum.js?v=8.8.0",
+      "./js/modes/park.js": "./js/modes/park.js?v=8.8.0",
+      "./js/modes/story.js": "./js/modes/story.js?v=8.8.0",
+      "./js/modes/tower.js": "./js/modes/tower.js?v=8.8.0",
+      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=8.8.0",
+      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=8.8.0",
+      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=8.8.0",
+      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=8.8.0",
+      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=8.8.0",
+      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=8.8.0",
+      "./js/modes/wizard.js": "./js/modes/wizard.js?v=8.8.0",
+      "./js/packs.js": "./js/packs.js?v=8.8.0",
+      "./js/play-guard.js": "./js/play-guard.js?v=8.8.0",
+      "./js/site.js": "./js/site.js?v=8.8.0",
+      "./js/sound-rules.js": "./js/sound-rules.js?v=8.8.0",
+      "./js/speech.js": "./js/speech.js?v=8.8.0",
+      "./js/stats.js": "./js/stats.js?v=8.8.0",
+      "./js/storage.js": "./js/storage.js?v=8.8.0",
+      "./js/storymode-lines.js": "./js/storymode-lines.js?v=8.8.0",
+      "./js/turning.js": "./js/turning.js?v=8.8.0",
+      "./js/update-alert.js": "./js/update-alert.js?v=8.8.0",
+      "./js/version.js": "./js/version.js?v=8.8.0",
+      "./js/voice-text.js": "./js/voice-text.js?v=8.8.0",
+      "./js/voice.js": "./js/voice.js?v=8.8.0",
+      "./js/wetworker.js": "./js/wetworker.js?v=8.8.0"
     }
   }
   </script>
   <!-- end of versions -->
-  <script type="module" src="js/site.js?v=8.7.0"></script>
-  <script type="module" src="js/chat-page.js?v=8.7.0"></script>
+  <script type="module" src="js/site.js?v=8.8.0"></script>
+  <script type="module" src="js/chat-page.js?v=8.8.0"></script>
 </body>
 </html>

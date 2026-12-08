@@ -17,6 +17,9 @@
 //   are marked "Russell Hinderman, the developer", and he has tools: remove a message, mute a person,
 //   post or remove an announcement, close or open the chat, blocked words.
 // - Messages are shown as plain text only, never as page code.
+// - (8.8.0, Russell) Pause: for a time he chooses or until he resumes, with a notice, the messages
+//   hidden if he wishes. How long messages are kept: one hour to thirty days. Announcements: a
+//   heading, words, a link, an end date; edited, pinned, moved up and down, removed.
 
 import { chatApi } from './chat-config.js';
 
@@ -70,6 +73,10 @@ async function ask(path, body) {
   }
 }
 
+// What the chat sends a reader: the developer reads through his tools, so he sees the messages even
+// while they are hidden from everyone else.
+const readChat = (since) => (st.devKey ? ask('/dev', { key: st.devKey, action: 'read', since }) : ask(`/chat?since=${since}`));
+
 // ------------------------------------------------------------------ times
 export function timeWords(t, now = Date.now()) {
   const d = new Date(t); const n = new Date(now);
@@ -84,21 +91,75 @@ const dateWords = (t) => new Date(t).toLocaleDateString([], { year: 'numeric', m
 function showAnnouncements(list) {
   const box = $('ann-list');
   if (!box || !Array.isArray(list)) return;
+  st.annList = list;
   if (!list.length) {
     if (st.annFromChat) box.replaceChildren(el('p', 'No announcements at the moment.'));
     return;                     // (nothing from the chat yet: the page's own words stay)
   }
   st.annFromChat = true;
   box.replaceChildren();
-  for (const a of list) {
-    box.append(el('h3', dateWords(a.t)));
-    box.append(el('p', a.text));
-    if (st.devKey) {
-      const b = el('button', 'Remove this announcement', { type: 'button', class: 'button small' });
-      b.addEventListener('click', () => devDo({ action: 'unannounce', id: a.id }, 'Announcement removed.'));
-      const p = el('p'); p.append(b); box.append(p);
+  list.forEach((a, i) => {
+    const title = a.head || dateWords(a.t);
+    box.append(el('h3', title));
+    const when = [`Posted ${dateWords(a.t)}`];
+    if (a.edited) when.push(`updated ${dateWords(a.edited)}`);
+    if (a.pinned) when.unshift('Pinned');
+    if (a.ends) when.push(`until ${dateWords(a.ends)}`);
+    box.append(el('p', when.join(', ') + '.', { class: 'ann-when' }));
+    for (const para of String(a.text).split('\n')) if (para.trim()) box.append(el('p', para));
+    if (a.link) {
+      const p = el('p');
+      p.append(el('a', a.linkWords || 'Read more', { href: a.link }));
+      box.append(p);
     }
-  }
+    if (st.devKey) {
+      const tools = el('p', null, { class: 'ann-tools' });
+      const add = (words, label, what, done) => {
+        const b = el('button', words, { type: 'button', class: 'button small', 'aria-label': `${label}: ${title}` });
+        b.addEventListener('click', what || (() => devDo(done[0], done[1])));
+        tools.append(b, ' ');
+      };
+      add('Edit', 'Edit announcement', () => annEdit(a));
+      if (i > 0 && list[i - 1].pinned === a.pinned) add('Move up', 'Move up announcement', null, [{ action: 'up', id: a.id }, 'Moved up.']);
+      if (i < list.length - 1 && list[i + 1].pinned === a.pinned) add('Move down', 'Move down announcement', null, [{ action: 'down', id: a.id }, 'Moved down.']);
+      add(a.pinned ? 'Unpin' : 'Pin to the top', a.pinned ? 'Unpin announcement' : 'Pin to the top announcement', null, [{ action: a.pinned ? 'unpin' : 'pin', id: a.id }, a.pinned ? 'Unpinned.' : 'Pinned to the top.']);
+      add('Remove', 'Remove announcement', null, [{ action: 'unannounce', id: a.id }, 'Announcement removed.']);
+      box.append(tools);
+    }
+  });
+}
+
+// The announcement form, filled with one already posted, to change it.
+function annEdit(a) {
+  st.editing = a.id;
+  $('dev-ann-head').value = a.head || '';
+  $('dev-ann').value = a.text || '';
+  $('dev-ann-link').value = a.link || '';
+  $('dev-ann-link-words').value = a.linkWords || '';
+  $('dev-ann-ends').value = '0';
+  $('dev-ann-date').value = a.ends ? new Date(a.ends).toISOString().slice(0, 10) : '';
+  $('dev-ann-submit').textContent = 'Save the changes';
+  $('dev-ann-cancel').hidden = false;
+  say('dev-ann-mode', `Editing: ${a.head || dateWords(a.t)}.`);
+  $('dev-ann-heading').focus();
+}
+
+function annReset() {
+  st.editing = 0;
+  for (const id of ['dev-ann-head', 'dev-ann', 'dev-ann-link', 'dev-ann-link-words', 'dev-ann-date']) $(id).value = '';
+  $('dev-ann-ends').value = '0';
+  $('dev-ann-submit').textContent = 'Post the announcement';
+  $('dev-ann-cancel').hidden = true;
+  say('dev-ann-mode', '');
+}
+
+// When the announcement ends, as the form says: a date (the end of that day, here), or a number of
+// days from now, or never (0).
+function annEnds() {
+  const date = $('dev-ann-date').value;
+  if (date) { const [y, m, d] = date.split('-').map(Number); return new Date(y, m - 1, d, 23, 59, 59).getTime(); }
+  const days = Number($('dev-ann-ends').value) || 0;
+  return days ? Date.now() + days * 86400e3 : 0;
 }
 
 // ------------------------------------------------------------------ the log
@@ -147,17 +208,35 @@ function showState(body) {
   if (typeof body.rev === 'number') st.rev = body.rev;
   if (typeof body.open !== 'boolean') return;
   st.chatOpen = body.open;
+  st.hidden = !!body.hidden;
   const can = body.open || !!st.devKey;
   $('chat-text').disabled = !can;
   $('chat-send').disabled = !can;
-  const notice = body.open ? '' : (body.notice || 'The chat is closed at the moment.') + (st.devKey ? ' You can still post as the developer.' : ' You can read, but not post.');
+  let notice = '';
+  if (!body.open) {
+    if (!body.paused) notice = body.notice || 'The chat is not open yet.';
+    else {
+      notice = `The chat is paused${body.until ? ` until ${timeWords(body.until)}` : ''}.`;
+      if (body.notice) notice += ` ${body.notice}`;
+      if (body.hidden) notice += st.devKey ? ' The messages are hidden from everyone but you.' : ' The messages are hidden until it resumes.';
+    }
+    notice += st.devKey ? ' You can still post as the developer.' : body.hidden ? '' : ' You can read, but not post.';
+  }
   if ($('chat-notice').textContent !== notice) say('chat-notice', notice);
-  if ($('dev-state')) say('dev-state', body.open ? 'The chat is open to everyone.' : 'The chat is closed to everyone but you.');
+  if (body.keepWords && $('chat-keep')) say('chat-keep', `Messages are kept for ${body.keepWords}.`);
+  if ($('dev-state')) {
+    say('dev-state', body.open ? 'The chat is open to everyone.'
+      : `The chat is paused${body.until ? ` until ${timeWords(body.until)}` : ' until you resume it'}${body.hidden ? ', with the messages hidden from everyone but you' : ''}.`);
+  }
+  if ($('dev-keep-state') && body.keepWords) say('dev-keep-state', `Messages are kept for ${body.keepWords}.`);
+  if ($('dev-keep') && typeof body.keep === 'number' && !st.keepTouched) $('dev-keep').value = String(body.keep);
+  const empty = $('chat-empty');
+  if (empty) empty.textContent = body.hidden && !st.devKey ? 'The messages are hidden while the chat is paused.' : 'No messages yet. Be the first to say hello.';
 }
 
 // Everything read afresh, quietly (at first, and whenever the developer has changed something).
 async function refill(announce) {
-  const body = await ask('/chat?since=0');
+  const body = await readChat(0);
   if (!body.ok) { st.down = true; say('chat-result', body.say); return false; }
   st.down = false;
   setLive(false);
@@ -167,13 +246,13 @@ async function refill(announce) {
   showState(body);
   showAnnouncements(body.announcements);
   setTimeout(() => setLive(true), 600);
-  if (announce) say('chat-result', n ? `${n} ${n === 1 ? 'message' : 'messages'} so far. The newest is last.` : 'No messages yet. Be the first to say hello.');
+  if (announce) say('chat-result', st.hidden && !st.devKey ? 'The messages are hidden while the chat is paused.' : n ? `${n} ${n === 1 ? 'message' : 'messages'} so far. The newest is last.` : 'No messages yet. Be the first to say hello.');
   return true;
 }
 
 async function poll() {
   if (!st.joined || document.hidden) return;
-  const body = await ask(`/chat?since=${st.since}`);
+  const body = await readChat(st.since);
   if (!st.joined) return;
   if (!body.ok) {
     if (!st.down) say('chat-result', body.say + ' Trying again.');
@@ -282,7 +361,8 @@ async function devDo(what, done) {
   say('dev-status', done || '');
   showState(out);
   showWords(out.words);
-  if (what.action !== 'check' && what.action !== 'word_add' && what.action !== 'word_remove' && what.action !== 'unmute') {
+  showAnnouncements(out.announcements);
+  if (!['check', 'word_add', 'word_remove', 'unmute', 'keep'].includes(what.action) || st.joined) {
     if (st.joined) await refill(false); else await loadNews();
   }
   return out;
@@ -308,7 +388,7 @@ async function devSignIn(e) {
 
 async function loadNews() {
   const body = await ask('/news');
-  if (body.ok) { showAnnouncements(body.announcements); if (typeof body.rev === 'number' && !st.joined) st.rev = body.rev; if ($('dev-state') && typeof body.open === 'boolean') say('dev-state', body.open ? 'The chat is open to everyone.' : 'The chat is closed to everyone but you.'); }
+  if (body.ok) { showAnnouncements(body.announcements); if (typeof body.rev === 'number' && !st.joined) st.rev = body.rev; if ($('dev-state') && typeof body.open === 'boolean') showState({ ...body, rev: st.joined ? st.rev : body.rev }); }
   return body;
 }
 
@@ -330,11 +410,22 @@ function start() {
   $('dev-ann-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const text = $('dev-ann').value.trim();
-    if (!text) { say('dev-status', 'Type the announcement first.'); return; }
-    if (await devDo({ action: 'announce', text }, 'Announcement posted. It stays at the top of this page until you remove it.')) $('dev-ann').value = '';
+    if (!text) { say('dev-status', 'Type the announcement first.'); $('dev-ann').focus(); return; }
+    const what = { action: st.editing ? 'edit' : 'announce', id: st.editing, text, head: $('dev-ann-head').value, link: $('dev-ann-link').value.trim(), linkWords: $('dev-ann-link-words').value, ends: annEnds() };
+    if (await devDo(what, st.editing ? 'Announcement changed.' : 'Announcement posted. It stays at the top of this page until you remove it, or until the end you gave it.')) annReset();
   });
-  $('dev-close').addEventListener('click', () => devDo({ action: 'close', notice: $('dev-notice').value }, 'The chat is closed. Only you can post.'));
-  $('dev-reopen').addEventListener('click', () => devDo({ action: 'open' }, 'The chat is open again.'));
+  $('dev-ann-cancel').addEventListener('click', () => { annReset(); say('dev-status', 'Editing cancelled.'); $('dev-ann-head').focus(); });
+  $('dev-pause').addEventListener('click', () => {
+    const minutes = Number($('dev-pause-for').value) || 0;
+    const words = $('dev-pause-for').selectedOptions[0].textContent;
+    devDo({ action: 'pause', notice: $('dev-notice').value, hide: $('dev-hide').checked, minutes }, `The chat is paused ${minutes ? `for ${words}` : 'until you resume it'}. Only you can post.`);
+  });
+  $('dev-resume').addEventListener('click', () => devDo({ action: 'resume' }, 'The chat is open again.'));
+  $('dev-keep').addEventListener('change', () => { st.keepTouched = true; });
+  $('dev-keep-save').addEventListener('click', async () => {
+    const ms = Number($('dev-keep').value);
+    if (await devDo({ action: 'keep', ms }, `Messages are now kept for ${$('dev-keep').selectedOptions[0].textContent}. Older ones are deleted.`)) st.keepTouched = false;
+  });
   $('dev-word-add').addEventListener('click', async () => { if (await devDo({ action: 'word_add', word: $('dev-word').value }, 'Word blocked.')) $('dev-word').value = ''; });
   $('dev-word-remove').addEventListener('click', async () => { if (await devDo({ action: 'word_remove', word: $('dev-word').value }, 'Word no longer blocked.')) $('dev-word').value = ''; });
   $('dev-unmute').addEventListener('click', () => devDo({ action: 'unmute' }, 'Everyone you had muted can post again.'));
