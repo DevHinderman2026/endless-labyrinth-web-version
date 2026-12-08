@@ -150,8 +150,17 @@ export function seal({ board, d, result, ticket }) {
 export function weeklyTag(week, id) { return sha256Hex(TAG_HEAD + week + '|' + id); }
 
 // ------------------------------------------------------------------ talking to the Worker
+// (A copy of the site served from the computer itself, localhost, as the developer's tests do, uses no
+// leaderboard unless its address says which (?api=...), so a test run never sends a score to the real
+// boards, and never waits on them.)
+function localWithout() {
+  try {
+    const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    return local && !new URLSearchParams(location.search).get('api');
+  } catch (e) { return false; }
+}
 let apiBase = null;
-export const api = () => (apiBase === null ? chatApi() : apiBase);
+export const api = () => (apiBase !== null ? apiBase : localWithout() ? '' : chatApi());
 export function _setApi(url) { apiBase = url === null ? null : String(url).replace(/\/+$/, ''); }     // (for the tests)
 
 async function ask(path, body) {
@@ -291,6 +300,7 @@ let pending = false;           // last week's file does not exist yet: the devel
 // or null (not signed yet, or not to be believed); pendingNow() then says whether it is awaited.
 export async function loadResult(now = Date.now()) {
   const last = addWeeks(weekOf(now), -1);
+  if (!api()) { current = null; currentFor = last; pending = false; return null; }     // (the leaderboards not switched on here)
   if (currentFor === last && current) return current;
   let text = null; let missing = false;
   try {
