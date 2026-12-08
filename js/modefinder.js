@@ -19,7 +19,7 @@ export const MODES = [
   { name: 'Tower', level: 'Medium', clock: true, kinds: ['explore', 'fight'], creatures: false, where: 'on the main menu', about: 'Climb a tower floor by floor, racing a rival for the items on each floor.' },
   { name: 'Island', level: 'Medium', clock: true, kinds: ['explore', 'fight'], creatures: true, where: 'on the main menu', about: 'Clear a chain of islands and dive for each key before your air runs out.' },
   { name: 'Find the Voice', level: 'Medium', clock: false, kinds: ['puzzle', 'explore'], creatures: true, where: 'on the main menu', about: 'Find a calling voice by ear while a blind creature listens for your steps.' },
-  { name: 'The Abyss', level: 'Hard', clock: true, kinds: ['explore', 'puzzle'], creatures: true, where: 'on the main menu', about: 'Smash glass cases for time while blind creatures hunt you whenever you move.' },
+  { name: 'The Abyss', level: 'Hard', clock: true, kinds: ['explore', 'puzzle'], creatures: true, where: 'on the main menu', about: 'Smash a glass case every fifteen seconds while blind creatures hunt you whenever you move.' },
   { name: 'The Edge', level: 'Hard', clock: true, kinds: ['puzzle'], creatures: false, where: 'inside The Abyss', about: 'Cross a ledge one step wide by throwing glass ahead; one fall ends the run.' },
   { name: 'Water Park', level: 'Easy', clock: true, kinds: ['explore'], creatures: false, where: 'on the main menu', about: 'Win a token at every attraction before closing time.' },
   { name: 'The Cursed Park', level: 'Hard', clock: false, kinds: ['fight'], creatures: true, where: 'inside Water Park', about: 'The rides hunt you in silence; shoot them down with a lightning pistol.' },

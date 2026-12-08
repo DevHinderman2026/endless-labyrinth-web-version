@@ -124,7 +124,7 @@ export const MODE_TASKS = [
     task: (n) => `Clear ${plural(n, 'island', 'islands')}.`, mistake: 'your air getting down to five seconds', bonus: 'air' },
   { key: 'findvoice', name: 'Find the Voice', level: 'Medium', range: [5, 8], par: 25,
     task: (n) => `Find ${plural(n, 'voice', 'voices')}.`, mistake: 'losing a life', bonus: 'life' },
-  { key: 'abyss', name: 'The Abyss', level: 'Hard', range: [6, 10], par: 14,
+  { key: 'abyss', name: 'The Abyss', level: 'Hard', range: [6, 10], par: 10,     // (8.5.9: 10 s a case; each case now has its own fifteen-second clock)
     task: (n) => `Smash ${plural(n, 'glass case', 'glass cases')}.`, mistake: 'being caught by a creature', bonus: 'life' },
   { key: 'edge', name: 'The Edge', level: 'Hard', range: [1, 2], par: 100, goldPar: 70,
     task: (n) => `Make ${plural(n, 'crossing', 'crossings')}.`, mistake: null, bonus: 'time' },
