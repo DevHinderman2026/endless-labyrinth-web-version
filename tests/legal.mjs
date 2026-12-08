@@ -19,13 +19,13 @@ await page.goto(base + '/terms.html');
 {
   const h2s = await page.locator('main h2').allTextContents();
   const numbered = h2s.filter((t) => /^\d+\. /.test(t));
-  check(numbered.length === 23, `23 numbered sections, each a real heading: ${numbered.length}`);
-  check(numbered.every((t, i) => t.startsWith(`${i + 1}. `)), 'numbered 1 to 23 in order');
+  check(numbered.length === 24, `24 numbered sections, each a real heading: ${numbered.length}`);
+  check(numbered.every((t, i) => t.startsWith(`${i + 1}. `)), 'numbered 1 to 24 in order');
   const titles = numbered.map((t) => t.replace(/^\d+\. /, ''));
   for (const want of ['Acceptance of these Terms', 'All ages', 'Hacking and security', 'Cheating and tampering', 'Bots and automated access', 'Attacks and overload',
     'Malware, phishing and impersonation', 'Copying and redistribution', 'No selling', 'The sounds', 'Names and identity', 'Share buttons and outside services',
     'AI assistance and copyright', 'Enforcement', 'No warranty', 'Limitation of liability', 'Changes to these Terms', 'Severability and entire agreement', 'Contact',
-    'Assistive technology is always allowed', 'Recording, streaming and responsible reporting', 'The Windows version']) {
+    'Assistive technology is always allowed', 'Recording, streaming and responsible reporting', 'The Windows version', 'The Chat']) {
     check(titles.includes(want), `section: ${want}`);
   }
   const h3s = await page.locator('main h3').allTextContents();
@@ -35,7 +35,7 @@ await page.goto(base + '/terms.html');
   const contents = await page.locator('nav.contents a').evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(1)));
   const missing = [];
   for (const id of contents) if (!(await page.locator('#' + id).count())) missing.push(id);
-  check(contents.length === 24 && missing.length === 0, `every contents link has its section ${missing}`);
+  check(contents.length === 25 && missing.length === 0, `every contents link has its section ${missing}`);
   check(/Last updated: \d+ \w+ 2026\./.test(await page.locator('header.site p').textContent()), 'the date last updated is at the top');
   const text = await page.locator('main').textContent();
   check(/The game is free, and it stays free/.test(text) && /No one may sell, rent, license or charge money/.test(text), 'no selling is stated plainly in its own section');
@@ -70,13 +70,21 @@ await page.goto(base + '/terms.html');
   check(/"as is" and "as available"/.test(text) && /merchantability/.test(text), 'the warranty disclaimer is complete');
   check(h3s.includes('23.5 Updates to the program') && /only at your request/.test(text) && /contains no automatic update facility/.test(text) && /players folder, containing your Save Data, is not altered by an update/.test(text), 'section 23.5 covers Check for Updates: by request only, no automatic updates, saves untouched');
   check(q.some((t) => /How does the Windows game update/.test(t)), 'a common question explains updating');
+  // Web 8.6.0: the Chat, a separate page provided by Minnit, for ages 13 and over.
+  for (const sub of ['24.1 What the Chat is', '24.2 Ages 13 and over', '24.3 Public messages only', '24.4 Conduct', '24.5 Names and the Developer', '24.6 Moderation', '24.7 Your messages', '24.8 Availability']) check(h3s.includes(sub), `Chat subsection: ${sub}`);
+  check(/The Game itself contains no chat facility/.test(text) && /open only to persons aged 13 or over/.test(text), 'the game has no chat; the Chat page is 13 and over');
+  check(/only if you are 13 years of age or older/.test(text) && /permission of a parent or guardian/.test(text), 'the Chat: 13 and over, under 18 with permission');
+  check(/The Chat has no private messages/.test(text) && /rank of Owner/.test(text) && /not monitored at all times/.test(text), 'the Chat: public only, the Developer is the Owner, not always monitored');
+  check(links.includes('https://minnit.chat/terms') && links.includes('https://minnit.chat/privacy'), 'the Terms link to Minnit\'s own terms and privacy policy');
+  check(q.some((t) => /Is there a chat/.test(t)), 'a common question explains the chat');
 }
 
 // ------------------------------------------------------------ the other two
 for (const [pg, title, must] of [
   ['privacy.html', 'Privacy Policy', [/collects no personal data/, /only when you tap one of their buttons/, /GitHub Pages/, /IP address/, /sends nothing about you during play/,
     /covers the website, the game it plays, and the Windows version/, /players folder, on your own computer/, /newer version of the game has been released/, /only if a sound in its sounds folder is missing or damaged/, /NV Access/,
-    /when you choose Check for Updates and confirm the update by pressing Y/, /contains no automatic update facility/, /players folder, containing your Save Data, is not read, transmitted or altered by an update/, /trading as DevHinderman2026/]],
+    /when you choose Check for Updates and confirm the update by pressing Y/, /contains no automatic update facility/, /players folder, containing your Save Data, is not read, transmitted or altered by an update/, /trading as DevHinderman2026/,
+    /8\. The Chat, provided by Minnit/, /loaded only when you press Open the chat on this page/, /not open to anyone under 13/, /generally erased within six months/, /9\. Changes to this Policy and contact/]],
   ['accessibility-statement.html', 'Accessibility Statement', [/VoiceOver on an iPhone, iPad or Mac, TalkBack on Android, ChromeVox on a Chromebook, and Orca on Linux/, /turn your screen reader off while you play/, /remains available to Windows computers as a download/, /Chrome, Edge and Safari/, /high contrast and bigger text/,
     /NVDA and JAWS/, /Check for Updates/, /region named Alert/]],
 ]) {
