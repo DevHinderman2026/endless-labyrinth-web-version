@@ -14,6 +14,7 @@ import { GameVoice } from './voice.js';
 import { easternDay, challengeFor, triesLeft, dayResult, streak, hasBonus, MEDALS, BONUS_WORDS, timeWords, secondsToNextDay, TRIES, triesAllowed, words, missionTitle, bestStreak, titleFor } from './daily.js';
 import { eventHelp } from './modes/events/help.js';
 import { board as lbBoard, entryWords as lbWords, api as lbApi } from './leaderboard.js';     // (8.9.0) today's board
+import { prefetchResult as lbPrefetch } from './leaderboard-menu.js';     // (8.9.2) last week's result, looked for while the sounds load
 
 const $ = (id) => document.getElementById(id);
 const kind = deviceKind();
@@ -102,6 +103,7 @@ async function start() {
     if (game && !dailyRunning && !$('intro').hidden) toMainMenu();
     return;
   }
+  try { lbPrefetch(); } catch (e) { /* the welcome looks again */ }
   $('start').disabled = true;
   document.body.dataset.playing = '1';   // (8.4.19: js/play-guard.js leaves Refresh alone from now on)
   // Sound and speech are both started inside the press itself: phones allow them

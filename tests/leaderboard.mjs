@@ -294,6 +294,24 @@ check(win.lines.includes('Replay the ceremony.') && win.lines.some((l) => l.star
 check(win.replay.some((s) => /^Congratulations!/.test(s)), 'Replay the ceremony plays it again');
 check(win.state === 'menu' && win.at === 'weekly', 'Back returns to the main menu, on Weekly Leaderboard');
 
+// (8.9.2, Russell) The welcome, when the ceremony is due: "Welcome to Endless Labyrinth.", the ceremony
+// straight away, then the rest of the welcome and the menu.
+const wel = await page.evaluate(async (pub) => {
+  const g = window.__el.game; const t = window.__t; const lb = t.lb;
+  lb._reset(); lb._setPubKey(pub); localStorage.removeItem('el-lb-ceremony'); t.stop();
+  await lb.loadResult();
+  t.said.length = 0; t.played.length = 0;
+  g.welcome();
+  for (let i = 0; i < 900 && !t.said.some((s) => /^Please wear headphones/.test(s)); i++) await new Promise((res) => setTimeout(res, 50));
+  const order = t.said.slice(0, 3);
+  const sounds = t.played.filter((n) => ['lb_pen', 'lb_applause', 'ut_crowd_roar_1'].includes(n));
+  g._lbStopCeremony();
+  return { order, sounds };
+}, TEST_PUB);
+check(wel.order[0] === 'Welcome to Endless Labyrinth.' && /^Congratulations!/.test(wel.order[1] || '') && /^Please wear headphones/.test(wel.order[2] || ''),
+  `the welcome, then the ceremony at once, then the rest of the welcome: ${wel.order.map((s) => s.slice(0, 40)).join(' | ')}`);
+check(wel.sounds.length >= 1, 'the ceremony\'s pen and applause play before the rest of the welcome: ' + wel.sounds.join(', '));
+
 // ------------------------------------------------------------------ the reward: only the winner, only the week after
 const rw = await page.evaluate(async ({ id, last }) => {
   const g = window.__el.game; const t = window.__t; const lb = t.lb;

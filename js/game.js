@@ -6,7 +6,7 @@ import { apartFrom, nearestOf } from './ammo-spacing.js';
 import { HELP as BASE_HELP } from './help-data.js';
 import { MODES } from './modes/index.js';
 import { DailyRun } from './daily-run.js';     // (8.5.0) the Daily Challenge's run
-import { mixin as LB_MIXIN, startLeaderboard, LB_STATE } from './leaderboard-menu.js';     // (8.9.0) the leaderboards
+import { mixin as LB_MIXIN, LB_STATE, prefetchResult, welcomeWithCeremony } from './leaderboard-menu.js';     // (8.9.0) the leaderboards
 import { RATES } from './speech.js';
 import { keyboardDevice, windowsOnly } from './device.js';
 import { HIT_REACTIONS, HIT_REACT_LEVEL, HIT_REACT_AFTER } from './modes/ultimate.js';
@@ -658,7 +658,8 @@ export class Game {
   }
 
   welcome() {
-    let line = 'Welcome to Endless Labyrinth. Please wear headphones as this is a 3D audio game. '
+    const first = 'Welcome to Endless Labyrinth.';     // (8.9.2: then the weekly ceremony, when it is due)
+    let line = 'Please wear headphones as this is a 3D audio game. '
       + 'Swipe up and down to navigate. Double tap to select. Tap four times for Help. ';
     if (!this.scores.settings.storyDone2) line += 'New here? Story Mode, first on this menu, shows you how the game works. ';
     if (!this.scores.settings.practiced && !keyboardDevice()) line += 'Try Gesture Practice, in Settings on this menu, to learn the gestures. ';
@@ -669,8 +670,7 @@ export class Game {
       this.scores.settings.homeTipSaid = true;
       this.scores.save();
     }
-    this.tts.speak(line + this.menuOptions[this.menuIndex]);
-    startLeaderboard(this);     // (8.9.0) last week's signed result, and the ceremony once a week
+    welcomeWithCeremony(this, first, line + this.menuOptions[this.menuIndex]);     // (8.9.2)
   }
 
   // -------------------------------------------------------------- state

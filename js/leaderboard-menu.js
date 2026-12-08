@@ -223,11 +223,13 @@ export const mixin = {
     return `Last week's winner, ${r.winner.name}, scored ${lb.pts(r.winner.points)}. Their reward, all this week: ${reward}. The developer signs the win.`;
   },
 
-  _lbCeremony(auto = false) {
+  // done(): called once the ceremony has played to its end (not if it is stopped or cut off).
+  _lbCeremony(auto = false, done = null) {
     const r = lb.result();
     if (!r) return false;
     this._lbStopCeremony();
     const cer = this.lbCer = { voices: [], timers: [], played: [] };
+    const finish = () => { if (this.lbCer !== cer) return; this.lbCer = null; if (done) { try { done(); } catch (e) { /* nothing more */ } } };
     const later = (secs, fn) => cer.timers.push(setTimeout(() => { if (this.lbCer === cer && (this.state === 'menu' || this.state === LB_STATE)) fn(); }, secs * 1000));     // (only while on the menus: never into a run)
     const length = (name) => (this.audio.lasts && this.audio.lasts(name)) || 2.0;
     const sound = (name, volume) => {
@@ -238,14 +240,14 @@ export const mixin = {
     const applause = () => {
       const name = this.audio.has(LB_APPLAUSE) ? LB_APPLAUSE : APPLAUSE_STANDIN;
       sound(name, 0.9);
-      later(length(name), () => { this.lbCer = null; });
+      later(length(name), finish);
     };
     // With no winner, the developer's note is signed with the pen, without applause.
     const pen = () => {
-      if (!this.audio.has(LB_PEN)) { if (r.winner) applause(); else this.lbCer = null; return; }
+      if (!this.audio.has(LB_PEN)) { if (r.winner) applause(); else finish(); return; }
       sound(LB_PEN, 1.0);
       if (r.winner) later(length(LB_PEN) + APPLAUSE_GAP, applause);
-      else later(length(LB_PEN), () => { this.lbCer = null; });
+      else later(length(LB_PEN), finish);
     };
     for (const n of [LB_PEN, LB_APPLAUSE, APPLAUSE_STANDIN]) if (this.audio.has(n) && this.audio.prepare) this.audio.prepare(n);
     this.tts.speak(this._lbCeremonyWords(r), { interrupt: !auto, bella: true, after: () => { if (this.lbCer === cer) later(PEN_GAP, pen); } });
@@ -262,15 +264,51 @@ export const mixin = {
 
   // Everyone hears the ceremony by itself once a week, the first time on the main menu after the
   // result is signed.
-  _lbMaybeCeremony() {
-    if (this.state !== 'menu' || !lb.ceremonyDue()) return false;
+  // (8.9.2) On a return to the main menu, a result not signed when it was last looked for is looked
+  // for again, at most every five minutes, so a player who keeps the game open on Sunday still hears
+  // the ceremony once the developer signs.
+  _lbMaybeCeremony(done = null) {
+    if (this.state !== 'menu') return false;
+    if (!lb.ceremonyDue()) {
+      if (lb.pendingNow() && Date.now() - lbLooked > RECHECK_MS) {
+        lbLooked = Date.now();
+        lb.loadResult().then(() => { if (lb.ceremonyDue() && this.state === 'menu' && !this.lbCer) this._lbMaybeCeremony(); }).catch(() => {});
+      }
+      return false;
+    }
     lb.ceremonySeen();
-    return this._lbCeremony(true);
+    return this._lbCeremony(true, done);
   },
 };
+
+const RECHECK_MS = 5 * 60 * 1000;
+let lbLooked = 0;
+let early = null;
+// (8.9.2) Last week's result is looked for as soon as the game is made, while its sounds load, so it
+// is known by the time the player is welcomed.
+export function prefetchResult() {
+  if (!early) { lbLooked = Date.now(); early = lb.loadResult().catch(() => null).finally(() => { earlyKnown = true; }); }
+  return early;
+}
+let earlyKnown = false;
+
+// (8.9.2, Russell) The welcome. When this week's ceremony is due and last week's result is already
+// known (it is looked for while the sounds load): "Welcome to Endless Labyrinth.", the ceremony straight
+// away, then the rest of the welcome and the menu. Otherwise the welcome is said whole, as before, and
+// the ceremony, if it turns out to be due, follows it.
+export function welcomeWithCeremony(game, first, rest) {
+  prefetchResult();
+  if (earlyKnown && lb.ceremonyDue()) {
+    const goOn = () => game.tts.speak(rest, { interrupt: false });
+    game.tts.speak(first, { after: () => { if (!(game.state === 'menu' && game._lbMaybeCeremony(goOn))) goOn(); } });
+    return;
+  }
+  game.tts.speak(first + ' ' + rest);
+  startLeaderboard(game);
+}
 
 // Started once the game is on the main menu: last week's result is read, and the ceremony plays if
 // it is due.
 export function startLeaderboard(game) {
-  return lb.loadResult().then(() => { game._lbMaybeCeremony(); }).catch(() => {});
+  return prefetchResult().then(() => { game._lbMaybeCeremony(); }).catch(() => {});
 }
