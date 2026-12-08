@@ -160,6 +160,7 @@ html[data-text="large"] { font-size: 22px; }
 html[data-text="larger"] { font-size: 27px; }
 html[data-text="larger"] header.site h1 { font-size: 1.7rem; }
 main.page select, main.page input[type="checkbox"] { font: inherit; font-size: 1rem; }
+main.page input[type="search"] { font: inherit; font-size: 1.05rem; width: 100%; max-width: 28rem; padding: 0.5rem 0.7rem; border-radius: 8px; border: 1px solid #3a4a60; background: var(--bg, #0c0f14); color: var(--text); }
 main.page input[type="checkbox"] { width: 1.3rem; height: 1.3rem; vertical-align: middle; }
 main.page select { background: var(--panel); color: var(--text); border: 1px solid #3a4a60; border-radius: 8px; padding: 0.4rem 0.6rem; }
 main.page input[type="file"] { font: inherit; color: var(--text); }

@@ -27,6 +27,7 @@ export const NAV = [
   ['history.html', 'Update History'],
   ['events.html', 'Events'],
   ['stats.html', 'Game Stats'],
+  ['achievements.html', 'Achievements'],
   ['backups.html', 'Score Backups'],
   ['accessibility.html', 'Accessibility'],
 ];

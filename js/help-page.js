@@ -207,6 +207,45 @@ export function buildHelp() {
   };
   window.addEventListener('hashchange', go);
   go();
+  setupSearch(go);
+}
+
+// ------------------------------------------------------------ search (8.5.7)
+// Every subtopic on the page, the frequently asked questions included, by its heading and the words
+// under it. Typing lists the matches below the box (every word typed must appear), titles first;
+// choosing one opens its topic and moves to it, as a link to it does.
+const SEARCH_MOST = 30;
+function setupSearch(go) {
+  const box = $('help-search');
+  if (!box) return;
+  const index = [];
+  for (const h of document.querySelectorAll('#topics .topic-panel h3[id], #topics .topic-panel h4[id]')) {
+    const section = h.closest('section.help-topic');
+    const where = section ? section.querySelector('button.topic-toggle').textContent : '';
+    let text = ''; let n = h.nextElementSibling;
+    while (n && !/^H[2-4]$/.test(n.tagName)) { text += ' ' + n.textContent; n = n.nextElementSibling; }
+    index.push({ id: h.id, title: h.textContent, where, title_l: h.textContent.toLowerCase(), text_l: text.toLowerCase() });
+  }
+  const count = $('help-search-count');
+  const results = $('help-search-results');
+  let timer = null;
+  const run = () => {
+    const words = box.value.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+    results.replaceChildren();
+    if (!words.length) { count.textContent = ''; return; }
+    const hits = index.filter((e) => words.every((w) => e.title_l.includes(w) || e.text_l.includes(w)))
+      .map((e) => ({ e, score: words.filter((w) => e.title_l.includes(w)).length }))
+      .sort((a, b) => b.score - a.score);
+    count.textContent = hits.length ? `${hits.length} ${hits.length === 1 ? 'topic' : 'topics'} found${hits.length > SEARCH_MOST ? `; the first ${SEARCH_MOST} are listed` : ''}.` : 'No topics found. Try another word.';
+    for (const { e } of hits.slice(0, SEARCH_MOST)) {
+      const a = el('a', { href: '#' + e.id, text: e.where && e.where !== e.title ? `${e.title}, in ${e.where}` : e.title });
+      // The same topic chosen twice: the address does not change, so it is opened here.
+      a.addEventListener('click', () => { if (location.hash === '#' + e.id) setTimeout(go, 0); });
+      results.append(el('li', {}, [a]));
+    }
+  };
+  box.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 350); });
+  box.addEventListener('search', run);
 }
 
 if (typeof document !== 'undefined' && document.getElementById('topics')) buildHelp();
