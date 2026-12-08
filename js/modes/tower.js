@@ -500,7 +500,7 @@ const mixin = {
   // (8.2.21) Tower Mode's clock for a new floor: a random time (TOWER_FLOOR_TIME), whatever was
   // left of the floor below's. Returns the seconds.
   _towerStartClock() {
-    const secs = towerFloorTime() + this._dailyTake('time');     // (8.5.0: a Daily Challenge's gold bonus, on the first floor)
+    const secs = this._dailyClock(towerFloorTime());     // (8.5.0, 8.5.4: a Daily Challenge's gold bonus and Short Clock twist, on the first floor)
     this.timeLeft = secs;
     this.thirtySecAnnounced = secs <= 30.0;
     // The calls on the way down above 30 seconds (30 seconds has its own): the first is never

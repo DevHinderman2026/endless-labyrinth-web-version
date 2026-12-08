@@ -9,7 +9,7 @@
 // - a gold medal the day before gives a small bonus (_dailyTake).
 // Pausing, the help and quitting work as in any run; a try counts from the moment it starts.
 
-import { seeded, medalFor, recordMedal, countTry, triesLeft, streak, MEDALS, DONE_REASONS, CLOCK_REASONS,
+import { seeded, medalFor, recordMedal, countTry, triesLeft, streak, titleReached, MEDALS, DONE_REASONS, CLOCK_REASONS,
   FINISHING_MISSIONS, words, timeWords, hasBonus, BONUS_WORDS, dayResult } from './daily.js';
 import { kinds } from './modes/events/schema.js';
 import { S_EVENT, S_EVENTS_MENU } from './modes/events/engine.js';
@@ -123,6 +123,27 @@ export const DailyRun = {
     return BONUS_AMOUNT[kind] || 0;
   },
 
+  // A mode's starting clock, as a Daily Challenge has it: a quarter less on a Short Clock day (8.5.4,
+  // the first clock of the run only), and the gold bonus's thirty seconds. Any other run: unchanged.
+  _dailyClock(secs) {
+    const d = this.daily;
+    if (!d) return secs;
+    let out = secs;
+    if (d.ch.twist === 'short' && d.ch.kind === 'mode' && !d.shortUsed) { d.shortUsed = true; out = Math.round(secs * 0.75); }
+    return out + this._dailyTake('time');
+  },
+
+  // (8.5.4) The No Report twist: the double tap's report and the clock key say nothing during the
+  // try (a click instead). Ultimate's compass, whose double tap describes the way, is left alone.
+  _dailyQuiet(g) {
+    const d = this.daily;
+    if (!d || d.over || d.ch.twist !== 'noreport' || !this.playing || this.isPaused) return false;
+    if (g !== 'enter' && g !== 'clock') return false;
+    if (this.ut && this.ut.compass && this.ut.compass.on) return false;
+    this.audio.play('empty_click');
+    return true;
+  },
+
   // ---------------------------------------------------------------- every frame
   _dailyTick(dt) {
     const d = this.daily;
@@ -219,6 +240,9 @@ export const DailyRun = {
     else if (before && medal > before) msg += `That beats your ${MEDALS[before]} from earlier today. `;
     const run = streak(settings, ch.day);
     if (run > 1) msg += `Streak: ${words(run)} days in a row. `;
+    // (8.5.4) A streak milestone reached today: its title, once, on the try that won the day's first medal.
+    const title = before === 0 && medal > 0 ? titleReached(run) : '';
+    if (title) msg += `That is ${words(run)} days in a row: you are now a ${title}. `;
     if (medal === 3 || before === 3) msg += 'You have gold today, so the challenge is done until tomorrow. ';
     else msg += left ? `${left === 1 ? 'One try' : `${words(left).charAt(0).toUpperCase() + words(left).slice(1)} tries`} left today. ` : 'No tries left today; a new challenge comes at midnight, Eastern time. ';
     msg += 'Double tap to return to the Daily Challenge.';

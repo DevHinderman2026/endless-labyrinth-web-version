@@ -11,7 +11,7 @@
 import { KEY, readStats, STAT_MODES, SCORES_RESET_AT, staleBoards, clearBoards } from './storage.js';
 import { EventFeed, EVENT_SCORES_KEY } from './modes/events/feed.js';
 import { count } from './calendar.js';
-import { easternDay, streak, bestStreak, medalCounts, dayResult, triesLeft, TRIES, MEDALS, challengeFor } from './daily.js';
+import { easternDay, streak, bestStreak, medalCounts, dayResult, triesLeft, TRIES, MEDALS, challengeFor, titleFor } from './daily.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -138,9 +138,10 @@ export async function showStats() {
     todayLine,
     `Current streak: ${count(run, 'day')} in a row with a medal.`,
     `Longest streak: ${count(best, 'day')}.`,
+    `Title: ${titleFor(best) || 'none yet. Seven days in a row makes you a Regular, thirty a Devoted, and one hundred a Legend'}.`,
     `Medals earned: ${mc.gold} gold, ${mc.silver} silver, ${mc.bronze} bronze.`,
   ]));
-  $('daily-stats').append(el('p', { text: 'Play the Daily Challenge from its button on the play page, above Play the Game.' }));
+  $('daily-stats').append(el('p', {}, ['Play the Daily Challenge from its button on the play page, above Play the Game. Past days are on the ', el('a', { href: 'daily.html', text: 'Daily Challenge page' }), '.']));
 
   // Events: which are still published, if GitHub can be reached.
   const evs = Object.entries(play.events).filter(([, r]) => r.runs > 0 || r.best > 0);

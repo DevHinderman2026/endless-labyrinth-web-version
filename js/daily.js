@@ -200,33 +200,39 @@ export function missionEvent(day, mission, rnd) {
 }
 
 // ------------------------------------------------------------------ the day's challenge
-// Everything the Daily Challenge screen shows and the run needs, for one day.
-export function challengeFor(day, attempt = 0) {
+// The medals in words, from the challenge's own times (so a twist that changes them is said right).
+function medalWordsFor(ch) {
+  if (ch.kind === 'mission') {
+    return ch.finishing
+      ? [`Bronze: complete the mission before the clock runs out, ${timeWords(ch.limit)}.`,
+        `Silver: complete it within ${timeWords(ch.silver)}.`,
+        `Gold: complete it within ${timeWords(ch.silver)} without losing a life; where nothing can cost you a life, within ${timeWords(ch.goldTime)}.`]
+      : ['Bronze: last until the clock ends.', 'Silver: last until the clock ends, losing at most one life.',
+        'Gold: last until the clock ends without losing a life.'];
+  }
+  if (ch.survive) {
+    return [`Bronze: survive ${plural(ch.n, 'minute', 'minutes')}.`, 'Silver: survive with at least half your health.',
+      'Gold: survive without taking a single hit.'];
+  }
+  if (!ch.mistake) return ['Bronze: complete the task.', `Silver: complete it within ${timeWords(ch.silver)}.`, `Gold: complete it within ${timeWords(ch.goldTime)}.`];
+  return ['Bronze: complete the task.', `Silver: complete it within ${timeWords(ch.silver)}.`,
+    `Gold: complete it within ${timeWords(ch.silver)}, without ${ch.mistake}.`];
+}
+
+// The day's task, before any twist.
+function baseChallenge(day, attempt = 0) {
   const rnd = seeded(`endless-labyrinth-daily|${day}|${attempt}`);
   const isMission = attempt < 3 ? rnd() < 0.5 : false;     // (after three refused missions, a mode task)
   if (isMission) {
     const list = DAILY_MISSIONS;
     const mission = list[Math.floor(rnd() * list.length)];
     const built = missionEvent(day, mission, rnd);
-    if (!built) return challengeFor(day, attempt + 1);
+    if (!built) return baseChallenge(day, attempt + 1);
     const title = missionTitle(mission);
-    const word = THEME_PLURALS[built.theme] || 'targets';
-    const task = built.finishing
-      ? (mission === 'collect' ? `Find ${words(built.total)} ${word} before the clock runs out.`
-        : `Complete ${title} before the clock runs out.`)
-      : `Last until the clock ends: ${timeWords(built.limit)}.`;
-    const silver = Math.round(built.limit * 0.6);
-    const gold = Math.round(built.limit * 0.45);
     return {
-      day, kind: 'mission', key: 'mission', mission, name: `Mission: ${title}`, title, level: 'Mission', task,
-      n: built.total, limit: built.limit, finishing: built.finishing, ev: built.ev,
-      silver: built.finishing ? silver : null, goldTime: built.finishing ? gold : null,
-      medalWords: built.finishing
-        ? [`Bronze: complete the mission before the clock runs out, ${timeWords(built.limit)}.`,
-          `Silver: complete it within ${timeWords(silver)}.`,
-          `Gold: complete it within ${timeWords(silver)} without losing a life; where nothing can cost you a life, within ${timeWords(gold)}.`]
-        : ['Bronze: last until the clock ends.', 'Silver: last until the clock ends, losing at most one life.',
-          'Gold: last until the clock ends without losing a life.'],
+      day, kind: 'mission', key: 'mission', mission, name: `Mission: ${title}`, title, level: 'Mission',
+      theme: built.theme, n: built.total, limit: built.limit, finishing: built.finishing, ev: built.ev,
+      silver: built.finishing ? Math.round(built.limit * 0.6) : null, goldTime: built.finishing ? Math.round(built.limit * 0.45) : null,
       bonus: null,       // a mission's bonus is chosen as it starts: a life if it has lives, else time
       seed: `endless-labyrinth-daily-run|${day}`,
     };
@@ -234,24 +240,70 @@ export function challengeFor(day, attempt = 0) {
   const t = MODE_TASKS[Math.floor(rnd() * MODE_TASKS.length)];
   const [lo, hi] = t.range;
   const n = lo + Math.floor(rnd() * (hi - lo + 1));
-  const silver = t.survive ? null : t.par * n;
-  const goldTime = t.goldPar ? t.goldPar * n : null;
-  let medalWords;
-  if (t.survive) {
-    medalWords = [`Bronze: survive ${plural(n, 'minute', 'minutes')}.`, 'Silver: survive with at least half your health.',
-      'Gold: survive without taking a single hit.'];
-  } else if (!t.mistake) {
-    medalWords = ['Bronze: complete the task.', `Silver: complete it within ${timeWords(silver)}.`, `Gold: complete it within ${timeWords(goldTime)}.`];
-  } else {
-    medalWords = ['Bronze: complete the task.', `Silver: complete it within ${timeWords(silver)}.`,
-      `Gold: complete it within ${timeWords(silver)}, without ${t.mistake}.`];
-  }
   return {
     day, kind: 'mode', key: t.key, name: t.name, title: t.name, level: t.level, task: t.task(n), n,
-    survive: !!t.survive, silver, goldTime, mistake: t.mistake, medalWords, bonus: t.bonus,
-    seed: `endless-labyrinth-daily-run|${day}`,
+    survive: !!t.survive, silver: t.survive ? null : t.par * n, goldTime: t.goldPar ? t.goldPar * n : null,
+    mistake: t.mistake, bonus: t.bonus, seed: `endless-labyrinth-daily-run|${day}`,
   };
 }
+
+function missionTask(ch) {
+  const word = THEME_PLURALS[ch.theme] || 'targets';
+  if (!ch.finishing) return `Last until the clock ends: ${timeWords(ch.limit)}.`;
+  return ch.mission === 'collect' ? `Find ${words(ch.n)} ${word} before the clock runs out.` : `Complete ${ch.title} before the clock runs out.`;
+}
+
+// ------------------------------------------------------------------ the day's twist
+// (8.5.4, Russell, 7 December 2026.) About one day in three, from 8 December, a twist: an extra
+// rule chosen from those that fit the day's task. Its own random numbers, so the task itself is
+// the same with or without it.
+export const TWISTS_FROM = '2026-12-08';
+export const TWIST_CHANCE = 1 / 3;
+export const TWISTS = {
+  short: { name: 'Short Clock', words: 'Today\'s twist, Short Clock: a quarter less time on the starting clock.' },
+  noreport: { name: 'No Report', words: 'Today\'s twist, No Report: the double tap report, and the clock key, are silent. Keep track yourself.' },
+  tight: { name: 'Tight Medals', words: 'Today\'s twist, Tight Medals: silver and gold need a quarter less time.' },
+};
+// The modes whose run has a clock a twist can shorten (a mission always has one).
+export const CLOCK_MODES = ['standard', 'battle', 'drive', 'volcanic', 'tower', 'edge', 'park', 'museum', 'chaos', 'abyss'];
+
+function twistFor(ch) {
+  if (ch.day < TWISTS_FROM) return null;
+  const rnd = seeded(`endless-labyrinth-daily-twist|${ch.day}`);
+  if (rnd() >= TWIST_CHANCE) return null;
+  const fits = ['noreport'];
+  if (ch.kind === 'mission' || CLOCK_MODES.includes(ch.key)) fits.push('short');
+  if (ch.silver) fits.push('tight');
+  return fits[Math.floor(rnd() * fits.length)];
+}
+
+// Everything the Daily Challenge screen shows and the run needs, for one day.
+export function challengeFor(day) {
+  const ch = baseChallenge(day);
+  ch.twist = twistFor(ch);
+  if (ch.twist === 'short' && ch.kind === 'mission') {
+    // A mission's clock is the event's own: shortened here, and its medal times with it.
+    ch.limit = Math.round(ch.limit * 0.75);
+    ch.ev = { ...ch.ev, time_limit_seconds: ch.limit };
+    if (ch.finishing) { ch.silver = Math.round(ch.limit * 0.6); ch.goldTime = Math.round(ch.limit * 0.45); }
+  }
+  if (ch.twist === 'tight') {
+    ch.silver = Math.round(ch.silver * 0.75);
+    if (ch.goldTime) ch.goldTime = Math.round(ch.goldTime * 0.75);
+  }
+  if (ch.kind === 'mission') ch.task = missionTask(ch);
+  ch.twistWords = ch.twist ? TWISTS[ch.twist].words : '';
+  ch.medalWords = medalWordsFor(ch);
+  return ch;
+}
+
+// ------------------------------------------------------------------ streak titles
+// (8.5.4, Russell) Shown on Game Stats and the Daily Challenge page, by the longest streak reached,
+// and kept once earned.
+export const TITLES = [[100, 'Legend'], [30, 'Devoted'], [7, 'Regular']];
+export function titleFor(days) { const t = TITLES.find(([n]) => days >= n); return t ? t[1] : ''; }
+// The title a streak of exactly this many days has just reached, or ''.
+export function titleReached(days) { const t = TITLES.find(([n]) => days === n); return t ? t[1] : ''; }
 
 // The medal a finished try earns: 0 none, 1 bronze, 2 silver, 3 gold.
 //   done: the task was completed (or, for a mission to last, the clock ended with you still in it);

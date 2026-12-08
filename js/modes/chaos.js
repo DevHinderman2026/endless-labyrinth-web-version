@@ -169,7 +169,7 @@ const mixin = {
     if (this.beatChannel) this.beatChannel.stop();
 
     // One flat five minute budget for the ENTIRE run, so every run is worth the same.
-    this.timeLeft = CHAOS_TIME_LIMIT + this._dailyTake('time');     // (8.5.0: a Daily Challenge's gold bonus)
+    this.timeLeft = this._dailyClock(CHAOS_TIME_LIMIT);     // (8.5.0, 8.5.4: a Daily Challenge's gold bonus and Short Clock twist)
     this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 120.0) * 120.0;
     this.thirtySecAnnounced = false;
     this.lastBeepSecond = -1;

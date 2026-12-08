@@ -883,14 +883,14 @@ export class Game {
       this.ambienceChannel = this.audio.play(LABYRINTH_DRONES[amb], { loops: -1, volume: 0.8, fadeMs: CHAOS_AMBIENCE_FADE * 1000 });
     }
     if (mode === S.STANDARD) {
-      this.timeLeft = STANDARD_START_TIME + this._dailyTake('time');
+      this.timeLeft = this._dailyClock(STANDARD_START_TIME);
       this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
       this.thirtySecAnnounced = this.timeLeft <= 30.0;
       this.lastBeepSecond = -1;
       this.generateLabyrinth();
     } else {
       this.ammo = this._battleTargetsNeeded() + 3;
-      this.timeLeft = BATTLE_TIME_LIMIT + this._dailyTake('time');
+      this.timeLeft = this._dailyClock(BATTLE_TIME_LIMIT);
       this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / BATTLE_TIME_ANNOUNCE) * BATTLE_TIME_ANNOUNCE;
       this.thirtySecAnnounced = this.timeLeft <= 30.0;
       this.lastBeepSecond = -1;
@@ -1762,6 +1762,7 @@ export class Game {
     this._checkSound();
     // (8.5.0) A Daily Challenge mission's room is being unpacked: nothing to do until it starts.
     if (this.daily && this.state === 'events_menu') return;
+    if (this.daily && this._dailyQuiet(g)) return;     // (8.5.4) the No Report twist
     if (this.state === S.PRACTICE) { this._practiceInput(g); return; }
     if (this.state === S.KEY_TEST) { if (g === 'back' && this.braille) this.braille.endKeyTest(); return; }
     if (g === 'run_start' || g === 'back_start' || g === 'stride_end') { this._strideInput(g); return; }

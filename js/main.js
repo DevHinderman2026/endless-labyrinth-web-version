@@ -11,7 +11,7 @@ import { keyWords } from './keywords.js';
 import { applyDisplay, followDisplay } from './display.js';
 import { Braille } from './braille.js';
 import { GameVoice } from './voice.js';
-import { easternDay, challengeFor, triesLeft, dayResult, streak, hasBonus, MEDALS, BONUS_WORDS, timeWords, secondsToNextDay, TRIES, words, missionTitle } from './daily.js';
+import { easternDay, challengeFor, triesLeft, dayResult, streak, hasBonus, MEDALS, BONUS_WORDS, timeWords, secondsToNextDay, TRIES, words, missionTitle, bestStreak, titleFor } from './daily.js';
 import { eventHelp } from './modes/events/help.js';
 
 const $ = (id) => document.getElementById(id);
@@ -345,6 +345,7 @@ function fillDaily() {
   info.append(el('h3', `Today: ${ch.name}`));
   if (ch.kind === 'mode') info.append(el('p', `Difficulty: ${ch.level}.`));
   info.append(el('p', ch.task));
+  if (ch.twistWords) info.append(el('p', ch.twistWords));       // (8.5.4) about one day in three
   info.append(el('h3', 'Medals'));
   const ul = el('ul');
   for (const line of ch.medalWords) ul.append(el('li', line));
@@ -363,7 +364,10 @@ function fillDaily() {
     : `Tries left: ${words(left)} of ${words(TRIES)}. `
     + (r.medal ? `Best medal today: ${MEDALS[r.medal]}.` : r.tries ? 'No medal yet today.' : 'Not played yet today.')));
   const run = streak(settings, day);
-  info.append(el('p', `Streak: ${run ? `${words(run)} ${run === 1 ? 'day' : 'days'} in a row with a medal` : 'none yet'}.`));
+  const title = titleFor(bestStreak(settings));
+  info.append(el('p', `Streak: ${run ? `${words(run)} ${run === 1 ? 'day' : 'days'} in a row with a medal` : 'none yet'}.`
+    + (title ? ` Your title: ${title}.` : ' Seven days in a row makes you a Regular, thirty a Devoted, and one hundred a Legend.')));
+  info.append(el('p', 'Past days, with your medal for each, are on the Daily Challenge page of the website.'));
   if (hasBonus(settings, day)) {
     info.append(el('p', ch.kind === 'mode' && ch.bonus ? `Your gold yesterday gives you ${BONUS_WORDS[ch.bonus]} today.`
       : 'Your gold yesterday gives you an extra life today, or thirty more seconds where nothing can cost you a life.'));

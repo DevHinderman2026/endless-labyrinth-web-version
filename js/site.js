@@ -19,6 +19,7 @@ export const NAV = [
   ['index.html', 'Home'],
   ['play.html', 'Play'],
   ['modefinder.html', 'Mode Finder'],
+  ['daily.html', 'Daily Challenge'],
   ['about.html', 'About and how to play'],
   ['help.html', 'Help'],
   ['story.html', 'The Story of the Game'],

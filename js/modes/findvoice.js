@@ -220,7 +220,7 @@ const mixin = {
     this._wake(true);
     if (this.ambienceChannel) { this.ambienceChannel.stop(); this.ambienceChannel = null; }
     if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
-    this._fvBegin({ chaos: false, level: 1, quota: FV_FINDS_PER_LEVEL, lives: FV_LIVES + this._dailyTake('life') });     // (8.5.0: the Daily Challenge's gold bonus)
+    this._fvBegin({ chaos: false, level: 1, quota: FV_FINDS_PER_LEVEL, lives: FV_LIVES + this._dailyTake('life') });     // (8.5.0, 8.5.4: the Daily Challenge's gold bonus and Short Clock twist)
     // (6.0.1, Russell: only the level is said; the mode's name was just heard on the menu.)
     this.tts.speak('Level 1.', { interrupt: true });
   },

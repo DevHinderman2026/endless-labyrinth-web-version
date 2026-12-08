@@ -370,11 +370,11 @@ const mixin = {
     this._wake(true);
     if (this.ambienceChannel) { this.ambienceChannel.stop(); this.ambienceChannel = null; }
     if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
-    this.timeLeft = AB_START_TIME;
+    this.timeLeft = this._dailyClock(AB_START_TIME);     // (8.5.4: a Daily Challenge's Short Clock twist)
     this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
     this.thirtySecAnnounced = this.timeLeft <= 30.0;
     this.lastBeepSecond = -1;
-    this._abBegin({ chaos: false, quota: 0, lives: AB_LIVES + this._dailyTake('life') });     // (8.5.0: the Daily Challenge's gold bonus)
+    this._abBegin({ chaos: false, quota: 0, lives: AB_LIVES + this._dailyTake('life') });     // (8.5.0, 8.5.4: the Daily Challenge's gold bonus and Short Clock twist)
   },
 
   // A run, or a chaos stage (quota: the cases wanted; 0 for a run of its own).

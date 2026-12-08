@@ -173,7 +173,7 @@ const mixin = {
     this.ammo = 8;
     this.level = 0;          // score is cars destroyed
 
-    this.timeLeft = DRIVE_TIME_LIMIT + this._dailyTake('time');     // (8.5.0: a Daily Challenge's gold bonus)
+    this.timeLeft = this._dailyClock(DRIVE_TIME_LIMIT);     // (8.5.0, 8.5.4: a Daily Challenge's gold bonus and Short Clock twist)
     this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / DRIVE_TIME_ANNOUNCE) * DRIVE_TIME_ANNOUNCE;
     this.thirtySecAnnounced = false;
     this.lastBeepSecond = -1;

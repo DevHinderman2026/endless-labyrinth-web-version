@@ -369,7 +369,7 @@ const mixin = {
     if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
     this.vc = null;
     this._face(0, true);
-    this.timeLeft = VC_START_TIME + this._dailyTake('time');     // (8.5.0: a Daily Challenge's gold bonus)
+    this.timeLeft = this._dailyClock(VC_START_TIME);     // (8.5.0, 8.5.4: a Daily Challenge's gold bonus and Short Clock twist)
     this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / this._announceStep()) * this._announceStep();
     this.thirtySecAnnounced = this.timeLeft <= 30.0;
     this.lastBeepSecond = -1;

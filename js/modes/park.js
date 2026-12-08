@@ -290,7 +290,7 @@ const mixin = {
       return;
     }
     if (!chaos) {
-      this.timeLeft = clockFor(park, count) + this._dailyTake('time');     // (8.5.0: the Daily Challenge's gold bonus, in the first park)
+      this.timeLeft = this._dailyClock(clockFor(park, count));     // (8.5.0, 8.5.4: the Daily Challenge's gold bonus and Short Clock twist, in the first park)
       pk.clockFull = this.timeLeft;
       if (park >= PK_MACHINE_FROM && rand() < PK_MACHINE_CHANCE) this._pkPlaceMachine();
       this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
