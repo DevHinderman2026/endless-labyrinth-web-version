@@ -425,7 +425,7 @@ const mixin = {
     if (prev) this._cpSilence(prev);
     this.cp = {
       run: this.runId, chaos, level: 0, lives: (wz ? WZ_LIVES : CP_LIVES) + (chaos ? 0 : this._dailyTake('life')),
-      shots: ult ? (this.ut ? this.ut.ammo : 0) : chaos ? (this.cpChaosShots ?? CP_CHAOS_SHOTS) : (wz ? WZ_START_SHOTS : CP_START_SHOTS), ult,
+      shots: ult ? (this.ut ? this.ut.ammo : 0) : chaos ? (this.cpChaosShots ?? CP_CHAOS_SHOTS) : this._lbAmmo(wz ? WZ_START_SHOTS : CP_START_SHOTS), ult,     /* (8.9.0: _lbAmmo, the weekly winner's reward; unchanged for everyone else) */
       state: wz ? WZ_STATE : STATE,
       score: 0, destroyed: 0, rides: [], carts: [], brk: null, fight: null, fights: 0, defeats: 0,
       wizard: chaos && !wz ? 'none' : 'free', wz,

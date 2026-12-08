@@ -71,6 +71,7 @@ export const DailyRun = {
     if (triesLeft(settings, ch.day) <= 0) return false;
     countTry(settings, ch.day);
     this.scores.save();
+    this._lbRunStart('daily', { day: ch.day });     // (8.9.0) the Daily Challenge's board: a ticket for this try
     const d = this.daily = {
       ch, over: false, secs: 0, mistakes: 0, last: null, wrapped: [], bonus: hasBonus(settings, ch.day), bonusUsed: false,
       bonusKind: ch.bonus, tryNo: dayResult(settings, ch.day).tries, startLives: null, done: false,
@@ -122,7 +123,10 @@ export const DailyRun = {
   // (lives, seconds, health), once, and only in a Daily Challenge with the bonus.
   _dailyTake(kind) {
     const d = this.daily;
-    if (!d || !d.bonus || d.bonusUsed || d.ch.kind !== 'mode' || d.bonusKind !== kind) return 0;
+    // (8.9.0) Outside a Daily Challenge: last week's leaderboard winner's extra life, once a run (only
+    // the winner, only the week after; 0 for everyone else). js/leaderboard-menu.js
+    if (!d) return kind === 'life' && this._lbLifeOnce ? this._lbLifeOnce() : 0;
+    if (!d.bonus || d.bonusUsed || d.ch.kind !== 'mode' || d.bonusKind !== kind) return 0;
     d.bonusUsed = true;
     return BONUS_AMOUNT[kind] || 0;
   },
@@ -131,7 +135,9 @@ export const DailyRun = {
   // the first clock of the run only), and the gold bonus's thirty seconds. Any other run: unchanged.
   _dailyClock(secs) {
     const d = this.daily;
-    if (!d) return secs;
+    // (8.9.0) Outside a Daily Challenge: last week's leaderboard winner's 30 extra seconds, on the run's
+    // starting clock (only the winner, only the week after; nothing for everyone else).
+    if (!d) return secs + (this._lbClockOnce ? this._lbClockOnce() : 0);
     let out = secs;
     if (d.ch.twist === 'short' && d.ch.kind === 'mode' && !d.shortUsed) { d.shortUsed = true; out = Math.round(secs * 0.75); }
     return out + this._dailyTake('time');
@@ -235,6 +241,7 @@ export const DailyRun = {
     this.state = 'game_over';
     this._wake(false);
     const medal = medalFor(ch, { done, secs: d.secs, mistakes: d.mistakes, halfHealth, hasLives: !!d.hasLives });
+    this._lbDailyEnd(ch, medal, d);     // (8.9.0) the try's medal to the Daily Challenge's board (nothing is said of it)
     const before = dayResult(settings, ch.day).medal;
     recordMedal(settings, ch.day, medal);
     this.scores.save();

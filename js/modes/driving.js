@@ -170,7 +170,7 @@ const mixin = {
     this.driveSwerve = 0.0;
     // Where on the road the first credit is due. See DRIVE_CREDIT_SPACING.
     this.driveNextCredit = this.driveDist + this._driveCreditGap();
-    this.ammo = 8;
+    this.ammo = this._lbAmmo(8);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
     this.level = 0;          // score is cars destroyed
 
     this.timeLeft = this._dailyClock(DRIVE_TIME_LIMIT);     // (8.5.0, 8.5.4: a Daily Challenge's gold bonus and Short Clock twist)

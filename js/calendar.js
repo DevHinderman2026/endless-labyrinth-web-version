@@ -12,6 +12,7 @@
 import { EventFeed, EventScores } from './modes/events/feed.js';
 import { status as eventStatus, describeDuration } from './modes/events/schema.js';
 import { siteWords } from './modes/events/wording.js';
+import { board as lbBoard, entryWords, api as lbApi } from './leaderboard.js';
 
 export const CANNOT_REACH = 'The event server can\'t be reached. Please try again later.';
 
@@ -114,6 +115,19 @@ function fill(id, events, now, scores, none) {
   for (const ev of events) box.append(entry(ev, now, scores[ev.id]));
 }
 
+// (8.9.0) Each event on now: its best player on the leaderboards, read from the game's leaderboards
+// (js/leaderboard.js), added under its own runs once it has come. Nothing is sent.
+async function showBest(live) {
+  if (!lbApi()) return;
+  for (const ev of live) {
+    const b = await lbBoard('event', ev.id).catch(() => null);
+    const art = document.getElementById('event-' + ev.id);
+    if (!b || !art) continue;
+    const best = b.entries[0];
+    art.append(el('p', { class: 'event-best', text: best ? `Best player: ${best.name}, ${entryWords(best, 'event')}.` : 'Best player: nobody has scored yet.' }));
+  }
+}
+
 export async function showCalendar() {
   const status = $('events-status');
   status.textContent = 'Checking the events now.';
@@ -133,6 +147,7 @@ export async function showCalendar() {
   fill('live', g.live, now, recs, 'No event is on right now.');
   fill('upcoming', g.upcoming, now, recs, 'No event is announced yet.');
   fill('past', g.past, now, recs, 'No event has ended yet.');
+  showBest(g.live);
   $('groups').hidden = false;
   const n = events.length;
   status.textContent = n ? `${n} event${n === 1 ? '' : 's'}: ${g.live.length} on now, ${g.upcoming.length} coming soon, ${g.past.length} past.`

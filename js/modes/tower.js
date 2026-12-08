@@ -433,6 +433,7 @@ const mixin = {
     this.towerHeight = randint(TOWER_FLOORS_MIN, TOWER_FLOORS_MAX);
     this.towerFloor = 1;
     // (8.2.21: every floor has its own clock, set as the floor is: _towerStartClock.)
+    this.towerMaxHp = this._lbHealth(this.towerMaxHp);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
     this.towerHp = this.towerMaxHp;
     this.towerItems = 2;
     this.level = 0;  // tower score counts floors actually COMPLETED
