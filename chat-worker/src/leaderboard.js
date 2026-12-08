@@ -245,7 +245,7 @@ export class Boards {
     // (Nothing is awaited from here on.)
     this.prune();
     if (!this._pace('start', dh, ih, LIMITS.STARTS, LIMITS.IP_STARTS)) return refuse(429, 'fast', 'A lot of runs have been started from here. Wait a while.');
-    const issued = this.now();
+    const issued = now;     // (the moment the start arrived: a slow look at an event's file never shortens a run)
     this.sql('INSERT INTO lb_tickets (ticket, dh, board, scope, issued) VALUES (?, ?, ?, ?, ?)', ticket, dh, board, scope, issued);
     return reply(200, { ok: true, ticket, issued });
   }
@@ -270,8 +270,8 @@ export class Boards {
       if (r.finished && r.seconds < LIMITS.DAILY_FINISH_MIN_SECONDS) return odd;
       if (!r.finished) {
         if (r.seconds < LIMITS.DAILY_LAST_MIN_SECONDS) return odd;
-        // A try to last: gold is no life lost, silver at most one.
-        if ((r.medal === 'gold' && r.lives_lost > 0) || (r.medal === 'silver' && r.lives_lost > 1)) return odd;
+        // (No medal is checked against lives lost: on an Ultimate survive day, lives_lost counts every hit,
+        // and silver there is at least half health, so an honest silver can have several.)
       }
       return null;
     }

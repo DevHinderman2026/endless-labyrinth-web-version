@@ -23,7 +23,7 @@ export const APPLAUSE_GAP = 0.3;     // seconds from the end of the pen to the a
 
 export const LB_HOW = 'How it works. Every Chaos Mode score counts. Each week runs from Sunday to Saturday, Eastern time, '
   + 'and each player\'s best score of the week is on the board, under the friendly name the game gives your browser, such as Brave Otter 27: the same name as in the website\'s chat. '
-  + 'After the week, the developer checks the best score and signs the result. The winner gets a reward in every run for the whole of the next week: '
+  + 'After the week, the developer checks the best score and signs the result. The winner gets a reward in every run for the whole of the next week, except in the Daily Challenge, events and Story Mode: '
   + 'the rewards take turns, week by week, between extra health, extra ammo and extra time. Everyone hears the winner announced, once, the first time on the main menu after the result is signed. '
   + 'Each finished Chaos Mode run, Daily Challenge try and event run sends its score, how long it lasted and a random number that stands for your browser, and nothing else about you. '
   + 'To send nothing, turn Leaderboards off in Settings. Scores are kept for four weeks, or thirty days for the Daily Challenge and events. '
@@ -60,7 +60,8 @@ export const mixin = {
     const wall = (Date.now() - run.t0) / 1000;
     let play = null;
     try { if (run.stat0 !== null) play = (Number((this.scores.stats.time || {})[key]) || 0) - run.stat0; } catch (e) { play = null; }
-    const secs = play !== null && play >= 0 && play <= wall + 1 ? play : wall;
+    // (When the game's own play time cannot be kept, storage blocked, it does not grow: the wall clock then.)
+    const secs = play !== null && play >= 0 && play <= wall + 1 && !(this.scores && this.scores.readFailed) && !(play < 1 && wall > 5) ? play : wall;
     return Math.max(0, Math.round(secs));
   },
 
@@ -226,7 +227,7 @@ export const mixin = {
     if (!r) return false;
     this._lbStopCeremony();
     const cer = this.lbCer = { voices: [], timers: [], played: [] };
-    const later = (secs, fn) => cer.timers.push(setTimeout(() => { if (this.lbCer === cer) fn(); }, secs * 1000));
+    const later = (secs, fn) => cer.timers.push(setTimeout(() => { if (this.lbCer === cer && (this.state === 'menu' || this.state === LB_STATE)) fn(); }, secs * 1000));     // (only while on the menus: never into a run)
     const length = (name) => (this.audio.lasts && this.audio.lasts(name)) || 2.0;
     const sound = (name, volume) => {
       if (!this.audio.has(name)) return;

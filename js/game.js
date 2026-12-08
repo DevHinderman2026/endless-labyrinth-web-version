@@ -676,6 +676,7 @@ export class Game {
   // -------------------------------------------------------------- state
   resetGameState() {
     this.runId += 1;
+    if (this._lbStopCeremony) this._lbStopCeremony();     // (8.9.0) the weekly ceremony never plays into a run
     this.stride = null;          // a run or backward walk never carries into a new run
     this.strideStepping = null;
     this.battleSteps = [];

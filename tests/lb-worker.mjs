@@ -216,7 +216,7 @@ const lbRemove = async (c, fields, opts) => c.post('/lb/remove', null, { origin:
   await score(L, C, 'daily', last('bronze', 2), { start: { day }, opts: { ip: '198.51.100.8' } });
   b = (await L.get(`/lb/daily?d=${C}`)).body;
   check(b.entries.map((e) => e.lives_lost).join() === '2,2,3' && b.me.place === 2 && b.entries[0].finished === false, 'a day to last: the same medal ranks by fewer lives lost, then the earlier try');
-  check((await score(L, A, 'daily', last('gold', 1), { start: { day } })).why === 'implausible', 'a gold for lasting with a life lost is impossible');
+  check((await score(L, C, 'daily', last('silver', 3), { start: { day }, opts: { ip: '198.51.100.9' } })).ok === true, 'an Ultimate survive day\'s honest silver, with several hits taken, is taken (review 8 December)');
   check((await score(L, A, 'daily', { ...last('bronze', 0), seconds: 30 }, { start: { day } })).why === 'implausible', 'a clock to last of half a minute is impossible');
   check((await score(L, A, 'daily', { ...res('gold', 2) }, { start: { day } })).why === 'implausible', 'a finish in two seconds is impossible');
   check((await score(L, A, 'daily', { ...res('gold', 100), medal: 'platinum' }, { start: { day } })).why === 'result', 'an unknown medal is refused');

@@ -120,7 +120,7 @@ function fill(id, events, now, scores, none) {
 async function showBest(live) {
   if (!lbApi()) return;
   for (const ev of live) {
-    const b = await lbBoard('event', ev.id).catch(() => null);
+    const b = await lbBoard('event', ev.id, { leaderboards: false }).catch(() => null);     // (no identifier sent: only the best player is shown)
     const art = document.getElementById('event-' + ev.id);
     if (!b || !art) continue;
     const best = b.entries[0];

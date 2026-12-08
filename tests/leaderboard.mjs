@@ -323,11 +323,20 @@ const rw = await page.evaluate(async ({ id, last }) => {
   as('time');
   const D = t.daily; let day = D.easternDay(); let ch = null;
   for (let i = 0; i < 60; i++) { const c = D.challengeFor(day); if (c.kind === 'mode' && c.key === 'standard' && !c.twist) { ch = c; break; } day = D.shiftDay(day, 1); }
-  if (ch) {
+  // (Review, 8 December: startDaily returns nothing, so the try is seen by g.daily; the same day's try is
+  // measured with this browser the winner and with another browser the winner, and must be the same.)
+  const dailyClock = (winnerIsMe) => {
+    as('time', winnerIsMe);
+    const settings = g.scores.settings;
+    if (settings.daily && settings.daily.days) delete settings.daily.days[ch.day];
     const done = g.onDailyDone; g.onDailyDone = null;
-    if (g.startDaily(ch)) { out.daily = Math.round(g.timeLeft); g._dailyRestore(); t.stop(); g.daily = null; }
+    g.startDaily(ch);
+    const v = g.daily ? Math.round(g.timeLeft) : undefined;
+    if (g.daily) { g._dailyRestore(); t.stop(); g.daily = null; }
     g.onDailyDone = done;
-  }
+    return v;
+  };
+  if (ch) { out.daily = dailyClock(true); out.dailyOther = dailyClock(false); }
   lb._setResult(real);
   return out;
 }, { id, last: weeks.last });
@@ -341,11 +350,11 @@ check(rw.ammo.battleA === up(P.battleA) && rw.ammo.chaosA === up(P.chaosA) && rw
   && rw.ammo.pools === JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(P.pools)).map(([k, v]) => [k, up(v)]))),
   `ammo: 50 percent more, rounded up: Battle ${P.battleA} -> ${rw.ammo.battleA}, Driving ${P.drive} -> ${rw.ammo.drive}, Island ${P.island} -> ${rw.ammo.island}, Chaos ${P.pools} -> ${rw.ammo.pools}, Cursed Park ${P.cursedShots} -> ${rw.ammo.cursedShots}`);
 check(same(rw.ammo, ['standard', 'battleT', 'chaosT', 'tower', 'abyss', 'cursed', 'chaosHp']), '...and nothing else');
-check(rw.health.tower === Math.round(P.tower * 1.25) && rw.health.chaosHp === Math.round(P.chaosHp * 1.25) && rw.health.fv === P.fv + 1 && rw.health.ab === P.ab + 1 && rw.health.abyss === P.abyss + 1 && rw.health.cursed === P.cursed + 1,
-  `health: 25 percent more where there is health, one more life where there are lives: Tower ${P.tower} -> ${rw.health.tower}, Chaos ${P.chaosHp} -> ${rw.health.chaosHp}, The Abyss ${P.abyss} -> ${rw.health.abyss}, The Cursed Park ${P.cursed} -> ${rw.health.cursed}`);
+check(rw.health.tower === Math.round(P.tower * 1.25) && rw.health.chaosHp === Math.round(P.chaosHp * 1.25) && rw.health.fv === P.fv && rw.health.ab === P.ab && rw.health.abyss === P.abyss + 1 && rw.health.cursed === P.cursed + 1,
+  `health: 25 percent more where there is health, one more life where there are lives (Chaos: its health only, Russell 8 December): Tower ${P.tower} -> ${rw.health.tower}, Chaos ${P.chaosHp} -> ${rw.health.chaosHp}, The Abyss ${P.abyss} -> ${rw.health.abyss}, The Cursed Park ${P.cursed} -> ${rw.health.cursed}`);
 check(same(rw.health, ['standard', 'battleT', 'battleA', 'drive', 'island']), '...and nothing else');
 check(same(rw.other, Object.keys(P)) && same(rw.old, Object.keys(P)), 'another browser\'s win, or a win from an older week, gives nothing');
-check(rw.daily === undefined || rw.daily === P.standard, `never in a Daily Challenge: ${rw.daily}`);
+check(Number.isFinite(rw.daily) && rw.daily === rw.dailyOther, `never in a Daily Challenge: the winner's try starts with ${rw.daily} seconds, another browser's with ${rw.dailyOther}`);
 
 // ------------------------------------------------------------------ the page, with a signed result
 const page2 = await browser.newPage();

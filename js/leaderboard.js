@@ -126,6 +126,9 @@ function runId() {
 function keepId(id) {
   if (existingId()) return existingId();
   store.set(ID_KEY, id);
+  // (Storage blocked: the identifier is kept in memory for the rest of the visit, so every run of the
+  // visit has the same name.)
+  if (store.get(ID_KEY) !== id) { memId = id; return id; }
   memId = '';
   return id;
 }
@@ -304,7 +307,9 @@ export async function loadResult(now = Date.now()) {
   if (currentFor === last && current) return current;
   let text = null; let missing = false;
   try {
-    const res = await fetch(RESULTS_RAW + last + '.json', { cache: 'no-store' });
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 15000) : null;
+    const res = await fetch(RESULTS_RAW + last + '.json', { cache: 'no-store', signal: ctl && ctl.signal }).finally(() => { if (timer) clearTimeout(timer); });
     if (res.ok) text = await res.text();
     else if (res.status === 404) missing = true;
   } catch (e) { /* offline: the kept copy */ }
@@ -339,9 +344,10 @@ export const ammo = (n) => (reward() === 'ammo' ? Math.ceil(n * REWARD_AMMO) : n
 export const time = (s) => (reward() === 'time' ? s + REWARD_TIME : s);
 
 // Everyone hears the ceremony by itself once a week, once the result is signed.
-export function ceremonyDue() { return !!(current && store.get(SEEN_KEY) !== current.week); }
-export function ceremonySeen() { if (current) store.set(SEEN_KEY, current.week); }
+let seenWeek = '';            // (also kept here, for a browser whose storage is blocked: heard once a visit at most)
+export function ceremonyDue() { return !!(current && store.get(SEEN_KEY) !== current.week && seenWeek !== current.week); }
+export function ceremonySeen() { if (current) { seenWeek = current.week; store.set(SEEN_KEY, current.week); } }
 
 // For the tests: forget what was read, or set it.
-export function _reset() { current = null; currentFor = null; pending = false; memId = ''; }
+export function _reset() { current = null; currentFor = null; pending = false; memId = ''; seenWeek = ''; }
 export function _setResult(r, now = Date.now()) { current = r; currentFor = r ? addWeeks(weekOf(now), -1) : null; pending = !r; }

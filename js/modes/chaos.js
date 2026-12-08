@@ -211,12 +211,12 @@ const mixin = {
     // Find the Voice stages: their count, their quota so far, and their own lives.
     this.chaosFvCount = 0;
     this.chaosFvQuota = null;
-    this.chaosFvLives = this._lbLives(FV_LIVES);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
+    this.chaosFvLives = FV_LIVES;
     this.chaosFvPreviewStem = null;
     // Abyss stages (web 6.2.0): their count, their quota so far, and their own lives.
     this.chaosAbyssCount = 0;
     this.chaosAbyssQuota = null;
-    this.chaosAbyssLives = this._lbLives(AB_LIVES);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
+    this.chaosAbyssLives = AB_LIVES;
     // Volcanic Caves levels (web 8.2.0): their count, which sets the holes each asks for.
     this.chaosVolcanicCount = 0;
     // Edge levels (web 8.0.0): their count, which sets each crossing's bends.

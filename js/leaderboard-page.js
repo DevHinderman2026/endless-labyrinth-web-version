@@ -1,8 +1,8 @@
 // The Leaderboards page (web 8.9.0): this week's Chaos Mode board, last week's final board with its
 // signed winner (or the note that the developer has not signed it yet), today's Daily Challenge board,
 // the best player of each event on now, and how it all works. Everything is read from the game's
-// leaderboards (js/leaderboard.js); this page sends nothing, and never makes the browser's identifier:
-// if this browser already has one, its own place is shown.
+// leaderboards (js/leaderboard.js); this page sends no score and never makes the browser's identifier:
+// if this browser already has one (and Leaderboards is on), it is sent with the reads, to show its own place.
 
 import * as lb from './leaderboard.js';
 import { KEY as SAVE_KEY } from './storage.js';
