@@ -11,8 +11,7 @@ import { medalCounts, bestStreak } from './daily.js';
 const $ = (id) => document.getElementById(id);
 const TIERS = ['Getting Started', 'Skilled', 'Master'];
 
-// Each mode: its board, its name, how its score is said, and the three steps (Russell approved these;
-// The Abyss's Master is forty cases, his own top, not sixty).
+// Each mode: its board, its name, how its score is said, and the three steps (Russell approved these).
 export const MODE_STEPS = [
   ['standard', 'Standard', (v) => `level ${v}`, [5, 15, 25]],
   ['battle', 'Battle', (v) => count(v, 'enemy'), [25, 75, 150]],
@@ -23,7 +22,7 @@ export const MODE_STEPS = [
   ['tower', 'Tower', (v) => count(v, 'floor'), [5, 15, 25]],
   ['island', 'Island', (v) => count(v, 'point'), [500, 2000, 5000]],
   ['findvoice', 'Find the Voice', (v) => count(v, 'level'), [3, 8, 15]],
-  ['abyss', 'The Abyss', (v) => count(v, 'case'), [10, 30, 40]],
+  ['abyss', 'The Abyss', (v) => count(v, 'case'), [10, 30, 60]],     // (8.5.8, Russell: sixty, now The Abyss is fairer late on; 40 in 8.5.7)
   ['edge', 'The Edge', (v) => count(v, 'crossing'), [1, 3, 6]],
   ['park_attractions', 'Water Park', (v) => count(v, 'attraction'), [5, 15, 30]],
   ['cursed', 'The Cursed Park', (v) => count(v, 'ride'), [15, 50, 100]],

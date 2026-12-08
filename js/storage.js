@@ -60,8 +60,12 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 // (8.4.36, Russell, 7 December 2026: The Abyss starts with ten creatures, one more every five cases, up
 // to twenty, in Chaos's Abyss stages too: The Abyss's board (with its stats, as at every Abyss reset) and
 // Chaos's board (the score only) are cleared; their marks are midnight Eastern.)
-export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 7, 5, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0),
-  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 11, 7, 5, 0, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0),
+// (8.5.8, Russell, 8 December 2026: The Abyss is fairer late in a run, with more extra lives, lightning cover growing to
+// ten seconds and only the nearest three creatures charging at a smash, after a roar; in Chaos's Abyss levels too. The
+// Abyss's board (with its stats, as at every Abyss reset) and Chaos's board (the score only) are cleared again; their
+// marks are 12:20 AM Eastern, 8 December.)
+export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 8, 5, 20, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0),
+  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 11, 8, 5, 20, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0),
   park_attractions: Date.UTC(2026, 11, 6, 10, 0, 0), wizard: Date.UTC(2026, 11, 7, 0, 45, 0),
   ultimate: Date.UTC(2026, 11, 7, 7, 30, 0), museum: Date.UTC(2026, 11, 7, 9, 10, 0),
   cursed: Date.UTC(2026, 11, 7, 14, 45, 0) };   // (8.4.48, Russell: "we need to reset the score" for The Cursed Park, with more rides at once without end, the wizard twice as strong and feat lives at most every two levels; score only, 9:45 AM Eastern 7 December)   // (8.4.44, Russell: a much tighter clock in every museum; reset again, score only, 4:10 AM Eastern 7 December; 8.4.43: 3:45 AM)
