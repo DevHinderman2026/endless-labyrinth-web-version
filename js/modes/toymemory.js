@@ -382,6 +382,7 @@ const mixin = {
     tm.enemies = [];
     tm.solved += 1;
     if (tm.chaos) this.chaosToySolved = (this.chaosToySolved || 0) + 1;
+    if (tm.chaos) this._chaosKillTime('enemy');     // (8.5.16) five seconds on the chaos clock, as every kill in Chaos
     tm.phase = 'next';
     tm.t = TM_NEXT_HOLD;
   },

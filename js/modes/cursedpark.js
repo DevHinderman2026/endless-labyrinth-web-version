@@ -1462,6 +1462,7 @@ const mixin = {
   _cpWizardDefeated() {
     const cp = this.cp; const f = cp.fight;
     f.down = true;
+    if (cp.chaos && !cp.ult) this._chaosKillTime('enemy');     // (8.5.16) Chaos's wizard: five seconds on the chaos clock
     // (8.4.28, Russell: beaten mid-chant, his chant went on looping) His spell dies with him.
     f.cast = null;
     if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(150); cp.incant = null; }
