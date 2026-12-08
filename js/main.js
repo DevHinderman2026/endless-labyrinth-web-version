@@ -11,7 +11,7 @@ import { keyWords } from './keywords.js';
 import { applyDisplay, followDisplay } from './display.js';
 import { Braille } from './braille.js';
 import { GameVoice } from './voice.js';
-import { easternDay, challengeFor, triesLeft, dayResult, streak, hasBonus, MEDALS, BONUS_WORDS, timeWords, secondsToNextDay, TRIES, words, missionTitle, bestStreak, titleFor } from './daily.js';
+import { easternDay, challengeFor, triesLeft, dayResult, streak, hasBonus, MEDALS, BONUS_WORDS, timeWords, secondsToNextDay, TRIES, triesAllowed, words, missionTitle, bestStreak, titleFor } from './daily.js';
 import { eventHelp } from './modes/events/help.js';
 
 const $ = (id) => document.getElementById(id);
@@ -351,7 +351,7 @@ function fillDaily() {
   for (const line of ch.medalWords) ul.append(el('li', line));
   info.append(ul);
   info.append(el('h3', 'How it works'));
-  info.append(el('p', `Everyone gets the same challenge today, starting in the same layout. You have ${words(TRIES)} tries, and your best medal counts. `
+  info.append(el('p', `Everyone gets the same challenge today, starting in the same layout. You have ${words(triesAllowed(settings, day))} tries today, and your best medal counts; a streak of thirty days in a row gives four tries a day, and one hundred gives five, for as long as it lasts. `
     + 'A try counts from the moment it starts, even if you quit it. Earn gold, and the challenge is done for the day. The challenge ends the moment you complete the task, or fail it. '
     + 'Pause, help and quitting work as in any run. A gold medal gives you a small bonus in the next day\'s challenge. '
     + `A new challenge comes at midnight, Eastern time, in ${timeWords(Math.round(secondsToNextDay() / 60) * 60)}.`));
@@ -361,7 +361,7 @@ function fillDaily() {
   }
   info.append(el('h3', 'You today'));
   info.append(el('p', r.medal === 3 ? 'You earned gold today, so today\'s challenge is done. Come back after midnight, Eastern time, for a new one.'
-    : `Tries left: ${words(left)} of ${words(TRIES)}. `
+    : `Tries left: ${words(left)} of ${words(triesAllowed(settings, day))}. `
     + (r.medal ? `Best medal today: ${MEDALS[r.medal]}.` : r.tries ? 'No medal yet today.' : 'Not played yet today.')));
   const run = streak(settings, day);
   const title = titleFor(bestStreak(settings));

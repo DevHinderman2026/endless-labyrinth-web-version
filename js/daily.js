@@ -20,6 +20,10 @@ import { MISSIONS, THEMES, DEFAULTS, checkEvent } from './modes/events/schema.js
 import { NAMES as MORE_NAMES } from './modes/events/more-spec.js';
 
 export const TRIES = 3;
+// (8.5.6, Russell, 7 December 2026) A streak earns more tries while it lasts: thirty days in a row
+// with a medal, four tries a day; one hundred, five. Miss a day, and it is three again.
+export const STREAK_TRIES = [[100, 5], [30, 4]];
+export const MOST_TRIES = 5;
 export const MEDALS = ['', 'bronze', 'silver', 'gold'];
 const KEEP_DAYS = 400;                 // the days of results kept on the device
 
@@ -347,14 +351,22 @@ export function dailyData(settings) {
 
 export function dayResult(settings, day) {
   const r = dailyData(settings).days[day];
-  return { tries: Math.max(0, Math.min(TRIES, Number(r && r.tries) || 0)), medal: Math.max(0, Math.min(3, Number(r && r.medal) || 0)) };
+  return { tries: Math.max(0, Math.min(MOST_TRIES, Number(r && r.tries) || 0)), medal: Math.max(0, Math.min(3, Number(r && r.medal) || 0)) };
 }
 
 // (8.5.3, Russell: gold is the top medal, so a day with gold has no more tries; it also keeps the
 // next day's bonus from being won by replaying the same layout.)
+// The tries a day allows: three, or more for a streak that reached the day unbroken (counted up to
+// the day before, so a streak earns them from the day after it reaches thirty or one hundred).
+export function triesAllowed(settings, day) {
+  const run = streak(settings, shiftDay(day, -1));
+  const extra = STREAK_TRIES.find(([n]) => run >= n);
+  return extra ? extra[1] : TRIES;
+}
+
 export function triesLeft(settings, day) {
   const r = dayResult(settings, day);
-  return r.medal === 3 ? 0 : Math.max(0, TRIES - r.tries);
+  return r.medal === 3 ? 0 : Math.max(0, triesAllowed(settings, day) - r.tries);
 }
 
 // A try begins: counted at once, so quitting it still uses it.
@@ -362,7 +374,7 @@ export function countTry(settings, day) {
   // (A fresh object each time: js/storage.js takes in another copy's setting whenever this copy's
   // is still the very object it last saw, so a change made in place would be undone on saving.)
   const r = dayResult(settings, day);
-  const days = { ...dailyData(settings).days, [day]: { tries: Math.min(TRIES, r.tries + 1), medal: r.medal } };
+  const days = { ...dailyData(settings).days, [day]: { tries: Math.min(MOST_TRIES, r.tries + 1), medal: r.medal } };
   const keep = Object.keys(days).sort().slice(-KEEP_DAYS);
   for (const k of Object.keys(days)) if (!keep.includes(k)) delete days[k];
   settings.daily = { ...dailyData(settings), days };

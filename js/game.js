@@ -1676,7 +1676,7 @@ export class Game {
     const held = modeOf(this.prevState);    // this.mode is null now: the state is the question
     if (held && held.hold) held.hold(this, true);
     this.confirmYes = false;
-    this.tts.speak(this.daily ? 'Are you sure you want to end this Daily Challenge try? It will still count as one of your three tries. Swipe up or down to choose, then double tap. No.'
+    this.tts.speak(this.daily ? 'Are you sure you want to end this Daily Challenge try? It will still count as one of today\'s tries. Swipe up or down to choose, then double tap. No.'
       : 'Are you sure you want to return to the main menu? Your score will not be saved. Swipe up or down to choose, then double tap. No.');
   }
 

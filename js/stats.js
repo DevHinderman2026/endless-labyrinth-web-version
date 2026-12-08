@@ -11,7 +11,7 @@
 import { KEY, readStats, STAT_MODES, SCORES_RESET_AT, staleBoards, clearBoards } from './storage.js';
 import { EventFeed, EVENT_SCORES_KEY } from './modes/events/feed.js';
 import { count } from './calendar.js';
-import { easternDay, streak, bestStreak, medalCounts, dayResult, triesLeft, TRIES, MEDALS, challengeFor, titleFor } from './daily.js';
+import { easternDay, streak, bestStreak, medalCounts, dayResult, triesLeft, triesAllowed, MEDALS, challengeFor, titleFor } from './daily.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -131,7 +131,7 @@ export async function showStats() {
   let todayLine;
   try { todayLine = `Today's challenge: ${challengeFor(today).name}. `; } catch (e) { todayLine = ''; }
   const left = triesLeft({ ...settings }, today);
-  const triesWords = `${left} of ${TRIES} ${left === 1 ? 'try' : 'tries'} left`;
+  const triesWords = `${left} of ${triesAllowed({ ...settings }, today)} ${left === 1 ? 'try' : 'tries'} left`;
   todayLine += res.medal === 3 ? 'Your best today: gold, so today\'s challenge is done.' : res.medal ? `Your best today: ${MEDALS[res.medal]}, with ${triesWords}.`
     : res.tries ? `No medal yet today, ${triesWords}.` : 'Not played yet today.';
   $('daily-stats').replaceChildren(list([

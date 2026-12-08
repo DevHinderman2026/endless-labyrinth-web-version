@@ -4,7 +4,7 @@
 // challenge is never shown.
 
 import { KEY } from './storage.js';
-import { easternDay, shiftDay, challengeFor, dayResult, triesLeft, streak, bestStreak, titleFor, medalCounts, MEDALS, TRIES,
+import { easternDay, shiftDay, challengeFor, dayResult, triesLeft, streak, bestStreak, titleFor, medalCounts, MEDALS, triesAllowed,
   timeWords, secondsToNextDay } from './daily.js';
 
 const $ = (id) => document.getElementById(id);
@@ -57,7 +57,7 @@ export function showDaily() {
   box.append(ul);
   const left = triesLeft(st, today);
   box.append(el('p', r.medal === 3 ? 'You earned gold today, so today\'s challenge is done.'
-    : `${r.medal ? `Your best today: ${MEDALS[r.medal]}. ` : r.tries ? 'No medal yet today. ' : ''}Tries left: ${left} of ${TRIES}.`));
+    : `${r.medal ? `Your best today: ${MEDALS[r.medal]}. ` : r.tries ? 'No medal yet today. ' : ''}Tries left: ${left} of ${triesAllowed(st, today)}.`));
   box.append(el('p', `A new challenge comes at midnight, Eastern time, in ${timeWords(Math.round(secondsToNextDay() / 60) * 60)}.`));
 
   // Streak and title.
