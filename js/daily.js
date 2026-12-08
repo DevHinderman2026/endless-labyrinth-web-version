@@ -98,9 +98,12 @@ export function timeWords(secs) {
 // (Russell approved each task and its gold mistake, 7 December 2026. The target times are first
 // estimates, to be tuned once he has played them.)
 export const MODE_TASKS = [
-  { key: 'standard', name: 'Standard', level: 'Medium', range: [3, 5], par: 70,
-    task: (n) => `Reach the exit of ${plural(n, 'labyrinth', 'labyrinths')}.`,
-    mistake: 'any labyrinth\'s clock getting down to thirty seconds', bonus: 'time' },
+  // (8.5.2, Russell, 7 December 2026: four labyrinths took him forty-six seconds, against a silver
+  // target of four minutes and forty. Bronze, at any pace, is the new player's medal; silver thirty
+  // seconds a labyrinth; gold fifteen, near his pace, as a tighter time, since a fast player never
+  // reaches the thirty-second warning that was gold's mistake.)
+  { key: 'standard', name: 'Standard', level: 'Medium', range: [3, 5], par: 30, goldPar: 15,
+    task: (n) => `Reach the exit of ${plural(n, 'labyrinth', 'labyrinths')}.`, mistake: null, bonus: 'time' },
   { key: 'battle', name: 'Battle', level: 'Medium', range: [15, 25], par: 7,
     task: (n) => `Shoot ${plural(n, 'enemy', 'enemies')}.`, mistake: 'a single missed shot', bonus: 'time' },
   { key: 'toymemory', name: 'Toy Memory', level: 'Gentle', range: [5, 8], par: 30,
