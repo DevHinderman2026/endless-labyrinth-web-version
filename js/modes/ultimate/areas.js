@@ -162,6 +162,7 @@ export const areaMixin = {
   // A one-shot of a thing, where it is (nothing when the packs have no such sound).
   _uaShot(name, pos, volume = 1.0, opts = {}) {
     if (!name || !this.audio.has(name)) return null;
+    if (!(volume > 0.005)) return null;     // out of hearing (an attraction of a park far away): nothing is played
     return this._utPlay(name, pos, { volume, ...opts });
   },
   // A recording that arrives as a decoded buffer (a voice's line): given a name the sound engine can play.

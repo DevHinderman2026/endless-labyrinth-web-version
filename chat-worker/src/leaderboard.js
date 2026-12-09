@@ -79,6 +79,12 @@ const BOARDS = ['chaos', 'daily', 'event'];
 // DAY_RESETS clears the day's tries and medals in each browser). The day's Hunt ended once three beasts
 // were down; it now lasts until the clock ends.
 export const DAILY_VOIDS = { '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0) };
+// (9.0.0, Russell, 9 December 2026: "Clear this week's board".) A week's Chaos board whose scoring changed
+// during the week, named by its Sunday: every score sent for it before the moment given is taken off the
+// board, and the score of a run begun before that moment is refused, so the week's winner is decided under
+// the new rules only (as js/storage.js BOARD_RESETS clears each player's own Chaos high score). Web 9.0.0
+// made a Chaos world level a small world of three or four areas of any kind, with no multiplier.
+export const WEEKLY_VOIDS = { '2026-12-06': Date.UTC(2026, 11, 10, 2, 30, 0) };
 const MEDALS = ['', 'bronze', 'silver', 'gold'];
 
 const SCHEMA = [
@@ -148,6 +154,7 @@ export class Boards {
     this.lastPrune = now;
     this.sql('DELETE FROM lb_entries WHERE expires <= ?', now);
     for (const [day, at] of Object.entries(DAILY_VOIDS)) this.sql('DELETE FROM lb_entries WHERE board = ? AND scope = ? AND t < ?', 'daily', day, at);
+    for (const [week, at] of Object.entries(WEEKLY_VOIDS)) this.sql('DELETE FROM lb_entries WHERE board = ? AND scope = ? AND t < ?', 'chaos', week, at);     // (9.0.0)
     this.sql('DELETE FROM lb_blocked WHERE expires <= ?', now);
     this.sql('DELETE FROM lb_tickets WHERE issued < ?', now - LIMITS.TICKET_MS - HOUR);
     this.sql('DELETE FROM lb_pace WHERE t < ?', now - LIMITS.PACE_MS);
@@ -342,8 +349,10 @@ export class Boards {
     if (wrong) return refuse(400, wrong[0], wrong[1]);
     if ((now - t.issued) / 1000 < result.seconds - LIMITS.CLOCK_SLACK_S) return refuse(403, 'time', 'That run is longer than the time since it began.');
     let scope; let expires;
-    if (board === 'chaos') { scope = week; expires = this.expiresFor('chaos', week); }
-    else if (board === 'daily') {
+    if (board === 'chaos') {
+      if (WEEKLY_VOIDS[week] && now >= WEEKLY_VOIDS[week] && t.issued < WEEKLY_VOIDS[week]) return refuse(403, 'void', 'That run began before Chaos Mode was changed this week, so it does not count on the leaderboard.');     // (9.0.0)
+      scope = week; expires = this.expiresFor('chaos', week);
+    } else if (board === 'daily') {
       const today = easternDay(now);
       if (result.day !== t.scope || (result.day !== today && result.day !== shiftDay(today, -1))) return refuse(403, 'day', 'That is not today\'s challenge.');
       if (DAILY_VOIDS[result.day] && now >= DAILY_VOIDS[result.day] && t.issued < DAILY_VOIDS[result.day]) return refuse(403, 'void', 'That try began before today\'s challenge was changed, so it does not count.');

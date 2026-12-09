@@ -16,6 +16,13 @@ export async function resolve(specifier, context, next) {
 
 const worker = await import('../chat-worker/src/index.js');
 
+// (9.0.0) The tests play the week of 6 December 2026 as it was before its Chaos board was made void
+// (chat-worker/src/leaderboard.js WEEKLY_VOIDS): the void is set aside here for every test that uses this
+// harness, and kept in WEEK_VOIDS for the void's own test (tests/lb-worker.mjs), which puts it back.
+const { WEEKLY_VOIDS } = await import('../chat-worker/src/leaderboard.js');
+export const WEEK_VOIDS = { ...WEEKLY_VOIDS };
+for (const k of Object.keys(WEEKLY_VOIDS)) delete WEEKLY_VOIDS[k];
+
 // (8.9.0) fetch: a stand-in for the network (GitHub's event files), never the real one; eventKeyHex:
 // the public event key the room trusts (a test key).
 export function makeChat({ devKey = 'correct horse battery staple', start = Date.UTC(2026, 11, 8, 12, 0, 0), fetch = null, eventKeyHex = null } = {}) {

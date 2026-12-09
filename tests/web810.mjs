@@ -105,7 +105,7 @@ check(r.newBackup[0] === 15 && r.newBackup[1] === 2 && r.newBackup[2] === 15 && 
 // ------------------------------------------------------------------ 8.2.16: Standard and Chaos, the scores only
 {
   const M = Date.UTC(2026, 10, 29, 5, 0, 0);
-  const MC = Date.UTC(2026, 11, 8, 6, 25, 0);   // (8.5.13: Chaos's board reset again, 8 December 2026, 1:25 AM Eastern; 8.4.36: 7 December, midnight Eastern)     (8.9.3: this and The Abyss's mark above brought up to the game's)
+  const MC = Date.UTC(2026, 11, 10, 2, 30, 0);   // (9.0.0: Chaos's board reset again, 9 December 2026, 9:30 PM Eastern, with its world levels made small worlds of any kinds) (8.5.13: Chaos's board reset again, 8 December 2026, 1:25 AM Eastern; 8.4.36: 7 December, midnight Eastern)     (8.9.3: this and The Abyss's mark above brought up to the game's)
   const l = r.load816;
   check(l.want[0] === M && l.want[1] === MC, '8.2.16: Standard and Chaos each have a reset of their own (29 November 2026, midnight Eastern; Chaos again on 7 December, 8.4.36, and on 8 December, 8.5.13)');
   check(JSON.stringify(r.page816) === JSON.stringify([0, 0, 700, 6, 800, 7]), '8.2.16: the Game Stats page shows no Standard or Chaos score from before the reset, and keeps their play time and runs: ' + JSON.stringify(r.page816));

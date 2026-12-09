@@ -150,7 +150,7 @@ export default {
         const under = here && dist2(at.pos, g.playerPos) <= PK_UNDER;
         if (at.stage === 'fill') { if (at.t >= PK_FILL) { at.stage = 'count'; at.t = 0; at.bells = 0; } }
         else if (at.stage === 'count') {
-          if (at.bells < PK_COUNT && at.t >= at.bells) { at.bells += 1; g._uaShot(PK_BUCKET_BELL, at.pos, Math.max(0.4, this._beacon(g, a, at)), { keep: true }); }
+          if (at.bells < PK_COUNT && at.t >= at.bells) { at.bells += 1; const lv = this._beacon(g, a, at); g._uaShot(PK_BUCKET_BELL, at.pos, here ? Math.max(0.4, lv) : lv, { keep: true }); }     // (never below 0.4 in the park itself; from a neighbour as it carries, and not at all from further off)
           if (at.t >= PK_COUNT) {
             at.stage = 'dump'; at.t = 0;
             g._uaShot(PK_BUCKET_DUMP, at.pos, this._beacon(g, a, at), { keep: true });
