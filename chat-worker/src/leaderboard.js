@@ -73,6 +73,12 @@ export const SEAL_SUFFIX = '|endless-labyrinth-seal-1';
 export const EVENTS_RAW = 'https://raw.githubusercontent.com/DevHinderman2026/Endless-Labyrinth/main/events/';
 export const EVENT_ID_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const BOARDS = ['chaos', 'daily', 'event'];
+// (8.9.7, Russell, 9 December 2026: "all scores are void".) A day's Daily Challenge whose task was
+// changed during the day: every score sent for it from a try begun before the moment given is taken off
+// its board, and such a try's score is refused, so the day starts afresh for everyone (as js/daily.js
+// DAY_RESETS clears the day's tries and medals in each browser). The day's Hunt ended once three beasts
+// were down; it now lasts until the clock ends.
+export const DAILY_VOIDS = { '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0) };
 const MEDALS = ['', 'bronze', 'silver', 'gold'];
 
 const SCHEMA = [
@@ -139,6 +145,7 @@ export class Boards {
     if (!force && now - this.lastPrune < MIN) return;
     this.lastPrune = now;
     this.sql('DELETE FROM lb_entries WHERE expires <= ?', now);
+    for (const [day, at] of Object.entries(DAILY_VOIDS)) this.sql('DELETE FROM lb_entries WHERE board = ? AND scope = ? AND t < ?', 'daily', day, at);
     this.sql('DELETE FROM lb_blocked WHERE expires <= ?', now);
     this.sql('DELETE FROM lb_tickets WHERE issued < ?', now - LIMITS.TICKET_MS - HOUR);
     this.sql('DELETE FROM lb_pace WHERE t < ?', now - LIMITS.PACE_MS);
@@ -333,6 +340,7 @@ export class Boards {
     else if (board === 'daily') {
       const today = easternDay(now);
       if (result.day !== t.scope || (result.day !== today && result.day !== shiftDay(today, -1))) return refuse(403, 'day', 'That is not today\'s challenge.');
+      if (DAILY_VOIDS[result.day] && now >= DAILY_VOIDS[result.day] && t.issued < DAILY_VOIDS[result.day]) return refuse(403, 'void', 'That try began before today\'s challenge was changed, so it does not count.');
       scope = result.day; expires = this.expiresFor('daily', scope);
     } else {
       if (result.event !== t.scope || !ev) return refuse(403, 'event', 'That ticket is for another event.');

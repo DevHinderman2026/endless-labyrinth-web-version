@@ -52,6 +52,8 @@ export function showDaily() {
   if (ch.kind === 'mode') box.append(el('p', `Difficulty: ${ch.level}.`));
   box.append(el('p', ch.task));
   if (ch.twistWords) box.append(el('p', ch.twistWords));
+  if (ch.note) box.append(el('p', ch.note));                     // (8.9.7) the developer's note on the day
+  box.append(el('p', `How you move: ${ch.moves}`));            // (8.9.7)
   const ul = el('ul');
   for (const line of ch.medalWords) ul.append(el('li', line));
   box.append(ul);
@@ -77,7 +79,9 @@ export function showDaily() {
     const c = challengeFor(day);
     const res = dayResult(st, day);
     const twist = c.twist ? ` Twist: ${c.twistWords.replace(/^Today's twist, /, '')}` : '';
-    list.append(el('li', `${dayWords(day)}: ${c.name}. ${c.task}${twist} ${medalWords(res).charAt(0).toUpperCase() + medalWords(res).slice(1)}.`));
+    // (8.9.7) A day the developer changed during the day says so.
+    const changed = c.note ? ' Changed by the developer during the day: its tries, medals and leaderboard were cleared.' : '';
+    list.append(el('li', `${dayWords(day)}: ${c.name}. ${c.task}${twist}${changed} ${medalWords(res).charAt(0).toUpperCase() + medalWords(res).slice(1)}.`));
   }
   const past = $('daily-past');
   past.replaceChildren(list.children.length ? list : el('p', 'No past days yet: the first Daily Challenge was on Monday, December 7, 2026.'));

@@ -367,6 +367,10 @@ function fillDaily() {
   if (ch.kind === 'mode') info.append(el('p', `Difficulty: ${ch.level}.`));
   info.append(el('p', ch.task));
   if (ch.twistWords) info.append(el('p', ch.twistWords));       // (8.5.4) about one day in three
+  if (ch.note) info.append(el('p', ch.note));                    // (8.9.7) the developer's note on the day
+  // (8.9.7, Russell: "so that each player can come prepared") how you move in today's task.
+  info.append(el('h3', 'How you move'));
+  info.append(el('p', ch.moves));
   info.append(el('h3', 'Medals'));
   const ul = el('ul');
   for (const line of ch.medalWords) ul.append(el('li', line));
@@ -377,7 +381,7 @@ function fillDaily() {
     + 'Pause, help and quitting work as in any run. A gold medal gives you a small bonus in the next day\'s challenge. '
     + `A new challenge comes at midnight, Eastern time, in ${timeWords(Math.round(secondsToNextDay() / 60) * 60)}.`));
   if (ch.kind === 'mission') {
-    const how = missionHelp(ch);
+    const how = ch.missionHelp || missionHelp(ch);        // (8.9.7) the day's own version of the mission, where it differs
     if (how) { info.append(el('h3', `About ${ch.title}`)); info.append(el('p', how)); }
   }
   info.append(el('h3', 'You today'));

@@ -1,7 +1,7 @@
 // Web 8.9.0 (8 December 2026): the leaderboards in the chat's program on Cloudflare (chat-worker/),
 // run here in node with tests/chat-harness.mjs. No browser and no network: node --no-warnings tests/lb-worker.mjs
 import { makeChat } from './chat-harness.mjs';
-import { LIMITS, LB_DEV_NAME, canon, sealOf, weeklyTag, better, EVENTS_RAW } from '../chat-worker/src/leaderboard.js';
+import { LIMITS, DAILY_VOIDS, LB_DEV_NAME, canon, sealOf, weeklyTag, better, EVENTS_RAW } from '../chat-worker/src/leaderboard.js';
 import { easternDay, weekOf, weekEndsAt, easternMidnight, shiftDay } from '../chat-worker/src/eastern.js';
 import { pyParse, pyPlain, eventMessage } from '../chat-worker/src/pyjson.js';
 import { verify, toHex, fromHex, engine } from '../chat-worker/src/ed25519.js';
@@ -424,6 +424,26 @@ async function signedEvent(fields, seed = TEST_SEED) {
   // No network at all (the default in these tests): refused, never thrown.
   const n = makeChat();
   check((await start(n, A, 'event', { event: 'test-event-2026' })).why === 'event', 'with GitHub unreachable and nothing known, an event run gets no ticket');
+}
+
+// ---------------------------------------------------------------- 8.9.7: a day's board made void
+{
+  // 9 December 2026: the day's Hunt was changed during the day; its scores from before were made void.
+  const day = '2026-12-09'; const at = DAILY_VOIDS[day];
+  check(typeof at === 'number', '9 December has a moment from which its board starts afresh');
+  const V = makeChat({ start: at - 2 * HOUR });
+  const last = (medal, lives) => ({ day, medal, seconds: 90, lives_lost: lives, finished: false });
+  check((await score(V, A, 'daily', last('gold', 0), { start: { day } })).ok === true, 'before the change, a score is taken');
+  const early = (await start(V, B, 'daily', { day })).ticket;
+  V.clock.t = at + MIN;
+  V.room.boards.lastPrune = 0;
+  let b = (await V.get(`/lb/daily?day=${day}&d=${A}`)).body;
+  check(b.entries.length === 0 && !b.me, 'after the change, every score from before it is gone from the board');
+  check((await score(V, B, 'daily', last('gold', 0), { ticket: early, wait: false })).why === 'void', 'a try begun before the change is refused');
+  check((await score(V, C, 'daily', last('silver', 1), { start: { day } })).ok === true, 'a try begun after it is taken');
+  V.room.boards.lastPrune = 0;
+  b = (await V.get(`/lb/daily?day=${day}`)).body;
+  check(b.entries.length === 1 && b.entries[0].medal === 'silver', 'and stays on the board');
 }
 
 check(better('chaos', { points: 2, seconds: 9 }, { points: 1, seconds: 1 }) && !better('chaos', { points: 1, seconds: 5 }, { points: 1, seconds: 5 }), 'a tie is not better: the earlier entry keeps its place');

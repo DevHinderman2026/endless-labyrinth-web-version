@@ -200,7 +200,31 @@ const ITEM_TASKS = {
   lure: (n, w) => `Collect ${words(n)} ${w}, luring the creatures away`, tables: (n, w) => `Collect ${words(n)} ${w} while the creatures come for you`,
   snake: (n, w) => `Collect ${words(n)} ${w} without stepping on your own tail`, steps: (n, w) => `Collect ${words(n)} ${w} within your step limit`,
   rival: (n, w) => `Take more of the ${words(n)} ${w} than your rival`,
+  // (8.9.7, Russell, 9 December 2026: "the challenge also has to be specific to the player of what to
+  // collect".) These said only "Complete Fishing before the clock runs out", and the like.
+  catch: (n, w) => `Catch ${words(n)} ${w}, which run away from you`,
+  deliver: (n, w) => `Carry ${words(n)} ${w}, one at a time, to the drop-off`,
+  seek: (n, w) => `Find ${words(n)} silent ${w}, which answer only your ping`,
+  detector: (n, w) => `Dig up ${words(n)} buried ${w} with the treasure detector`,
+  rescue: (n) => `Lead ${plural(n, 'lost friend', 'lost friends')} home, one at a time`,
+  fishing: (n) => `Catch ${plural(n, 'fish', 'fish')}`,
+  whack: (n, w) => `Reach ${words(n)} ${w} before each one hides again`,
+  herd: (n, w) => `Drive ${words(n)} ${w} into the pen; they run from you`,
+  bomb: (n) => `Defuse ${plural(n, 'bomb', 'bombs')}, carrying each one to the safe spot before it goes off`,
+  relay: (n) => `Reach ${plural(n, 'checkpoint', 'checkpoints')}, each before its time runs out`,
+  cover: (n) => `Step on ${words(n)} different squares of the ground`,
 };
+// (8.9.7) What a day's thing to find sounds like, said after the task where the event's item sound is it
+// (rescue: the friends; fishing: the fish; herding: the animals).
+const ITEM_SOUND_WHO = { rescue: 'Each friend calls with', fishing: 'Each fish swims with', herd: 'Each one calls with' };
+const ITEM_SOUND_MISSIONS = ['collect', 'sneak', 'smash', 'lure', 'tables', 'snake', 'steps', 'rival', 'catch', 'deliver',
+  'whack', 'herd', 'rescue', 'fishing'];
+// (8.9.7, Russell: "for all hunting challenges that don't require gems, like today's, then don't do gems".)
+// The missions whose things are not the event's items, but which lay one out anyway, for points only,
+// unless it is set to none: on a Daily Challenge day there are no points, so nothing to collect.
+const NO_ITEMS = ['hunt', 'survive', 'defend', 'escape', 'march'];
+// (8.9.7) Cover the ground: the squares to cover. A day's number of six to twelve, ten squares each.
+const COVER_SQUARES_EACH = 10;
 // The reasons an event run gives for ending that mean its targets were done.
 export const DONE_REASONS = ['all', 'covered', 'finished', 'all_down'];
 // The reasons that mean its clock ran out (or, in Surviving, that you lasted).
@@ -223,7 +247,16 @@ export function missionTitle(m) {
 
 const MISSION_NEEDS = {
   survive: { hazards: { count: 2, lives: 3, behavior: 'hunt' } },
-  hunt: { hazards: { count: 3, lives: 3, behavior: 'hunt', can_be_shot: true }, weapon: { enabled: true, start_shots: 20 } },
+  // (8.9.7, Russell, 9 December 2026: the day's Hunt ended once its three beasts were down, after a
+  // few seconds, when the task was to last the whole clock.) One beast at a time: bring it down and
+  // the next comes two seconds later from a far corner, a little faster each time (HUNT_SPEED, watched
+  // by js/daily-run.js, which also gives the beast its closeness beep). Never all down, so the try
+  // lasts until the clock ends. Fewer shots to start, and an ammo box every fifteen seconds.
+  hunt: { hazards: { count: 1, lives: 3, behavior: 'hunt', can_be_shot: true, respawn_seconds: 2, home: 'corner' },
+    weapon: { enabled: true, start_shots: 15 }, hunt: { ammo_every_seconds: 15, ammo_amount: 6 },
+    // (8.9.7, Russell: "this is specifically about hunting only") no items to collect: before, a chiming
+    // gem lay in the room too, as every event's item does unless it has none out at once.
+    item: { at_once: 0 } },
   defend: { hazards: { count: 2, lives: 3, can_be_shot: true }, weapon: { enabled: true, start_shots: 20 } },
   sneak: { hazards: { count: 1, lives: 3 } },
   tables: { hazards: { count: 2, lives: 3 } },
@@ -232,6 +265,75 @@ const MISSION_NEEDS = {
 // Sorting needs recordings of its own for each kind of item and its bin, which a day's mission
 // built by the game does not have: it is the one mission left out.
 export const DAILY_MISSIONS = MISSIONS.filter((m) => m !== 'sort');
+
+// (8.9.7) A Hunt day's beast, in steps a second: the first as fast as an event's creature, each one
+// after a quarter of a step a second faster than the one before, up to three and a half (from the
+// ninth). Its closeness beep rises in pitch and repeats faster as it closes in.
+export const HUNT_SPEED = { first: 1.5, each: 0.25, most: 3.5 };
+export function huntSpeed(downs) { return Math.min(HUNT_SPEED.most, HUNT_SPEED.first + HUNT_SPEED.each * Math.max(0, downs || 0)); }
+
+// (8.9.7) What a mission is on a Daily Challenge day, where it differs from the event of the same name
+// (the help's topic for it describes the event). Shown on the challenge's screen as About the mission.
+export const DAILY_MISSION_HELP = {
+  hunt: 'In today\'s Hunt, one beast hunts you at a time, and you last until the clock ends. Bring it down '
+    + 'with three shots of the laser, on a tap with two fingers, or the spacebar on a computer, and two seconds '
+    + 'later the next one comes for you from a far corner of the room, a little faster than the one before. '
+    + 'There is no end to them: the more you bring down, the faster they come. Besides the beast\'s own sound, '
+    + 'a beep follows it, rising in pitch and repeating faster as it closes in, so you always know how near it is. '
+    + 'You start with fifteen shots. An ammo box appears every fifteen seconds, at most two at a time, with its '
+    + 'own calling sound: walk onto it, with a step forward or back, for six more shots. A beast that reaches you '
+    + 'costs a life and is thrown back to its corner; lose all three and the try is over. The laser takes '
+    + 'whatever is centred between your ears, straight ahead of you or straight behind you, nearest first: in a '
+    + 'mission you do not turn, so step left or right until the beast is centred, then shoot. A double tap tells '
+    + 'you your shots, and the clock.',
+};
+
+// (8.9.7, Russell, 9 December 2026: "so that each player can come prepared".) How you move in the day's
+// task, said on the challenge's screen before the try, and on the Daily Challenge page. A mission never
+// turns: each swipe is one step that way. Most modes turn with you.
+const TURN_WORDS = 'This mode turns with you. Flick left or right for a quick turn of thirty degrees, or slide left '
+  + 'or right and keep your finger down to keep turning, and lift to stop. Swipe up to take one step the way you '
+  + 'are facing, and down to take one step straight back; slide up and hold to run. A soft tick marks east, south '
+  + 'and west as you turn, and a higher tick marks north. On a computer, the left and right arrows turn you and '
+  + 'the up and down arrows step.';
+const MODE_MOVES = {
+  drive: 'Driving does not turn: north is always straight ahead. Slide a finger up and keep it down to '
+    + 'accelerate, and lift it to coast. Swipe down to brake. Lift your finger and swipe left or right to change '
+    + 'lanes. On a computer, hold the up arrow to accelerate, press the down arrow to brake, and the left and '
+    + 'right arrows to change lanes.',
+  volcanic: 'Volcanic Caves turns with you as you drive. Slide a finger up and keep it down to accelerate, and '
+    + 'swipe down to brake. To turn, lift the accelerating finger first, then flick left or right for a turn of '
+    + 'thirty degrees, or slide and hold to keep turning. On a computer, hold the up arrow to accelerate, the left '
+    + 'and right arrows turn you, and the down arrow brakes.',
+  chaos: 'Chaos mixes both ways of moving. Its walking levels turn with you: flick left or right for a turn of '
+    + 'thirty degrees, or slide and hold to keep turning, then swipe up to step the way you face and down to step '
+    + 'back. Its roads do not turn: north stays ahead, slide up and hold to accelerate, swipe down to brake, and '
+    + 'swipe left or right to change lanes. On a computer, the arrow keys do the same.',
+};
+const MISSION_MOVES = 'In a mission you never turn: north is always straight ahead of you. Swipe up to take one '
+  + 'step forward, north, and down to take one step back, south. Swipe left or right to take one step to that side, '
+  + 'west or east: a step sideways, not a turn, so you keep facing north. To face something, step left or right '
+  + 'until it is centred between your ears, straight ahead of you or straight behind you, then step forward or back '
+  + 'to it. You take or touch something only by stepping forward or back onto it; a step to the side never does. '
+  + 'On a computer, the arrow keys do the same, one step each.';
+export function movesFor(ch) {
+  if (ch.kind === 'mission') {
+    if (ch.mission === 'reflex') return MISSION_MOVES + ' In Reflex itself you stand still, and the swipes answer the sounds: see About the mission.';
+    return MISSION_MOVES;
+  }
+  return MODE_MOVES[ch.key] || TURN_WORDS;
+}
+
+// (8.9.7) A note from the developer on a day, shown with that day's challenge on its screen and on the
+// Daily Challenge page.
+export const DAY_NOTES = {
+  '2026-12-09': 'A note from the developer: today\'s challenge has been changed. When the developer tested it, '
+    + 'the Hunt ended as soon as three beasts were down, after only a few seconds, though the task was to last '
+    + 'until the clock ends, and its description did not make clear how it was meant to work. Now one beast hunts '
+    + 'you at a time, each a little faster than the last, with ammo boxes to collect, until the clock runs out at '
+    + 'one minute and thirty seconds. Every try, medal and leaderboard score from before the change has been '
+    + 'cleared, so everyone has fresh tries today.',
+};
 
 const THEME_PLURALS = { pumpkin: 'pumpkins', bell: 'bells', gem: 'gems', star: 'stars', snowflake: 'snowflakes', heart: 'hearts' };
 
@@ -264,6 +366,10 @@ export function missionEvent(day, mission, rnd) {
   // weapon, walls. A creature's touch costs a life, of three.
   const needs = MISSION_NEEDS[mission];
   if (needs) for (const [k, v] of Object.entries(needs)) data[k] = { ...(data[k] || {}), ...v };
+  if (NO_ITEMS.includes(mission)) data.item = { ...data.item, at_once: 0 };       // (8.9.7) nothing to collect
+  // (8.9.7) Cover the ground never ended by itself: it had no number of squares to cover, so its day
+  // could only end by the clock, with no medal. Now it is done at the day's number of squares.
+  if (mission === 'cover') data.cover = { ...(data.cover || {}), squares_to_cover: n * COVER_SQUARES_EACH };
   let ev = null; let errors = [];
   try { [ev, errors] = checkEvent(data); } catch (e) { ev = null; errors = [String(e)]; }
   if (!ev || (errors && errors.length)) return null;
@@ -319,13 +425,26 @@ function baseChallenge(day, attempt = 0) {
   };
 }
 
+const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+
 function missionTask(ch) {
   const word = THEME_PLURALS[ch.theme] || 'targets';
+  // (8.9.7) The Hunt says what lasting means: one beast at a time, without end.
+  if (!ch.finishing && ch.mission === 'hunt') return `Last until the clock ends, ${timeWords(ch.limit)}, while one beast at a time hunts you, each a little faster than the last. Bring down as many as you can.`;
   if (!ch.finishing) return `Last until the clock ends: ${timeWords(ch.limit)}.`;
   if (ch.goal === 'levels') return `${LEVEL_GOALS[ch.mission][3](ch.n)} before the clock runs out.`;
   if (ch.goal === 'own') return OWN_GOALS[ch.mission][4](ch.n);
   const own = ITEM_TASKS[ch.mission];
-  return own ? `${own(ch.n, word)} before the clock runs out.` : `Complete ${ch.title} before the clock runs out.`;
+  const n = ch.mission === 'cover' ? ch.n * COVER_SQUARES_EACH : ch.n;
+  const what = own ? own(n, word) : '';
+  // (A task that ends in a clause of its own takes a comma before the clock.)
+  let task = own ? `${what}${/[,;:]/.test(what) ? ',' : ''} before the clock runs out.` : `Complete ${ch.title} before the clock runs out.`;
+  if (ITEM_SOUND_MISSIONS.includes(ch.mission) && THEMES[ch.theme]) {
+    const one = ch.theme;
+    task += ITEM_SOUND_WHO[ch.mission] ? ` ${ITEM_SOUND_WHO[ch.mission]} the ${one}'s sound: ${lower(THEMES[one])}`
+      : ` What to listen for: ${lower(THEMES[one])}`;
+  }
+  return task;
 }
 
 // ------------------------------------------------------------------ the day's twist
@@ -369,6 +488,9 @@ export function challengeFor(day) {
   if (ch.kind === 'mission') ch.task = missionTask(ch);
   ch.twistWords = ch.twist ? TWISTS[ch.twist].words : '';
   ch.medalWords = medalWordsFor(ch);
+  ch.moves = movesFor(ch);                       // (8.9.7) how you move, said before the try
+  ch.note = DAY_NOTES[day] || '';                // (8.9.7) the developer's note on the day, if any
+  ch.missionHelp = ch.kind === 'mission' ? (DAILY_MISSION_HELP[ch.mission] || '') : '';
   return ch;
 }
 
@@ -403,7 +525,10 @@ export function medalFor(ch, { done, secs = 0, mistakes = 0, halfHealth = false,
 // cleared, and is marked, so it happens once.
 // (8.5.5, Russell, 7 December 2026: the first day's Standard targets changed in 8.5.2, so everyone's
 // tries and medals for that day are cleared: three fresh tries under the new targets.)
-export const DAY_RESETS = { '2026-12-07': Date.UTC(2026, 11, 8, 4, 40, 0) };
+// (8.9.7, Russell, 9 December 2026: "all scores are void ... all tries are reset as well".) The day's
+// Hunt ended once three beasts were down; it now lasts until the clock ends, so the day starts afresh.
+// The leaderboard's board for the day is cleared the same way (chat-worker/src/leaderboard.js DAILY_VOIDS).
+export const DAY_RESETS = { '2026-12-07': Date.UTC(2026, 11, 8, 4, 40, 0), '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0) };
 
 export function dailyData(settings) {
   let d = settings.daily && typeof settings.daily === 'object' ? settings.daily : {};

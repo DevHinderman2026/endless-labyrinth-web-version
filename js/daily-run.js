@@ -10,12 +10,20 @@
 // Pausing, the help and quitting work as in any run; a try counts from the moment it starts.
 
 import { seeded, medalFor, recordMedal, countTry, triesLeft, streak, titleReached, MEDALS, DONE_REASONS, CLOCK_REASONS,
-  words, timeWords, hasBonus, BONUS_WORDS, dayResult } from './daily.js';
+  words, timeWords, hasBonus, BONUS_WORDS, dayResult, huntSpeed } from './daily.js';
 import { kinds } from './modes/events/schema.js';
 import { S_EVENT, S_EVENTS_MENU } from './modes/events/engine.js';
 
 const BONUS_AMOUNT = { life: 1, time: 30, air: 30, health: 25 };
-const HALF_HEALTH = 50;                   // Ultimate's silver: at least half of its hundred to start with
+const HALF_HEALTH = 50;
+// (8.9.7) A Hunt day's closeness beep: one beep every 0.03 s for each unit away (a step is three units),
+// between eight a second and one every 1.2 s; the pitch one step of nineteen higher every 2.5 units
+// nearer (highest within 2.5 units, lowest from about 48 away); a little quieter than the beast itself.
+const HUNT_BEEP_PER_UNIT = 0.03;
+const HUNT_BEEP_FASTEST = 0.12;
+const HUNT_BEEP_SLOWEST = 1.2;
+const HUNT_PITCH_UNITS = 2.5;
+const HUNT_BEEP_LEVEL = 0.35;                   // Ultimate's silver: at least half of its hundred to start with
 
 // Each mode task: how far the run has got, and, where the gold mistake shows in a number, the number
 // that falling marks one (it is watched every frame). Mistakes that are an event are counted by
@@ -183,6 +191,7 @@ export const DailyRun = {
       const lives = eventLives(this);
       if (lives < d.last) d.mistakes += d.last - lives;
       d.last = lives;
+      if (ch.mission === 'hunt') this._dailyHunt(d, dt);
       // (8.6.3) A mission whose goal is its own count: seconds stood in the spot (Hold the Spot), or
       // points (Tag). Reached, the try is done at once.
       if (ch.own === 'held' && (Number(this.mHeld) || 0) >= ch.n) this._dailyEnd(true);
@@ -213,6 +222,30 @@ export const DailyRun = {
     if (at && at(this) >= ch.n) this._dailyEnd(true);
   },
 
+  // (8.9.7, Russell, 9 December 2026) A Hunt day: one beast at a time (js/daily.js MISSION_NEEDS),
+  // each a little faster than the one before, and a beep that follows it, rising in pitch and repeating
+  // faster as it closes in, as the exit's beep does in Standard Mode. Only in the Daily Challenge: an
+  // event's own Hunt is unchanged.
+  _dailyHunt(d, dt) {
+    if (!this.ev || !this.ev.hazards) return;
+    this.ev.hazards.speed = huntSpeed(this.evDowns || 0);
+    if (this.isPaused || this.evClimbHold > 0) return;
+    const th = (this.evHazards || []).find((h) => h.downFor < 0 && !h.kind && !h.role);
+    if (!th) { d.huntBeep = 0; return; }           // between beasts: silent until the next one comes
+    d.huntBeep = (d.huntBeep || 0) - dt;
+    if (d.huntBeep > 0) return;
+    const [l, r, dist] = this._battleLevels([th.x, th.y]);
+    d.huntBeep = Math.max(HUNT_BEEP_FASTEST, Math.min(HUNT_BEEP_SLOWEST, dist * HUNT_BEEP_PER_UNIT));
+    const pitch = Math.max(0, Math.min(19, 19 - Math.trunc(dist / HUNT_PITCH_UNITS)));
+    if (this.audio.binaural) {
+      const level = Math.max(l, r);
+      if (level > 0) this.audio.play('prox_' + pitch, { at: [th.x, th.y], volume: level * HUNT_BEEP_LEVEL });
+    } else {
+      const chn = this.audio.play('prox_' + pitch);
+      if (chn) chn.setVolume(l * HUNT_BEEP_LEVEL, r * HUNT_BEEP_LEVEL, this._behind([th.x, th.y]));
+    }
+  },
+
   // The mode or the event ended the run itself (game.js triggerGameOver hands it here).
   _dailyGameOver() {
     const d = this.daily;
@@ -241,6 +274,7 @@ export const DailyRun = {
     const ch = d.ch;
     const settings = this.scores.settings;
     const halfHealth = !!(this.ut && this.ut.hp >= HALF_HEALTH);
+    d.downs = Number(this.evDowns) || 0;            // (8.9.7) a Hunt day's beasts, said at the end
     this._dailyRestore();
     this.scores.flushStats();
     this._stopRunSounds();
@@ -258,6 +292,7 @@ export const DailyRun = {
       this.audio.play('event_toll_end');
       msg = ch.kind === 'mission' && !ch.finishing ? 'Challenge complete: you lasted until the clock ended. '
         : `Challenge complete, in ${timeWords(d.secs)}. `;
+      if (ch.mission === 'hunt') msg += `You brought down ${words(d.downs)} ${d.downs === 1 ? 'beast' : 'beasts'}. `;
       msg += medal ? `${MEDALS[medal].charAt(0).toUpperCase() + MEDALS[medal].slice(1)} medal! ` : '';
       if (medal < 3) msg += this._dailyWhyNot(ch, d, medal);
       if (medal === 3) msg += 'Gold gives you a small bonus in tomorrow\'s challenge. ';
