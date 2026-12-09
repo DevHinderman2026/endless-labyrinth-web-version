@@ -1,0 +1,84 @@
+// Web 8.9.12 (Russell, 9 December 2026): in The Cursed Park (and its Chaos levels and the wizard's rides), the
+// slide rushes on at its own speed until its rush sound reaches the bottom, catching anyone still in its way;
+// and beating the wizard gives five shots but no lives. Only these two pieces are checked. Run: serve the site
+// folder, then
+//   node --import ./tests/github-stub.mjs tests/web8912.mjs http://localhost:8790
+// (CHROME=/path/to/chrome uses that browser.)
+
+import { chromium } from 'playwright';
+
+const base = process.argv[2] || 'http://localhost:8790';
+let failures = 0;
+const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) failures += 1; };
+
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'], ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}) });
+const page = await browser.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error' && !/api\.github|ERR_FAILED|CORS/.test(m.text())) errors.push(m.text()); });
+await page.goto(base + '/play.html?desktop=1');
+await page.evaluate(() => { window.__elNoChests = true; });
+await page.click('#start');
+await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 180000 });
+await page.keyboard.press('ArrowUp');
+await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
+
+const r = await page.evaluate(async () => {
+  const g = window.__el.game; const a = window.__el.audio; const out = {};
+  const played = [];
+  const play = a.play.bind(a);
+  a.play = (name, opts) => { played.push(name); return play(name, opts); };
+  const frames = async (seconds, dt = 1 / 30) => { for (let i = 0; i < Math.round(seconds / dt); i++) { g.frame(dt); if (i % 15 === 0) await new Promise((res) => setTimeout(res, 1)); } };
+  const start = (key) => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } g.menuIndex = g._menuGoto(key); g.input('enter'); g.frame(1 / 30); };
+  const clear = () => { const cp = g.cp; for (const x of cp.rides) { x.alive = false; if (x.voice) x.voice.stop(); } cp.rides = []; if (cp.lvl) cp.lvl.queue = []; g._cpLevelCleared(); };
+  start('cursed'); await frames(0.2);
+  const cp = g.cp; cp.lives = 40; cp.shots = 40;
+  const only = (kind) => { for (const x of cp.rides) { x.alive = false; if (x.voice) x.voice.stop(); } cp.rides = []; if (cp.lvl) cp.lvl.queue = []; cp.grace = 0; return g._cpWake(kind, 0); };
+  // The slide: from its rush heard to its splash, the whole three seconds of its sound.
+  g.playerPos = [0, 0];
+  let s = only('slide'); s.pos = [0, -13];
+  let t0 = null; let t1 = null; let tt = 0;
+  for (let i = 0; i < 200 && t1 === null; i++) {
+    if (t0 === null && s.phase === 'windup') t0 = tt;
+    played.length = 0; g.frame(1 / 30); tt += 1 / 30;
+    if (t0 !== null && played.includes('evt_water_splash')) t1 = tt;
+  }
+  out.rushTime = t0 === null || t1 === null ? -1 : t1 - t0;
+  // It reaches you as fast as before: standing where it aimed, you are caught.
+  g.playerPos = [0, 0]; s = only('slide'); s.pos = [0, -13];
+  let l0 = cp.lives; await frames(2.0);
+  out.caught = cp.lives === l0 - 1;
+  // A step aside and it goes past.
+  g.playerPos = [0, 0]; s = only('slide'); s.pos = [0, -13];
+  for (let i = 0; i < 90 && s.phase !== 'windup'; i++) await frames(1 / 30);
+  g.playerPos = [3, 0]; l0 = cp.lives; await frames(3.5);
+  out.aside = cp.lives === l0;
+  // Still in its way, further down its chute (well past the old ten steps): caught.
+  g.playerPos = [0, 0]; s = only('slide'); s.pos = [0, -13];
+  for (let i = 0; i < 90 && s.phase !== 'windup'; i++) await frames(1 / 30);
+  g.playerPos = [0, 20]; l0 = cp.lives; await frames(3.5);
+  out.inWay = cp.lives === l0 - 1;
+  for (const x of cp.rides) { x.alive = false; if (x.voice) x.voice.stop(); } cp.rides = [];
+  // The wizard's prize: five shots, no lives.
+  start('cursed'); await frames(0.2);
+  const c2 = g.cp; c2.lives = 40; c2.shots = 20; c2.level = 9; clear();
+  await frames(40.5);
+  const f = c2.fight;
+  if (f) { f.distractIn = 1e9; for (let i = 0; i < 100 && c2.speaker; i++) await frames(0.1); await frames(0.2); }
+  const lives = c2.lives; const shots = c2.shots;
+  if (f) { f.hits = f.need - 1; f.hidden = 0; g._cpWizardHit(); }
+  out.prize = !!f && f.down && c2.lives === lives && c2.shots === shots + 5;
+  const said = []; const speak = g.tts.speak.bind(g.tts); g.tts.speak = (text, o) => { if (text) said.push(text); return speak(text, o); };
+  await frames(3.5);
+  out.said = said.find((x) => /more shots/.test(x)) || '';
+  return out;
+});
+check(Math.abs(r.rushTime - 3.0) < 0.15, `the slide's rush lasts its whole sound, three seconds, before its splash: ${r.rushTime.toFixed(2)} s`);
+check(r.caught, 'standing where it aimed, the slide catches you');
+check(r.aside, 'a step aside and it goes past');
+check(r.inWay, 'still in its way further down its chute, you are caught');
+check(r.prize, 'beating the wizard: five more shots, no more lives');
+check(/^5 more shots\. /.test(r.said), 'the voice says only the shots: ' + r.said);
+check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+await browser.close();
+process.exit(failures ? 1 : 0);

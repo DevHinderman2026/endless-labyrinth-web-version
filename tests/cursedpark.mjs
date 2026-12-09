@@ -260,7 +260,7 @@ const fight = await page.evaluate(async () => {
     t.face(f.pos); t.played.length = 0; lives = cp.lives; shots = cp.shots - 1; g.input('space');
   }
   out.down = f.down && t.played.some((n) => /ed_scream|cp_scream/.test(n));
-  out.prize = cp.lives === lives + 2 && cp.shots === shots + 5;      // (8.4.20: two lives, one from 8.4.11; 8.4.16: five shots, was ten)
+  out.prize = cp.lives === lives && cp.shots === shots + 5;      // (8.9.12: no lives; 8.4.20: two, one from 8.4.11; 8.4.16: five shots, was ten)
   await t.frames(3.5);
   out.free = g.state === 'park' && cp.inPark && !!g.pk && !!g.pk.free && t.played.includes('wp_park');
   // In the free park nothing can hurt you: a mistake is the whistle, nothing lost.
@@ -284,7 +284,7 @@ check(fight.speaking, '(8.4.2) while he speaks before his fight, no aura, and th
 check(fight.appearSpell, '(8.4.13) when his line ends, he appears with the shimmering spell');
 check(fight.fight && fight.line && fight.aura, 'level 10: the wizard himself, ten hits (8.4.48), half a walk; he says so; his aura marks him');
 check(fight.dodged && fight.struck, 'his bolt strikes where you stood: three steps away, safe; still there, a life');
-check(fight.down && fight.prize, 'his hits: his scream; two more lives (8.4.20) and five shots (8.4.16)');
+check(fight.down && fight.prize, 'his hits: his scream; five shots (8.4.16), no lives (8.9.12)');
 check(fight.freeLong, '(8.4.16) the free park lasts eighty-five seconds');
 check(fight.freeIncant, '(8.4.16) the free park\'s incantation rises to twice a break\'s level');
 check(fight.free && fight.freeWhistle && fight.freeReward, 'the free park: the regular Water Park, its air; a mistake only the whistle; an attraction, two shots');
