@@ -27,6 +27,7 @@ await page.click('#start');
 await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 90000 });
 await page.keyboard.press('ArrowUp');
 await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
+await page.evaluate(() => { window.__el.game.utOnly = ['labyrinth', 'island', 'tower', 'battle', 'event']; });   // (9.0.0: this test is of the old five kinds of area; tests/web900.mjs is of the new nine)
 
 // ------------------------------------------------------------------ the real cast (agent story's js/data), read by the game
 const real = await page.evaluate(async () => {

@@ -24,13 +24,14 @@ await page.click('#start');
 await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 90000 });
 await page.keyboard.press('ArrowUp');
 await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
+await page.evaluate(() => { window.__el.game.utOnly = ['labyrinth', 'island', 'tower', 'battle', 'event']; });   // (9.0.0: this test is of the old five kinds of area; tests/web900.mjs is of the new nine)
 
 // To the final round: a run, its clock nearly out, played on to zero.
 const toFinal = () => page.evaluate(async () => {
   const g = window.__el.game;
   if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); }
   g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
-  const u = g.ut; u.elapsed = 598; u.worlds = 4; u.hp = 100; u.ammo = 12; u.points = 300;
+  const u = g.ut; u.elapsed = 898; u.worlds = 4; u.hp = 100; u.ammo = 12; u.points = 300;
   const said = window.__said = [];
   const speak = g.tts.speak.bind(g.tts); g.tts.speak = (t, o) => { if (t) said.push(t); return speak(t, o); };
   for (let i = 0; i < 30 * 5 && g.state === 'ultimate'; i++) { if (g.ut) g.ut.safe = 1; g.frame(1 / 30); }
@@ -45,7 +46,7 @@ const toFinal = () => page.evaluate(async () => {
 });
 
 const a = await toFinal();
-check(a.state === 'wizard' && a.ult && a.place === 'final', 'at ten minutes the world fades away and the wizard\'s final round begins in his arena');
+check(a.state === 'wizard' && a.ult && a.place === 'final', 'at fifteen minutes (9.0.0; ten until then) the world fades away and the wizard\'s final round begins in his arena');
 check(a.shots === 12 && a.ammo === 12, `with the run's own ammo (${a.shots} shots)`);
 check(a.need === 50 && a.speed === 5.25 && JSON.stringify(a.range) === '[3,6]', `(8.4.41) 50 hits, his top speed, a ride every 3 to 6 seconds: ${a.need}, ${a.speed}, ${JSON.stringify(a.range)}`);
 check(a.started && !a.spatial && !a.clock && a.mult === 3, `(8.4.39) no clock in his fight; the multiplier as earned (×${a.mult})`);
@@ -144,12 +145,12 @@ const harder = await page.evaluate(() => {
   g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
   const u = g.ut; u.speedBonus = 1;
   const at = (t, chaos) => { u.elapsed = t; u.chaos = chaos; return chaos ? [g._utChasersAtOnce(), +g._utSpeedMul().toFixed(3)] : [g._utChasersAtOnce(), +g._utSpeedMul().toFixed(3), g._utThrowerHits()]; };
-  const out = { ult: [60, 360, 600, 900].map((t) => at(t, false)), chaos: [60, 600, 900].map((t) => at(t, true)) };
+  const out = { ult: [90, 540, 900, 1350].map((t) => at(t, false)), chaos: [60, 600, 900].map((t) => at(t, true)) };     // (9.0.0: Ultimate Mode's danger is stretched over fifteen minutes; a Chaos world reads the time as it is)
   u.chaos = false; u.speedBonus = 9; out.cap = +g._utSpeedMul().toFixed(3); u.speedBonus = 1;
   g.utNoClock = false; g._stopRunSounds(); g.runId += 1; g.state = 'menu';
   return out;
 });
-check(JSON.stringify(harder.ult) === JSON.stringify([[3, 1, 1], [6, 1.375, 7], [9, 1.75, 12], [9, 1.75, 12]]) && harder.cap === 2.1, `(8.4.41) Ultimate: chasers at once 3, 6, 9; speed 1, 1.375, 1.75; thrower hits 1, 7, 12 at one, six and ten minutes; never above 2.1: ${JSON.stringify(harder.ult)} cap ${harder.cap}`);
+check(JSON.stringify(harder.ult) === JSON.stringify([[3, 1, 1], [6, 1.375, 7], [9, 1.75, 12], [9, 1.75, 12]]) && harder.cap === 2.1, `(8.4.41) Ultimate: chasers at once 3, 6, 9; speed 1, 1.375, 1.75; thrower hits 1, 7, 12 at one and a half, nine and fifteen minutes (9.0.0); never above 2.1: ${JSON.stringify(harder.ult)} cap ${harder.cap}`);
 check(JSON.stringify(harder.chaos) === JSON.stringify([[3, 1], [3, 1.2], [3, 1.25]]), `(8.4.40) Chaos's worlds unchanged: ${JSON.stringify(harder.chaos)}`);
 
 // Never in Chaos: a world stage has no run clock of its own.

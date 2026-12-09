@@ -31,6 +31,7 @@ await page.click('#start');
 await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 120000 });
 await page.keyboard.press('ArrowUp');
 await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
+await page.evaluate(() => { window.__el.game.utOnly = ['labyrinth', 'island', 'tower', 'battle', 'event']; });   // (9.0.0: this test is of the old five kinds of area; tests/web900.mjs is of the new nine)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 await page.evaluate(() => {
@@ -315,7 +316,7 @@ const ult = await page.evaluate(async () => {
   // ---- the world's length, and the countdown
   const lens = [];
   for (let i = 0; i < 60; i++) { u.worldTime = 0.01; g.updateUltimateMode(0.02); calm(); lens.push(u.worldLen); if (i % 10 === 9) await new Promise((r) => setTimeout(r, 200)); }
-  out.lens = { min: Math.min(...lens), max: Math.max(...lens), under150: lens.filter((x) => x < 75).length, over270: lens.filter((x) => x > 105).length };     // (8.4.39: the low and high ends of one to two minutes; names kept)
+  out.lens = { min: Math.min(...lens), max: Math.max(...lens), under150: lens.filter((x) => x < 150).length, over270: lens.filter((x) => x > 210).length };     // (9.0.0: the low and high ends of two to four minutes; names kept. 8.4.39: of one to two minutes)
   calm();
   L.played.length = 0;
   u.worldTime = 5.5;
@@ -367,7 +368,7 @@ const ult = await page.evaluate(async () => {
   u.safe = 999;
   return out;
 });
-check(String(ult.WORLD_SECONDS) === '60,120' && ult.lens.min >= 60 && ult.lens.max <= 120 && ult.lens.under150 > 0 && ult.lens.over270 > 0, 'Ultimate: a world lasts a random one to two minutes (8.4.39; a minute and a half to three in 8.4.34): ' + JSON.stringify(ult.lens));
+check(String(ult.WORLD_SECONDS) === '120,240' && ult.lens.min >= 120 && ult.lens.max <= 240 && ult.lens.under150 > 0 && ult.lens.over270 > 0, 'Ultimate: a world lasts a random two to four minutes (9.0.0; one to two from 8.4.39): ' + JSON.stringify(ult.lens));
 check(ult.beeps === 5 && ult.regenerated, `the five countdown beeps before a new world: ${ult.beeps}`);
 check(ult.air && ult.air.placed === 1 && (ult.air.orig === 1 || ult.air.wide === 2), 'an area\'s air: the placed copy is one channel, the wide copy inside keeps both: ' + JSON.stringify(ult.air));
 check(ult.placedCount > 0 && ult.placedStereo.length === 0, `every placed sound in the world plays one channel (${ult.placedCount} placed): ` + JSON.stringify(ult.placedStereo));

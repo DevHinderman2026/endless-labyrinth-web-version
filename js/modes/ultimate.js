@@ -38,6 +38,20 @@
 // never more than six; slower chasers and two seconds between strikes; the compass
 // speaking its leg; the lift's hum silent in the car; and the area echoes, which a
 // string-against-number lookup had left silent.
+//
+// Web 9.0.0 (Russell's decisions of 9 December 2026; the project note "Ultimate Mode:
+// every mode's areas"): every other mode of the game is an area of the world now. To
+// the five old kinds come nine new ones: a road (Driving), a volcanic cave, an abyss,
+// the Edge, a museum, a water park, the Cursed Park's rides, a toy room (Toy Memory)
+// and a voice area (Find the Voice); the wizard stays the final round. A world holds
+// 8 to 12 areas (ultimate/kinds.js) and lasts two to four minutes; a run is fifteen
+// minutes, with the same climb of danger stretched over it. Every new danger costs
+// what any hit costs. Everything in the new areas pays once a world; only enemies and
+// cursed rides keep paying. Water slides are in water park areas only. The clocks
+// wait while a character tells you a story line and you stand within three steps of
+// them. A Chaos world is a small world of three or four areas, a minute or two long,
+// with no points multiplier. The new areas' own code is in ultimate/areas.js and
+// ultimate/areas/: no other mode's code is touched, only its sounds are used.
 
 import { apartFrom } from '../ammo-spacing.js';
 import { TowerEnemy, TowerItem, TowerProjectile, volleySpread, TOWER_DRONES } from './tower.js';
@@ -51,6 +65,8 @@ import {
   makeWorld, makeSeabed, CELL, AREA_CELLS, key, cellOf, posOf, isFloor, areaAt, nearestPointOf, leakPoint, echoMix,
   randomFloor, routeToward,
 } from './ultimate/world.js';
+import { KIND_NAMES, FIGHTING, AREAS_CHAOS, OLD_KINDS } from './ultimate/kinds.js';
+import { AREAS, areaMixin, makeAreaSounds } from './ultimate/areas.js';
 
 import {
   DEG, TWO_PI, QUARTER, TURN_SLOW, TURN_FAST, TURN_EASE, TURN_STEP, TURN_STEPS, TURN_QUICK, TURN_LIMIT, TURN_BRIEF,
@@ -78,15 +94,21 @@ export const BOARD = 'ultimate';
 // crashed): a run now has a clock (RUN_SECONDS, below), and with it worlds of 45 to 90 seconds, so a
 // full run passes through seven to thirteen worlds rather than the same few. Chaos's world stages too.
 // Web 8.4.39 (Russell, 7 December 2026): slightly longer, a minute to two minutes (about five to ten worlds a run).
-export const WORLD_SECONDS = [60, 120];
+// Web 9.0.0 (Russell, 9 December 2026): with every mode's areas in a world, two to four minutes in
+// Ultimate Mode (about four to seven worlds a run). Chaos's worlds keep a minute to two: the two modes
+// have their own lengths now (until 9.0.0 both read WORLD_SECONDS, [60, 120]).
+export const WORLD_SECONDS = [120, 240];
+export const CHAOS_WORLD_SECONDS = [60, 120];
 // The run's clock (8.4.35, Russell): ten minutes, counting down whatever you pick up (nothing adds to
 // it; he chose a plain countdown). Its time left is said every three minutes, then every minute from
 // four minutes left, with Battle's countdown beep every second over the last fifteen; then "Time up."
 // The worlds' own five-beep count (countdown_high) never comes in the run's last RUN_LAST_WORLD
 // seconds: a world that would end then lasts to the end of the run, so the two counts never meet.
 // Not in Chaos's world stages, which run on the chaos clock.
-export const RUN_SECONDS = 600;
-export const RUN_SAY_AT = [420, 240, 180, 120, 60];   // seconds left: 7 and 4 minutes, then 3, 2 and 1
+// Web 9.0.0 (Russell): fifteen minutes (ten until then); the time left is said every three minutes,
+// then every minute from four, as his rule of 8.4.35 has it: at 12, 9, 6, 4, 3, 2 and 1 minutes left.
+export const RUN_SECONDS = 900;
+export const RUN_SAY_AT = [720, 540, 360, 240, 180, 120, 60];
 export const RUN_BEEPS_FROM = 15;
 export const RUN_LAST_WORLD = 20;
 // The final round (8.4.38, Russell, 7 December 2026): when the run's ten minutes are up, the wizard of The
@@ -160,6 +182,11 @@ export const ULT_SPEED_CAP = 2.1;
 // eight, 11 at about nine and a quarter, 12 at ten. Chaos's worlds keep THROWER_HITS_MINUTES.
 export const ULT_THROWER_HITS_MAX = 12;
 export const ULT_PEAK_SECONDS = 600;
+// Web 9.0.0 (Russell: "the same climb stretched over the longer run", the same peak as before). In
+// Ultimate Mode every measure of danger reads the run's time divided by this (_utT): the easy stretch is
+// three minutes, a hit costs the most and the areas hold the most enemies at about 14:15, and the speed,
+// the chasers at once and the thrower's hits peak at fifteen minutes. Chaos's worlds read the time as it is.
+export const ULT_STRETCH = RUN_SECONDS / 600;
 export const CHASER_KEEP_OFF = 12.0;            // units: four steps
 export const HIT_COOLDOWN = 2.0;                // between strikes (was 1.0)
 export const RESPAWN_ENEMY = [8, 15];           // seconds after a kill
@@ -363,10 +390,12 @@ export const SLIDE_BEACON_GAIN = 0.8;
 // in a world's last minute, so the ride is never cut short by the regeneration.
 export const BUS_CHANCE = 0.67;                 // of a world having a bus at all
 export const BUS_APPEARS = [10, 15];            // from this many seconds in, to this many before the regeneration (8.4.37: 10 and 35 in 8.4.35, 20 and 60 until then; a ride is at most ten seconds now, and the doors about three)
+export const ULT_BUS_APPEARS = [10, 30];        // (9.0.0) Ultimate Mode's rides are up to twenty seconds, so its bus never comes in a world's last half minute
 export const BUS_FAR_STEPS = 45;                // a safe zone at least this many steps' walk away: the bus comes
 // (8.4.37, Russell, 7 December 2026: with worlds of 45 to 90 seconds the rides must be much shorter, in
 // Ultimate Mode and Chaos's worlds alike.) 5 to 10 seconds; 15 to 30 until then.
 export const BUS_RIDE = [5, 10];                // seconds on the road, from BUS_FAR_STEPS away to BUS_FAREST_STEPS or more
+export const ULT_BUS_RIDE = [10, 20];           // (9.0.0, Russell) in Ultimate Mode's longer worlds; Chaos's worlds keep five to ten
 export const BUS_FAREST_STEPS = 150;
 export const BUS_NEAR = [10, 25];               // it stands this far from you
 export const BUS_RETRY = 10;                    // seconds before it looks again, when the safe zone was near
@@ -445,6 +474,7 @@ export const SWIM_STROKES = ['ut_swim_1', 'ut_swim_2', 'ut_swim_3', 'ut_swim_4']
 // follow you out of it. The broken glass lies round where the case stood, and
 // crunches underfoot.
 export const CASE_KINDS = ['battle', 'island', 'labyrinth'];   // never a safe zone (nothing can hurt you there), never a tower area (no laser there)
+export const PICKUP_KINDS = ['labyrinth', 'island', 'tower', 'battle', 'cursed', 'road', 'cave'];   // (9.0.0) where cartridges and credits may lie: a plain floor
 export const CASE_CHANCE = 0.5;                 // each such area, until the world has CASE_MAX
 export const CASE_MAX = 3;
 // The most health a chaos run can hold (7.2.16, Russell: there was no cap); here, not in
@@ -536,6 +566,7 @@ export const CHAOS_CHEST_TIME = 15;             // seconds: a chest's points
 // gift when you step onto their square or the one beside it, as you pick up an item
 // (PICKUP_REACH). Until then it was two steps away (6.0), so you never stood with them.
 export const CAST_REACH = 3.2;
+export const STORY_NEAR = 9.0;                  // (9.0.0, Russell) units: three steps. The clocks wait while a character tells a story line and you are this near
 export const CAST_GREET_EVERY = [4.0, 7.0];     // seconds between greetings
 export const CAST_CALLBACK_EVERY = [5.0, 8.0];  // between call-backs, while the gift waits
 export const CAST_LEVEL = 1.0;                  // beside them: the in-run voice's level
@@ -714,6 +745,7 @@ class Chaser {
 
 // ------------------------------------------------------------------ the mode
 const mixin = {
+  ...areaMixin,     // (9.0.0) the new kinds of area: ultimate/areas.js
   startUltimate() {
     this.state = STATE;
     this.resetGameState();
@@ -722,6 +754,7 @@ const mixin = {
     if (this.ambienceChannel) { this.ambienceChannel.stop(); this.ambienceChannel = null; }
     if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
     makeSounds(this.audio);
+    makeAreaSounds(this.audio);
     this.audio.spatialOn();
     this.audio.setWorldLevel(1, 0.01);
     this.audio.setMuffle(false, 0.01);
@@ -760,6 +793,7 @@ const mixin = {
   _utChaosStart() {
     this.state = STATE;
     makeSounds(this.audio);
+    makeAreaSounds(this.audio);
     this.audio.spatialOn();
     this.audio.setWorldLevel(1, 0.01);
     this.audio.setMuffle(false, 0.01);
@@ -1041,17 +1075,19 @@ const mixin = {
   },
 
   // ---------------------------------------------------------------- difficulty (tune)
-  _utEasy() { return this.ut.elapsed < EASY_SECONDS; },
+  // (9.0.0) The run's time as the danger reads it: stretched in Ultimate Mode (ULT_STRETCH), as it is in a Chaos world.
+  _utT() { const u = this.ut; return u.chaos ? u.elapsed : u.elapsed / ULT_STRETCH; },
+  _utEasy() { return this._utT() < EASY_SECONDS; },
 
   _utDamage() {
-    const t = this.ut.elapsed;
+    const t = this._utT();
     if (t < EASY_SECONDS) return DAMAGE_START;
     return Math.min(DAMAGE_CAP, Math.round(DAMAGE_START + (t - EASY_SECONDS) / 60 * DAMAGE_PER_MINUTE));
   },
 
   // How many enemies an enemy area gets, drawn when the world is made.
   _utEnemyCount() {
-    const t = this.ut.elapsed;
+    const t = this._utT();
     if (t < EASY_SECONDS) return randint(ENEMIES_EASY[0], ENEMIES_EASY[1]);
     const base = Math.min(ENEMIES_MAX, 1 + Math.floor((t - EASY_SECONDS) / 60 * ENEMIES_PER_MINUTE));
     return randint(base, Math.min(ENEMIES_MAX, base + 2));
@@ -1060,7 +1096,7 @@ const mixin = {
   // Enemy speed against the start: slowly up with time after the easy stretch,
   // and a little more for every world done well, never above SPEED_CAP.
   _utSpeedMul() {
-    const t = this.ut.elapsed;
+    const t = this._utT();
     if (!this.ut.chaos) {
       // (8.4.40) Ultimate Mode: up to 60% faster by ten minutes.
       const time = ULT_SPEED_RISE * this._utClimb();
@@ -1070,7 +1106,7 @@ const mixin = {
     return Math.min(SPEED_CAP, (1 + time) * this.ut.speedBonus);
   },
   // (8.4.40) How far the run has climbed from the easy stretch to its peak at ten minutes: 0 to 1.
-  _utClimb() { const t = this.ut.elapsed; return Math.max(0, Math.min(1, (t - EASY_SECONDS) / (ULT_PEAK_SECONDS - EASY_SECONDS))); },
+  _utClimb() { const t = this._utT(); return Math.max(0, Math.min(1, (t - EASY_SECONDS) / (ULT_PEAK_SECONDS - EASY_SECONDS))); },
   _utThrowerHits() { return 1 + Math.round((ULT_THROWER_HITS_MAX - 1) * this._utClimb()); },
   _utSpeedCap() { return this.ut && !this.ut.chaos ? ULT_SPEED_CAP : SPEED_CAP; },
   // (8.4.40) How many of an area's chasers may come for you at once.
@@ -1079,10 +1115,12 @@ const mixin = {
   // A thrower's difficulty for TowerEnemy: tower one's first floors at the start,
   // tower three's deep into a run (its hits needed and throws follow).
   _utThrowerDifficulty() {
-    return Math.max(1, Math.min(THROWER_MAX, 1 + Math.floor(this.ut.elapsed / THROWER_SECONDS)));
+    return Math.max(1, Math.min(THROWER_MAX, 1 + Math.floor(this._utT() / THROWER_SECONDS)));
   },
 
-  _utMultiplier() { return 1 + MULTIPLIER_STEP * this.ut.worlds; },
+  // (9.0.0, Russell) No multiplier in a Chaos world: every point there is worth its plain value.
+  // (Until then a Chaos world's points were multiplied by the worlds already come through in the run.)
+  _utMultiplier() { return this.ut.chaos ? 1 : 1 + MULTIPLIER_STEP * this.ut.worlds; },
 
   // Every cartridge holds AMMO_SHOTS, early or late: the number of cartridges
   // already rises with the enemies (AMMO_PER_ENEMY), so growing each one as well
@@ -1094,12 +1132,14 @@ const mixin = {
   // Points earned now: nothing in a safe zone, nothing while the compass has the world
   // frozen (web 6.3.3: with the world moving again, the guide on, points are earned).
   // In a chaos world stage, `time` seconds go on the chaos clock with the points.
-  _utScore(base, { safeOk = false, time = 0 } = {}) {
+  // (9.0.0, Russell) `fight`: points from an enemy or a cursed ride. Only those count toward a world
+  // done well (WELL_POINTS); until then every point did.
+  _utScore(base, { safeOk = false, time = 0, fight = false } = {}) {
     const u = this.ut;
     if (u.compass.frozen || (this._utInSafeZone() && !safeOk)) return;
     const got = Math.round(base * this._utMultiplier());
     u.points += got;
-    u.worldPoints += base;
+    if (fight) u.worldPoints += base;
     if (u.chaos) {
       this.chaosPoints = (this.chaosPoints || 0) + got;
       if (time > 0) this._utChaosTime(time);
@@ -1115,9 +1155,14 @@ const mixin = {
   _utNewWorld(first = false) {
     const u = this.ut;
     u.worldNo += 1;
-    u.world = makeWorld();
+    // (9.0.0, Russell) A Chaos world is a small world: three or four areas of any kind, a safe zone among
+    // them, a minute to two long. A world of Ultimate Mode: 8 to 12 areas, two to four minutes.
+    // (utKinds: the tests' worlds, made of exactly the kinds they name; utOnly: of those kinds alone, at random.)
+    const only = this.utOnly || null;
+    u.world = this.utKinds ? makeWorld({ kinds: this.utKinds }) : u.chaos ? makeWorld({ areas: randint(AREAS_CHAOS[0], AREAS_CHAOS[1]), fighting: 0, only }) : makeWorld({ only });
     const w = u.world;
-    u.worldLen = uniform(WORLD_SECONDS[0], WORLD_SECONDS[1]);
+    const span = u.chaos ? CHAOS_WORLD_SECONDS : WORLD_SECONDS;
+    u.worldLen = uniform(span[0], span[1]);
     // (8.4.35) A world that would end in the run's last seconds lasts to the run's end instead.
     if (!u.chaos && !this.utNoClock) {
       const runLeft = RUN_SECONDS - u.elapsed;
@@ -1132,6 +1177,7 @@ const mixin = {
     u.enemies = []; u.projectiles = []; u.pickups = []; u.timers = []; u.respawn = new Map();
     u.towerItems = new Map(); u.potionDue = new Map();    // (the items in your hands stay there: they are carried like ammo)
     u.place = 'world'; u.ride = null; u.rideMix = null; u.seabed = null; u.lift = null; u.liftArmed = false; u.dingTimer = 0; u.slide = null; u.slides = []; u.slideRides = 0; u.cases = []; u.glass = []; u.bus = null; u.busAt = null; u.shSafe = 0; u.shBus = 0;
+    u.paid = new Set(); u.sub = null; u.hush = false;     // (9.0.0) what has paid in this world; the place of an area's own you are in (a drive, a fall, the abyss below); the clocks waiting for a story
     this._utCompassOff(true);
     u.worldPoints = 0; u.worldDamage = 0;
     u.steps = [];
@@ -1140,9 +1186,11 @@ const mixin = {
     // Each area's own air: a drone of its home mode, a shore, or an event background.
     const used = new Set();
     const pick = (list) => { const free = list.filter((n) => !used.has(n)); const n = choice(free.length ? free : list); used.add(n); return n; };
+    // (9.0.0) An abyss and the Edge have the howling wind for their air: no safe zone of that world has it too.
+    if (w.areas.some((a) => a.kind === 'abyss' || a.kind === 'edge')) used.add('evt_amb_howling_wind');
     for (const a of w.areas) {
-      a.room = { labyrinth: 'lab', battle: 'battle', tower: 'tower', island: null, event: null }[a.kind];
-      a.stretch = { labyrinth: 0.9, battle: 1.4, tower: 1.15, island: 1, event: 1 }[a.kind] * uniform(0.9, 1.15);
+      a.room = { labyrinth: 'lab', battle: 'battle', tower: 'tower', island: null, event: null }[a.kind] || null;
+      a.stretch = ({ labyrinth: 0.9, battle: 1.4, tower: 1.15, island: 1, event: 1 }[a.kind] || 1) * uniform(0.9, 1.15);
       a.steps = a.kind === 'island' ? STEPS_SAND : STEPS_STONE;
       if (a.kind === 'labyrinth') a.ambience = pick(LABYRINTH_DRONES);
       else if (a.kind === 'battle') {
@@ -1154,25 +1202,36 @@ const mixin = {
         a.ambience = pick(ISLAND_SHORES.filter((n) => this.audio.has(n)));
         a.elevator = [a.x0 + Math.floor(AREA_CELLS / 2), a.y0 + Math.floor(AREA_CELLS / 2)];   // the middle of the island
       }
-      else {
+      else if (a.kind === 'event') {
         const stem = pick(EVENT_BACKGROUNDS.filter((n) => this.audio.has(n)));
         a.ambience = aliasRecording(this.audio, stem, `event_amb_file_${stem}`) || 'event_amb_cathedral';
         [a.room, a.stretch] = backgroundRoom(stem);
         a.stretch *= uniform(0.95, 1.08);
-        if (WATER_PARK.test(stem)) a.waterPark = true;
+        // (9.0.0, Russell: water slides are in water park areas only. Until then a safe zone whose
+        // background was water had a slide and its pool: WATER_PARK.)
         a.stem = stem;
         const ground = (SAFE_ZONE_STEPS[stem] || []).filter((n) => this.audio.has(n));
         if (ground.length) a.steps = ground;
       }
     }
+    // (9.0.0) The new kinds of area: each one's air, floor and contents (ultimate/areas.js). Laid before
+    // you are set down, so that where you are set down can keep clear of them.
+    this._uaSetupAll({ pick, used, backgrounds: EVENT_BACKGROUNDS.filter((n) => this.audio.has(n)) });
     // Dropped in silently, somewhere at random. (8.4.34, Russell, 6 December 2026: a run's first world, and
     // every world stage of Chaos, starts you in a safe zone, for a calm first moment; dropped into a battle
     // area, it felt like Battle Mode, and in Chaos a world's battle area sounds just like a battle level.
     // Every world has at least one. A rebuild in a run of Ultimate Mode still drops you anywhere.)
+    // (9.0.0, Russell) From the second world on: random, but never in danger. Never at the Edge, on a road
+    // or at a cave, and always several steps from pools, glass, creatures and rides (_uaStartSpot).
     const safeZones = w.areas.filter((a) => a.kind === 'event');
-    const startArea = first && safeZones.length ? choice(safeZones) : choice(w.areas);
-    const startCell = choice(startArea.floorCells.filter(([cx, cy]) => !(startArea.elevator && cx === startArea.elevator[0] && cy === startArea.elevator[1])));
-    this.playerPos = posOf(startCell[0], startCell[1]);
+    let startArea = first && safeZones.length ? choice(safeZones) : null;
+    if (startArea) {
+      const startCell = choice(startArea.floorCells.filter(([cx, cy]) => !(startArea.elevator && cx === startArea.elevator[0] && cy === startArea.elevator[1])));
+      this.playerPos = posOf(startCell[0], startCell[1]);
+    } else {
+      const spot = this._uaStartSpot();
+      startArea = spot.area; this.playerPos = spot.pos;
+    }
     // (You face as you did: nothing turns you. A new run begins facing north.)
     this._utFace(u.face, true);
     this.arenaLimit = 0;
@@ -1190,10 +1249,14 @@ const mixin = {
       for (let i = 0; i < a.enemyCount; i++) this._utSpawnEnemy(a, mul, true);
       if (a.kind === 'tower') this._utSpawnTowerItem(a);
     }
+    total += 2 * w.areas.filter((a) => a.kind === 'cursed').length;     // (9.0.0: the cursed rides are shot with the same ammo)
     const cartridges = Math.max(AMMO_MIN, Math.ceil(total * AMMO_PER_ENEMY));
     // Spread across the areas: every dangerous area gets one before any gets two,
     // so one cartridge is never mistaken for several beeping together.
-    const dangerous = w.areas.filter((a) => a.kind !== 'event');
+    // (9.0.0) Cartridges and credits lie only where the floor is plain: the old kinds of area, a cursed
+    // park (its rides are shot), a road area and a cave mouth. Never among a museum's pools, on an abyss's
+    // glass, at the Edge, or among a park's attractions.
+    const dangerous = w.areas.filter((a) => PICKUP_KINDS.includes(a.kind));
     // (8.2.12) A world can be made of safe zones alone (every area's kind is drawn freely:
     // about one world in fifteen thousand). It then has no dangerous area, and this loop
     // never ended: the game stopped dead at the regeneration. Such a world has only its
@@ -1202,41 +1265,25 @@ const mixin = {
     // (8.4.45) A cartridge with no room five steps from the others in its area goes to another area.
     for (let i = 0; i < cartridges && i < order.length; i++) {
       if (this._utSpawnPickup('ammo', order[i])) continue;
-      for (const a of shuffle(w.areas.filter((x) => x.kind !== 'event' && x !== order[i]))) if (this._utSpawnPickup('ammo', a)) break;
+      for (const a of shuffle(dangerous.filter((x) => x !== order[i]))) if (this._utSpawnPickup('ammo', a)) break;
     }
     for (const a of w.areas.filter((x) => x.kind === 'event')) this._utSpawnPickup('ammo', a, { safe: true });
     const credits = randint(CREDITS_AT_ONCE[0], CREDITS_AT_ONCE[1]);
     // (A chaos world stage's credits are all in glass cases: below.)
-    if (!u.chaos) for (let i = 0; i < credits; i++) this._utSpawnPickup('credit', choice(w.areas));
-    // The water parks: one slide in each safe zone with a water background.
-    u.slides = [];
-    for (const a of w.areas.filter((x) => x.waterPark)) {
-      const pos = randomFloor(u.world, a, rand, { from: this.playerPos, minDist: 12.0, avoid: u.pickups.map((p) => p.pos), clearance: 6.0 });
-      if (!pos) continue;
-      // Its pool: somewhere else in the park, where you splash down.
-      // (All of it inside the park where there is room, so that every way out of
-      // it is the same few steps; and never so near the slide that it reaches it.)
-      let pool = null;
-      const inside = (p) => p[0] - a.x0 * CELL >= POOL_RADIUS && a.x1 * CELL - p[0] >= POOL_RADIUS && p[1] - a.y0 * CELL >= POOL_RADIUS && a.y1 * CELL - p[1] >= POOL_RADIUS;
-      for (let i = 0; i < 40 && !pool; i++) {
-        const p = randomFloor(u.world, a, rand, { from: pos, minDist: SLIDE_LAND_AWAY, avoid: u.pickups.map((q) => q.pos), clearance: POOL_RADIUS });
-        if (p && inside(p)) pool = p;
-      }
-      if (!pool) pool = randomFloor(u.world, a, rand, { from: pos, minDist: SLIDE_LAND_AWAY }) || randomFloor(u.world, a, rand, { from: pos, minDist: 8.0 });
-      u.slides.push({ area: a, pos, voice: null, pool });
-    }
+    if (!u.chaos) { const lie = w.areas.filter((a) => a.kind === 'event' || PICKUP_KINDS.includes(a.kind)); for (let i = 0; i < credits; i++) this._utSpawnPickup('credit', choice(lie)); }
+    // (9.0.0: the water slides are the water park areas' own now, laid by _uaSetupAll through _utAddSlide.)
     u.slide = null;
     // The glass cases: one in some of the battle areas, islands and labyrinths.
-    u.cases = []; u.glass = [];
+    // (9.0.0: an abyss's and a museum's own cases are laid already, by _uaSetupAll.)
     if (this.audio.has(CASE_SOUND)) {
       // A chaos world stage: one case for each of the world's credits, each holding
       // a chaos time credit (more than one in an area when the world has few).
       const chaosCases = u.chaos ? credits : 0;
       let kinds = w.areas.filter((x) => CASE_KINDS.includes(x.kind));
-      if (u.chaos && !kinds.length) kinds = w.areas.filter((x) => x.kind !== 'event');
+      if (u.chaos && !kinds.length) kinds = w.areas.filter((x) => PICKUP_KINDS.includes(x.kind));     // (9.0.0: a plain floor only; a small world with none has no case credits)
       const order = u.chaos ? (() => { const o = []; while (kinds.length && o.length < chaosCases) o.push(...shuffle(kinds.slice())); return o.slice(0, chaosCases); })() : shuffle(kinds);
       for (const a of order) {
-        if (!u.chaos && (u.cases.length >= CASE_MAX || rand() >= CASE_CHANCE)) continue;
+        if (!u.chaos && (u.cases.filter((c) => !c.own).length >= CASE_MAX || rand() >= CASE_CHANCE)) continue;     // (9.0.0: an abyss's or a museum's own cases are not counted)
         const avoid = [...u.pickups.map((p) => p.pos), ...u.cases.map((x) => x.pos), ...u.enemies.filter((e) => e.area === a).map((e) => [e.x, e.y]), ...(a.elevator ? [posOf(a.elevator[0], a.elevator[1])] : [])];
         const pos = randomFloor(u.world, a, rand, { from: this.playerPos, minDist: 15.0, avoid, clearance: 6.0 });
         if (pos) u.cases.push({ area: a, pos, voice: null, near: false, smashed: false, credit: u.chaos ? choice(CHAOS_CREDIT_VALUES) : 0 });
@@ -1245,7 +1292,8 @@ const mixin = {
     // The bus, if this world has one: due at a random moment of the world's
     // middle; it comes the first time, from then, that a safe zone is far from you.
     u.bus = null;
-    u.busAt = (rand() < BUS_CHANCE && u.worldTime > BUS_APPEARS[0] + BUS_APPEARS[1] + 10) ? uniform(BUS_APPEARS[0], u.worldTime - BUS_APPEARS[1]) : null;
+    const ba = u.chaos ? BUS_APPEARS : ULT_BUS_APPEARS;
+    u.busAt = (rand() < BUS_CHANCE && u.worldTime > ba[0] + ba[1] + 10) ? uniform(ba[0], u.worldTime - ba[1]) : null;
     if (u.chaos && !CHAOS_WORLD_BUSES) u.busAt = null;
     u.busElapsed = 0;
     // The safe zones' characters (each character in one zone a world).
@@ -1260,14 +1308,36 @@ const mixin = {
       u.castHere.add(ch.id);
       a.who = { ch, pos, state: 'greet', timer: uniform(1.0, 3.0), voice: null, beacon: null, until: 0, waitSince: 0, line: null, story: null };
     }
+    this._uaReadyAll();        // (9.0.0) what an area lays once the safe zones' characters are known (a museum's own character)
     this._utRefreshRooms();
     this._utPotions(0);        // already low: the new world's safe zones have their potions from the start
     if (!first) this.audio.setWorldLevel(1, FADE_IN);
   },
 
+  // A water slide and its pool, in a water park area (9.0.0: until then in a safe zone whose background
+  // was water). Its pool: somewhere else in the park, where you splash down; all of it inside the park
+  // where there is room, so that every way out of it is the same few steps, and never so near the slide
+  // that it reaches it. `avoid`: the park's other attractions.
+  _utAddSlide(a, avoid = []) {
+    const u = this.ut;
+    const pos = randomFloor(u.world, a, rand, { avoid, clearance: 12.0 }) || randomFloor(u.world, a, rand, {});
+    if (!pos) return null;
+    let pool = null;
+    const inside = (p) => p[0] - a.x0 * CELL >= POOL_RADIUS && a.x1 * CELL - p[0] >= POOL_RADIUS && p[1] - a.y0 * CELL >= POOL_RADIUS && a.y1 * CELL - p[1] >= POOL_RADIUS;
+    for (let i = 0; i < 40 && !pool; i++) {
+      const p = randomFloor(u.world, a, rand, { from: pos, minDist: SLIDE_LAND_AWAY, avoid, clearance: POOL_RADIUS + 6.0 });
+      if (p && inside(p)) pool = p;
+    }
+    if (!pool) pool = randomFloor(u.world, a, rand, { from: pos, minDist: SLIDE_LAND_AWAY }) || randomFloor(u.world, a, rand, { from: pos, minDist: 8.0 });
+    const sl = { area: a, pos, voice: null, pool };
+    u.slides.push(sl);
+    return sl;
+  },
+
   // Stop and forget every sound of the world that is ending.
   _utStopWorld(fadeMs = 0) {
     const u = this.ut;
+    this._uaStopAll();
     for (const v of [...u.voices]) { if (fadeMs > 0) v.fadeout(fadeMs); else v.stop(); }
     u.voices.clear();
     // The world's one-shots too (a crowd's roar, a door, the slide): a sound of the
@@ -1373,7 +1443,7 @@ const mixin = {
   // You can turn on the ground and on the seabed: not on a ride, and not between worlds.
   _utCanTurn() {
     const u = this.ut;
-    return !!u && u.phase !== 'silence' && (u.place === 'world' || u.place === 'seabed');
+    return !!u && u.phase !== 'silence' && (u.place === 'world' || u.place === 'seabed' || !!(u.sub && u.sub.turns));
   },
 
   // A quick turn (a swipe, one press of an arrow): to the next step of 30 degrees
@@ -1446,6 +1516,19 @@ const mixin = {
     v.setAreaMix(this._utMixAt(pos));
   },
 
+  // (9.0.0) How well a thing at `pos` in `area` is heard from where you stand: as far as the ear carries
+  // in your own area (never under `floor` there); a neighbour's only within AMBIENCE_RANGE of its border,
+  // as its air; nothing from further off, nor while you are not on the ground.
+  _utReach(area, pos, range = HEAR_RANGE, floor = 0) {
+    const u = this.ut;
+    if ((u.place !== 'world' && u.place !== 'slide') || !u.area) return 0;
+    const d = dist2(pos, this.playerPos);
+    if (area === u.area) return Math.max(floor, levelAt(d, range));
+    if (!area.borders.some((b) => b.a === u.area.id || b.b === u.area.id)) return 0;
+    const [, outside] = nearestPointOf(area, this.playerPos);
+    return levelAt(d, range) * levelAt(outside, AMBIENCE_RANGE) * (1 - (1 - SAFE_OUTSIDE) * (u.shSafe || 0));
+  },
+
   // The echoes kept ready: the player's area and its neighbours.
   _utRefreshRooms() {
     const u = this.ut;
@@ -1479,7 +1562,7 @@ const mixin = {
       e = new TowerEnemy([0, 0], diff, randint(0, 9), ARENA, 1, 0);
       // The hits it takes grow with the minutes, not the square root of the difficulty
       // alone: items are won one race at a time here (tower one caps them by floor).
-      e.hitsNeeded = u.chaos ? Math.max(1, Math.min(e.hitsNeeded, 1 + Math.floor(this.ut.elapsed / 60 / THROWER_HITS_MINUTES)))
+      e.hitsNeeded = u.chaos ? Math.max(1, Math.min(e.hitsNeeded, 1 + Math.floor(this._utT() / 60 / THROWER_HITS_MINUTES)))
         : this._utThrowerHits();     // (8.4.41)
       e.kind = 'thrower';
       e.area = a;
@@ -1504,7 +1587,7 @@ const mixin = {
     if (e.voice) { e.voice.stop(); u.voices.delete(e.voice); e.voice = null; }
     u.enemies.splice(u.enemies.indexOf(e), 1);
     u.kills += 1;
-    this._utScore(POINTS[e.kind], { time: CHAOS_KILL_TIME[e.kind] || CHAOS_KILL_TIME.chaser });
+    this._utScore(POINTS[e.kind], { time: CHAOS_KILL_TIME[e.kind] || CHAOS_KILL_TIME.chaser, fight: true });
     const d = dist2(pos, this.playerPos);
     const bang = Math.min(0.5, d * 0.015);
     this._utLater(bang, 'explosion', pos);
@@ -1721,18 +1804,27 @@ const mixin = {
       if (u.phase === 'fadein' && u.gap <= 0) u.phase = 'play';
     }
     if (u.phase === 'silence') return;
+    // (9.0.0, Russell, in his own words of the limit) The clocks wait only while a character is actually
+    // telling the story line and you are within three steps of them: a safe zone's character, or a
+    // museum's. Walk further away and the clocks run again; come back while they still talk and the clocks
+    // wait again. Greetings and call-backs never hold anything. In Ultimate Mode the run's clock and the
+    // world's; in a Chaos world the world's clock and the chaos clock. (A deliberate exception to the
+    // clock rule of 7 December 2026.)
+    const hush = this._utStoryNear();
+    u.hush = hush;
+    const ct = hush ? 0 : dt;
     // A chaos world stage runs on the chaos clock too (its end is the run's end).
-    if (u.chaos) {
+    if (u.chaos && !hush) {
       if (this._advanceTimer(dt)) return;
       if (this.state !== STATE || this.ut !== u) return;
     }
-    u.elapsed += dt;
+    u.elapsed += ct;
     if (!u.chaos && !this.utNoClock && this._utRunClock()) return;   // (utNoClock: the long tests' runs, which play for far more than ten minutes)
     if (u.safe > 0) u.safe -= dt;
     if (u.hitCooldown > 0) u.hitCooldown -= dt;
     this._utCompassClock(dt);
     // The regeneration countdown runs whatever else is happening (the compass too).
-    u.worldTime -= dt;
+    u.worldTime -= ct;
     // (8.4.47, bug review) Time won in a world (a glass case, a chest, a gift, the world's mercy) could move
     // its end into the run's last RUN_LAST_WORLD seconds, where a world is not to end (8.4.35): its five-beep
     // count then sounded over the run's own, and a new world began for a few seconds. Such a world now lasts
@@ -1771,6 +1863,13 @@ const mixin = {
     }
     // (Web 6.3.3) With the world moving again, the guide carries on while you play.
     if (u.compass.on) this._utGuideTick(dt);
+    if (u.sub) {
+      // (9.0.0) In a place of an area's own (a drive, a cave, a fall, the abyss below): the world goes on
+      // around you, as on the slide.
+      u.sub.mod.subUpdate(this, u.sub, dt);
+      if (this.state !== STATE || this.ut !== u) return;
+      if (u.sub) { this._utTimers(dt); this._utUpdateEnemies(dt); if (this.state !== STATE) return; this._utUpdateProjectiles(dt); if (this.state !== STATE) return; this._uaUpdate(dt, false); this._utUpdateSounds(dt); return; }
+    }
     if (u.place === 'ride') { this._utUpdateRide(dt); return; }
     if (u.place === 'slide') {
       // On the water slide: the world goes on around you, you cannot act.
@@ -1788,7 +1887,19 @@ const mixin = {
     this._utUpdateTower(dt);
     this._utUpdateLift(dt);
     this._utUpdateCast(dt);
+    this._uaUpdate(dt, true);     // (9.0.0) the new kinds of area
+    if (this.state !== STATE || this.ut !== u) return;
     this._utUpdateSounds(dt);
+  },
+
+  // (9.0.0) Whether a character is telling you a story line now, from within three steps.
+  _utStoryNear() {
+    const u = this.ut;
+    if (!u.world || u.place !== 'world' || !u.area) return false;
+    const w = u.area.who;
+    if (w && w.state === 'telling' && (w.voice || w.until > 0) && dist2(w.pos, this.playerPos) <= STORY_NEAR) return true;
+    const m = AREAS[u.area.kind];
+    return !!(m && m.telling && m.telling(this, u.area));
   },
 
   // (8.4.35) The run's clock: its time left said at RUN_SAY_AT, Battle's beep over the last
@@ -1883,14 +1994,16 @@ const mixin = {
       const w = u.world;
       let area = t.area;
       if (!area) {
-        let pool = t.danger ? w.areas.filter((a) => a.kind !== 'event') : w.areas.filter((a) => a.kind !== 'event' || t.kind !== 'ammo');
+        const plain = (a) => PICKUP_KINDS.includes(a.kind);     // (9.0.0)
+        let pool = t.danger ? w.areas.filter(plain) : w.areas.filter((a) => plain(a) || (a.kind === 'event' && t.kind !== 'ammo'));
+        if (!pool.length) pool = w.areas.filter((a) => a.kind === 'event');
         // A cartridge comes back in an area without one, while there is such an area;
         // first of all the battle or island area you are fighting in, if it has none
         // (web 6.3.3, Russell, 21 November 2026: late in a run he "couldn't even find a
         // single shot of ammo" there). It still lies away from you, as every cartridge does.
         const yours = u.place === 'world' ? u.area : null;
         const none = (a) => !u.pickups.some((p) => p.kind === 'ammo' && p.area === a);
-        if (t.kind === 'ammo' && yours && (yours.kind === 'battle' || yours.kind === 'island') && none(yours)) area = yours;
+        if (t.kind === 'ammo' && yours && (yours.kind === 'battle' || yours.kind === 'island' || yours.kind === 'cursed') && none(yours)) area = yours;
         else if (t.kind === 'ammo') { const empty = pool.filter(none); if (empty.length) pool = empty; }
         if (!area) area = choice(pool.length ? pool : w.areas);
       }
@@ -2191,8 +2304,8 @@ const mixin = {
     // one, it looks again in a while, until the world's last minute.
     if (!u.bus && u.busAt !== null && u.busElapsed >= u.busAt && u.place === 'world' && this.audio.has('ut_bus_idle')) {
       const steps = this._utStepsToSafety();
-      if (u.worldTime <= BUS_APPEARS[1]) u.busAt = null;
-      else if (steps === null || steps < BUS_FAR_STEPS) u.busAt = u.busElapsed + BUS_RETRY;
+      if (u.worldTime <= (u.chaos ? BUS_APPEARS : ULT_BUS_APPEARS)[1]) u.busAt = null;
+      else if (steps === null || steps < BUS_FAR_STEPS || !(PICKUP_KINDS.includes(u.area.kind) || u.area.kind === 'park')) u.busAt = u.busElapsed + BUS_RETRY;     // (9.0.0: it pulls up only on a plain floor)
       else {
         const here = u.area;
         const pos = randomFloor(u.world, here, rand, { from: this.playerPos, minDist: BUS_NEAR[0], maxDist: BUS_NEAR[1], avoid: u.pickups.map((p) => p.pos), clearance: 4.0 })
@@ -2201,7 +2314,8 @@ const mixin = {
         if (pos) {
           // The ride is as long as the walk would have been far.
           const far = Math.max(0, Math.min(1, (steps - BUS_FAR_STEPS) / (BUS_FAREST_STEPS - BUS_FAR_STEPS)));
-          u.bus = { area: here, pos, stage: 'coming', t: 0, voice: null, rideVoice: null, pullVoice: null, doorVoice: null, ride: BUS_RIDE[0] + (BUS_RIDE[1] - BUS_RIDE[0]) * far, steps };
+          const br = u.chaos ? BUS_RIDE : ULT_BUS_RIDE;     // (9.0.0)
+          u.bus = { area: here, pos, stage: 'coming', t: 0, voice: null, rideVoice: null, pullVoice: null, doorVoice: null, ride: br[0] + (br[1] - br[0]) * far, steps };
           // It pulls up where it will stand, then the chime says it has come.
           if (this.audio.has('ut_bus_arrive')) u.bus.pullVoice = this._utPlay('ut_bus_arrive', pos, { volume: 0.0, keep: true });
           else { u.bus.stage = 'waiting'; this._utBusChime(); }
@@ -2319,11 +2433,10 @@ const mixin = {
       if (spot) { this.playerPos = [spot[0], spot[1]]; u.area = a; }
       u.place = 'world';
       u.slide = null;
-      this._utScore(SLIDE_POINTS, { safeOk: true });
-      if (u.chaos) {
-        this._utChaosTime(chaosSlideTime(u.slideRides));
-        u.slideRides = (u.slideRides || 0) + 1;
-      }
+      // (9.0.0, Russell) The slide is a water park's attraction now: it pays as one, once a world
+      // (ultimate/areas/park.js). Until then every ride paid SLIDE_POINTS, and Chaos time (chaosSlideTime).
+      u.slideRides = (u.slideRides || 0) + 1;
+      if (AREAS.park && a.kind === 'park') AREAS.park.slid(this, a, r.sl);
       this._utRefreshRooms();
       this._utListenerMix();
     }
@@ -2578,7 +2691,7 @@ const mixin = {
       if (kind === 'shots') { const got = randint(CHEST_SHOTS[0], CHEST_SHOTS[1]); u.ammo += got; words.push(`${got} shots`); }
       else if (kind === 'points') {
         const got = Math.round(CHEST_POINTS * this._utMultiplier());
-        u.points += got; u.worldPoints += CHEST_POINTS;
+        u.points += got;
         if (u.chaos) { this.chaosPoints = (this.chaosPoints || 0) + got; this._utChaosTime(CHAOS_CHEST_TIME); }
         words.push(`${got} points`);
       } else if (kind === 'items') { const got = randint(CHEST_ITEMS[0], CHEST_ITEMS[1]); u.items += got; words.push(`${got} tower items`); }
@@ -2650,10 +2763,11 @@ const mixin = {
         // or across its border. Every background but an island's shore rings
         // lightly in its own room.
         const send = a.kind === 'island' ? 0 : BACKGROUND_SEND;
-        s = {
+        // (9.0.0: a cursed park has no air at all, only silence; nor has a road area any but its cars.)
+        s = a.ambience && this.audio.has(a.ambience) ? {
           amb: this._utPlay(a.ambience, a.centre, { loops: -1, volume: 0.0, fadeMs: 600, send }),
           ambIn: this._utPlay(a.ambience, null, { loops: -1, volume: 0.0, fadeMs: 600, send, wide: true }),
-        };
+        } : {};
         if (a.drums) {
           s.drums = this._utPlay(a.drums, a.centre, { loops: -1, volume: 0.0, fadeMs: 600, send });
           s.drumsIn = this._utPlay(a.drums, null, { loops: -1, volume: 0.0, fadeMs: 600, send, wide: true });
@@ -2704,7 +2818,7 @@ const mixin = {
           }
           if (wide) { wide.setVolume(level * gain * inside, level * gain * inside, dull); wide.setAreaMix(mixHere); }
         };
-        pair(s.amb, s.ambIn, a.kind === 'island' ? ISLAND_AIR_TRIM : 1);
+        pair(s.amb, s.ambIn, a.kind === 'island' ? ISLAND_AIR_TRIM : (a.airGain || 1));
         pair(s.drums, s.drumsIn, 0.85);
         pair(s.crowd, s.crowdIn, ARENA_CROWD_LEVEL * AMBIENCE_LEVEL);   // (8.2.14: as Battle Mode's; 8.4.32: at Battle Mode's level)
       }
@@ -2777,14 +2891,16 @@ const mixin = {
     for (const c of u.cases || []) {
       if (c.smashed) continue;
       const d = dist2(c.pos, this.playerPos);
-      const level = reach(c.area, c.pos) * CASE_GAIN * (onWorld ? 1 : 0);
+      // (9.0.0) A case of the abyss below the Edge is heard only down there, and from anywhere on that floor.
+      const there = c.below ? u.place === 'below' : onWorld;
+      const level = c.below ? (there ? Math.max(0.12, levelAt(d, 60)) * CASE_GAIN : 0) : reach(c.area, c.pos) * CASE_GAIN * (onWorld ? 1 : 0);
       if (!c.voice && level > 0.01) c.voice = this._utPlay(CASE_SOUND, c.pos, { loops: -1, volume: 0.0, fadeMs: 300 });
       else if (c.voice && level <= 0.001 && d > HEAR_RANGE + 10) { c.voice.stop(); u.voices.delete(c.voice); c.voice = null; }
       if (c.voice) this._utFollow(c.voice, c.pos, level, aboveHeight, dullOf(c.area));
       // Its knock (web 5.0.0), in your own area and within fifteen steps: from
       // where the case stands, faster and louder as you close.
       c.knockT = Math.max(0, (c.knockT || 0) - dt);
-      if (onWorld && c.area === u.area && d < CASE_KNOCK_RANGE && c.knockT <= 0) {
+      if (there && c.area === u.area && d < CASE_KNOCK_RANGE && c.knockT <= 0) {
         const near = 1 - d / CASE_KNOCK_RANGE;
         c.knockT = CASE_KNOCK_EVERY[1] + (CASE_KNOCK_EVERY[0] - CASE_KNOCK_EVERY[1]) * near;
         this._utPlay(CASE_KNOCK, c.pos, { volume: CASE_KNOCK_LEVEL[0] + (CASE_KNOCK_LEVEL[1] - CASE_KNOCK_LEVEL[0]) * near });
@@ -2809,6 +2925,7 @@ const mixin = {
         if (p.voice) { const rel = this._utRel(p.pos); p.voice.setSpatial(level, rel[0], rel[1], this._behind(p.pos), h); }
       }
     }
+    this._uaSounds(dt);     // (9.0.0) the new kinds of area
   },
 
   // ---------------------------------------------------------------- the pool, the glass, the cases
@@ -2833,6 +2950,8 @@ const mixin = {
   _utStepSound(a) {
     const pick = (list) => { const have = list.filter((n) => this.audio.has(n)); return have.length ? choice(have) : null; };
     let name = null;
+    const am = AREAS[a.kind];     // (9.0.0) an area's own floor: an abyss's glass, the Edge's gravel
+    if (am && am.stepSound) { const n = am.stepSound(this, a); if (n) return n; }
     if (this._utInPool(this.playerPos)) name = pick(this.strideStepping === 'up' ? SWIM_STROKES : STEPS_WATER);
     else if (this._utOnGlass(this.playerPos)) name = pick(STEPS_GLASS);
     return name || choice(a.steps);
@@ -2851,8 +2970,11 @@ const mixin = {
   // smashed, beside you, and in front of you.
   _utCaseInReach() {
     const u = this.ut;
-    if (u.place !== 'world') return null;
+    // (9.0.0) The abyss below the Edge has cases of its own (c.below): they are there only while you are.
+    const below = u.place === 'below';
+    if (u.place !== 'world' && !below) return null;
     for (const c of u.cases || []) {
+      if (!!c.below !== below) continue;
       if (!c.smashed && c.area === u.area && dist2(c.pos, this.playerPos) < CASE_REACH && this._utCaseOff(c) <= CASE_LINED) return c;
     }
     return null;
@@ -2865,15 +2987,16 @@ const mixin = {
   // at that case, so there is time to line up by ear.
   _utUpdateCases(dt = 0) {
     const u = this.ut;
-    if (u.place !== 'world') return;
+    const below = u.place === 'below';
+    if (u.place !== 'world' && !below) return;
     for (const c of u.cases || []) {
-      if (c.smashed || c.area !== u.area) continue;
+      if (c.smashed || c.area !== u.area || !!c.below !== below) continue;
       const d = dist2(c.pos, this.playerPos);
       const off = this._utCaseOff(c);
       if (d < CASE_REACH && off <= CASE_LINED) {
         if (!c.near) { c.near = true; if (this.audio.has(CASE_CHIME)) this._utPlay(CASE_CHIME, c.pos, { volume: 0.8, keep: true }); }
       } else if (d > CASE_REARM || off > CASE_UNLINED) c.near = false;
-      if (dt > 0 && d < CASE_GUARD_RANGE && (c.guard || 0) < CASE_GUARD_SECONDS) {
+      if (dt > 0 && !c.own && d < CASE_GUARD_RANGE && (c.guard || 0) < CASE_GUARD_SECONDS) {     // (9.0.0: an abyss's or a museum's own case gives no such cover, as in those modes)
         c.guard = (c.guard || 0) + dt;
         u.safe = Math.max(u.safe, 0.25);
       }
@@ -2889,6 +3012,8 @@ const mixin = {
     if (this.audio.has(CASE_SMASH)) this._utPlay(CASE_SMASH, c.pos, { keep: true }); else this._utPlay('explosion', c.pos, { keep: true });
     u.glass.push({ area: c.area, pos: [c.pos[0], c.pos[1]] });
     u.smashed = (u.smashed || 0) + 1;
+    // (9.0.0) An abyss's or a museum's own case: what breaking it does is that area's (no chasers come).
+    if (c.own) { AREAS[c.area.kind].smashed(this, c.area, c); return; }
     // The chasers: mostly two or three, from as far off as the area allows.
     let roll = rand(); let count = CASE_HUNTERS[0][0];
     for (const [n, share] of CASE_HUNTERS) { count = n; roll -= share; if (roll < 0) break; }
@@ -2926,7 +3051,7 @@ const mixin = {
     let words;
     if (kind === 'points') {
       const got = Math.round(CASE_POINTS * this._utMultiplier());
-      u.points += got; u.worldPoints += CASE_POINTS;
+      u.points += got;
       words = `${got} ${plural(got, 'point')}`;
     } else if (kind === 'shots') {
       const got = came + randint(CASE_SHOTS_OVER[0], CASE_SHOTS_OVER[1]);
@@ -2967,12 +3092,17 @@ const mixin = {
     const u = this.ut;
     if (u.place === 'ride' || u.place === 'slide' || u.place === 'bus') return;   // no walking in the elevator (Island Mode: a swipe does nothing), on the slide or on the bus
     if (g !== 'up' && g !== 'down') return;
+    if (u.sub) { if (u.sub.mod.subStep) u.sub.mod.subStep(this, u.sub, g); return; }     // (9.0.0) a place of an area's own
     const f = this._utForward();
-    const dir = g === 'up' ? f : [-f[0], -f[1]];
+    let dir = g === 'up' ? f : [-f[0], -f[1]];
     const seabed = u.place === 'seabed';
+    // (9.0.0) The area you stand in may have its say first: no step at all (a toy room while its enemies
+    // are out), or the step turned to a main direction (the Edge).
+    const am = !seabed && u.area ? AREAS[u.area.kind] : null;
+    if (am && am.beforeStep) { const r = am.beforeStep(this, u.area, dir, g); if (r === false) return; if (r) dir = r; }
     const open = seabed
       ? (p) => { const [sx, sy] = this._utSeabedCell(p); return u.seabed.grid.floor.has(key(sx, sy)); }
-      : (p) => { const [cx, cy] = cellOf(p); return isFloor(u.world, cx, cy); };
+      : (p) => { const [cx, cy] = cellOf(p); return isFloor(u.world, cx, cy) || this._uaOpenCell(cx, cy); };
     const from = [this.playerPos[0], this.playerPos[1]];
     const w = walkStep(from, dir, CELL, open);
     if (w.hit && w.moved <= 0) {
@@ -2995,14 +3125,20 @@ const mixin = {
     if (u.place === 'world') {
       const a = areaAt(u.world, this.playerPos);
       if (a !== u.area) {
+        const was = u.area;
         u.area = a;
         this._utRefreshRooms();
+        this._uaCrossed(was, a);     // (9.0.0)
       }
       this._utListenerMix();
       // Pickups are taken the moment you step onto them, not a frame later.
       this._utUpdatePickups();
       this._utUpdateCases();
       this.audio.play(this._utStepSound(a));
+      // (9.0.0) What the step does in an area of a new kind: heard by an abyss's creatures, onto a
+      // memory, into a pool, off the Edge.
+      const sm = AREAS[a.kind];
+      if (sm && sm.stepped && this.ut === u && u.place === 'world') sm.stepped(this, a, from, w.pos, g);
     }
     // (Until web 5.0.0 the seabed made no sound underfoot, as in Island Mode. Now
     // each step along it is a swimming stroke under water.)
@@ -3021,11 +3157,17 @@ const mixin = {
   _utAttack() {
     const u = this.ut;
     if (u.place === 'ride' || u.place === 'slide' || u.place === 'bus') return;   // nothing fires in the car (Island Mode), on the slide or on the bus
+    if (u.sub) { if (u.sub.mod.subAttack) u.sub.mod.subAttack(this, u.sub); return; }     // (9.0.0) a place of an area's own
     if (u.place !== 'world') { this.audio.play('empty_click'); return; }   // the seabed: Island Mode's click
     const a = u.area;
     // Within a step of a glass case, the attack smashes it, and no shot is spent.
     const glassCase = this._utCaseInReach();
     if (glassCase) { this._utSmash(glassCase); return; }
+    // (9.0.0, Russell) In an area of a new kind the attack is that area's: lightning in a cursed park, a
+    // free shot in a toy room, a piece of glass thrown at the Edge; and where the laser has no use (a
+    // museum, an abyss, a voice area, a water park outside its duck stand) it fires nothing and wastes no ammo.
+    const am = AREAS[a.kind];
+    if (am && am.attack && am.attack(this, a) !== false) return;
     // In a tower area only items are thrown, as on a tower floor: with none held
     // the attack is the empty click, never the laser (Russell, 8 Nov: ammo is no
     // fallback there; get more items or leave the area).
@@ -3116,6 +3258,7 @@ const mixin = {
     if (u.place === 'ride') { this.tts.speak('Compass not available in the elevator.', { interrupt: true }); return; }
     if (u.place === 'slide') { this.tts.speak('Compass not available on the slide.', { interrupt: true }); return; }
     if (u.place === 'bus') { this.tts.speak('Compass not available on the bus.', { interrupt: true }); return; }
+    if (u.sub) { this.tts.speak('Compass not available here.', { interrupt: true }); return; }     // (9.0.0)
     // (Unfrozen for COMPASS_REST seconds or more: a fresh half minute of freezing.)
     if ((c.rest || 0) >= COMPASS_REST) c.used = 0;
     c.on = true;
@@ -3223,7 +3366,7 @@ const mixin = {
   // back to it, and quicker while you turn. Arrived, it says so and goes off.
   _utGuideTick(dt) {
     const u = this.ut; const c = u.compass;
-    if (u.place === 'ride' || u.place === 'slide' || u.place === 'bus') { this._utCompassOff(true); return; }
+    if (u.place === 'ride' || u.place === 'slide' || u.place === 'bus' || u.sub) { this._utCompassOff(true); return; }
     if (this._utGuideArrived()) {
       this.tts.speak(c.goal === 'the way out' ? 'Out of the safe zone. Compass off.' : 'You are in the safe zone. Compass off.', { interrupt: true });
       this._utCompassOff(true);
@@ -3310,7 +3453,7 @@ const mixin = {
       return parts.join(' ');
     }
     const a = u.area;
-    const where = { labyrinth: 'in a labyrinth', island: 'on an island', tower: 'in a tower area', battle: 'in a battle area', event: 'in a safe zone' }[a ? a.kind : ''] || 'in the world';
+    const where = (a && KIND_NAMES[a.kind] ? KIND_NAMES[a.kind][1] : null) || 'in the world';     // (9.0.0: every kind of area, ultimate/kinds.js)
     parts.push(`You are ${where}.`);
     const { target, path, leg } = this._utRoute();
     const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -3321,6 +3464,9 @@ const mixin = {
     } else parts.push(`${cap(target.name)} is ${path.length} ${plural(path.length, 'step')} away, starting ${this._utBearing(leg.dir)}.`);
     const near = this._utCompassNearby();
     parts.push(near.length ? `Nearby: ${near.join('; ')}.` : 'Nothing to pick up nearby.');
+    // (9.0.0) What an area of a new kind adds: where its goal is (the Edge's buzzer is named, never the path to it).
+    const am = a && AREAS[a.kind];
+    if (am && am.brief) { const s = am.brief(this, a); if (s) parts.push(s); }
     return parts.join(' ');
   },
 
@@ -3339,8 +3485,9 @@ const mixin = {
     const item = a.kind === 'tower' ? u.towerItems.get(a.id) : null;
     if (item) things.push({ name: 'a tower item', pos: this._utItemPos(item) });
     for (const sl of u.slides || []) if (sl.area === a) things.push({ name: 'the water slide', pos: sl.pos });
-    for (const c of u.cases || []) if (c.area === a && !c.smashed) things.push({ name: 'a glass case', pos: c.pos });
+    for (const c of u.cases || []) if (c.area === a && !c.smashed && !c.below) things.push({ name: 'a glass case', pos: c.pos });
     if (a.kind === 'island' && a.elevator && u.place === 'world') things.push({ name: 'the elevator', pos: posOf(a.elevator[0], a.elevator[1]) });
+    { const am = AREAS[a.kind]; if (am && am.nearby && u.place === 'world') things.push(...am.nearby(this, a)); }     // (9.0.0)
     // The six nearest as the crow flies, then the three shortest walks among them.
     const byAir = things.map((t) => ({ ...t, d: dist2(t.pos, this.playerPos) })).filter((t) => t.d < COMPASS_NEAR_RANGE)
       .sort((x, y) => x.d - y.d).slice(0, 6);
@@ -3426,7 +3573,7 @@ const mixin = {
     const toBorder = Math.max(1, dx > 0 ? a.x1 + 1 - cx : dx < 0 ? cx - (a.x0 - 1) : dy > 0 ? a.y1 + 1 - cy : cy - (a.y0 - 1));
     const next = w.areas.find((o) => o.ax === a.ax + dx && o.ay === a.ay + dy) || null;
     const beyond = w.areas.find((o) => o.ax === a.ax + 2 * dx && o.ay === a.ay + 2 * dy) || null;
-    const name = (o) => ({ labyrinth: 'a labyrinth', island: 'an island', tower: 'a tower area', battle: 'a battle area', event: 'a safe zone' })[o.kind];
+    const name = (o) => (KIND_NAMES[o.kind] || ['an area'])[0];     // (9.0.0)
     const then = beyond ? `, then ${name(beyond)}` : '';
     const steps = (n) => `${n} ${plural(n, 'step')}`;
     if (stop === 'border') return `open to the border, ${steps(open)}, into ${name(next)}${then}.`;
@@ -3507,6 +3654,9 @@ function input(game, g) {
     return;
   }
   if (u.phase === 'silence') return;   // between worlds nothing answers
+  // (9.0.0) In a place of an area's own (a drive, a cave, the abyss below) the controls are that place's.
+  if (u.sub && g !== 'hold' && g !== 'compass') { u.sub.mod.subInput(game, u.sub, g); return; }
+  if (g === 'accel_on' || g === 'accel_off') return;
   if (g === 'hold' || g === 'compass') { game._utCompassToggle(); return; }
   // A swipe left or right, or one press of an arrow: a quick turn (the compass
   // on or off; a held turn arrives through turnInput, below).
@@ -3540,6 +3690,11 @@ export default {
   update(game, dt) { game.updateUltimateMode(dt); },
   input,
   stopAll,
+  // (9.0.0) Driving a road or a cave, the gestures are Driving's: a finger slid up and held accelerates.
+  gestureMode(game) { const u = game.ut; return u && u.sub && u.sub.drive ? 'drive' : null; },
+  // Whenever the run is not being played (paused, help, the quit question) the gestures let go of the
+  // throttle without a word, so the car lets go of it too (as Driving).
+  tick(game) { const u = game.ut; if (u && u.sub && u.sub.drive && (game.state !== STATE || game.isPaused)) u.sub.throttle = false; },
   // No pause during an elevator ride, as in Island Mode.
   blockPause(game) { return !!(game.ut && (game.ut.place === 'ride' || game.ut.place === 'slide' || game.ut.place === 'bus')) && !game.isPaused; },
   // A finger held still turns the compass (gestures.js emits 'hold' only when asked).
@@ -3587,7 +3742,7 @@ export default {
   // A run or a backward walk never carries across a regeneration or a ride, and
   // never happens while the compass has the world frozen, on a ride, or between worlds.
   strideSig(game) { return game.ut ? `${game.ut.worldNo}|${game.ut.place}` : ''; },
-  blockStride(game) { const u = game.ut; return !u || u.compass.frozen || u.place === 'ride' || u.place === 'slide' || u.place === 'bus' || u.phase === 'silence'; },
+  blockStride(game) { const u = game.ut; return !u || u.compass.frozen || u.place === 'ride' || u.place === 'slide' || u.place === 'bus' || u.phase === 'silence' || !!(u.sub && !u.sub.walks); },
   // (8.4.38) The final round plays in Wizard's state; the run, its score and its end are still this mode's.
   ownsRun(game) { return !!(game.ut && game.ut.final && !game.ut.chaos && !game.chaosMode && game.cp && game.cp.ult); },
   // (8.4.35) The run's score so far, saved as it goes (game.js _liveScoreTick); not in a chaos world.
@@ -3620,6 +3775,7 @@ export default {
     }
     const bits = [`Ultimate Mode. World ${u.worldNo}.`, ...(u.chaos ? [] : [`${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left.`]), `Health ${u.hp}.`, `${u.points} ${plural(u.points, 'point')}.`, `${u.ammo} ${plural(u.ammo, 'shot')}.`, `${u.items} ${plural(u.items, 'item')}.`, `Facing ${game._utFacingWord()}.`];
     if (u.place === 'seabed') bits.push('Seabed.');
+    { const where = { drive: 'Driving.', cave: 'In the cave.', fall: 'Falling.', below: 'The abyss below.', dive: 'Under the water.' }[u.place]; if (where) bits.push(where); }     // (9.0.0)
     if (u.compass.on) bits.push('Compass on.');
     return bits.join(' ');
   },

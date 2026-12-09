@@ -35,6 +35,7 @@ await page.click('#start');
 await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 90000 });
 await page.keyboard.press('ArrowUp');
 await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
+await page.evaluate(() => { window.__el.game.utOnly = ['labyrinth', 'island', 'tower', 'battle', 'event']; });   // (9.0.0: this test is of the old five kinds of area; tests/web900.mjs is of the new nine)
 
 const startUltimate = () => page.evaluate(() => { const g = window.__el.game; g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); });
 
@@ -45,29 +46,29 @@ const clock = await page.evaluate(() => {
   const g = window.__el.game; const u = g.ut;
   const said = []; const beeps = [];
   const speak = g.tts.speak.bind(g.tts); g.tts.speak = (t, o) => { said.push(t); return speak(t, o); };
-  const play = g.audio.play.bind(g.audio); g.audio.play = (n, o) => { if (n === 'countdown' || n === 'countdown_high') beeps.push([n, +(600 - u.elapsed).toFixed(1)]); return play(n, o); };
+  const play = g.audio.play.bind(g.audio); g.audio.play = (n, o) => { if (n === 'countdown' || n === 'countdown_high') beeps.push([n, +(900 - u.elapsed).toFixed(1)]); return play(n, o); };
   u.hp = 1e6;
   const worldLens = [];
   // Ten minutes and a little, a frame at a time; health kept up so only the clock ends it.
   let frames = 0;
-  while (g.state === 'ultimate' && frames < 30 * 640) {
+  while (g.state === 'ultimate' && frames < 30 * 940) {
     if (g.ut) { g.ut.hp = 1e6; g.ut.safe = 1; }
     const before = g.ut ? g.ut.worldNo : 0;
     g.updateUltimateMode(1 / 30); frames += 1;
-    if (g.ut && g.ut.worldNo !== before) worldLens.push([+(600 - g.ut.elapsed).toFixed(1), +g.ut.worldLen.toFixed(1)]);
+    if (g.ut && g.ut.worldNo !== before) worldLens.push([+(900 - g.ut.elapsed).toFixed(1), +g.ut.worldLen.toFixed(1)]);
   }
   return { said: said.filter((t) => /left\.|Time up/.test(t)), beeps, worldLens, state: g.state, frames, over: said.find((t) => /^Time up\./.test(t)) || null };
 });
-check(clock.state === 'wizard', `the run's ten minutes end on their own, and the wizard's final round begins (8.4.38) (${(clock.frames / 30).toFixed(1)} s)`);
+check(clock.state === 'wizard', `the run's fifteen minutes (9.0.0; ten until then) end on their own, and the wizard's final round begins (8.4.38) (${(clock.frames / 30).toFixed(1)} s)`);
 const minutes = clock.said.filter((t) => /minutes? left\./.test(t));
-check(JSON.stringify(minutes) === JSON.stringify(['7 minutes left.', '4 minutes left.', '3 minutes left.', '2 minutes left.', '1 minute left.']), 'its time left is said at 7 and 4 minutes, then every minute: ' + minutes.join(' / '));
+check(JSON.stringify(minutes) === JSON.stringify(['12 minutes left.', '9 minutes left.', '6 minutes left.', '4 minutes left.', '3 minutes left.', '2 minutes left.', '1 minute left.']), '(9.0.0) its time left is said at 12, 9 and 6 minutes, then every minute from four: ' + minutes.join(' / '));
 const runBeeps = clock.beeps.filter((b) => b[0] === 'countdown');
 check(runBeeps.length === 15 && runBeeps.every((b) => b[1] <= 15 && b[1] > 0), `Battle's beep every second over the last fifteen (${runBeeps.length})`);
 const worldBeepsLate = clock.beeps.filter((b) => b[0] === 'countdown_high' && b[1] <= 20);
 check(worldBeepsLate.length === 0, `no world's own count in the run's last twenty seconds (${worldBeepsLate.length})`);
 const lens = clock.worldLens.map((x) => x[1]);
 const ordinary = clock.worldLens.filter(([left, len]) => left - len >= 20).map((x) => x[1]);
-check(ordinary.length >= 3 && ordinary.every((l) => l >= 60 && l <= 120), `(8.4.39) worlds last 60 to 120 seconds (${clock.worldLens.length + 1} worlds in the run: ${lens.join(', ')})`);
+check(ordinary.length >= 2 && ordinary.every((l) => l >= 120 && l <= 240), `(9.0.0) worlds last two to four minutes (${clock.worldLens.length + 1} worlds in the run: ${lens.join(', ')})`);
 check(clock.worldLens.every(([left, len]) => left - len >= 20 || len >= left), 'a world that would end in the last twenty seconds lasts to the run\'s end');
 
 // The score is on the board while the run goes on, the game over still says "New high score",
@@ -132,10 +133,10 @@ const won = await page.evaluate(async () => {
   g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
   const u = g.ut;
   const beeps = [];
-  const play = g.audio.play.bind(g.audio); g.audio.play = (n, o) => { if (n === 'countdown_high') beeps.push(+(600 - u.elapsed).toFixed(1)); return play(n, o); };
+  const play = g.audio.play.bind(g.audio); g.audio.play = (n, o) => { if (n === 'countdown_high') beeps.push(+(900 - u.elapsed).toFixed(1)); return play(n, o); };
   u.compass.frozen = false;
   // 75 seconds of the run left, and a world with 5 of its own: a case's sixty seconds would end it with 10 of the run left.
-  u.elapsed = 525; u.worldTime = 5.5; u.lastWorld = false; u.lastCount = -1;
+  u.elapsed = 825; u.worldTime = 5.5; u.lastWorld = false; u.lastCount = -1;
   for (let i = 0; i < 10; i++) { u.hp = 100; u.safe = 1; g.frame(1 / 30); }
   const before = { last: u.lastWorld, world: u.worldNo };
   u.worldTime += 60; u.lastCount = -1;

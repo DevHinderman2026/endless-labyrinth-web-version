@@ -23,6 +23,7 @@ await page.click('#start');
 await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 90000 });
 await page.keyboard.press('ArrowUp');
 await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
+await page.evaluate(() => { window.__el.game.utOnly = ['labyrinth', 'island', 'tower', 'battle', 'event']; });   // (9.0.0: this test is of the old five kinds of area; tests/web900.mjs is of the new nine)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 await page.evaluate(() => { const g = window.__el.game; g.scores.settings.turnTold = true; g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); });
@@ -78,7 +79,9 @@ const pool = await page.evaluate(async () => {
     const floor = T.floorSet(sl.area); const c = W.cellOf(sl.pool);
     return T.DIRS.find(([, dx, dy]) => [1, 2, 3, 4, 5].every((k) => floor.has(`${c[0] + dx * k},${c[1] + dy * k}`))) || null;
   };
+  g.utKinds = ['event', 'park', 'battle', 'island', 'labyrinth', 'tower', 'battle', 'event'];     // (9.0.0: a slide and its pool are a water park area's now)
   out.found = await T.regen(() => !!way());
+  g.utKinds = null;
   if (!out.found) return out;
   T.calm();
   const sl = u.slides[0]; const area = sl.area; const [name, dx, dy] = way();
@@ -413,7 +416,7 @@ const many = await page.evaluate(async () => {
     if (came !== u.lastCase.came) out.bad.push('count');
     if (came < 2 || came > 5) out.bad.push('came ' + came);
     if (k === 'shots' && !(only('ammo') && d.ammo >= came + CASE_SHOTS_OVER[0] && d.ammo <= came + CASE_SHOTS_OVER[1] && said === `${d.ammo} shots.`)) out.bad.push('shots ' + JSON.stringify(d) + said);
-    if (k === 'points' && !(only('points') && !compass && d.points === Math.round(CASE_POINTS * g._utMultiplier()) && u.worldPoints - b.wp === CASE_POINTS && said === `${d.points} points.`)) out.bad.push('points ' + JSON.stringify(d) + said);
+    if (k === 'points' && !(only('points') && !compass && d.points === Math.round(CASE_POINTS * g._utMultiplier()) && u.worldPoints - b.wp === 0 /* (9.0.0: only fighting points count toward a world done well) */ && said === `${d.points} points.`)) out.bad.push('points ' + JSON.stringify(d) + said);
     if (k === 'time' && !(only('time') && Math.abs(d.time - CASE_TIME) < 1e-6 && said === `${CASE_TIME} more seconds in this world.`)) out.bad.push('time ' + JSON.stringify(d) + said);
     if (k === 'items' && !(only('items') && d.items >= CASE_ITEMS[0] && d.items <= CASE_ITEMS[1] && said === `${d.items} tower items.`)) out.bad.push('items ' + JSON.stringify(d) + said);
     if (k === 'health' && !(only('hp') && d.hp === CASE_HEALTH && said === `${d.hp} health.`)) out.bad.push('health ' + JSON.stringify(d) + said);

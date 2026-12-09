@@ -143,6 +143,11 @@ const RUN_FILES = [
   'js/modes/abyss.js', 'js/modes/edge.js', 'js/modes/park.js', 'js/modes/cursedpark.js', 'js/modes/wizard.js',
   'js/modes/museum.js', 'js/modes/story.js', 'js/modes/toymemory.js', 'js/modes/volcanic.js',
   'js/modes/events/wording.js',
+  // (9.0.0) Ultimate Mode's own areas made from every other mode: what they say is in their own files.
+  'js/modes/ultimate/kinds.js', 'js/modes/ultimate/areas.js', 'js/modes/ultimate/areas/common.js', 'js/modes/ultimate/areas/creatures.js',
+  'js/modes/ultimate/areas/abyss.js', 'js/modes/ultimate/areas/cave.js', 'js/modes/ultimate/areas/cursed.js', 'js/modes/ultimate/areas/edge.js',
+  'js/modes/ultimate/areas/museum.js', 'js/modes/ultimate/areas/park.js', 'js/modes/ultimate/areas/road.js', 'js/modes/ultimate/areas/toys.js',
+  'js/modes/ultimate/areas/voice.js',
 ];
 // A word on its own in the code is text only where the code says so: the words
 // given to plural() (and their plurals), and the directions.
@@ -355,6 +360,27 @@ for (const t of EXPANSIONS) items.push(t);
   for (const v of CREDITS) {
     frag(`Nearby: a ${v} credit,`); frag(`a ${v} credit,`);
     frag(`Nearby: a ${v} credit, right here.`); frag(`a ${v} credit, right here.`); frag(`a ${v} credit, right here;`);
+  }
+  // (9.0.0) Ultimate's areas made from every other mode (js/modes/ultimate/kinds.js KIND_NAMES; each area's
+  // nearby() and the Edge's brief() in js/modes/ultimate/areas/). With fourteen kinds, two areas in a row are
+  // joined at their comma ("3 steps, into a museum," and "then an abyss."), not recorded as every pair.
+  const NEW_AREAS = { 'a road area': 'in a road area', 'a cave mouth': 'at a cave mouth', 'an abyss': 'in an abyss', 'the edge': 'at the edge',
+    'a museum': 'in a museum', 'a water park': 'in a water park', 'a cursed park': 'in a cursed park', 'a toy room': 'in a toy room', 'a voice area': 'in a voice area' };
+  for (const [a, where] of Object.entries(NEW_AREAS)) {
+    frag(`You are ${where}.`); frag(`Beyond, ${a},`);
+    for (const steps of ['steps', 'step']) { frag(`${steps}, into ${a}.`); frag(`${steps} away, then ${a}.`); }
+  }
+  for (const a of [...AREAS, ...Object.keys(NEW_AREAS)]) {
+    frag(`then ${a}.`);
+    for (const steps of ['steps', 'step']) frag(`${steps}, into ${a},`);
+  }
+  for (const t of ['the car', 'a memory', 'a toy box', 'the voice', 'the tipping bucket', 'the wave pool', 'the diving board', 'the duck stand']) {
+    frag(`Nearby: ${t},`); frag(`${t},`); frag(`Nearby: ${t}, right here.`); frag(`${t}, right here.`); frag(`${t}, right here;`);
+  }
+  frag('The buzzer is'); frag('The buzzer is here.'); frag('Compass not available here.');
+  for (const steps of ['steps', 'step']) {
+    for (const d of ['north', 'south']) { frag(`${steps} ${d} and`); frag(`${steps} ${d} of here.`); }
+    for (const d of ['east', 'west']) frag(`${steps} ${d} of here.`);
   }
 }
 

@@ -22,6 +22,7 @@ await page.click('#start');
 await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 90000 });
 await page.keyboard.press('ArrowUp');
 await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
+await page.evaluate(() => { window.__el.game.utOnly = ['labyrinth', 'island', 'tower', 'battle', 'event']; });   // (9.0.0: this test is of the old five kinds of area; tests/web900.mjs is of the new nine)
 
 const out = await page.evaluate(() => {
   const g = window.__el.game; const r = {};
@@ -66,8 +67,10 @@ const out = await page.evaluate(() => {
 });
 check(out.state === 'ultimate' && out.chaos, 'a chaos world stage to test with: ' + JSON.stringify(out));
 // (8.4.47: brought up to 8.4.32's halved reward: 15, 12.5, 10, 7.5, 5, 5, counted here to the whole second; 30, 25, 20, 15, 10, 10 until then.)
-check(JSON.stringify(out.rides) === JSON.stringify([15, 13, 10, 8, 5, 5]), `six rides, two slides counting together, give 15, 12.5, 10, 7.5, 5, 5 (8.4.32): ${JSON.stringify(out.rides)}`);
-check(out.newWorld === 15, `a new world starts again at 15: ${out.newWorld}`);
+// (9.0.0, Russell: water slides left the safe zones, and their Chaos time with them. A slide is a water park
+// area's attraction now, paying ten seconds once a world: tests/web900.mjs. A ride on a slide that is no park's adds nothing.)
+check(JSON.stringify(out.rides) === JSON.stringify([0, 0, 0, 0, 0, 0]), `(9.0.0) a slide ride adds no Chaos time of its own any more (15, 12.5, 10, 7.5, 5, 5 from 8.4.32): ${JSON.stringify(out.rides)}`);
+check(out.newWorld === 0, `(9.0.0) nor in a new world: ${out.newWorld}`);
 check(out.ultimate === 0, `Ultimate Mode itself gets no time from a ride: ${out.ultimate}`);
 check(errors.length === 0, 'no errors in the page: ' + errors.slice(0, 3).join(' | '));
 await browser.close();

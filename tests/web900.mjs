@@ -1,0 +1,653 @@
+// Web 9.0.0 (Russell's decisions of 9 December 2026; the project note "Ultimate Mode: every mode's areas"):
+// every other mode of the game is a kind of area in Ultimate Mode, in Chromium through Playwright.
+// Run: serve the site folder (python3 -m http.server 8765), then
+//   node --import ./tests/github-stub.mjs tests/web900.mjs http://localhost:8765
+// A scripted player goes through each new kind of area and does what scores there and what hurts there.
+// It cannot hear: how the areas sound is for a person with headphones. (tests/world.mjs checks how a world
+// is put together, in Node alone.)
+
+import { chromium } from 'playwright';
+
+const base = process.argv[2] || 'http://localhost:8765';
+let failures = 0;
+const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) failures += 1; };
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+await page.goto(base + '/play.html?desktop=1');
+await page.evaluate(() => localStorage.clear());
+await page.reload();
+await page.click('#start');
+await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 120000 });
+await page.keyboard.press('ArrowUp');
+await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// The scripted player's hands, in the page.
+await page.evaluate(async () => {
+  const g = window.__el.game;
+  const T = window.__t9 = { played: [] };
+  T.mod = await import('./js/modes/ultimate.js');
+  T.areas = (await import('./js/modes/ultimate/areas.js')).AREAS;
+  T.kinds = await import('./js/modes/ultimate/kinds.js');
+  T.frames = (n, dt = 1 / 30) => { for (let i = 0; i < n && g.state === 'ultimate' && g.ut; i++) g.updateUltimateMode(dt); };
+  // A world of exactly these kinds, with you set down in the area of the kind named last; health to spare.
+  T.world = (kinds, { hp = 100000 } = {}) => {
+    g.utKinds = kinds;
+    g._utStopWorld(); g._utNewWorld(true);
+    const u = g.ut; u.hp = hp; u.safe = 0; u.hitCooldown = 0;
+    const a = u.world.areas.find((x) => x.kind === kinds[kinds.length - 1]);
+    T.put(a, a.floorCells[Math.floor(a.floorCells.length / 2)].map((c) => c * 3));
+    return a;
+  };
+  T.put = (a, pos, face = null) => {
+    const u = g.ut;
+    g.playerPos = [...pos]; u.area = a; u.place = 'world'; u.sub = null;
+    if (face !== null) g._utFace(face, true);
+    g._utRefreshRooms(); g._utListenerMix();
+  };
+  // Stand one step south of a spot, facing north, and step onto it.
+  T.stepOnto = (a, pos) => { T.put(a, [pos[0], pos[1] + 3], 0); g.ut.safe = 0; g.input('up'); };
+  T.faceTo = (pos) => g._utFace(Math.atan2(pos[0] - g.playerPos[0], -(pos[1] - g.playerPos[1])), true);
+  const p1 = g._utPlay.bind(g); g._utPlay = (n, ...r) => { T.played.push(n); return p1(n, ...r); };
+  const p2 = g.audio.play.bind(g.audio); g.audio.play = (n, ...r) => { T.played.push(n); return p2(n, ...r); };
+  // Every line said during the run (for the recordings: EL_CAPTURE, at the end of this file).
+  T.said = [];
+  { const sp = window.__el.speech; const orig = sp.speak.bind(sp);
+    sp.speak = (text, opts = {}) => { try { const t = text && sp.words ? sp.words(text) : text; if (g.playing && !g.isPaused && t && String(t).trim() && !opts.device) T.said.push({ t: String(t), where: g.state }); } catch (e) { /* not counted */ } return orig(text, opts); }; }
+  g.scores.settings.turnTold = true;
+  g.menuIndex = g._menuGoto('ultimate');
+  g.input('enter');
+});
+await sleep(500);
+
+// ---------------------------------------------------------------- the frame
+const frame = await page.evaluate(() => {
+  const g = window.__el.game; const T = window.__t9; const m = T.mod; const u = g.ut;
+  const out = { state: g.state, RUN: m.RUN_SECONDS, WORLD: m.WORLD_SECONDS, CHAOS_WORLD: m.CHAOS_WORLD_SECONDS, SAY: m.RUN_SAY_AT, BUS: [m.BUS_RIDE, m.ULT_BUS_RIDE], first: u.area.kind, areas: u.world.areas.length, len: u.worldLen };
+  // Danger: the same climb, stretched over fifteen minutes.
+  const at = (t, f) => { const was = u.elapsed; u.elapsed = t; const v = f(); u.elapsed = was; return v; };
+  out.easy = [at(0, () => g._utDamage()), at(179, () => g._utDamage()), at(179, () => g._utEasy()), at(181, () => g._utEasy())];
+  out.peak = [at(855, () => g._utDamage()), at(600, () => g._utDamage()), at(900, () => g._utClimb()), at(900, () => g._utThrowerHits()), at(540, () => g._utThrowerHits()), at(900, () => g._utChasersAtOnce()), +at(900, () => g._utSpeedMul()).toFixed(2)];
+  // The multiplier, and what counts toward a world done well.
+  u.worlds = 2; out.mult = g._utMultiplier(); u.worlds = 0;
+  const safeWas = u.area; u.area = u.world.areas.find((x) => x.kind !== 'event') || u.area;
+  const p0 = u.points; const w0 = u.worldPoints;
+  g._utScore(10); const plain = [u.points - p0, u.worldPoints - w0];
+  g._utScore(10, { fight: true }); out.score = [plain, [u.points - p0, u.worldPoints - w0]];
+  u.area = safeWas;
+  // Forty worlds: how each is made, where you are set down, where the slides are.
+  out.worlds = { bad: [], kinds: {}, lens: [], starts: {} };
+  g.utKinds = null;
+  for (let i = 0; i < 40; i++) {
+    g._utStopWorld(); g._utNewWorld(false);
+    const w = u.world;
+    out.worlds.lens.push(u.worldLen);
+    for (const a of w.areas) out.worlds.kinds[a.kind] = (out.worlds.kinds[a.kind] || 0) + 1;
+    if (w.areas.length < 8 || w.areas.length > 12) out.worlds.bad.push('areas ' + w.areas.length);
+    if (w.areas.filter((a) => T.kinds.FIGHTING.includes(a.kind)).length < 2) out.worlds.bad.push('fewer than two areas with enemies');
+    for (const k of T.kinds.NEW_KINDS) if (w.areas.filter((a) => a.kind === k).length > 1) out.worlds.bad.push('two of ' + k);
+    out.worlds.starts[u.area.kind] = (out.worlds.starts[u.area.kind] || 0) + 1;
+    if (['edge', 'road', 'cave'].includes(u.area.kind)) out.worlds.bad.push('set down in ' + u.area.kind);
+    for (const [q, r] of g._uaDangers(u.area)) if (Math.hypot(q[0] - g.playerPos[0], q[1] - g.playerPos[1]) < (r || 0) + 15 - 1e-6) out.worlds.bad.push('set down near a danger in ' + u.area.kind);
+    for (const sl of u.slides) if (sl.area.kind !== 'park') out.worlds.bad.push('a slide in ' + sl.area.kind);
+    for (const a of w.areas) if (a.kind === 'event' && a.waterPark) out.worlds.bad.push('a safe zone marked as a water park');
+    for (const p of u.pickups) if (p.kind !== 'potion' && !p.safe && !m.PICKUP_KINDS.includes(p.area.kind) && p.area.kind !== 'event') out.worlds.bad.push(p.kind + ' in ' + p.area.kind);
+    for (const a of w.areas) if (a.kind === 'museum' && a.x.ch && u.castHere.has(a.x.ch.id)) out.worlds.bad.push('a museum of the safe zone\'s own character');
+    for (const e of u.enemies) if (!['battle', 'island', 'tower'].includes(e.area.kind)) out.worlds.bad.push('an enemy in ' + e.area.kind);
+  }
+  return out;
+});
+check(frame.state === 'ultimate' && frame.first === 'event' && frame.areas >= 8 && frame.areas <= 12, `a run starts in a safe zone of a world of 8 to 12 areas (${frame.areas}, in ${frame.first})`);
+check(frame.RUN === 900 && frame.WORLD.join() === '120,240' && frame.CHAOS_WORLD.join() === '60,120' && frame.SAY.join() === '720,540,360,240,180,120,60', `a run is fifteen minutes; worlds two to four minutes, a Chaos world one to two; the time left is said at 12, 9, 6, 4, 3, 2 and 1 minutes`);
+check(frame.BUS[0].join() === '5,10' && frame.BUS[1].join() === '10,20', 'bus rides: ten to twenty seconds in Ultimate Mode, five to ten in a Chaos world');
+check(frame.easy.join() === '5,5,true,false', `the easy stretch is the first three minutes: a hit costs 5 (${frame.easy})`);
+check(frame.peak[0] === 30 && frame.peak[1] < 30 && frame.peak[2] === 1 && frame.peak[3] === 12 && frame.peak[4] === 7 && frame.peak[5] === 9 && frame.peak[6] === 1.75, `the same peak, stretched: a hit costs 30 at 14:15 (${frame.peak[1]} at ten minutes), the thrower takes 12 hits at fifteen minutes and 7 at nine, nine chasers at once, 75 percent faster (${frame.peak})`);
+check(frame.mult === 2, 'Ultimate Mode keeps its multiplier: times two in the third world');
+check(JSON.stringify(frame.score) === '[[10,0],[20,10]]', `only fighting points count toward a world done well: ${JSON.stringify(frame.score)}`);
+check(frame.worlds.bad.length === 0, 'forty worlds: 8 to 12 areas, two with enemies, one of each new kind at most; later worlds never set you down at the Edge, on a road, at a cave or near a danger; slides only in water parks; pickups only on plain floors; a museum never holds the safe zone\'s own character' + (frame.worlds.bad.length ? ': ' + [...new Set(frame.worlds.bad)].join('; ') : ''));
+check(frame.worlds.lens.every((s) => s >= 120 && s <= 240), `world lengths within two to four minutes: ${frame.worlds.lens.slice(0, 6).map((s) => s.toFixed(0)).join(', ')}`);
+check(Object.keys(frame.worlds.kinds).length === 14, `all fourteen kinds occur over forty worlds: ${JSON.stringify(frame.worlds.kinds)}`);
+
+// The sounds the areas name are the modes' own.
+const names = await page.evaluate(async () => {
+  const a = window.__el.audio; const bad = [];
+  const imp = (f) => import(`./js/modes/${f}.js`);
+  const [toy, tm, vo, fv, cr, ab, ed, edge, mu, museum, pk, park, cp, cursed, cv, vc] = await Promise.all(['ultimate/areas/toys', 'toymemory', 'ultimate/areas/voice', 'findvoice', 'ultimate/areas/creatures', 'abyss', 'ultimate/areas/edge', 'edge', 'ultimate/areas/museum', 'museum', 'ultimate/areas/park', 'park', 'ultimate/areas/cursed', 'cursedpark', 'ultimate/areas/cave', 'volcanic'].map(imp));
+  const same = (what, x, y) => { if (JSON.stringify(x) !== JSON.stringify(y)) bad.push(what); };
+  same('toy ambience', toy.TM_AMBIENCE, tm.TM_AMBIENCE); same('toy beacon', toy.TM_BEACON, tm.TM_BEACON); same('toy open', toy.TM_OPEN, tm.TM_OPEN); same('toy enemies', toy.TM_ENEMY_SOUNDS, tm.TM_ENEMY_SOUNDS);
+  same('guide chime', vo.FV_CHIME, fv.FV_CHIME); same('creature growl', vo.FV_GROWL, fv.FV_GROWL); same('creature breath', vo.FV_BREATH, fv.FV_BREATH); same('voice glass', vo.FV_STEPS_GLASS, fv.FV_STEPS_GLASS);
+  same('abyss air', cr.AB_BACKGROUND, ab.AB_BACKGROUND); same('thunders', cr.AB_THUNDERS, ab.AB_THUNDERS); same('abyss idle', cr.AB_IDLE, ab.AB_IDLE); same('abyss growl', cr.AB_GROWL, ab.AB_GROWL); same('abyss roar', cr.AB_ROAR, ab.AB_ROAR); same('abyss glass', cr.AB_STEPS_GLASS, ab.AB_STEPS_GLASS);
+  same('edge steps', ed.ED_STEPS, edge.ED_STEPS); same('edge stone', ed.ED_GLASS_STONE, edge.ED_GLASS_STONE); same('edge whoosh', ed.ED_GLASS_WHOOSH, edge.ED_GLASS_WHOOSH); same('edge below', ed.ED_GLASS_BELOW, edge.ED_GLASS_BELOW); same('edge kick', ed.ED_KICK, edge.ED_KICK); same('edge land', ed.ED_LAND, edge.ED_LAND); same('buzzer', ed.MU_BUZZER, museum.MU_BUZZER); same('door open', ed.MU_DOOR_OPEN, museum.MU_DOOR_OPEN); same('door close', ed.MU_DOOR_CLOSE, museum.MU_DOOR_CLOSE);
+  same('pool', mu.MU_POOL, museum.MU_POOL); same('spark', mu.MU_STAMP, museum.MU_STAMP_SOUND); same('fireworks', mu.MU_FIREWORKS, museum.MU_FIREWORKS); same('museum lines', mu.LINES_URL, museum.LINES_URL);
+  for (const k of ['PK_BACKGROUND', 'PK_RIFLE', 'PK_ORGAN', 'PK_DING', 'PK_DUCK_DOWN', 'PK_QUACK', 'PK_BUCKET_FILL', 'PK_BUCKET_DUMP', 'PK_BUCKET_BELL', 'PK_WAVE', 'PK_BOARD', 'PK_WHISTLE', 'PK_TOKEN', 'PK_SPLASH', 'PK_PING', 'PK_WADE', 'PK_STROKES']) same('park ' + k, pk[k], park[k]);
+  same('park kinds', [...pk.PK_KINDS].sort(), [...park.PK_KINDS].sort());
+  same('crackle', cp.CP_CRACKLE, cursed.CP_CRACKLE); same('cursed kinds', [...cp.CP_KINDS].sort(), [...cursed.CP_KINDS].sort());
+  for (const k of ['VC_AIR', 'VC_LAVA', 'VC_TICK', 'VC_TOCK', 'VC_BOOM', 'VC_ROCK', 'VC_POP', 'VC_LAND']) same('cave ' + k, cv[k], vc[k]);
+  // And every one of them is in the packs (a list with stand-ins needs one of its names).
+  const missing = [];
+  for (const [f, m] of Object.entries({ toy, vo, cr, ed, mu, pk, cp, cv })) for (const [k, v] of Object.entries(m)) {
+    const list = typeof v === 'string' ? [v] : Array.isArray(v) && v.length && v.every((s) => typeof s === 'string') ? v : Array.isArray(v) && v.length && v.every((s) => Array.isArray(s) && typeof s[0] === 'string') ? v.map((s) => s[0]) : [];
+    const sounds = list.filter((n) => /_/.test(n) && /^[a-z][a-z0-9_]+$/.test(n));
+    if (!sounds.length) continue;
+    const anyOf = /(WRONGS|VANISHES|FALLS|SCREAMS)$/.test(k);
+    if (anyOf ? !sounds.some((n) => a.has(n)) : sounds.some((n) => !a.has(n))) missing.push(`${f}.${k}`);
+  }
+  for (const n of ['engine_0', 'engine_15', 'enemy_car', 'enemy_car_oncoming', 'crash', 'brake', 'elevator_hum', 'elevator_arrive_1', 'elevator_ride', 'underwater', 'prox_0', 'prox_19']) if (!a.has(n)) missing.push(n);
+  return { bad, missing };
+});
+check(names.bad.length === 0, 'the new areas name the modes\' own sounds' + (names.bad.length ? ': differ: ' + names.bad.join(', ') : ''));
+check(names.missing.length === 0, 'every sound the new areas play is in the packs' + (names.missing.length ? ': missing ' + names.missing.join(', ') : ''));
+
+// ---------------------------------------------------------------- a toy room
+let r = await page.evaluate(async () => {
+  const g = window.__el.game; const T = window.__t9; const u = g.ut;
+  const a = T.world(['event', 'labyrinth', 'toys']); const x = a.x;
+  const out = { boxes: x.boxes.length, doors: a.borders.every((b) => b.type === 'door') };
+  const b = T.areas.toys._calling(g, a);
+  T.stepOnto(a, b.pos);
+  out.opened = !!x.round;
+  T.frames(400);
+  out.stage = x.round && x.round.stage; out.enemies = x.round ? x.round.enemies.length : 0;
+  const at = [...g.playerPos]; g.input('up'); out.stood = at[0] === g.playerPos[0] && at[1] === g.playerPos[1];
+  const ammo = u.ammo; const hp = u.hp; const pts = u.points;
+  const wrong = x.round.enemies.find((e) => e.sound !== x.round.toy); const right = x.round.enemies.find((e) => e.sound === x.round.toy);
+  T.faceTo(wrong.pos); g.input('space');
+  out.wrong = [hp - u.hp, u.points - pts, u.ammo - ammo, !!x.round];
+  await new Promise((res) => setTimeout(res, 700));
+  T.faceTo(right.pos); g.input('space');
+  out.right = [u.points - pts, u.ammo - ammo, b.solved, [...u.paid].join()];
+  T.frames(120);
+  out.after = [x.round === null, T.areas.toys._calling(g, a) !== b];
+  return out;
+});
+check(r.boxes >= 2 && r.boxes <= 3 && r.doors && r.opened && r.stage === 'round' && r.enemies >= 2 && r.stood, `a toy room: ${r.boxes} boxes, walled with doorways; walking into a box opens it, ${r.enemies} enemies sound in turn, and a step only buzzes`);
+check(r.wrong[0] === 5 && r.wrong[1] === 0 && r.wrong[2] === 0 && r.wrong[3], `a wrong shot costs health as any hit (5 at the start), no ammo, and the round goes on: ${r.wrong}`);
+check(r.right[0] === 20 && r.right[1] === 0 && r.right[2] && /^toys:\d+:\d+$/.test(r.right[3]) && r.after[0] && r.after[1], `the right one: 20 points, no ammo spent, the box solved, and the next box calls: ${r.right}`);
+
+// ---------------------------------------------------------------- a voice area
+r = await page.evaluate(() => {
+  const g = window.__el.game; const T = window.__t9; const u = g.ut;
+  const a = T.world(['event', 'labyrinth', 'voice']); const x = a.x;
+  const out = { finds: [], doors: a.borders.every((b) => b.type === 'door') };
+  for (let i = 0; i < 3; i++) {
+    const pts = u.points;
+    T.put(a, [x.guide.pos[0] + 3, x.guide.pos[1]]); u.safe = 9;
+    T.frames(2);
+    out.finds.push(u.points - pts);
+  }
+  out.silent = x.silent; out.count = x.finds; out.paid = [...u.paid].length;
+  // Glass wakes the creature; its catch costs health and throws it far.
+  const cell = [...x.glass][0].split(',').map(Number);
+  u.safe = 0; u.hitCooldown = 0;
+  T.put(a, [cell[0] * 3, cell[1] * 3]);
+  T.frames(2);
+  out.charging = x.creature.charging;
+  const hp = u.hp;
+  x.creature.pos = [g.playerPos[0] + 2, g.playerPos[1]];
+  T.frames(10);
+  out.catch = [hp - u.hp, Math.hypot(x.creature.pos[0] - g.playerPos[0], x.creature.pos[1] - g.playerPos[1]) > 20];
+  const ammo = u.ammo; g.input('space'); out.noShot = u.ammo === ammo;
+  return out;
+});
+check(r.doors && r.finds.join() === '15,15,55' && r.silent && r.count === 3, `a voice area: each find 15 points, the third 40 more, and then the guide is silent for that world (${r.finds})`);
+check(r.charging && r.catch[0] === 5 && r.catch[1] && r.noShot, `stepping on glass sets the creature charging; its catch costs health as any hit and throws it far; the attack fires nothing (${r.catch})`);
+
+// ---------------------------------------------------------------- a museum
+r = await page.evaluate(async () => {
+  const g = window.__el.game; const T = window.__t9; const u = g.ut; const M = T.areas.museum;
+  const a = T.world(['event', 'labyrinth', 'museum']); const x = a.x;
+  const out = { memories: x.memories.length, pools: x.pools.length, creatures: x.creatures.length, doors: a.borders.every((b) => b.type === 'door'), ch: !!x.ch, air: !!a.ambience, own: u.cases.filter((c) => c.own).length === x.memories.filter((m) => m.inCase).length };
+  // (Every memory out of its case and none fiery, so the walk below is the same every time.)
+  for (const m of x.memories) { m.inCase = false; m.fiery = false; }
+  u.cases = u.cases.filter((c) => !c.memory);
+  out.got = [];
+  let told = false; let heldClocks = null; let ranAway = null;
+  for (const m of x.memories) {
+    const pts = u.points;
+    T.stepOnto(a, m.pos);
+    out.got.push(u.points - pts);
+    // The story: the clocks wait while it is told and you stand within three steps.
+    for (let i = 0; i < 200 && !told; i++) { T.frames(1); if (M.telling(g, a)) told = true; await new Promise((res) => setTimeout(res, 15)); }
+    if (told && heldClocks === null) {
+      const e0 = u.elapsed; const w0 = u.worldTime; T.frames(10);
+      heldClocks = [u.elapsed - e0, w0 - u.worldTime, u.hush];
+      T.put(a, [m.pos[0], m.pos[1] + 30]);
+      const e1 = u.elapsed; T.frames(10); ranAway = [+(u.elapsed - e1).toFixed(2), u.hush];
+    }
+    // (The rest of the story is not waited for: what they are saying is cut short until they have nothing more to say.)
+    for (let i = 0; i < 300 && (x.sp.cur || x.sp.queue.length); i++) { if (x.sp.voice) { x.sp.voice.stop(); x.sp.voice = null; } x.sp.until = 0; T.frames(2); await new Promise((res) => setTimeout(res, 15)); }
+  }
+  out.told = told; out.heldClocks = heldClocks; out.ranAway = ranAway;
+  out.freed = x.freed; out.paid = [...u.paid].sort().join();
+  // A pool: walking straight in costs health, and you are set back two steps from its edge.
+  const p = x.pools[0];
+  u.safe = 0; const hp = u.hp;
+  T.put(a, [p.pos[0], p.pos[1] + p.r + 1.5], 0);
+  g.input('up');
+  out.fall = [hp - u.hp, +(Math.hypot(g.playerPos[0] - p.pos[0], g.playerPos[1] - p.pos[1]) - p.r).toFixed(1)];
+  // A creature: noise wakes it; reaching you it shoves you, and that alone costs nothing.
+  const c = x.creatures[0]; const hp2 = u.hp;
+  u.safe = 0; x.shoveGrace = 0; x.lost = 0;
+  M._wake(g, a, 3);
+  out.woke = c.mode;
+  c.pos = [g.playerPos[0] + 1, g.playerPos[1]];
+  T.frames(2);
+  out.shoved = !!x.shove || c.mode === 'calm';
+  out.shoveCost = hp2 - u.hp;
+  // (It leaves you a step from the nearest pool's edge, facing it.)
+  T.frames(20);
+  const near = x.pools.map((o) => Math.hypot(g.playerPos[0] - o.pos[0], g.playerPos[1] - o.pos[1]) - o.r).sort((p, q) => p - q)[0];
+  out.held = !x.shove && near > 2.5 && near < 3.5 && hp2 === u.hp;
+  const ammo = u.ammo; g.input('space'); out.noShot = u.ammo === ammo;
+  return out;
+});
+check(r.memories >= 2 && r.memories <= 3 && r.pools >= 1 && r.creatures === 1 && r.doors && r.ch && r.air && r.own, `a museum: ${r.memories} memories, ${r.pools} pools, one creature early in a run, a character and their world for its air, walled with doorways`);
+check(r.got.every((n) => n === 20 || n === 80) && r.freed && /soul/.test(r.paid), `each memory 20 points, and the soul freed with the last, 60 more (${r.got}; ${r.paid})`);
+check(r.told && r.heldClocks && r.heldClocks[0] === 0 && r.heldClocks[1] === 0 && r.heldClocks[2] === true && r.ranAway && r.ranAway[0] > 0.3 && r.ranAway[1] === false, `the clocks wait while the character tells a memory and you stand within three steps, and run again when you walk away: ${JSON.stringify([r.heldClocks, r.ranAway])}`);
+check(r.fall[0] === 5 && r.fall[1] >= 5.5 && r.fall[1] <= 6.5, `a fall into a pool costs health as any hit and sets you back two steps from its edge (${r.fall})`);
+check(r.woke === 'charge' && r.shoved && r.shoveCost === 0 && r.held && r.noShot, `noise wakes the creature; reaching you it knocks you to a step from the nearest pool's edge, at no cost in health; the attack fires nothing (${[r.woke, r.shoved, r.shoveCost, r.noShot, r.held]})`);
+
+// ---------------------------------------------------------------- an abyss
+r = await page.evaluate(() => {
+  const g = window.__el.game; const T = window.__t9; const u = g.ut;
+  const a = T.world(['event', 'battle', 'abyss']); const x = a.x; const f = x.field;
+  const out = { cases: x.cases.length, creatures: f.creatures.length, doors: a.borders.every((b) => b.type === 'door'), air: /howling_wind/.test(a.ambience || '') };
+  for (const c of f.creatures) c.pos = [a.x0 * 3 + 3, a.y0 * 3 + 3];      // out of the way
+  const c0 = x.cases[0]; const enemies = u.enemies.length; const pts = u.points; const ammo = u.ammo;
+  T.put(a, [c0.pos[0], c0.pos[1] + 3], 0);
+  T.frames(2);
+  g.input('space');
+  out.smash = [c0.smashed, u.points - pts, u.enemies.length - enemies, u.ammo - ammo, [...u.paid].join()];
+  // Lightning covers your steps; without it a running step is heard from twenty steps off, a walking one from four.
+  const c = f.creatures[0];
+  c.pos = [g.playerPos[0] + 30, g.playerPos[1]]; c.mode = 'wander'; c.move = 0;
+  f.cover = 5; g.stride = { dir: 'up' }; g.strideStepping = 'up';
+  T.areas.abyss.stepped(g, a); out.covered = c.mode;
+  f.cover = 0; g.stride = null; g.strideStepping = null;
+  T.areas.abyss.stepped(g, a); out.walked = c.mode;
+  g.stride = { dir: 'up' }; g.strideStepping = 'up';
+  T.areas.abyss.stepped(g, a); out.ran = c.mode;
+  g.stride = null; g.strideStepping = null;
+  // A catch costs health, and the creature is thrown far off.
+  u.safe = 0; u.hitCooldown = 0; f.strikeIn = 99; const hp = u.hp;
+  c.pos = [g.playerPos[0] + 1, g.playerPos[1]]; c.mode = 'charge'; c.move = 1; c.speed = 11;
+  T.frames(3);
+  out.catch = [hp - u.hp, Math.hypot(c.pos[0] - g.playerPos[0], c.pos[1] - g.playerPos[1]) > 20];
+  // The lightning strikes.
+  T.played.length = 0; f.strikeIn = 0; T.frames(1);
+  out.strike = [f.cover > 4, T.played.some((n) => /^ab_thunder/.test(n))];
+  return out;
+});
+check(r.cases >= 3 && r.cases <= 5 && r.creatures === 2 && r.doors && r.air, `an abyss: ${r.cases} cases, two creatures early in a run, the howling wind, walled with doorways`);
+check(r.smash[0] && r.smash[1] === 20 && r.smash[2] === 0 && r.smash[3] === 0 && /^abyss:/.test(r.smash[4]), `a case smashed: 20 points, no chasers, no ammo (${r.smash})`);
+check(r.covered === 'wander' && r.walked === 'wander' && r.ran === 'charge', `the creatures hunt by sound: unheard under the lightning's cover, a walking step unheard from ten steps off, a running step heard (${[r.covered, r.walked, r.ran]})`);
+check(r.catch[0] === 5 && r.catch[1] && r.strike[0] && r.strike[1], 'a catch costs health as any hit and throws the creature far; lightning strikes with a thunderclap and five seconds of cover');
+
+// ---------------------------------------------------------------- the Edge
+r = await page.evaluate(() => {
+  const g = window.__el.game; const T = window.__t9; const u = g.ut;
+  const a = T.world(['event', 'battle', 'edge']);
+  const out = {};
+  const out2rim = [[0, -1], [1, 0], [0, 1], [-1, 0]][a.pathSide];
+  const rim = [a.pathStart[0] + out2rim[0], a.pathStart[1] + out2rim[1]];
+  const cellNow = () => [Math.round(g.playerPos[0] / 3), Math.round(g.playerPos[1] / 3)];
+  const walkTo = (cell) => { const [cx, cy] = cellNow(); const d = [cell[0] - cx, cell[1] - cy]; g._utFace(Math.atan2(d[0], -d[1]), true); g.input('up'); };
+  // A throw: glass over the edge whooshes; onto the path it clinks.
+  T.put(a, [rim[0] * 3, rim[1] * 3]);
+  const side = [-out2rim[1], out2rim[0]];
+  walkTo(a.pathStart);
+  T.played.length = 0;
+  const off = a.path[1] && a.path[1][0] - a.pathStart[0] === side[0] && a.path[1][1] - a.pathStart[1] === side[1] ? [-side[0], -side[1]] : side;   // a side of the path's first cell that is the drop
+  g._utFace(Math.atan2(off[0], -off[1]) + 0.3, true); g.input('space');     // (turned a little off: the throw still goes in the main direction)
+  out.whoosh = T.played.includes('ed_glass_whoosh');
+  // Along the path to the platform, then to the buzzer in its middle.
+  const pts = u.points;
+  for (const c of a.path.slice(1)) walkTo(c);
+  out.onPath = u.place === 'world' && a.gravel.has(cellNow().join(','));
+  // (Across the platform: whichever step toward the buzzer is on the gravel.)
+  for (let i = 0; i < 8 && u.area === a && u.place === 'world'; i++) {
+    const [cx, cy] = cellNow();
+    const steps = [[cx + Math.sign(a.buzzer[0] - cx), cy], [cx, cy + Math.sign(a.buzzer[1] - cy)]].filter((c) => (c[0] !== cx || c[1] !== cy) && a.gravel.has(c.join(',')));
+    if (!steps.length) break;
+    walkTo(steps[0]);
+  }
+  out.door = [u.points - pts, u.area.kind, ['edge', 'road', 'cave'].includes(u.area.kind), u.safe >= 2.9, u.place, [...u.paid].join()];
+  // Off the ledge: a fall costs health and lands you in the abyss below; its elevator brings you back up.
+  T.put(a, [a.pathStart[0] * 3, a.pathStart[1] * 3]);
+  u.safe = 0; const hp = u.hp;
+  walkTo([a.pathStart[0] + off[0], a.pathStart[1] + off[1]]);
+  out.fall = [hp - u.hp, u.place, !!u.sub];
+  T.frames(160);
+  out.below = [u.place, u.cases.filter((c) => c.below).length, u.sub && u.sub.field ? u.sub.field.creatures.length : 0];
+  const sub = u.sub;
+  // A case below: smashed as any case, for its points.
+  const c0 = sub.cases[0]; const p2 = u.points;
+  for (const c of sub.field.creatures) c.pos = [sub.b.x0, sub.b.y0];
+  sub.field.strikeIn = 99;
+  g.playerPos = [c0.pos[0], c0.pos[1] + 3]; g._utFace(0, true); T.frames(1); g.input('space');
+  out.belowCase = [c0.smashed, u.points - p2];
+  sub.field.smashIn = 0; sub.field.smashers = [];
+  g.playerPos = [sub.lift[0], sub.lift[1] + 3]; g._utFace(0, true); g.input('up');
+  out.ride = sub.stage;
+  T.frames(160);
+  out.back = [u.place, u.area === a, u.sub === null, u.cases.filter((c) => c.below).length, a.gravel.has(cellNow().join(',')) || a.chasm.has(cellNow().join(','))];
+  out.brief = T.areas.edge.brief(g, a);
+  return out;
+});
+check(r.whoosh && r.onPath, 'the Edge: glass thrown over the edge whooshes away, and the path can be walked step by step in the main directions');
+check(r.door[0] === 60 && !r.door[2] && r.door[3] && r.door[4] === 'world' && /^edge:/.test(r.door[5]), `reaching the buzzer: 60 points, and the door carries you out into another part of the world, with safe seconds (${r.door})`);
+check(r.fall[0] === 5 && r.fall[1] === 'fall' && r.below[0] === 'below' && r.below[1] === 2 && r.below[2] >= 1, `a fall costs health as any hit and lands you in the abyss below, with cases and creatures (${[r.fall, r.below]})`);
+check(r.belowCase[0] && r.belowCase[1] === 20 && r.ride === 'ride' && r.back[0] === 'world' && r.back[1] && r.back[2] && r.back[3] === 0 && !r.back[4], `a case below scores 20; the elevator takes you back up onto the rim (${[r.belowCase, r.ride, r.back]})`);
+check(/^The buzzer is /.test(r.brief), `the compass names where the buzzer is, never the path: "${r.brief}"`);
+
+// ---------------------------------------------------------------- a road area
+r = await page.evaluate(() => {
+  const g = window.__el.game; const T = window.__t9; const u = g.ut;
+  const a = T.world(['event', 'battle', 'road']); const x = a.x;
+  const out = { air: a.ambience === null };
+  T.stepOnto(a, x.car.pos);
+  const sub = u.sub;
+  out.in = [u.place, g.mode && g.mode.gestureMode ? g.mode.gestureMode(g) : null, sub.len >= 800 && sub.len <= 1200];
+  sub.things = []; sub.spawned = 1e9;
+  g.input('accel_on'); T.frames(60);
+  out.speed = sub.speed > 20;
+  // A car your way, ahead in your lane: the attack shoots it, with your own ammo.
+  const ammo = u.ammo; const pts = u.points;
+  sub.things.push({ n: 99, oncoming: false, lane: sub.lane, pos: sub.dist + 60, speed: 0, track: 9, voice: null });
+  g.input('space');
+  out.shot = [u.ammo - ammo, u.points - pts, sub.things.length];
+  // A crash costs health and stops you dead.
+  const hp = u.hp;
+  sub.things.push({ n: 100, oncoming: true, lane: sub.lane, pos: sub.dist + 2, speed: 0, track: 9, voice: null });
+  T.frames(2);
+  out.crash = [hp - u.hp, sub.speed < 5];
+  g.input('accel_on'); T.frames(30); g.input('left'); g.input('left'); g.input('left');
+  out.lanes = sub.lane === 0;
+  // To the end of the road: 30 points, and another part of the world.
+  const p2 = u.points;
+  for (let i = 0; i < 4000 && u.sub; i++) T.frames(1);
+  out.end = [u.points - p2, u.place, u.area.kind, ['edge', 'road', 'cave'].includes(u.area.kind), u.safe > 2];
+  // A second drive in the same world pays nothing.
+  T.stepOnto(a, x.car.pos);
+  const p3 = u.points; u.sub.things = []; u.sub.spawned = 1e9; g.input('accel_on');
+  for (let i = 0; i < 4000 && u.sub; i++) T.frames(1);
+  out.again = u.points - p3;
+  return out;
+});
+check(r.air && r.in[0] === 'drive' && r.in[1] === 'drive' && r.in[2] && r.speed && r.lanes, `a road area: step up to the parked car and you drive, with Driving's own controls, one stretch of 800 to 1200 metres (${r.in})`);
+check(r.shot.join() === '-1,10,0' && r.crash[0] === 5 && r.crash[1], `a car shot costs one of your shots and scores 10; a crash costs health as any hit and stops you (${[r.shot, r.crash]})`);
+check(r.end[0] === 30 && r.end[1] === 'world' && !r.end[3] && r.end[4] && r.again === 0, `the finished drive scores 30, once a world, and the road ends in another part of the world (${r.end}; again ${r.again})`);
+
+// ---------------------------------------------------------------- a cave mouth
+r = await page.evaluate(() => {
+  const g = window.__el.game; const T = window.__t9; const u = g.ut;
+  const a = T.world(['event', 'battle', 'cave']); const x = a.x;
+  const out = { air: a.ambience };
+  T.stepOnto(a, x.car.pos);
+  const sub = u.sub;
+  out.in = [u.place, sub.turns, sub.bombs.length, g._utCanTurn()];
+  const far = Math.hypot(sub.hole[0] - sub.start[0], sub.hole[1] - sub.start[1]);
+  out.far = far >= 40 && far <= 80;
+  // A bomb, head on: health, and back where you entered.
+  sub.bombs = [{ pos: [sub.start[0], sub.start[1] - 9], tick: 0, tock: false }];
+  sub.hole = [sub.start[0], sub.b.y1 - 6];
+  g._utFace(0, true); u.safe = 0; const hp = u.hp;
+  g.input('accel_on');
+  for (let i = 0; i < 300 && sub.hold <= 0 && sub.bombs.length; i++) T.frames(1);
+  out.boom = [hp - u.hp, sub.bombs.length];
+  T.frames(60);
+  out.backAtStart = Math.hypot(g.playerPos[0] - sub.start[0], g.playerPos[1] - sub.start[1]) < 6;
+  // To the hole: 60 points, and another part of the world.
+  const pts = u.points;
+  for (let i = 0; i < 3000 && u.sub; i++) { T.faceTo(sub.hole); g.input('accel_on'); T.frames(1); }
+  out.hole = [u.points - pts, u.place, ['edge', 'road', 'cave'].includes(u.area.kind), [...u.paid].join()];
+  return out;
+});
+check(r.air === 'vc_air' && r.in[0] === 'cave' && r.in[1] === true && r.in[2] >= 1 && r.in[2] <= 2 && r.in[3] && r.far, `a cave mouth: into the car and into the cave, which turns with you; one or two bombs early in a run, the hole 40 to 80 units off (${r.in})`);
+check(r.boom[0] === 5 && r.boom[1] === 0 && r.backAtStart, `a bomb driven into head on costs health as any hit and sends you back to where you entered (${r.boom})`);
+check(r.hole[0] === 60 && r.hole[1] === 'world' && !r.hole[2] && /^cave:/.test(r.hole[3]), `the hole: 60 points, and you land in another area (${r.hole})`);
+
+// ---------------------------------------------------------------- a water park
+r = await page.evaluate(() => {
+  const g = window.__el.game; const T = window.__t9; const u = g.ut;
+  const out = { seen: {}, bad: [], hp: 0 };
+  for (let round = 0; round < 40 && Object.keys(out.seen).length < 5; round++) {
+    const a = T.world(['event', 'battle', 'park']); const x = a.x;
+    const n = x.atts.filter((o) => !o.hidden).length;
+    if (n < 2 || n > 3) out.bad.push('attractions ' + n);
+    const hp = u.hp;
+    for (const at of x.atts.filter((o) => !o.hidden)) {
+      if (out.seen[at.kind]) continue;
+      const pts = u.points;
+      if (at.kind === 'bucket') {
+        // Caught under the dump: the whistle, set back, nothing lost.
+        T.put(a, at.pos); at.stage = 'count'; at.t = 2.99; at.bells = 3; T.frames(2);
+        const back = Math.hypot(g.playerPos[0] - at.pos[0], g.playerPos[1] - at.pos[1]);
+        // Under it for a second between dumps: the token.
+        at.stage = 'fill'; at.t = 0; at.under = 0; T.put(a, at.pos); T.frames(40);
+        out.seen.bucket = [back > 8, at.done, u.points - pts];
+      } else if (at.kind === 'wave') {
+        // A step as the wave breaks carries you back; reaching the far side is the token.
+        const mid = [(at.pos[0] + at.far[0]) / 2, (at.pos[1] + at.far[1]) / 2];
+        T.put(a, mid); at.stepAt = performance.now() / 1000; at.t = 0; at.breakIn = 0.01; T.frames(1);
+        const carried = Math.hypot(g.playerPos[0] - mid[0], g.playerPos[1] - mid[1]);
+        T.put(a, at.far); T.frames(1);
+        out.seen.wave = [carried > 8, at.done, u.points - pts];
+      } else if (at.kind === 'dive') {
+        T.stepOnto(a, at.pos);
+        const place = u.place;
+        u.sub.breath = 0.01; T.frames(1);
+        const whistled = u.place === 'world' && !at.done;
+        T.stepOnto(a, at.pos);
+        // (One stroke short of the token, on the side the board is on, so the stroke is inside the pool.)
+        { const s = u.sub; const d = Math.hypot(s.from[0] - s.token[0], s.from[1] - s.token[1]) || 1; g.playerPos = [s.token[0] + (s.from[0] - s.token[0]) / d * 3, s.token[1] + (s.from[1] - s.token[1]) / d * 3]; T.faceTo(s.token); g.input('up'); }
+        out.seen.dive = [place === 'dive', whistled, at.done, u.points - pts, u.place];
+      } else if (at.kind === 'duck') {
+        T.stepOnto(a, at.pos);
+        const started = !!at.round; const ammo = u.ammo;
+        // A duck that reaches you: the whistle.
+        T.frames(60); if (at.round && at.round.ducks[0]) { at.round.ducks[0].d = 1; T.frames(1); }
+        const whistled = !at.round;
+        T.stepOnto(a, at.pos);
+        for (let i = 0; i < 4000 && at.round; i++) { T.frames(1); const d = at.round && at.round.ducks.find((o) => o.pos); if (d) { g._utFace(d.ang, true); at.round.reload = 0; g.input('space'); } }
+        out.seen.duck = [started, whistled, at.done, u.points - pts, u.ammo - ammo];
+      } else if (at.kind === 'slide') {
+        T.stepOnto(a, at.pos);
+        const place = u.place;
+        T.frames(220);
+        const first = u.points - pts;
+        T.put(a, [at.pos[0], at.pos[1] + 3], 0); g.input('up'); T.frames(220);
+        out.seen.slide = [place === 'slide', at.done, first, u.points - pts];
+      }
+    }
+    out.hp += hp - u.hp;
+    const ammo = u.ammo; T.put(a, a.centre); g.input('space'); if (u.ammo !== ammo) out.bad.push('the laser fired in a park');
+  }
+  return out;
+});
+check(Object.keys(r.seen).length === 5 && r.bad.length === 0 && r.hp === 0, `a water park: two or three attractions, all five kinds met; a mistake never costs health; the laser does not fire there` + (r.bad.length ? ': ' + r.bad.join('; ') : ''));
+check(r.seen.bucket && r.seen.bucket.join() === 'true,true,15', `the tipping bucket: under the dump is the whistle and a set-back; a second under it between dumps is 15 points (${r.seen.bucket})`);
+check(r.seen.wave && r.seen.wave.join() === 'true,true,15', `the wave pool: a step as the wave breaks carries you back; the far side is 15 points (${r.seen.wave})`);
+check(r.seen.dive && r.seen.dive.join() === 'true,true,true,15,world', `the diving pool: out of breath is the whistle; the token is 15 points (${r.seen.dive})`);
+check(r.seen.duck && r.seen.duck.join() === 'true,true,true,15,0', `the duck stand: a duck that reaches you is the whistle; every duck shot is 15 points, and its shots are free (${r.seen.duck})`);
+check(r.seen.slide && r.seen.slide.join() === 'true,true,15,15', `the water slide: the first ride is 15 points, and a second in the same world pays nothing (${r.seen.slide})`);
+
+// ---------------------------------------------------------------- a cursed park
+r = await page.evaluate(() => {
+  const g = window.__el.game; const T = window.__t9; const u = g.ut; const C = T.areas.cursed;
+  const a = T.world(['event', 'labyrinth', 'cursed']); const x = a.x;
+  const out = { air: a.ambience === null, doors: a.borders.every((b) => b.type === 'door') };
+  u.ammo = 20;
+  T.frames(40);
+  out.hunting = x.rides.length;
+  const kills = [];
+  for (let i = 0; i < 3; i++) {
+    for (let k = 0; k < 600 && !x.rides.length; k++) { u.safe = 9; T.frames(1); }
+    const ride = x.rides[0]; const ammo = u.ammo; const pts = u.points; const wp = u.worldPoints;
+    ride.pos = [g.playerPos[0], g.playerPos[1] - 20];
+    g._utFace(0, true); T.played.length = 0; g.input('space');
+    kills.push([u.ammo - ammo, u.points - pts, u.worldPoints - wp, x.rides.includes(ride), T.played.includes('cp_crackle')]);
+  }
+  out.kills = kills;
+  // A ride's hit costs health; leave the park and they sleep.
+  for (let k = 0; k < 600 && !x.rides.length; k++) { u.safe = 9; T.frames(1); }
+  u.safe = 0; u.hitCooldown = 0; const hp = u.hp;
+  const ride = x.rides[0]; ride.kind = 'duck'; ride.pos = [g.playerPos[0] + 0.5, g.playerPos[1]];
+  T.frames(2);
+  out.hit = hp - u.hp;
+  C.left(g, a);
+  out.asleep = x.rides.length === 0;
+  return out;
+});
+check(r.air && r.doors && r.hunting === 1, `a cursed park: no air at all, walled with doorways, one ride hunting early in a run (${r.hunting})`);
+check(r.kills.every((k) => k.join() === '-1,15,15,false,true'), `a ride destroyed: one of your shots, the pistol's crackle, 15 points every time, counted as fighting (${JSON.stringify(r.kills)})`);
+check(r.hit === 5 && r.asleep, 'a ride\'s hit costs health as any hit; leave the park and the rides sleep');
+
+// ---------------------------------------------------------------- a world that ends in the middle of something
+r = await page.evaluate(() => {
+  const g = window.__el.game; const T = window.__t9; const u = g.ut;
+  const a = T.world(['event', 'battle', 'road']);
+  T.stepOnto(a, a.x.car.pos);
+  g.input('accel_on'); T.frames(30);
+  const pts = u.points; const worldNo = u.worldNo;
+  g.utKinds = null;
+  u.worldTime = 0.01; T.frames(2);
+  return { newWorld: u.worldNo === worldNo + 1, place: u.place, sub: u.sub, kept: u.points === pts, paid: u.paid.size, gesture: g.mode.gestureMode(g) };
+});
+check(r.newWorld && r.place === 'world' && r.sub === null && r.kept && r.paid === 0 && r.gesture === null, 'a world that regenerates in the middle of a drive simply ends: a new world, on foot, your points kept, and everything pays afresh');
+
+// ---------------------------------------------------------------- the safe zone's character: the clocks wait
+r = await page.evaluate(() => {
+  const g = window.__el.game; const T = window.__t9; const u = g.ut;
+  let a = null;
+  for (let i = 0; i < 30 && !(a && a.who); i++) a = T.world(['battle', 'battle', 'event']);
+  const w = a.who;
+  T.put(a, [w.pos[0] + 3, w.pos[1]]);
+  w.state = 'telling'; w.until = 5; w.voice = null;
+  const e0 = u.elapsed; const t0 = u.worldTime; T.frames(10);
+  const held = [u.elapsed - e0, t0 - u.worldTime, u.hush];
+  T.put(a, [w.pos[0] + 12, w.pos[1]]);
+  const e1 = u.elapsed; T.frames(10);
+  const away = [+(u.elapsed - e1).toFixed(2), u.hush];
+  T.put(a, [w.pos[0] + 6, w.pos[1]]);
+  const e2 = u.elapsed; T.frames(3);
+  const back = u.elapsed - e2;
+  w.state = 'greet'; w.until = 5;
+  const e3 = u.elapsed; T.frames(3);
+  return { held, away, back, greeting: +(u.elapsed - e3).toFixed(2) };
+});
+check(r.held.join() === '0,0,true' && r.away[0] > 0.3 && r.away[1] === false && r.back === 0 && r.greeting > 0.05, `the clocks wait only while a character tells the story line and you are within three steps; a greeting never holds them (${JSON.stringify(r)})`);
+
+// ---------------------------------------------------------------- help
+r = await page.evaluate(async () => {
+  const { HELP_RAW: HELP } = await import('./js/game.js');
+  const section = HELP.find(([n]) => n === 'Ultimate Mode')[1];
+  const text = (t) => (section.find((x) => x.title === t) || { desc: '' }).desc;
+  const chaos = HELP.find(([n]) => n === 'Chaos Mode')[1].find((x) => x.title === 'Chaos Worlds').desc;
+  return {
+    titles: section.map((x) => x.title),
+    mode: /fifteen minutes/.test(text('Ultimate Mode')) && /fourteen kinds/.test(text('Ultimate Mode')),
+    world: /eight and twelve/.test(text('Ultimate The World')) && /never in danger/.test(text('Ultimate The World')),
+    clocks: /the clocks wait/.test(text('Ultimate Safe Zone Characters')),
+    slides: /only in water parks now/.test(text('Ultimate Water Parks')),
+    once: /once in each world/.test(text('Ultimate Points and the Multiplier')),
+    chaos: /three or four areas/.test(chaos) && /no multiplier/.test(chaos) && !/fifteen seconds for the first ride/.test(chaos),
+  };
+});
+check(['Ultimate Road Areas', 'Ultimate Cave Mouths', 'Ultimate Abyss Areas', 'Ultimate The Edge', 'Ultimate Museums', 'Ultimate Cursed Parks', 'Ultimate Toy Rooms', 'Ultimate Voice Areas', 'Ultimate Water Parks'].every((t) => r.titles.includes(t)), 'the help has a topic for each new kind of area');
+check(r.mode && r.world && r.clocks && r.slides && r.once && r.chaos, `the help says the new rules: fifteen minutes, fourteen kinds, eight to twelve areas, the clocks waiting for a story, slides only in water parks, once in each world, and the Chaos Worlds topic (${JSON.stringify(r)})`);
+
+// ---------------------------------------------------------------- the compass in every new kind of area
+r = await page.evaluate(() => {
+  const g = window.__el.game; const T = window.__t9;
+  const out = { bad: [], near: {} };
+  const others = { road: 'museum', cave: 'abyss', abyss: 'toys', edge: 'voice', museum: 'park', park: 'cursed', cursed: 'road', toys: 'cave', voice: 'edge' };
+  for (const k of T.kinds.NEW_KINDS) {
+    const a = T.world(['event', 'battle', others[k], k]); const u = g.ut; const am = T.areas[k];
+    const spots = [[...g.playerPos]];
+    for (const t of (am.nearby ? am.nearby(g, a) : [])) {
+      const c = [Math.round(t.pos[0] / 3), Math.round(t.pos[1] / 3)];
+      spots.push([c[0] * 3, c[1] * 3]);
+      const side = a.floorCells.filter((f) => Math.abs(f[0] - c[0]) + Math.abs(f[1] - c[1]) === 2)[0];
+      if (side) spots.push([side[0] * 3, side[1] * 3]);
+    }
+    let named = false; let nearSaid = false;
+    for (const pos of spots.slice(0, 5)) {
+      for (let d = 0; d < 4; d++) {
+        T.put(a, pos, d * Math.PI / 2); u.safe = 9; u.compass.on = false; u.compass.lock = 0; u.compass.used = 0;
+        const n0 = T.said.length;
+        g.input('compass'); g.input('enter'); g.input('compass'); g.input('enter');
+        const said = T.said.slice(n0).map((x) => x.t).join(' ');
+        if (said.includes(`You are ${T.kinds.KIND_NAMES[k][1]}.`)) named = true;
+        if (/Nearby: /.test(said)) { nearSaid = true; out.near[k] = (said.match(/Nearby: [^.]*\./) || [''])[0]; }
+        if (g.state !== 'ultimate' || !g.ut) { out.bad.push(k + ': the run ended'); return out; }
+      }
+    }
+    if (!named) out.bad.push(k + ': not named');
+    if (am.nearby && am.nearby(g, a).length && !nearSaid) out.bad.push(k + ': nothing nearby named');
+  }
+  // In a place of its own (a drive, a cave, a fall) there is no compass.
+  const a = T.world(['event', 'battle', 'road']); const n0 = T.said.length;
+  T.stepOnto(a, a.x.car.pos); T.frames(5);
+  out.sub = g.ut.sub ? g.ut.sub.place : null;
+  g.input('compass'); out.subSaid = T.said.slice(n0).map((x) => x.t).join(' ');
+  return out;
+});
+check(r.bad.length === 0, 'the compass names every new kind of area and what is near in it' + (r.bad.length ? ': ' + r.bad.join('; ') : `: ${JSON.stringify(r.near).slice(0, 400)}`));
+check(r.sub && /Compass not available here\./.test(r.subSaid), `no compass in a place of an area's own (a drive): "${r.subSaid}"`);
+
+// ---------------------------------------------------------------- a Chaos world
+r = await page.evaluate(async () => {
+  const g = window.__el.game;
+  g.utKinds = null;
+  g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu();
+  g._chaosPickNext = () => 'ultimate';
+  g.menuIndex = g._menuGoto('chaos'); g.input('enter');
+  for (let i = 0; i < 90 && !(g.ut && g.ut.chaos); i++) g.frame(1 / 30);
+  const out = { sizes: {}, lens: [], starts: {}, kinds: new Set(), bad: [] };
+  for (let i = 0; i < 30; i++) {
+    const u = g.ut;
+    if (!u || !u.chaos) { out.bad.push('no world stage'); break; }
+    if (i) { g._utStopWorld(); g._utNewWorld(true); }
+    g.timeLeft = 9999; g.towerHp = 100;
+    out.sizes[u.world.areas.length] = (out.sizes[u.world.areas.length] || 0) + 1;
+    out.lens.push(u.worldLen);
+    out.starts[u.area.kind] = 1;
+    for (const a of u.world.areas) out.kinds.add(a.kind);
+    u.worlds = 3;
+    if (g._utMultiplier() !== 1) out.bad.push('a multiplier in a Chaos world');
+    if (i === 0) {
+      const t0 = g.timeLeft; const p0 = g.chaosPoints || 0;
+      const was = u.area; u.area = { kind: 'toys', id: 99, borders: [] };
+      g._uaPay('test:1', [20, 10]); g._uaPay('test:1', [20, 10]);
+      u.area = was;
+      out.pay = [(g.chaosPoints || 0) - p0, +(g.timeLeft - t0).toFixed(1)];
+    }
+  }
+  out.kinds = out.kinds.size;
+  return out;
+});
+check(r.bad.length === 0 && Object.keys(r.sizes).every((n) => n === '3' || n === '4') && Object.keys(r.starts).join() === 'event', `a Chaos world is three or four areas and begins in its safe zone (${JSON.stringify(r.sizes)})` + (r.bad.length ? ': ' + r.bad.join('; ') : ''));
+check(r.lens.every((s) => s >= 60 && s <= 120) && r.kinds >= 12, `Chaos's worlds stay a minute to two, of any kind of area (${r.kinds} kinds met in thirty)`);
+check(r.pay && r.pay[0] === 20 && r.pay[1] === 10, `no multiplier in a Chaos world, and a new area's reward gives its Chaos time, once a world (${r.pay})`);
+
+// (EL_CAPTURE=file: the lines said in this run are added to that file, as tools/voice/capture.mjs writes them,
+// for tools/voice/catalog.mjs to record. Used in Claude's workspace.)
+if (process.env.EL_CAPTURE) {
+  const fs = await import('node:fs');
+  const out = process.env.EL_CAPTURE; const lines = new Map();
+  if (fs.existsSync(out)) for (const l of JSON.parse(fs.readFileSync(out, 'utf8'))) lines.set(l.text, { n: l.n, where: l.where });
+  const got = await page.evaluate(() => window.__t9.said);
+  let fresh = 0;
+  for (const { t, where } of got) { const have = lines.get(t); if (have) have.n += 1; else { lines.set(t, { n: 1, where: `9.0.0 script (${where})` }); fresh += 1; } }
+  fs.writeFileSync(out, JSON.stringify([...lines].map(([t, v]) => ({ text: t, n: v.n, where: v.where })), null, 1));
+  console.log(`captured ${got.length} lines said, ${fresh} of them new, in ${out}`);
+}
+
+check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''));
+console.log(failures ? `${failures} FAILED` : 'ALL PASSED');
+await browser.close();
+process.exit(failures ? 1 : 0);
