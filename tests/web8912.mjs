@@ -1,6 +1,6 @@
 // Web 8.9.12 (Russell, 9 December 2026): in The Cursed Park (and its Chaos levels and the wizard's rides), the
 // slide rushes on at its own speed until its rush sound reaches the bottom, catching anyone still in its way;
-// and beating the wizard gives five shots but no lives. Only these two pieces are checked. Run: serve the site
+// and beating the wizard gives five shots but no lives. (8.9.13) A bucket falls silent for 1.2 seconds after it dumps. Only these two pieces are checked. Run: serve the site
 // folder, then
 //   node --import ./tests/github-stub.mjs tests/web8912.mjs http://localhost:8790
 // (CHROME=/path/to/chrome uses that browser.)
@@ -58,6 +58,21 @@ const r = await page.evaluate(async () => {
   for (let i = 0; i < 90 && s.phase !== 'windup'; i++) await frames(1 / 30);
   g.playerPos = [0, 20]; l0 = cp.lives; await frames(3.5);
   out.inWay = cp.lives === l0 - 1;
+  // (8.9.13) The bucket: after its dump, 1.2 seconds of silence, then it fills again.
+  g.playerPos = [0, 0]; const b = only('bucket'); b.pos = [0, -20]; b.t = b.fill - 0.1;
+  let dumpAt = null; let quiet = true; let refillAt = null; tt = 0;
+  for (let i = 0; i < 120 && refillAt === null; i++) {
+    played.length = 0; g.frame(1 / 30); tt += 1 / 30;
+    if (dumpAt === null && played.includes('wp_bucket_dump')) dumpAt = tt;
+    else if (dumpAt !== null) {
+      if (b.phase === 'dumped' && b.voice && b.voice.busy) quiet = false;
+      if (b.phase === 'fill') refillAt = tt;
+    }
+  }
+  out.bucketGap = dumpAt === null || refillAt === null ? -1 : refillAt - dumpAt;
+  out.bucketQuiet = quiet;
+  await frames(0.3);
+  out.bucketFills = b.phase === 'fill' && !!(b.voice && b.voice.busy);
   for (const x of cp.rides) { x.alive = false; if (x.voice) x.voice.stop(); } cp.rides = [];
   // The wizard's prize: five shots, no lives.
   start('cursed'); await frames(0.2);
@@ -77,6 +92,9 @@ check(Math.abs(r.rushTime - 3.0) < 0.15, `the slide's rush lasts its whole sound
 check(r.caught, 'standing where it aimed, the slide catches you');
 check(r.aside, 'a step aside and it goes past');
 check(r.inWay, 'still in its way further down its chute, you are caught');
+check(Math.abs(r.bucketGap - 1.2) < 0.1, `after its dump the bucket waits 1.2 seconds before filling again: ${r.bucketGap.toFixed(2)} s`);
+check(r.bucketQuiet, 'its filling is silent in that time');
+check(r.bucketFills, 'then it is heard filling again');
 check(r.prize, 'beating the wizard: five more shots, no more lives');
 check(/^5 more shots\. /.test(r.said), 'the voice says only the shots: ' + r.said);
 check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

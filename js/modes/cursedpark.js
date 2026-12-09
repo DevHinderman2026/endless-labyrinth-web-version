@@ -66,7 +66,7 @@ import { AB_THUNDERS, AB_LIFE_SOUND } from './abyss.js';
 import {
   PK_STAIRS, PK_RUSH, PK_BUCKET_FILL, PK_BUCKET_DUMP, PK_BUCKET_BELL, PK_WAVES_LOOP, PK_WAVE, PK_QUACK, PK_BOARD,
   PK_PING, PK_SPLASH, PK_WADE, PK_STROKES, PK_BELL, PK_DUCK_AIM, PK_WAVE_BREAK, PK_WAVE_HIT, PK_DRENCH, PK_BREATH,
-  PK_BREATH_WARN, PK_TAKE, PK_BOARD_EVERY, PK_ROOM, PK_SEND, STATE as PK_STATE, fillFor, waveEveryFor,
+  PK_BREATH_WARN, PK_TAKE, PK_BOARD_EVERY, PK_ROOM, PK_SEND, PK_DUMP, STATE as PK_STATE, fillFor, waveEveryFor,
 } from './park.js';
 
 export const STATE = 'cursed';
@@ -650,6 +650,7 @@ const mixin = {
           if (r.rush && r.rush.voice) r.rush.voice.fadeout(150);
           r.rush = null; r.rest = CP_SLIDE_REST; this._cpAttackBegin(r);
         }
+        if (r.attack === 'bucket' && r.phase === 'dumped') this._cpAttackBegin(r);     // (8.9.13: waiting, it is heard filling, as before)
         this._cpRideSound(r, dt); continue;
       }
       r.t += dt;
@@ -680,7 +681,7 @@ const mixin = {
     const trim = this.cp.chaos || !this.cp.lvl ? 1 : crowdTrim(this.cp.lvl.atOnce || 0);     // (8.4.48: by the level's rides at once)
     const loop = { slide: PK_STAIRS, bucket: PK_BUCKET_FILL, wave: PK_WAVES_LOOP }[r.kind];
     if (loop && this.audio.has(loop)) {
-      if (r.rush && r.kind === 'slide') { if (r.voice) { r.voice.fadeout(120); r.voice = null; } }
+      if ((r.rush && r.kind === 'slide') || (r.kind === 'bucket' && r.phase === 'dumped')) { if (r.voice) { r.voice.fadeout(120); r.voice = null; } }     // (8.9.13: the bucket silent while its dump comes down)
       else {
         if (!r.voice || !r.voice.busy) r.voice = this._cpPlay(loop, { loops: -1, volume: 0.0, fadeMs: 200 });
         let gain = 1.0;
@@ -753,9 +754,14 @@ const mixin = {
         this._cpShot(PK_BUCKET_DUMP, r.pos, 1.0, true);
         const d = dist2(r.pos, this.playerPos);
         if (d < PK_DRENCH) this._cpHurt(r);
-        if (this.cp && r.alive) this._cpAttackBegin(r);
+        // (8.9.13, Russell, 9 December 2026: "there should be a moment of silence before it refills again,
+        // similar to water park mode") Its filling falls silent while the dump comes down, PK_DUMP seconds
+        // as in the Water Park, and only then does it start filling again.
+        if (this.cp && r.alive) { r.phase = 'dumped'; r.t = 0; }
       }
+      return;
     }
+    if (r.phase === 'dumped' && r.t >= PK_DUMP) this._cpAttackBegin(r);
   },
 
   _cpBucketCounting(r) { return r.attack === 'bucket' && r.phase === 'fill' && r.t >= r.fill - CP_COUNT; },
