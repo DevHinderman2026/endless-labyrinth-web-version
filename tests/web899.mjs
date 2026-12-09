@@ -1,6 +1,7 @@
 // Web 8.9.9 (Russell, 9 December 2026): the wizard hit early in his chant stays, his aura still playing,
 // until his bolt strikes; then he goes, and reappears elsewhere one second later. A hit at the height
-// still breaks the spell, and every hit counts as one. Run: serve the site folder, then
+// still breaks the spell. (8.9.10) A first hit at the height counts as three; after a mistake every hit counts
+// as one. Ultimate's final round needs 100. Run: serve the site folder, then
 //   node --import ./tests/github-stub.mjs tests/web899.mjs http://localhost:8790
 // (CHROME=/path/to/chrome uses that browser.) It cannot hear: it checks what plays and what the game does.
 
@@ -61,7 +62,7 @@ const r = await page.evaluate(async () => {
   for (let i = 0; i < 200 && !f.cast; i++) await frames(1 / 30);
   for (let i = 0; i < 200 && f.cast && f.cast.t > 0.6; i++) await frames(1 / 30);
   played.length = 0; h0 = f.hits; face(f.pos); g.input('space');
-  out.peak = f.hits === h0 + 1 && !f.cast && f.hidden === 1.5 && played.some((n) => /glass_smash/.test(n));
+  out.peak = f.hits === h0 + 3 && !f.cast && f.hidden === 1.5 && played.some((n) => /glass_smash/.test(n));
   // Early, then at the height of the same chant: one hit each, and the height still shatters the spell.
   for (let i = 0; i < 200 && (f.hidden > 0 || !f.cast); i++) await frames(1 / 30);
   await frames(0.4);
@@ -74,6 +75,8 @@ const r = await page.evaluate(async () => {
   for (let i = 0; i < 200 && f.hidden > 0; i++) await frames(1 / 30);
   if (!f.cast && f.castIn > 0.3) { h0 = f.hits; face(f.pos); g.input('space'); out.between = f.hits === h0 + 1 && f.hidden === 1.5; }
   else out.between = 'skipped';
+  const m = await import('./js/modes/ultimate.js');
+  out.final = m.FINAL_HITS;
   return out;
 });
 check(r.chanting, 'a chant is under way, before its height');
@@ -83,9 +86,10 @@ check(r.again, 'hit again before the height: one more hit, still there');
 check(r.goneAtBolt, 'when the bolt strikes he goes, for one second');
 check(r.auraOffAtBolt, 'his aura stops with the bolt');
 check(r.back, 'he reappears elsewhere one second later');
-check(r.peak, 'a first hit at the height shatters the spell and counts as one');
+check(r.peak, 'a first hit at the height shatters the spell and counts as three');
 check(r.earlyThenPeak, 'early then at the height of the same chant: one hit each, and the spell still shatters');
 check(r.between === true || r.between === 'skipped', 'a hit between chants still vanishes him at once' + (r.between === 'skipped' ? ' (not reached)' : ''));
+check(r.final === 100, 'Ultimate final round needs 100 hits: ' + r.final);
 check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
 process.exit(failures ? 1 : 0);

@@ -99,7 +99,7 @@ export const RUN_LAST_WORLD = 20;
 // FINAL_RIDE; no potions. Every hit is worth FINAL_HIT_POINTS times your multiplier, and beating him
 // FINAL_WIN_POINTS times it. The run then ends: in triumph, or with your health.
 // Not in Chaos's worlds (they end with the chaos clock).
-export const FINAL_HITS = 50;                   // (8.4.41, Russell: 50; 20 in 8.4.38 to 8.4.40)
+export const FINAL_HITS = 100;                  // (8.9.10, Russell: 100, with a first hit at the height worth three; 50 from 8.4.41, 20 in 8.4.38 to 8.4.40)
 export const FINAL_SPEED = 5.25;                // (Wizard Mode's top speed, WZ_SPEED_MAX)
 export const FINAL_RIDES = [3, 6];
 export const FINAL_BOLT = 25;
