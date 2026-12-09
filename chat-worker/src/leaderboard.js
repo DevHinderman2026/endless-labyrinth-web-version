@@ -92,13 +92,15 @@ const SCHEMA = [
 
 const ORDER = {
   chaos: 'points DESC, seconds ASC, t ASC, id ASC',
-  daily: 'medal DESC, finished DESC, CASE WHEN finished = 1 THEN seconds ELSE lives END ASC, t ASC, id ASC',
+  // (8.9.7, Russell, 9 December 2026) On a day to last, the beasts brought down (a Hunt day's, kept in
+  // points; 0 on every other day) come before lives lost: more is better.
+  daily: 'medal DESC, finished DESC, CASE WHEN finished = 1 THEN seconds ELSE -points END ASC, CASE WHEN finished = 1 THEN 0 ELSE lives END ASC, t ASC, id ASC',
   event: 'points DESC, t ASC, id ASC',
 };
 // What ranks an entry, best first (the earlier entry wins a tie, so a new score must be strictly better).
 const RANK = {
   chaos: (e) => [-e.points, e.seconds],
-  daily: (e) => [-e.medal, -e.finished, e.finished ? e.seconds : e.lives],
+  daily: (e) => [-e.medal, -e.finished, e.finished ? e.seconds : -(e.points || 0), e.finished ? 0 : e.lives],
   event: (e) => [-e.points],
 };
 export function better(board, a, b) {
@@ -285,6 +287,10 @@ export class Boards {
     if (board === 'daily') {
       if (!isDay(r.day) || !MEDALS.includes(r.medal) || !r.medal || typeof r.finished !== 'boolean' || !whole(r.lives_lost)) return bad;
       if (r.lives_lost > LIMITS.DAILY_LIVES_MAX) return odd;
+      // (8.9.7) A Hunt day's beasts brought down: optional; at most one a second (each takes three shots
+      // and comes two seconds after the last).
+      if (r.downs !== undefined && (!whole(r.downs) || r.finished)) return bad;
+      if (r.downs > r.seconds) return odd;
       if (r.finished && r.seconds < LIMITS.DAILY_FINISH_MIN_SECONDS) return odd;
       if (!r.finished) {
         if (r.seconds < LIMITS.DAILY_LAST_MIN_SECONDS) return odd;
@@ -357,7 +363,7 @@ export class Boards {
     }
     const entry = {
       dev: dev ? 1 : 0, name: dev ? LB_DEV_NAME : nameFor(dh), tag,
-      points: board === 'daily' ? 0 : result.points,
+      points: board === 'daily' ? (Number(result.downs) || 0) : result.points,
       medal: board === 'chaos' ? 0 : Math.max(0, MEDALS.indexOf(result.medal)),
       seconds: result.seconds,
       lives: board === 'daily' ? result.lives_lost : 0,
@@ -389,7 +395,10 @@ export class Boards {
   _public(board, r, place, extra = false) {
     const out = { place, name: r.name };
     if (board === 'chaos') Object.assign(out, { points: r.points, seconds: r.seconds });
-    else if (board === 'daily') Object.assign(out, { medal: MEDALS[r.medal] || null, seconds: r.seconds, lives_lost: r.lives, finished: !!r.finished });
+    else if (board === 'daily') {
+      Object.assign(out, { medal: MEDALS[r.medal] || null, seconds: r.seconds, lives_lost: r.lives, finished: !!r.finished });
+      if (r.points) out.downs = r.points;           // (8.9.7) a Hunt day's beasts brought down
+    }
     else Object.assign(out, { points: r.points, medal: MEDALS[r.medal] || null, seconds: r.seconds });
     out.dev = r.dev ? 1 : 0;
     if (extra) { out.tag = r.tag; out.candidate = !r.dev; }       // a closed week, for the Event Maker

@@ -98,6 +98,8 @@ export const mixin = {
     const lasting = !!(ch.survive || (ch.kind === 'mission' && !ch.finishing));
     const seconds = lasting ? Math.round(ch.survive ? ch.n * 60 : Number(ch.limit) || d.secs) : Math.round(d.secs);
     const result = { day: ch.day, medal: ['', 'bronze', 'silver', 'gold'][medal], seconds: Math.max(0, seconds), lives_lost: Math.max(0, Math.floor(d.mistakes || 0)), finished: !lasting };
+    // (8.9.7, Russell: beasts brought down break ties on a Hunt day.)
+    if (ch.mission === 'hunt') result.downs = Math.max(0, Math.floor(Number(d.downs) || 0));
     lb.finishRun(run, result, this.scores.settings).catch(() => {});
   },
 

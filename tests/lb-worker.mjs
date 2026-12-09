@@ -444,6 +444,17 @@ async function signedEvent(fields, seed = TEST_SEED) {
   V.room.boards.lastPrune = 0;
   b = (await V.get(`/lb/daily?day=${day}`)).body;
   check(b.entries.length === 1 && b.entries[0].medal === 'silver', 'and stays on the board');
+  // Beasts brought down break ties on a Hunt day: more first, then fewer lives lost.
+  const H = makeChat({ start: at + HOUR });
+  const hunt = (medal, lives, downs) => ({ day, medal, seconds: 90, lives_lost: lives, finished: false, downs });
+  await score(H, A, 'daily', hunt('silver', 1, 12), { start: { day } });
+  await score(H, B, 'daily', hunt('silver', 1, 20), { start: { day } });
+  await score(H, C, 'daily', hunt('silver', 0, 20), { start: { day }, opts: { ip: '198.51.100.8' } });
+  b = (await H.get(`/lb/daily?day=${day}`)).body;
+  check(b.entries.map((e) => `${e.downs}/${e.lives_lost}`).join() === '20/0,20/1,12/1', `a Hunt day ranks the same medal by more beasts, then fewer lives: ${b.entries.map((e) => `${e.downs}/${e.lives_lost}`).join()}`);
+  check((await score(H, A, 'daily', hunt('silver', 1, 30), { start: { day } })).improved === true, 'more beasts with the same medal is better');
+  check((await score(H, A, 'daily', hunt('silver', 1, 200), { start: { day } })).why === 'implausible', 'more beasts than seconds is impossible');
+  check((await score(H, A, 'daily', { ...hunt('gold', 0, 5), finished: true, seconds: 60 }, { start: { day } })).why === 'result', 'a finished try has no beasts count');
 }
 
 check(better('chaos', { points: 2, seconds: 9 }, { points: 1, seconds: 1 }) && !better('chaos', { points: 1, seconds: 5 }, { points: 1, seconds: 5 }), 'a tie is not better: the earlier entry keeps its place');

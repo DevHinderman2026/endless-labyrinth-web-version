@@ -226,6 +226,7 @@ function entryOf(e, i) {
     place: int(e.place) || i + 1, name: e.dev ? DEV_LABEL : String(e.name || 'A player'), dev: !!e.dev,
     points: int(e.points), seconds: int(e.seconds), medal: typeof e.medal === 'string' ? e.medal : null,
     lives_lost: int(e.lives_lost), finished: e.finished !== false, id: e.id ?? null, tag: e.tag || null, levels: int(e.levels),
+    downs: int(e.downs),
   };
 }
 function boardOf(out) {
@@ -262,7 +263,9 @@ export function timeWords(s) {
 export function entryWords(e, kind) {
   if (kind === 'daily') {
     const medal = e.medal ? e.medal.charAt(0).toUpperCase() + e.medal.slice(1) : 'No medal';
-    if (!e.finished) return `${medal}, lasted ${timeWords(e.seconds)}, ${e.lives_lost === 1 ? '1 life lost' : `${e.lives_lost || 0} lives lost`}`;
+    // (8.9.7) A Hunt day: the beasts brought down, which rank before lives lost.
+    const downs = e.downs ? `, ${e.downs} ${e.downs === 1 ? 'beast' : 'beasts'} brought down` : '';
+    if (!e.finished) return `${medal}, lasted ${timeWords(e.seconds)}${downs}, ${e.lives_lost === 1 ? '1 life lost' : `${e.lives_lost || 0} lives lost`}`;
     return `${medal}, in ${timeWords(e.seconds)}`;
   }
   const p = pts(e.points || 0);
