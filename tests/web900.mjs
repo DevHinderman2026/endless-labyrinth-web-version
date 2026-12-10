@@ -425,17 +425,17 @@ r = await page.evaluate(() => {
   T.stepOnto(a, x.car.pos);
   const sub = u.sub;
   out.in = [u.place, g.mode && g.mode.gestureMode ? g.mode.gestureMode(g) : null, sub.len >= 800 && sub.len <= 1200];
-  sub.things = []; sub.spawned = 1e9;
-  g.input('accel_on'); T.frames(60);
+  sub.things = []; sub.spawnAt = 1e9;
+  g.input('accel_on'); T.frames(100);     // (9.0.10) past Driving's three seconds of grace
   out.speed = sub.speed > 20;
   // A car your way, ahead in your lane: the attack shoots it, with your own ammo.
   const ammo = u.ammo; const pts = u.points;
-  sub.things.push({ n: 99, oncoming: false, lane: sub.lane, pos: sub.dist + 60, speed: 0, track: 9, voice: null });
+  sub.things.push({ n: 99, oncoming: false, lane: sub.lane, pos: sub.dist + 60, speed: 0, trackScale: 9, trackTimer: 9, voice: null });
   g.input('space');
   out.shot = [u.ammo - ammo, u.points - pts, sub.things.length];
   // A crash costs health and stops you dead.
   const hp = u.hp;
-  sub.things.push({ n: 100, oncoming: true, lane: sub.lane, pos: sub.dist + 2, speed: 0, track: 9, voice: null });
+  sub.things.push({ n: 100, oncoming: true, lane: sub.lane, pos: sub.dist + 2, speed: 0, trackScale: 9, trackTimer: 9, voice: null });
   T.frames(2);
   out.crash = [hp - u.hp, sub.speed < 5];
   g.input('accel_on'); T.frames(30); g.input('left'); g.input('left'); g.input('left');
@@ -446,7 +446,7 @@ r = await page.evaluate(() => {
   out.end = [u.points - p2, u.place, u.area.kind, ['edge', 'road', 'cave'].includes(u.area.kind), u.safe > 2];
   // A second drive in the same world pays nothing.
   T.stepOnto(a, x.car.pos);
-  const p3 = u.points; u.sub.things = []; u.sub.spawned = 1e9; g.input('accel_on');
+  const p3 = u.points; u.sub.things = []; u.sub.spawnAt = 1e9; g.input('accel_on');
   for (let i = 0; i < 4000 && u.sub; i++) T.frames(1);
   out.again = u.points - p3;
   return out;
