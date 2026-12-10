@@ -198,7 +198,7 @@ const w1 = await page.evaluate(async () => {
   out.dead = { state: g.state, said: t.said[t.said.length - 1], spatial: a.spatial, loops: t.loops() };
   return out;
 });
-check(w1.state === 'ultimate' && w1.chaos && w1.spatial && w1.len >= 60 && w1.len <= 130, 'a world stage: a world of Ultimate Mode, one to two minutes long (8.4.39), with a moment to fade: ' + Math.round(w1.len));
+check(w1.state === 'ultimate' && w1.chaos && w1.spatial && w1.len >= 120 && w1.len <= 190, 'a world stage: a world of Ultimate Mode, two to three minutes long (9.0.4; one to two from 8.4.39), with a moment to fade: ' + Math.round(w1.len));
 check(w1.credits === 0 && w1.cases.length >= 2 && w1.cases.length <= 3 && w1.cases.every((v) => [10, 15, 20].includes(v)), '(8.4.32) its credits: 2 or 3, every one a chaos time credit (10, 15 or 20, halved) in a glass case: ' + JSON.stringify(w1.cases));
 check(w1.consts[0] && w1.consts[1] && w1.enemies > 0, 'Ultimate\'s enemies and buses come along unchanged: ' + JSON.stringify([w1.enemies, w1.busAt]));
 check(w1.ticks > 0.9, 'the chaos clock runs in a world');

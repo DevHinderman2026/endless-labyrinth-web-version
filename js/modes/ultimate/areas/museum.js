@@ -135,6 +135,9 @@ const tuneName = (i) => `ua_tune_${i}`;
 
 export default {
   kind: 'museum',
+
+  // (9.0.4) Its main goal done: the compass and the report no longer lead you here this world.
+  finished(g, a) { return g.ut.paid.has(`museum:${a.id}:soul`); },
   makeSounds() { if (typeof fetch === 'function' && typeof window !== 'undefined') loadLines(); },
 
   setup(g, a) {

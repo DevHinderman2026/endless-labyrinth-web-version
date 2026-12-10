@@ -65,8 +65,8 @@
    "bytes": 10249036
   },
   "story-voice": {
-   "file": "story-voice-2ed649cd00.elpack",
-   "bytes": 5774182
+   "file": "story-voice-4625f3006f.elpack",
+   "bytes": 5775019
   },
   "edge": {
    "file": "edge-4c98217e17.elpack",
@@ -123,6 +123,10 @@
   "voice-bella4": {
    "file": "voice-bella4-bd10dd28d5.elpack",
    "bytes": 1642221
+  },
+  "voice-bella5": {
+   "file": "voice-bella5-bcf08df8fc.elpack",
+   "bytes": 431987
   }
  }
 }

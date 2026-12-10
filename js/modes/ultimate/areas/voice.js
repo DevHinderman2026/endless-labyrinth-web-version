@@ -54,6 +54,9 @@ export const VOICE_STEP_GAIN = 0.9;
 export default {
   kind: 'voice',
 
+  // (9.0.4) Its main goal done: the compass and the report no longer lead you here this world.
+  finished(g, a) { return !!a.x.silent; },
+
   setup(g, a, air) {
     // Its air: an event background no safe zone of this world has, in the battle arena's echo.
     const stem = air.backgrounds.length ? air.pick(air.backgrounds) : null;

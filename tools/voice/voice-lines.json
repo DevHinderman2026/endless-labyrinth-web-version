@@ -20301,6 +20301,421 @@
 "from": [
 "words on their own"
 ]
+},
+{
+"name": "vb_u94_1",
+"kind": "line",
+"end": 0,
+"text": "Nearest",
+"from": [
+"js/modes/ultimate.js:3251",
+"words on their own"
+]
+},
+{
+"name": "vb_u94_2",
+"kind": "line",
+"end": 0,
+"text": "Compass on. A road area",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_3",
+"kind": "line",
+"end": 0,
+"text": "A road area is",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_4",
+"kind": "line",
+"end": 1,
+"text": "A road area is here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_5",
+"kind": "line",
+"end": 1,
+"text": "No way to a road area from here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_6",
+"kind": "line",
+"end": 0,
+"text": "Nearest: a road area",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_7",
+"kind": "line",
+"end": 0,
+"text": "Compass on. A cave mouth",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_8",
+"kind": "line",
+"end": 0,
+"text": "A cave mouth is",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_9",
+"kind": "line",
+"end": 1,
+"text": "A cave mouth is here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_10",
+"kind": "line",
+"end": 1,
+"text": "No way to a cave mouth from here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_11",
+"kind": "line",
+"end": 0,
+"text": "Nearest: a cave mouth",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_12",
+"kind": "line",
+"end": 0,
+"text": "Compass on. An abyss",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_13",
+"kind": "line",
+"end": 0,
+"text": "An abyss is",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_14",
+"kind": "line",
+"end": 1,
+"text": "An abyss is here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_15",
+"kind": "line",
+"end": 1,
+"text": "No way to an abyss from here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_16",
+"kind": "line",
+"end": 0,
+"text": "Nearest: an abyss",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_17",
+"kind": "line",
+"end": 0,
+"text": "Compass on. The edge",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_18",
+"kind": "line",
+"end": 0,
+"text": "The edge is",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_19",
+"kind": "line",
+"end": 1,
+"text": "The edge is here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_20",
+"kind": "line",
+"end": 1,
+"text": "No way to the edge from here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_21",
+"kind": "line",
+"end": 0,
+"text": "Nearest: the edge",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_22",
+"kind": "line",
+"end": 0,
+"text": "Compass on. A museum",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_23",
+"kind": "line",
+"end": 0,
+"text": "A museum is",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_24",
+"kind": "line",
+"end": 1,
+"text": "A museum is here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_25",
+"kind": "line",
+"end": 1,
+"text": "No way to a museum from here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_26",
+"kind": "line",
+"end": 0,
+"text": "Nearest: a museum",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_27",
+"kind": "line",
+"end": 0,
+"text": "Compass on. A water park",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_28",
+"kind": "line",
+"end": 0,
+"text": "A water park is",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_29",
+"kind": "line",
+"end": 1,
+"text": "A water park is here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_30",
+"kind": "line",
+"end": 1,
+"text": "No way to a water park from here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_31",
+"kind": "line",
+"end": 0,
+"text": "Nearest: a water park",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_32",
+"kind": "line",
+"end": 0,
+"text": "Compass on. A cursed park",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_33",
+"kind": "line",
+"end": 0,
+"text": "A cursed park is",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_34",
+"kind": "line",
+"end": 1,
+"text": "A cursed park is here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_35",
+"kind": "line",
+"end": 1,
+"text": "No way to a cursed park from here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_36",
+"kind": "line",
+"end": 0,
+"text": "Nearest: a cursed park",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_37",
+"kind": "line",
+"end": 0,
+"text": "Compass on. A toy room",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_38",
+"kind": "line",
+"end": 0,
+"text": "A toy room is",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_39",
+"kind": "line",
+"end": 1,
+"text": "A toy room is here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_40",
+"kind": "line",
+"end": 1,
+"text": "No way to a toy room from here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_41",
+"kind": "line",
+"end": 0,
+"text": "Nearest: a toy room",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_42",
+"kind": "line",
+"end": 0,
+"text": "Compass on. A voice area",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_43",
+"kind": "line",
+"end": 0,
+"text": "A voice area is",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_44",
+"kind": "line",
+"end": 1,
+"text": "A voice area is here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_45",
+"kind": "line",
+"end": 1,
+"text": "No way to a voice area from here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u94_46",
+"kind": "line",
+"end": 0,
+"text": "Nearest: a voice area",
+"from": [
+"js/modes/ultimate.js compass"
+]
 }
 ],
 "guide": [

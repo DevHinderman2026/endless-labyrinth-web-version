@@ -51,6 +51,9 @@ const lenOf = (g, name) => {
 export default {
   kind: 'toys',
 
+  // (9.0.4) Its main goal done: the compass and the report no longer lead you here this world.
+  finished(g, a) { return !!a.x.boxes && a.x.boxes.every((b) => b.solved); },
+
   setup(g, a) {
     a.ambience = g.audio.has(TM_AMBIENCE) ? TM_AMBIENCE : null;
     a.room = 'battle'; a.stretch = 1.4;

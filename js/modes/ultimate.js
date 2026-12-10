@@ -44,7 +44,7 @@
 // the five old kinds come nine new ones: a road (Driving), a volcanic cave, an abyss,
 // the Edge, a museum, a water park, the Cursed Park's rides, a toy room (Toy Memory)
 // and a voice area (Find the Voice); the wizard stays the final round. A world holds
-// 8 to 12 areas (ultimate/kinds.js) and lasts two to four minutes; a run is fifteen
+// 8 to 12 areas (ultimate/kinds.js) and lasts three to five minutes (9.0.4); a run is fifteen
 // minutes, with the same climb of danger stretched over it. Every new danger costs
 // what any hit costs. Everything in the new areas pays once a world; only enemies and
 // cursed rides keep paying. Water slides are in water park areas only. The clocks
@@ -97,8 +97,11 @@ export const BOARD = 'ultimate';
 // Web 9.0.0 (Russell, 9 December 2026): with every mode's areas in a world, two to four minutes in
 // Ultimate Mode (about four to seven worlds a run). Chaos's worlds keep a minute to two: the two modes
 // have their own lengths now (until 9.0.0 both read WORLD_SECONDS, [60, 120]).
-export const WORLD_SECONDS = [120, 240];
-export const CHAOS_WORLD_SECONDS = [60, 120];
+// Web 9.0.4 (Russell, 10 December 2026): too little time to find the areas from the other modes: three to
+// five minutes in Ultimate Mode (about three or four worlds in the fifteen minutes, which stay), two to three
+// in a Chaos world; and the compass now leads to the nearest area not yet finished (_utRouteTarget).
+export const WORLD_SECONDS = [180, 300];
+export const CHAOS_WORLD_SECONDS = [120, 180];
 // The run's clock (8.4.35, Russell): ten minutes, counting down whatever you pick up (nothing adds to
 // it; he chose a plain countdown). Its time left is said every three minutes, then every minute from
 // four minutes left, with Battle's countdown beep every second over the last fifteen; then "Time up."
@@ -1156,7 +1159,7 @@ const mixin = {
     const u = this.ut;
     u.worldNo += 1;
     // (9.0.0, Russell) A Chaos world is a small world: three or four areas of any kind, a safe zone among
-    // them, a minute to two long. A world of Ultimate Mode: 8 to 12 areas, two to four minutes.
+    // them, two to three minutes long (9.0.4). A world of Ultimate Mode: 8 to 12 areas, three to five minutes.
     // (utKinds: the tests' worlds, made of exactly the kinds they name; utOnly: of those kinds alone, at random.)
     const only = this.utOnly || null;
     u.world = this.utKinds ? makeWorld({ kinds: this.utKinds }) : u.chaos ? makeWorld({ areas: randint(AREAS_CHAOS[0], AREAS_CHAOS[1]), fighting: 0, only }) : makeWorld({ only });
@@ -3231,13 +3234,21 @@ const mixin = {
     if (u.chaos) {
       // In chaos: no points of the world's own, the chaos clock and the run's points instead.
       const pts = (this.chaosPoints || 0) + (this.islandPoints || 0);
-      this.tts.speak(`${u.hp} health. ${u.ammo} ${plural(u.ammo, 'shot')}. ${u.items} ${plural(u.items, 'item')}.${this._clockTail()} ${pts} points total. Facing ${this._utFacingWord()}.`, { interrupt: true });
+      this.tts.speak(`${u.hp} health. ${u.ammo} ${plural(u.ammo, 'shot')}. ${u.items} ${plural(u.items, 'item')}.${this._clockTail()} ${pts} points total.${this._utNearestWords()} Facing ${this._utFacingWord()}.`, { interrupt: true });
       return;
     }
     // (Shots, then items: what the attack has to work with, wherever you are.)
     // Last, the way you face, as one of eight words (web 4.0.0: you can stop at any angle).
     // (8.4.35) Then the run's time left.
-    this.tts.speak(`${u.hp} health. ${u.points} ${plural(u.points, 'point')}. ${u.ammo} ${plural(u.ammo, 'shot')}. ${u.items} ${plural(u.items, 'item')}. ${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left. Facing ${this._utFacingWord()}.`, { interrupt: true });
+    this.tts.speak(`${u.hp} health. ${u.points} ${plural(u.points, 'point')}. ${u.ammo} ${plural(u.ammo, 'shot')}. ${u.items} ${plural(u.items, 'item')}. ${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left.${this._utNearestWords()} Facing ${this._utFacingWord()}.`, { interrupt: true });
+  },
+
+  // (9.0.4, Russell: "Report names the nearest") The nearest area from another mode not yet finished in
+  // this world, and how far by the walking route: " Nearest: a museum, 40 steps." ('' when none, or in a
+  // place of an area's own.)
+  _utNearestWords() {
+    const n = this._uaNearestUnfinished();
+    return n ? ` Nearest: ${KIND_NAMES[n.area.kind][0]}, ${n.path.length} ${plural(n.path.length, 'step')}.` : '';
   },
 
   // The way you face, to the nearest of eight.
@@ -3272,6 +3283,7 @@ const mixin = {
     // The goal and how far, and nothing more (Russell, 21 Nov: "Goal and steps only").
     const goal = this._utCompassGoal();
     c.goal = goal.name;
+    c.goalArea = this._utRouteTarget().area || null;     // (9.0.4)
     this.tts.speak(`Compass on. ${goal.words}`, { interrupt: true });
   },
 
@@ -3280,7 +3292,7 @@ const mixin = {
     if (!u.compass.on) return;
     this._utCompassThaw();
     u.compass.on = false;
-    u.compass.goal = null;
+    u.compass.goal = null; u.compass.goalArea = null;
     if (!quiet) this.tts.speak('Compass off.', { interrupt: true });
   },
 
@@ -3357,6 +3369,7 @@ const mixin = {
   // way up end with their rides: the compass goes off as you board.)
   _utGuideArrived() {
     const c = this.ut.compass;
+    if (c.goalArea) return this.ut.area === c.goalArea && this.ut.place === 'world';     // (9.0.4) an area from another mode
     if (c.goal === 'the safe zone') return this._utInSafeZone();
     if (c.goal === 'the way out') return !this._utInSafeZone();
     return false;
@@ -3369,15 +3382,16 @@ const mixin = {
     const u = this.ut; const c = u.compass;
     if (u.place === 'ride' || u.place === 'slide' || u.place === 'bus' || u.sub) { this._utCompassOff(true); return; }
     if (this._utGuideArrived()) {
-      this.tts.speak(c.goal === 'the way out' ? 'Out of the safe zone. Compass off.' : 'You are in the safe zone. Compass off.', { interrupt: true });
+      const there = c.goalArea && KIND_NAMES[c.goalArea.kind] ? `You are ${KIND_NAMES[c.goalArea.kind][1]}.` : null;
+      this.tts.speak(there ? `${there} Compass off.` : c.goal === 'the way out' ? 'Out of the safe zone. Compass off.' : 'You are in the safe zone. Compass off.', { interrupt: true });
       this._utCompassOff(true);
       return;
     }
     // The goal can change on the way: a bus pulls up for you, or leaves.
     if (u.place === 'world') {
-      const now = this._utRouteTarget().name;
-      if (now !== c.goal) {
-        c.goal = now;
+      const t = this._utRouteTarget();
+      if (t.name !== c.goal) {
+        c.goal = t.name; c.goalArea = t.area || null;
         this.tts.speak(this._utCompassGoal().words, { interrupt: true });
       }
     }
@@ -3406,10 +3420,18 @@ const mixin = {
 
   // Where the compass leads: a waiting bus; from inside a safe zone, the way out
   // of it; otherwise the nearest safe zone. (On the seabed, the way up: below.)
+  // (9.0.4, Russell, 10 December 2026: "By your health") Unless your health is low (the Health low warning
+  // has sounded and no potion or gift has lifted it), the nearest area from another mode whose main goal
+  // is not yet done in this world, by the walking route ("A museum, 40 steps."); a safe zone once your
+  // health is low, or once every such area is finished. A waiting bus still comes first.
   _utRouteTarget() {
     const u = this.ut;
     const bus = this._utBusWaiting();
     if (bus) return { name: 'the bus', isGoal: null, goalCell: cellOf(bus.pos) };
+    if (!u.lowWarned) {
+      const n = this._uaNearestUnfinished();
+      if (n) { const ar = n.area; return { name: KIND_NAMES[ar.kind][0], isGoal: (a) => a === ar, goalCell: null, area: ar }; }
+    }
     if (this._utInSafeZone()) { const here = u.area; return { name: 'the way out', isGoal: (a) => a !== here, goalCell: null }; }
     return { name: 'the safe zone', isGoal: (a) => a.kind === 'event', goalCell: null };
   },

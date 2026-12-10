@@ -316,7 +316,7 @@ const ult = await page.evaluate(async () => {
   // ---- the world's length, and the countdown
   const lens = [];
   for (let i = 0; i < 60; i++) { u.worldTime = 0.01; g.updateUltimateMode(0.02); calm(); lens.push(u.worldLen); if (i % 10 === 9) await new Promise((r) => setTimeout(r, 200)); }
-  out.lens = { min: Math.min(...lens), max: Math.max(...lens), under150: lens.filter((x) => x < 150).length, over270: lens.filter((x) => x > 210).length };     // (9.0.0: the low and high ends of two to four minutes; names kept. 8.4.39: of one to two minutes)
+  out.lens = { min: Math.min(...lens), max: Math.max(...lens), under150: lens.filter((x) => x < 210).length, over270: lens.filter((x) => x > 270).length };     // (9.0.4: the low and high ends of three to five minutes)     // (9.0.0: the low and high ends of two to four minutes; names kept. 8.4.39: of one to two minutes)
   calm();
   L.played.length = 0;
   u.worldTime = 5.5;
@@ -368,7 +368,7 @@ const ult = await page.evaluate(async () => {
   u.safe = 999;
   return out;
 });
-check(String(ult.WORLD_SECONDS) === '120,240' && ult.lens.min >= 120 && ult.lens.max <= 240 && ult.lens.under150 > 0 && ult.lens.over270 > 0, 'Ultimate: a world lasts a random two to four minutes (9.0.0; one to two from 8.4.39): ' + JSON.stringify(ult.lens));
+check(String(ult.WORLD_SECONDS) === '180,300' && ult.lens.min >= 180 && ult.lens.max <= 300 && ult.lens.under150 > 0 && ult.lens.over270 > 0, 'Ultimate: a world lasts a random three to five minutes (9.0.4; two to four from 9.0.0; one to two from 8.4.39): ' + JSON.stringify(ult.lens));
 check(ult.beeps === 5 && ult.regenerated, `the five countdown beeps before a new world: ${ult.beeps}`);
 check(ult.air && ult.air.placed === 1 && (ult.air.orig === 1 || ult.air.wide === 2), 'an area\'s air: the placed copy is one channel, the wide copy inside keeps both: ' + JSON.stringify(ult.air));
 check(ult.placedCount > 0 && ult.placedStereo.length === 0, `every placed sound in the world plays one channel (${ult.placedCount} placed): ` + JSON.stringify(ult.placedStereo));

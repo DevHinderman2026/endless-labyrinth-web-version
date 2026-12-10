@@ -68,7 +68,7 @@ const worldBeepsLate = clock.beeps.filter((b) => b[0] === 'countdown_high' && b[
 check(worldBeepsLate.length === 0, `no world's own count in the run's last twenty seconds (${worldBeepsLate.length})`);
 const lens = clock.worldLens.map((x) => x[1]);
 const ordinary = clock.worldLens.filter(([left, len]) => left - len >= 20).map((x) => x[1]);
-check(ordinary.length >= 2 && ordinary.every((l) => l >= 120 && l <= 240), `(9.0.0) worlds last two to four minutes (${clock.worldLens.length + 1} worlds in the run: ${lens.join(', ')})`);
+check(ordinary.length >= 2 && ordinary.every((l) => l >= 180 && l <= 300), `(9.0.4) worlds last three to five minutes (${clock.worldLens.length + 1} worlds in the run: ${lens.join(', ')})`);
 check(clock.worldLens.every(([left, len]) => left - len >= 20 || len >= left), 'a world that would end in the last twenty seconds lasts to the run\'s end');
 
 // The score is on the board while the run goes on, the game over still says "New high score",

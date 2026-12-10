@@ -71,6 +71,9 @@ const mainOf = (face) => MAIN[((Math.round(face / (Math.PI / 2)) % 4) + 4) % 4];
 export default {
   kind: 'edge',
 
+  // (9.0.4) Its main goal done: the compass and the report no longer lead you here this world.
+  finished(g, a) { return g.ut.paid.has(`edge:${a.id}`); },
+
   setup(g, a) {
     a.ambience = aliasRecording(g.audio, AB_BACKGROUND, `event_amb_file_${AB_BACKGROUND}`);
     a.room = null;

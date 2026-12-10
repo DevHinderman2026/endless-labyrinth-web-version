@@ -378,6 +378,13 @@ for (const t of EXPANSIONS) items.push(t);
     frag(`Nearby: ${t},`); frag(`${t},`); frag(`Nearby: ${t}, right here.`); frag(`${t}, right here.`); frag(`${t}, right here;`);
   }
   frag('The buzzer is'); frag('The buzzer is here.'); frag('Compass not available here.');
+  // (9.0.4) The compass and the report lead to the nearest area from another mode not yet finished:
+  // "Compass on. A museum, 20 steps.", "A museum is 20 steps away, starting north, ...", "No way to a museum
+  // from here.", the report's "Nearest: a museum, 20 steps." (js/modes/ultimate.js _utRouteTarget, _utNearestWords).
+  for (const a of Object.keys(NEW_AREAS)) {
+    frag(`Compass on. ${cap(a)},`); frag(`${cap(a)},`); frag(`${cap(a)} is`); frag(`${cap(a)} is here.`);
+    frag(`No way to ${a} from here.`); frag(`Nearest: ${a},`);
+  }
   for (const steps of ['steps', 'step']) {
     for (const d of ['north', 'south']) { frag(`${steps} ${d} and`); frag(`${steps} ${d} of here.`); }
     for (const d of ['east', 'west']) frag(`${steps} ${d} of here.`);

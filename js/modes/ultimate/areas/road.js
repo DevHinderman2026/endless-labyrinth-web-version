@@ -46,6 +46,9 @@ export const ROAD_PASS_SECONDS = 3.5;
 export default {
   kind: 'road',
 
+  // (9.0.4) Its main goal done: the compass and the report no longer lead you here this world.
+  finished(g, a) { return g.ut.paid.has(`road:${a.id}:drive`); },
+
   setup(g, a) {
     a.ambience = null;      // no air of its own: the parked car, and the traffic passing
     a.room = null;

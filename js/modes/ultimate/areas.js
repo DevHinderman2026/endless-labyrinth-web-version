@@ -23,7 +23,7 @@
 //
 // (No file here may import js/modes/ultimate.js, which imports this one.)
 
-import { key, posOf } from './world.js';
+import { key, posOf, cellOf, routeToward } from './world.js';
 import { RULES } from '../../sound-rules.js';
 import { ARRIVE_SAFE, choice, shuffle, dist2 } from './areas/common.js';
 import road from './areas/road.js';
@@ -92,6 +92,31 @@ export const areaMixin = {
     const b = now ? AREAS[now.kind] : null; if (b && b.entered) b.entered(this, now, was);
   },
   _uaDangers(a) { const m = AREAS[a.kind]; return m && m.dangers ? m.dangers(this, a) : []; },
+
+  // (9.0.4, Russell, 10 December 2026) The areas of the new kinds whose main goal is not yet done in this
+  // world (each module's `finished`), for the compass and the report to lead you to.
+  _uaUnfinished() {
+    const w = this.ut.world;
+    return w ? w.areas.filter((a) => { const m = AREAS[a.kind]; return !!(m && m.finished && !m.finished(this, a)); }) : [];
+  },
+  // The nearest of them by the walking route, other than the one you stand in: { area, path } or null.
+  // Worked out again only when you move to another square or something is finished.
+  _uaNearestUnfinished() {
+    const u = this.ut;
+    if (!u.world || u.place !== 'world' || u.sub) return null;
+    const left = this._uaUnfinished().filter((a) => a !== u.area);
+    if (!left.length) return null;
+    const from = cellOf(this.playerPos);
+    const k = `${from[0]},${from[1]}|${left.map((a) => a.id).join(',')}`;
+    const m = u.nearMemo;
+    if (m && m.w === u.world && m.k === k) return m.v;
+    const set = new Set(left);
+    const path = routeToward(u.world, from, (a) => set.has(a));
+    let v = null;
+    if (path && path.length) { const end = path[path.length - 1]; v = { area: u.world.areas[u.world.cellArea.get(key(end[0], end[1]))], path }; }
+    u.nearMemo = { w: u.world, k, v };
+    return v;
+  },
 
   // The Edge's chasm, platform and path are not floor (nothing is laid there and no route crosses
   // them), but you can step onto them.

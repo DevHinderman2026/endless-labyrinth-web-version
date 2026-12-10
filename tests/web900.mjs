@@ -101,14 +101,14 @@ const frame = await page.evaluate(() => {
   return out;
 });
 check(frame.state === 'ultimate' && frame.first === 'event' && frame.areas >= 8 && frame.areas <= 12, `a run starts in a safe zone of a world of 8 to 12 areas (${frame.areas}, in ${frame.first})`);
-check(frame.RUN === 900 && frame.WORLD.join() === '120,240' && frame.CHAOS_WORLD.join() === '60,120' && frame.SAY.join() === '720,540,360,240,180,120,60', `a run is fifteen minutes; worlds two to four minutes, a Chaos world one to two; the time left is said at 12, 9, 6, 4, 3, 2 and 1 minutes`);
+check(frame.RUN === 900 && frame.WORLD.join() === '180,300' && frame.CHAOS_WORLD.join() === '120,180' && frame.SAY.join() === '720,540,360,240,180,120,60', `a run is fifteen minutes; (9.0.4) worlds three to five minutes, a Chaos world two to three; the time left is said at 12, 9, 6, 4, 3, 2 and 1 minutes`);
 check(frame.BUS[0].join() === '5,10' && frame.BUS[1].join() === '10,20', 'bus rides: ten to twenty seconds in Ultimate Mode, five to ten in a Chaos world');
 check(frame.easy.join() === '5,5,true,false', `the easy stretch is the first three minutes: a hit costs 5 (${frame.easy})`);
 check(frame.peak[0] === 30 && frame.peak[1] < 30 && frame.peak[2] === 1 && frame.peak[3] === 12 && frame.peak[4] === 7 && frame.peak[5] === 9 && frame.peak[6] === 1.75, `the same peak, stretched: a hit costs 30 at 14:15 (${frame.peak[1]} at ten minutes), the thrower takes 12 hits at fifteen minutes and 7 at nine, nine chasers at once, 75 percent faster (${frame.peak})`);
 check(frame.mult === 2, 'Ultimate Mode keeps its multiplier: times two in the third world');
 check(JSON.stringify(frame.score) === '[[10,0],[20,10]]', `only fighting points count toward a world done well: ${JSON.stringify(frame.score)}`);
 check(frame.worlds.bad.length === 0, 'forty worlds: 8 to 12 areas, two with enemies, one of each new kind at most; later worlds never set you down at the Edge, on a road, at a cave or near a danger; slides only in water parks; pickups only on plain floors; a museum never holds the safe zone\'s own character' + (frame.worlds.bad.length ? ': ' + [...new Set(frame.worlds.bad)].join('; ') : ''));
-check(frame.worlds.lens.every((s) => s >= 120 && s <= 240), `world lengths within two to four minutes: ${frame.worlds.lens.slice(0, 6).map((s) => s.toFixed(0)).join(', ')}`);
+check(frame.worlds.lens.every((s) => s >= 180 && s <= 300), `(9.0.4) world lengths within three to five minutes: ${frame.worlds.lens.slice(0, 6).map((s) => s.toFixed(0)).join(', ')}`);
 check(Object.keys(frame.worlds.kinds).length === 14, `all fourteen kinds occur over forty worlds: ${JSON.stringify(frame.worlds.kinds)}`);
 
 // The sounds the areas name are the modes' own.
@@ -643,6 +643,66 @@ r = await page.evaluate(() => {
 check(r.bad.length === 0, 'the compass names every new kind of area and what is near in it' + (r.bad.length ? ': ' + r.bad.join('; ') : `: ${JSON.stringify(r.near).slice(0, 400)}`));
 check(r.sub && /Compass not available here\./.test(r.subSaid), `no compass in a place of an area's own (a drive): "${r.subSaid}"`);
 
+// ---------------------------------------------------------------- 9.0.4: the compass and the report lead to unfinished areas
+r = await page.evaluate(() => {
+  const g = window.__el.game; const T = window.__t9; const out = {};
+  const said = () => T.said.map((x) => x.t);
+  const a = T.world(['event', 'museum', 'road', 'abyss', 'battle']); const u = g.ut;
+  for (const e of u.enemies) e.hp = 0;
+  u.enemies.length = 0;
+  const kindOf = (k) => u.world.areas.find((x) => x.kind === k);
+  // From a battle area: the compass and the report name the nearest unfinished area, by the walking route.
+  T.put(a, a.floorCells[Math.floor(a.floorCells.length / 2)].map((c) => c * 3)); u.lowWarned = false; u.compass.lock = 0; u.compass.used = 0;
+  let n0 = T.said.length;
+  g.input('compass');
+  const on = said().slice(n0).join(' ');
+  out.on = [on, u.compass.goalArea ? u.compass.goalArea.kind : null];
+  g._utCompassOff(true);
+  n0 = T.said.length; g._utReport(); out.report = said().slice(n0).join(' ');
+  // Low health: the safe zone; health lifted: the areas again.
+  u.lowWarned = true; out.low = g._utRouteTarget().name; u.lowWarned = false;
+  // Each kind's main goal: road (the drive), abyss (every case), museum (the soul).
+  const fin = (k) => T.areas[k].finished(g, kindOf(k));
+  out.before = ['road', 'abyss', 'museum'].map(fin);
+  u.paid.add(`road:${kindOf('road').id}:drive`);
+  for (const c of kindOf('abyss').x.cases) c.smashed = true;
+  out.mid = [fin('road'), fin('abyss'), fin('museum'), g._utRouteTarget().name];
+  u.paid.add(`museum:${kindOf('museum').id}:soul`);
+  out.done = [fin('museum'), g._utRouteTarget().name];
+  n0 = T.said.length; g._utReport(); out.reportDone = said().slice(n0).join(' ');
+  // The other kinds' main goals.
+  const b = T.world(['event', 'edge', 'park', 'toys', 'voice']);
+  const k2 = (k) => g.ut.world.areas.find((x) => x.kind === k);
+  const f2 = (k) => T.areas[k].finished(g, k2(k));
+  out.others0 = ['edge', 'park', 'toys', 'voice'].map(f2);
+  g.ut.paid.add(`edge:${k2('edge').id}`); for (const o of k2('park').x.atts) o.done = true; for (const x of k2('toys').x.boxes) x.solved = true; k2('voice').x.silent = true;
+  out.others1 = ['edge', 'park', 'toys', 'voice'].map(f2);
+  const c = T.world(['event', 'cave', 'cursed']);
+  const k3 = (k) => g.ut.world.areas.find((x) => x.kind === k);
+  out.cc0 = [T.areas.cave.finished(g, k3('cave')), T.areas.cursed.finished(g, k3('cursed'))];
+  g.ut.paid.add(`cave:${k3('cave').id}`); k3('cursed').x.downed = 1;
+  out.cc1 = [T.areas.cave.finished(g, k3('cave')), T.areas.cursed.finished(g, k3('cursed'))];
+  // Arriving: "You are in a museum. Compass off."
+  const d = T.world(['event', 'battle', 'museum']); const v = g.ut;
+  for (const e of v.enemies) e.hp = 0;
+  v.enemies.length = 0;
+  const bt = v.world.areas.find((x) => x.kind === 'battle');
+  T.put(bt, bt.floorCells[Math.floor(bt.floorCells.length / 2)].map((q) => q * 3)); v.lowWarned = false; v.compass.lock = 99;
+  g.input('compass');
+  out.goal = v.compass.goalArea ? v.compass.goalArea.kind : null;
+  n0 = T.said.length;
+  const mu = d; T.put(mu, mu.floorCells[Math.floor(mu.floorCells.length / 2)].map((q) => q * 3));
+  T.frames(3);
+  out.arrived = [said().slice(n0).join(' '), v.compass.on];
+  return out;
+});
+check(/^Compass on\. (A museum|A road area|An abyss), \d+ steps?\./.test(r.on[0]) && ['museum', 'road', 'abyss'].includes(r.on[1]), `(9.0.4) the compass leads to the nearest area from another mode not yet finished: "${r.on[0]}"`);
+check(/ Nearest: (a museum|a road area|an abyss), \d+ steps?\. Facing /.test(r.report), `(9.0.4) the report names the nearest unfinished area: "${r.report}"`);
+check(r.low === 'the safe zone', `(9.0.4) with your health low the compass leads to a safe zone: ${r.low}`);
+check(r.before.join() === 'false,false,false' && r.mid.join() === 'true,true,false,a museum' && r.done.join() === 'true,the safe zone' && !/Nearest:/.test(r.reportDone), `(9.0.4) an area is finished when its main goal is done; when all are, the compass leads to a safe zone and the report names none (${[r.before, r.mid, r.done]})`);
+check(r.others0.join() === 'false,false,false,false' && r.others1.join() === 'true,true,true,true' && r.cc0.join() === 'false,false' && r.cc1.join() === 'true,true', `(9.0.4) the Edge's buzzer, every attraction, every toy box, the third find, the cave's hole and one ride destroyed finish their areas (${[r.others0, r.others1, r.cc0, r.cc1]})`);
+check(r.goal === 'museum' && r.arrived[0] === 'You are in a museum. Compass off.' && r.arrived[1] === false, `(9.0.4) arriving: "${r.arrived[0]}"`);
+
 // ---------------------------------------------------------------- a Chaos world
 r = await page.evaluate(async () => {
   const g = window.__el.game;
@@ -675,7 +735,7 @@ r = await page.evaluate(async () => {
   return out;
 });
 check(r.bad.length === 0 && Object.keys(r.sizes).every((n) => n === '3' || n === '4') && Object.keys(r.starts).join() === 'event', `a Chaos world is three or four areas and begins in its safe zone (${JSON.stringify(r.sizes)})` + (r.bad.length ? ': ' + r.bad.join('; ') : ''));
-check(r.lens.every((s) => s >= 60 && s <= 120) && r.kinds >= 12, `Chaos's worlds stay a minute to two, of any kind of area (${r.kinds} kinds met in thirty)`);
+check(r.lens.every((s) => s >= 120 && s <= 180) && r.kinds >= 12, `(9.0.4) Chaos's worlds last two to three minutes, of any kind of area (${r.kinds} kinds met in thirty)`);
 check(r.pay && r.pay[0] === 20 && r.pay[1] === 10, `no multiplier in a Chaos world, and a new area's reward gives its Chaos time, once a world (${r.pay})`);
 
 // (EL_CAPTURE=file: the lines said in this run are added to that file, as tools/voice/capture.mjs writes them,

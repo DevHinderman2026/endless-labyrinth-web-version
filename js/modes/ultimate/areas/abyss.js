@@ -24,6 +24,9 @@ export const ABYSS_CASE_APART = 18.0;
 export default {
   kind: 'abyss',
 
+  // (9.0.4) Its main goal done: the compass and the report no longer lead you here this world.
+  finished(g, a) { return !!a.x.cases && a.x.cases.every((c) => c.smashed); },
+
   setup(g, a) {
     const u = g.ut;
     a.ambience = aliasRecording(g.audio, AB_BACKGROUND, `event_amb_file_${AB_BACKGROUND}`);

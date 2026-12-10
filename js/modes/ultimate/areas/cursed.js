@@ -69,6 +69,9 @@ const now = () => performance.now() / 1000;
 export default {
   kind: 'cursed',
 
+  // (9.0.4) Its main goal done: the compass and the report no longer lead you here this world.
+  finished(g, a) { return (a.x.downed || 0) >= 1; },     // one ride destroyed
+
   setup(g, a) {
     a.ambience = null;      // no park air at all: only silence
     a.room = CURSED_ROOM; a.stretch = 1.0;     // (9.0.1: it had no room, so no echo)
@@ -178,6 +181,7 @@ export default {
     if (bank.length) { const pool = bank.length > 1 ? bank.filter((n) => n !== x.lastThunder) : bank; x.lastThunder = choice(pool); g._utLater(0.15, x.lastThunder, best.pos, { volume: Math.max(0.6, g._utReach(a, best.pos, 120)), keep: true, ...S }); }
     else g._utLater(0.15, 'explosion', best.pos);
     u.kills += 1;
+    x.downed = (x.downed || 0) + 1;     // (9.0.4)
     g._uaPay(`cursed:${a.id}`, PAY.ride, { fight: true, again: true });
     x.wakeIn.push(uniform(CURSED_RESPAWN[0], CURSED_RESPAWN[1]));
     return true;

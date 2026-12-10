@@ -88,6 +88,9 @@ const now = () => performance.now() / 1000;
 export default {
   kind: 'park',
 
+  // (9.0.4) Its main goal done: the compass and the report no longer lead you here this world.
+  finished(g, a) { return !!a.x.atts && a.x.atts.every((o) => o.done); },
+
   setup(g, a) {
     a.ambience = g.audio.has(PK_BACKGROUND) ? PK_BACKGROUND : null;
     a.room = 'hall'; a.stretch = 1.0; a.airGain = PARK_AIR;

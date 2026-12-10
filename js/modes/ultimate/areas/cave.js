@@ -61,6 +61,9 @@ export const CAVE_IDLE = 'engine_0';
 export default {
   kind: 'cave',
 
+  // (9.0.4) Its main goal done: the compass and the report no longer lead you here this world.
+  finished(g, a) { return g.ut.paid.has(`cave:${a.id}`); },
+
   setup(g, a) {
     a.ambience = g.audio.has(VC_AIR) ? VC_AIR : null;
     a.room = 'lab'; a.stretch = 1.0; a.airGain = 0.8;
