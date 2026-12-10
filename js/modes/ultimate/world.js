@@ -174,31 +174,37 @@ export function makeWorld(opts = {}) {
 // An Edge area: everything inside its rim comes out of the floor. `a.chasm` is the
 // cells you fall from, `a.gravel` the platform and the path (keys), `a.buzzer` the
 // platform's middle cell, `a.pathStart` the path's first cell, beside the rim, and
-// `a.path` its cells in order from the rim to the platform. The path is made from
-// the platform outward: straight for one or two cells, then a quarter turn to one
-// side for one or two, and so on, as the Edge's own ledge.
+// `a.path` its cells in order from the rim to the platform.
+// (9.0.5, Russell, 10 December 2026: "on some generations ... you can't find the buzzer ... you can keep going
+// around the edge" - "look at how the regular edge mode uses its logic".) As in The Edge itself (edge.js
+// ED_DRIFT, 8.0.3), the path leaves from the middle of one side of the rim, `a.pathDoor` being the rim's
+// cell beside its first stone, and goes only forward or sideways, never back: straight for one or two
+// stones, then a quarter turn to one side for one or two, then forward again, never more than
+// EDGE_PLATFORM stones off its line, so its last stretch leads straight onto the platform and the buzzer
+// is always ahead. (Until 9.0.5 it was made from the platform outward and could leave the rim anywhere
+// along a side, up to ten stones off its middle.)
 export function carveEdge(a, floor, r = Math.random) {
   const size = AREA_CELLS - 2 * EDGE_RIM;              // the inner square: 25 cells
   const mid = Math.floor(size / 2);                     // 12
   const lo = mid - EDGE_PLATFORM; const hi = mid + EDGE_PLATFORM;   // the platform: 10 to 14
-  // In the inner square's own cells, for a path coming in from the north side:
-  // from (tx, lo - 1) outward to y = 0.
+  // In the inner square's own cells, for a path coming in from the north side: from (mid, 0), the middle of
+  // the side, to row lo - 1, beside the platform; its columns stay within the platform's, lo to hi.
   const local = [];
-  let x = lo + Math.floor(r() * (hi - lo + 1)); let y = lo - 1;
+  let x = mid; let y = 0;
   local.push([x, y]);
-  while (y > 0) {
+  while (y < lo - 1) {
     const run = randint(r, EDGE_RUN[0], EDGE_RUN[1]);
-    for (let i = 0; i < run && y > 0; i++) { y -= 1; local.push([x, y]); }
-    if (y <= 0) break;
-    const side = r() < 0.5 ? -1 : 1;
+    for (let i = 0; i < run && y < lo - 1; i++) { y += 1; local.push([x, y]); }
+    if (y >= lo - 1) break;
+    const room = [-1, 1].filter((s) => x + s >= lo && x + s <= hi);
+    const side = room[Math.floor(r() * room.length)];
     const n = randint(r, EDGE_RUN[0], EDGE_RUN[1]);
     for (let i = 0; i < n; i++) {
       const nx = x + side;
-      if (nx < 2 || nx > size - 3) break;
+      if (nx < lo || nx > hi) break;
       x = nx; local.push([x, y]);
     }
   }
-  local.reverse();                                      // from the rim inward
   // Turned to come in from one of the four sides.
   const side = Math.floor(r() * 4);
   const turn = ([px, py]) => (side === 0 ? [px, py] : side === 1 ? [size - 1 - py, px] : side === 2 ? [size - 1 - px, size - 1 - py] : [py, size - 1 - px]);
@@ -211,6 +217,7 @@ export function carveEdge(a, floor, r = Math.random) {
   a.path = local.map((c) => world(turn(c)));
   for (const c of a.path) lay(c);
   a.pathStart = a.path[0];
+  a.pathDoor = world(turn([mid, -1]));                  // (9.0.5) the rim's cell beside the path's first stone
   a.buzzer = world([mid, mid]);
   a.pathSide = side;                                    // 0 north, 1 east, 2 south, 3 west: the side of the rim the path leaves from
   return a;

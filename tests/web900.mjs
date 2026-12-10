@@ -369,6 +369,37 @@ r = await page.evaluate(async () => {
   const aw = T.world(['event', 'battle', 'edge']); const bt = u.world.areas.find((x) => x.kind === 'battle');
   g._uaCrossed(bt, aw);
   out.came = aw.x.cameFrom === bt;
+  // (9.0.5) The path leaves the rim from the middle of a side, as in The Edge itself; on the rim the compass
+  // leads round to its start, and a double tap says where it begins.
+  const ae = T.world(['event', 'battle', 'edge']); const v = g.ut;
+  for (const e of v.enemies) e.hp = 0;
+  v.enemies.length = 0;
+  const said = () => T.said.map((x) => x.t);
+  const mid = [ae.x0 + 16, ae.y0 + 16];
+  out.middle = (ae.pathSide % 2 === 0 ? ae.pathStart[0] === mid[0] : ae.pathStart[1] === mid[1]) && Math.abs(ae.pathDoor[0] - ae.pathStart[0]) + Math.abs(ae.pathDoor[1] - ae.pathStart[1]) === 1;
+  // A rim cell on the far side from the path.
+  const far = ae.floorCells.filter((c) => !ae.gravel.has(c.join(','))).sort((p, q) => (Math.abs(q[0] - ae.pathDoor[0]) + Math.abs(q[1] - ae.pathDoor[1])) - (Math.abs(p[0] - ae.pathDoor[0]) + Math.abs(p[1] - ae.pathDoor[1])))[0];
+  T.put(ae, far.map((c) => c * 3)); v.lowWarned = false; v.compass.lock = 99;
+  let n0 = T.said.length; g.input('compass');
+  out.edgeOn = said().slice(n0).join(' ');
+  out.brief = T.areas.edge.brief(g, ae);
+  // Walk the compass's route round the rim to the start of the path.
+  n0 = T.said.length;
+  for (let i = 0; i < 80 && v.compass.on; i++) {
+    const { path } = g._utRoute(); if (!path || !path.length) break;
+    g.playerPos = [path[0][0] * 3, path[0][1] * 3]; T.frames(2);     // (moved directly: T.put turns the compass off)
+  }
+  out.startSaid = said().slice(n0).join(' ');
+  out.atDoor = (() => { const p = [Math.round(g.playerPos[0] / 3), Math.round(g.playerPos[1] / 3)]; return p[0] === ae.pathDoor[0] && p[1] === ae.pathDoor[1]; })();
+  out.briefDoor = T.areas.edge.brief(g, ae);
+  // From another area, the compass calls it the edge of the abyss.
+  const bt2 = v.world.areas.find((x) => x.kind === 'battle');
+  T.put(bt2, bt2.floorCells[Math.floor(bt2.floorCells.length / 2)].map((q) => q * 3)); v.compass.lock = 99;
+  if (v.compass.on) g._utCompassOff(true);
+  v.compass.lock = 0; v.compass.used = 0;
+  n0 = T.said.length; g.input('compass');
+  out.fromAway = said().slice(n0).join(' ');
+  g._utCompassOff(true);
   return out;
 });
 check(r.whoosh && r.onPath, 'the Edge: glass thrown over the edge whooshes away, and the path can be walked step by step in the main directions');
@@ -381,7 +412,10 @@ check(r.door[1] === 'battle', `(9.0.1) the door never takes you back to a safe z
 check(r.ends[0] === 'labyrinth' && r.ends[1] === 'labyrinth' && r.ends[2], `(9.0.1) a finished drive and a cave's hole follow the same rule: never a safe zone nor where you came from (${r.ends})`);
 check(r.doors.join(' | ') === 'battle,tower | island | cave | museum' && r.came, `(9.0.1) the door: on to a random part of the world, never a safe zone nor where you came from; in a small world, what is left (${r.doors.join(' | ')})`);
 check(r.belowCase[0] && r.belowCase[1] === 20 && r.ride === 'ride' && r.back[0] === 'world' && r.back[1] && r.back[2] && r.back[3] === 0 && !r.back[4], `a case below scores 20; the elevator takes you back up onto the rim (${[r.belowCase, r.ride, r.back]})`);
-check(/^The buzzer is /.test(r.brief), `the compass names where the buzzer is, never the path: "${r.brief}"`);
+check(r.middle, '(9.0.5) the path leaves the rim from the middle of one side, as in The Edge itself');
+check(/^Compass on\. The start of the path, \d+ steps?\.$/.test(r.edgeOn) && /^The path to the buzzer begins \d+ steps? (north|south|east|west)/.test(r.brief), `(9.0.5) on the rim the compass leads to the start of the path, and a double tap says where it begins: "${r.edgeOn}" / "${r.brief}"`);
+check(r.atDoor && /You are at the start of the path\. Compass off\./.test(r.startSaid) && r.briefDoor === 'The path to the buzzer begins here.', `(9.0.5) following it round the rim: "${r.startSaid}" / "${r.briefDoor}"`);
+check(/^Compass on\. The edge of the abyss, \d+ steps?\.$/.test(r.fromAway), `(9.0.5) from another area the compass calls it the edge of the abyss: "${r.fromAway}"`);
 
 // ---------------------------------------------------------------- a road area
 r = await page.evaluate(() => {
@@ -543,12 +577,35 @@ r = await page.evaluate(async () => {
   out.hit = hp - u.hp;
   C.left(g, a);
   out.asleep = x.rides.length === 0;
+  // (9.0.5) The slide reaches where you stood just as its sound reaches the bottom, three seconds into its
+  // rush: standing still you are caught then, not before; a step aside two seconds in is still in time.
+  const slideRun = (stepAt) => {
+    x.rides.length = 0; T.frames(1);
+    for (let k = 0; k < 600 && !x.rides.length; k++) { u.safe = 9; T.frames(1); }
+    const sl = x.rides[0]; sl.kind = 'slide'; sl.stage = 'come'; sl.t = 0;
+    sl.pos = [g.playerPos[0], g.playerPos[1] - 14];
+    u.safe = 0; u.hitCooldown = 0; const hp0 = u.hp; const p0 = [...g.playerPos];
+    let rushAt = null; let hitAt = null; let t = 0;
+    for (let k = 0; k < 200 && hitAt === null; k++) {
+      T.frames(1); t += 1 / 30;
+      if (rushAt === null && sl.stage === 'rush') rushAt = t;
+      if (rushAt !== null && stepAt !== null && t - rushAt >= stepAt && g.playerPos[0] === p0[0]) g.playerPos = [p0[0] + 3, p0[1]];
+      if (u.hp < hp0) hitAt = t;
+      if (rushAt !== null && t - rushAt > 3.5) break;
+      u.hitCooldown = 0; u.safe = 0;
+    }
+    g.playerPos = p0;
+    return [rushAt === null ? -1 : +(hitAt === null ? -1 : hitAt - rushAt).toFixed(2)];
+  };
+  out.slideStill = slideRun(null);
+  out.slideAside = slideRun(2.0);
   return out;
 });
 check(r.air && r.doors && r.hunting === 1, `a cursed park: no air at all, walled with doorways, one ride hunting early in a run (${r.hunting})`);
 check(r.echo[0] === 'hall' && r.echo[1] && r.echo[2] === 0.4, `(9.0.1) a cursed park has The Cursed Park's echo: its hall, with the sounds sent into it as there (${r.echo})`);
 check(r.kills.every((k) => k.join() === '-1,15,15,false,true'), `a ride destroyed: one of your shots, the pistol's crackle, 15 points every time, counted as fighting (${JSON.stringify(r.kills)})`);
 check(r.hit === 5 && r.asleep, 'a ride\'s hit costs health as any hit; leave the park and the rides sleep');
+check(r.slideStill[0] > 2.8 && r.slideStill[0] < 3.2 && r.slideAside[0] === -1, `(9.0.5) a cursed park's slide catches you as its sound reaches the bottom, about three seconds in; a step aside two seconds in is in time (${r.slideStill}, ${r.slideAside})`);
 
 // ---------------------------------------------------------------- a world that ends in the middle of something
 r = await page.evaluate(() => {

@@ -138,7 +138,7 @@ const w0 = await page.evaluate(async () => {
     towerItems: u.towerItems.size, towers: kinds.filter((k) => k === 'tower').length,
   };
 });
-check(w0.worldNo === 1 && w0.areas.length >= 5 && w0.areas.length <= 10, `world 1 has ${w0.areas.length} areas: ${w0.areas.join(', ')}`);
+check(w0.worldNo === 1 && w0.areas.length >= 8 && w0.areas.length <= 12, `world 1 has ${w0.areas.length} areas (9.0.0: eight to twelve): ${w0.areas.join(', ')}`);
 check(w0.eventAreas >= 1, 'at least one event area (the safe zone)');
 check(w0.hp === 100 && w0.points === 0, 'starts with 100 health and no points');
 check(Number.isInteger(w0.ammo) && w0.ammo >= 8 && w0.ammo <= 12 && Number.isInteger(w0.items) && w0.items >= 2 && w0.items <= 4, `and with a few shots and a few tower items in hand, eight to twelve and two to four (web 3.3.0): ${w0.ammo} shots, ${w0.items} items`);

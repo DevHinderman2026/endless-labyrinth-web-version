@@ -47,6 +47,10 @@ export const CURSED_TOUCH = 1.6;
 export const SLIDE_RUSH_FROM = 15.0;
 export const SLIDE_RUSH_SPEED = 15.0;
 export const SLIDE_RUSH_SECONDS = 3.0;          // the rush goes to the bottom of its sound (8.9.12)
+// (9.0.5, Russell, 10 December 2026) It reached you after about 0.9 seconds of its three-second sound: too
+// soon to step aside. Now it comes at whatever speed brings it to where you stood exactly as its sound ends,
+// and catches you there only if you are still within SLIDE_RUSH_HIT, as The Cursed Park's slide now does.
+// (SLIDE_RUSH_SPEED is no longer used.)
 export const SLIDE_RUSH_HIT = 2.2;
 export const SLIDE_REST = 1.5;
 export const BUCKET_FILL = 7.0;
@@ -107,12 +111,15 @@ export default {
       r.t += dt;
       let hit = false;
       if (r.kind === 'slide') {
-        if (r.stage === 'come') { toward(r, speed); if (dist2(r.pos, p) <= SLIDE_RUSH_FROM) { r.stage = 'rush'; r.t = 0; const d = dist2(r.pos, p) || 1; r.dir = [(p[0] - r.pos[0]) / d, (p[1] - r.pos[1]) / d]; g._uaQuiet(r, 'voice', 100); r.rush = g._uaShot(CP_RUSH, r.pos, 1.0, { keep: true, ...S }); } }
+        if (r.stage === 'come') { toward(r, speed); if (dist2(r.pos, p) <= SLIDE_RUSH_FROM) { r.stage = 'rush'; r.t = 0; const d = dist2(r.pos, p) || 1; r.dir = [(p[0] - r.pos[0]) / d, (p[1] - r.pos[1]) / d]; r.speed = d / SLIDE_RUSH_SECONDS; r.target = [...p]; g._uaQuiet(r, 'voice', 100); r.rush = g._uaShot(CP_RUSH, r.pos, 1.0, { keep: true, ...S }); } }
         else if (r.stage === 'rush') {
-          r.pos = [clamp(r.pos[0] + r.dir[0] * SLIDE_RUSH_SPEED * dt, b.x0, b.x1), clamp(r.pos[1] + r.dir[1] * SLIDE_RUSH_SPEED * dt, b.y0, b.y1)];
+          const go = Math.min(r.speed * dt, dist2(r.pos, r.target));
+          r.pos = [clamp(r.pos[0] + r.dir[0] * go, b.x0, b.x1), clamp(r.pos[1] + r.dir[1] * go, b.y0, b.y1)];
           if (r.rush) g._utFollow(r.rush, r.pos, g._utReach(a, r.pos, CURSED_RANGE, 0.3));
-          if (dist2(r.pos, p) <= SLIDE_RUSH_HIT && !r.struck) { hit = true; r.struck = true; }
-          if (r.t >= SLIDE_RUSH_SECONDS) { r.stage = 'rest'; r.t = 0; r.struck = false; }
+          if (r.t >= SLIDE_RUSH_SECONDS) {     // (9.0.5) there as its sound ends: caught only if still within reach
+            if (dist2(r.pos, p) <= SLIDE_RUSH_HIT && !r.struck) { hit = true; r.struck = true; }
+            r.stage = 'rest'; r.t = 0; r.struck = false;
+          }
         } else if (r.t >= SLIDE_REST) r.stage = 'come';
       } else if (r.kind === 'bucket') {
         if (r.stage === 'come') { toward(r, speed); if (r.t >= BUCKET_FILL) { r.stage = 'count'; r.t = 0; r.bells = 0; } }

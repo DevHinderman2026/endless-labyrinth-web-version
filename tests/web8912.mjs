@@ -44,20 +44,24 @@ const r = await page.evaluate(async () => {
     if (t0 !== null && played.includes('evt_water_splash')) t1 = tt;
   }
   out.rushTime = t0 === null || t1 === null ? -1 : t1 - t0;
-  // It reaches you as fast as before: standing where it aimed, you are caught.
+  // (9.0.5) Standing where it aimed, you are caught as its sound reaches the bottom, about three seconds after
+  // its rush is first heard, and not before.
   g.playerPos = [0, 0]; s = only('slide'); s.pos = [0, -13];
-  let l0 = cp.lives; await frames(2.0);
-  out.caught = cp.lives === l0 - 1;
+  for (let i = 0; i < 90 && s.phase !== 'windup'; i++) await frames(1 / 30);
+  let l0 = cp.lives; let hitAt = null; tt = 0;
+  for (let i = 0; i < 150 && hitAt === null; i++) { g.frame(1 / 30); tt += 1 / 30; if (cp.lives < l0) hitAt = tt; }
+  out.caught = hitAt === null ? -1 : hitAt;
   // A step aside and it goes past.
   g.playerPos = [0, 0]; s = only('slide'); s.pos = [0, -13];
   for (let i = 0; i < 90 && s.phase !== 'windup'; i++) await frames(1 / 30);
   g.playerPos = [3, 0]; l0 = cp.lives; await frames(3.5);
   out.aside = cp.lives === l0;
-  // Still in its way, further down its chute (well past the old ten steps): caught.
+  // (9.0.5) Even two seconds into its rush, a step aside is in time.
   g.playerPos = [0, 0]; s = only('slide'); s.pos = [0, -13];
   for (let i = 0; i < 90 && s.phase !== 'windup'; i++) await frames(1 / 30);
-  g.playerPos = [0, 20]; l0 = cp.lives; await frames(3.5);
-  out.inWay = cp.lives === l0 - 1;
+  l0 = cp.lives; await frames(2.0); const early = cp.lives === l0;
+  g.playerPos = [3, 0]; await frames(1.5);
+  out.late = early && cp.lives === l0;
   // (8.9.13) The bucket: after its dump, 1.2 seconds of silence, then it fills again.
   g.playerPos = [0, 0]; const b = only('bucket'); b.pos = [0, -20]; b.t = b.fill - 0.1;
   let dumpAt = null; let quiet = true; let refillAt = null; tt = 0;
@@ -89,9 +93,9 @@ const r = await page.evaluate(async () => {
   return out;
 });
 check(Math.abs(r.rushTime - 3.0) < 0.15, `the slide's rush lasts its whole sound, three seconds, before its splash: ${r.rushTime.toFixed(2)} s`);
-check(r.caught, 'standing where it aimed, the slide catches you');
+check(r.caught > 2.8 && r.caught < 3.2, `(9.0.5) standing where it aimed, the slide catches you as its sound reaches the bottom, not before: ${r.caught.toFixed(2)} s`);
 check(r.aside, 'a step aside and it goes past');
-check(r.inWay, 'still in its way further down its chute, you are caught');
+check(r.late, '(9.0.5) two seconds into its rush, a step aside is still in time');
 check(Math.abs(r.bucketGap - 1.2) < 0.1, `after its dump the bucket waits 1.2 seconds before filling again: ${r.bucketGap.toFixed(2)} s`);
 check(r.bucketQuiet, 'its filling is silent in that time');
 check(r.bucketFills, 'then it is heard filling again');

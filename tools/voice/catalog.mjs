@@ -364,7 +364,8 @@ for (const t of EXPANSIONS) items.push(t);
   // (9.0.0) Ultimate's areas made from every other mode (js/modes/ultimate/kinds.js KIND_NAMES; each area's
   // nearby() and the Edge's brief() in js/modes/ultimate/areas/). With fourteen kinds, two areas in a row are
   // joined at their comma ("3 steps, into a museum," and "then an abyss."), not recorded as every pair.
-  const NEW_AREAS = { 'a road area': 'in a road area', 'a cave mouth': 'at a cave mouth', 'an abyss': 'in an abyss', 'the edge': 'at the edge',
+  const NEW_AREAS = { 'a road area': 'in a road area', 'a cave mouth': 'at a cave mouth', 'an abyss': 'in an abyss', 'the edge of the abyss': 'at the edge of the abyss',     // (9.0.5: was 'the edge')
+   
     'a museum': 'in a museum', 'a water park': 'in a water park', 'a cursed park': 'in a cursed park', 'a toy room': 'in a toy room', 'a voice area': 'in a voice area' };
   for (const [a, where] of Object.entries(NEW_AREAS)) {
     frag(`You are ${where}.`); frag(`Beyond, ${a},`);
@@ -378,6 +379,10 @@ for (const t of EXPANSIONS) items.push(t);
     frag(`Nearby: ${t},`); frag(`${t},`); frag(`Nearby: ${t}, right here.`); frag(`${t}, right here.`); frag(`${t}, right here;`);
   }
   frag('The buzzer is'); frag('The buzzer is here.'); frag('Compass not available here.');
+  // (9.0.5) On the Edge's rim: the compass leads to the start of the path, and a double tap says where it begins.
+  frag('Compass on. The start of the path,'); frag('The start of the path,'); frag('The start of the path is'); frag('The start of the path is here.');
+  frag('No way to the start of the path from here.'); frag('You are at the start of the path.');
+  frag('The path to the buzzer begins'); frag('The path to the buzzer begins here.');
   // (9.0.4) The compass and the report lead to the nearest area from another mode not yet finished:
   // "Compass on. A museum, 20 steps.", "A museum is 20 steps away, starting north, ...", "No way to a museum
   // from here.", the report's "Nearest: a museum, 20 steps." (js/modes/ultimate.js _utRouteTarget, _utNearestWords).

@@ -127,6 +127,10 @@
   "voice-bella5": {
    "file": "voice-bella5-bcf08df8fc.elpack",
    "bytes": 431987
+  },
+  "voice-bella6": {
+   "file": "voice-bella6-4bde10bb91.elpack",
+   "bytes": 276896
   }
  }
 }

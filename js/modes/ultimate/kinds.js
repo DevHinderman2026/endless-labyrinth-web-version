@@ -35,7 +35,8 @@ export const KIND_NAMES = {
   labyrinth: ['a labyrinth', 'in a labyrinth'], island: ['an island', 'on an island'], tower: ['a tower area', 'in a tower area'],
   battle: ['a battle area', 'in a battle area'], event: ['a safe zone', 'in a safe zone'],
   road: ['a road area', 'in a road area'], cave: ['a cave mouth', 'at a cave mouth'], abyss: ['an abyss', 'in an abyss'],
-  edge: ['the edge', 'at the edge'], museum: ['a museum', 'in a museum'], park: ['a water park', 'in a water park'],
+  // (9.0.5, Russell: the Edge is "the edge of the abyss", not "the edge", which could be the world's.)
+  edge: ['the edge of the abyss', 'at the edge of the abyss'], museum: ['a museum', 'in a museum'], park: ['a water park', 'in a water park'],
   cursed: ['a cursed park', 'in a cursed park'], toys: ['a toy room', 'in a toy room'], voice: ['a voice area', 'in a voice area'],
 };
 

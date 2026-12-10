@@ -20716,6 +20716,247 @@
 "from": [
 "js/modes/ultimate.js compass"
 ]
+},
+{
+"name": "vb_u95_1",
+"kind": "line",
+"end": 0,
+"text": "the start of the path",
+"from": [
+"js/modes/ultimate.js:3373",
+"js/modes/ultimate.js:3386",
+"js/modes/ultimate.js:3436",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_2",
+"kind": "line",
+"end": 1,
+"text": "You are at the start of the path.",
+"from": [
+"js/modes/ultimate.js:3386",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_3",
+"kind": "line",
+"end": 0,
+"text": "the edge of the abyss",
+"from": [
+"js/modes/ultimate/kinds.js:39",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_4",
+"kind": "line",
+"end": 0,
+"text": "at the edge of the abyss",
+"from": [
+"js/modes/ultimate/kinds.js:39"
+]
+},
+{
+"name": "vb_u95_5",
+"kind": "line",
+"end": 0,
+"text": "The path to the buzzer begins",
+"from": [
+"js/modes/ultimate/areas/edge.js:297",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_6",
+"kind": "line",
+"end": 1,
+"text": "The path to the buzzer begins here.",
+"from": [
+"js/modes/ultimate/areas/edge.js:297",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_7",
+"kind": "line",
+"end": 1,
+"text": "You are at the edge of the abyss.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_8",
+"kind": "line",
+"end": 0,
+"text": "Beyond, the edge of the abyss",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_9",
+"kind": "line",
+"end": 1,
+"text": "steps, into the edge of the abyss.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_10",
+"kind": "line",
+"end": 1,
+"text": "steps away, then the edge of the abyss.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_11",
+"kind": "line",
+"end": 1,
+"text": "step, into the edge of the abyss.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_12",
+"kind": "line",
+"end": 1,
+"text": "step away, then the edge of the abyss.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_13",
+"kind": "line",
+"end": 1,
+"text": "then the edge of the abyss.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_14",
+"kind": "line",
+"end": 0,
+"text": "steps, into the edge of the abyss",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_15",
+"kind": "line",
+"end": 0,
+"text": "step, into the edge of the abyss",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_16",
+"kind": "line",
+"end": 0,
+"text": "Compass on. The start of the path",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_17",
+"kind": "line",
+"end": 0,
+"text": "The start of the path is",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_18",
+"kind": "line",
+"end": 1,
+"text": "The start of the path is here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_19",
+"kind": "line",
+"end": 1,
+"text": "No way to the start of the path from here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_20",
+"kind": "line",
+"end": 0,
+"text": "Compass on. The edge of the abyss",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_21",
+"kind": "line",
+"end": 0,
+"text": "The edge of the abyss is",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_22",
+"kind": "line",
+"end": 1,
+"text": "The edge of the abyss is here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_23",
+"kind": "line",
+"end": 1,
+"text": "No way to the edge of the abyss from here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_24",
+"kind": "line",
+"end": 0,
+"text": "Nearest: the edge of the abyss",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u95_25",
+"kind": "word",
+"end": 0,
+"text": "begins",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_u95_26",
+"kind": "word",
+"end": 0,
+"text": "path",
+"from": [
+"words on their own"
+]
 }
 ],
 "guide": [

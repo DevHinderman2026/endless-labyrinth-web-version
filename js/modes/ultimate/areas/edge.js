@@ -284,12 +284,17 @@ export default {
   },
 
   // The compass names where the buzzer is, never the path to it.
+  // (9.0.5) On the rim: where the path to the buzzer begins (the middle of one side, as in The Edge itself).
+  // On the path or the platform: where the buzzer is.
   brief(g, a) {
     const [cx, cy] = cellOf(g.playerPos);
-    const dx = a.buzzer[0] - cx; const dy = a.buzzer[1] - cy;
+    const onRim = !a.gravel.has(`${cx},${cy}`);
+    const to = onRim && a.pathDoor ? a.pathDoor : a.buzzer;
+    const dx = to[0] - cx; const dy = to[1] - cy;
     const parts = [];
     if (dy) parts.push(`${Math.abs(dy)} ${plural(Math.abs(dy), 'step')} ${dy < 0 ? 'north' : 'south'}`);
     if (dx) parts.push(`${Math.abs(dx)} ${plural(Math.abs(dx), 'step')} ${dx > 0 ? 'east' : 'west'}`);
+    if (onRim && a.pathDoor) return parts.length ? `The path to the buzzer begins ${parts.join(' and ')} of here.` : 'The path to the buzzer begins here.';
     return parts.length ? `The buzzer is ${parts.join(' and ')} of here.` : 'The buzzer is here.';
   },
 };

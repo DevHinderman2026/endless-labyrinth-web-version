@@ -126,7 +126,7 @@ export const RUN_LAST_WORLD = 20;
 // Not in Chaos's worlds (they end with the chaos clock).
 export const FINAL_HITS = 100;                  // (8.9.10, Russell: 100, with a first hit at the height worth three; 50 from 8.4.41, 20 in 8.4.38 to 8.4.40)
 export const FINAL_SPEED = 5.25;                // (Wizard Mode's top speed, WZ_SPEED_MAX)
-export const FINAL_RIDES = [6, 6];              // (9.0.3, Russell, 10 December 2026: a ride every six seconds; three to six left too little time to get clear of him)
+export const FINAL_RIDES = [10, 10];            // (9.0.5, Russell, 10 December 2026: every ten seconds; six in 9.0.3, three to six before)
 export const FINAL_BOLT = 25;
 export const FINAL_RIDE = 15;
 export const FINAL_HIT_POINTS = 25;
@@ -3283,7 +3283,7 @@ const mixin = {
     // The goal and how far, and nothing more (Russell, 21 Nov: "Goal and steps only").
     const goal = this._utCompassGoal();
     c.goal = goal.name;
-    c.goalArea = this._utRouteTarget().area || null;     // (9.0.4)
+    { const t = this._utRouteTarget(); c.goalArea = t.area || null; c.goalCell = t.goalCell || null; }     // (9.0.4, 9.0.5)
     this.tts.speak(`Compass on. ${goal.words}`, { interrupt: true });
   },
 
@@ -3292,7 +3292,7 @@ const mixin = {
     if (!u.compass.on) return;
     this._utCompassThaw();
     u.compass.on = false;
-    u.compass.goal = null; u.compass.goalArea = null;
+    u.compass.goal = null; u.compass.goalArea = null; u.compass.goalCell = null;
     if (!quiet) this.tts.speak('Compass off.', { interrupt: true });
   },
 
@@ -3370,6 +3370,7 @@ const mixin = {
   _utGuideArrived() {
     const c = this.ut.compass;
     if (c.goalArea) return this.ut.area === c.goalArea && this.ut.place === 'world';     // (9.0.4) an area from another mode
+    if (c.goal === 'the start of the path' && c.goalCell) { const p = cellOf(this.playerPos); return p[0] === c.goalCell[0] && p[1] === c.goalCell[1]; }     // (9.0.5)
     if (c.goal === 'the safe zone') return this._utInSafeZone();
     if (c.goal === 'the way out') return !this._utInSafeZone();
     return false;
@@ -3382,7 +3383,7 @@ const mixin = {
     const u = this.ut; const c = u.compass;
     if (u.place === 'ride' || u.place === 'slide' || u.place === 'bus' || u.sub) { this._utCompassOff(true); return; }
     if (this._utGuideArrived()) {
-      const there = c.goalArea && KIND_NAMES[c.goalArea.kind] ? `You are ${KIND_NAMES[c.goalArea.kind][1]}.` : null;
+      const there = c.goalArea && KIND_NAMES[c.goalArea.kind] ? `You are ${KIND_NAMES[c.goalArea.kind][1]}.` : c.goal === 'the start of the path' ? 'You are at the start of the path.' : null;
       this.tts.speak(there ? `${there} Compass off.` : c.goal === 'the way out' ? 'Out of the safe zone. Compass off.' : 'You are in the safe zone. Compass off.', { interrupt: true });
       this._utCompassOff(true);
       return;
@@ -3391,7 +3392,7 @@ const mixin = {
     if (u.place === 'world') {
       const t = this._utRouteTarget();
       if (t.name !== c.goal) {
-        c.goal = t.name; c.goalArea = t.area || null;
+        c.goal = t.name; c.goalArea = t.area || null; c.goalCell = t.goalCell || null;
         this.tts.speak(this._utCompassGoal().words, { interrupt: true });
       }
     }
@@ -3428,6 +3429,12 @@ const mixin = {
     const u = this.ut;
     const bus = this._utBusWaiting();
     if (bus) return { name: 'the bus', isGoal: null, goalCell: cellOf(bus.pos) };
+    // (9.0.5, Russell, 10 December 2026) On the rim of an Edge not yet finished: the start of its path, the rim's
+    // cell beside its first stone, in the middle of one side, as in The Edge itself.
+    if (!u.lowWarned && u.area && u.area.kind === 'edge' && u.place === 'world' && !u.sub && u.area.pathDoor && AREAS.edge.finished && !AREAS.edge.finished(this, u.area)) {
+      const [cx, cy] = cellOf(this.playerPos);
+      if (!u.area.gravel.has(`${cx},${cy}`)) return { name: 'the start of the path', isGoal: null, goalCell: [...u.area.pathDoor] };
+    }
     if (!u.lowWarned) {
       const n = this._uaNearestUnfinished();
       if (n) { const ar = n.area; return { name: KIND_NAMES[ar.kind][0], isGoal: (a) => a === ar, goalCell: null, area: ar }; }
