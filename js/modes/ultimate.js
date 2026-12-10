@@ -123,7 +123,7 @@ export const RUN_LAST_WORLD = 20;
 // Not in Chaos's worlds (they end with the chaos clock).
 export const FINAL_HITS = 100;                  // (8.9.10, Russell: 100, with a first hit at the height worth three; 50 from 8.4.41, 20 in 8.4.38 to 8.4.40)
 export const FINAL_SPEED = 5.25;                // (Wizard Mode's top speed, WZ_SPEED_MAX)
-export const FINAL_RIDES = [3, 6];
+export const FINAL_RIDES = [6, 6];              // (9.0.3, Russell, 10 December 2026: a ride every six seconds; three to six left too little time to get clear of him)
 export const FINAL_BOLT = 25;
 export const FINAL_RIDE = 15;
 export const FINAL_HIT_POINTS = 25;
