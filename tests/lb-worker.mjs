@@ -1,7 +1,7 @@
 // Web 8.9.0 (8 December 2026): the leaderboards in the chat's program on Cloudflare (chat-worker/),
 // run here in node with tests/chat-harness.mjs. No browser and no network: node --no-warnings tests/lb-worker.mjs
-import { makeChat } from './chat-harness.mjs';
-import { LIMITS, DAILY_VOIDS, LB_DEV_NAME, canon, sealOf, weeklyTag, better, EVENTS_RAW } from '../chat-worker/src/leaderboard.js';
+import { makeChat, WEEK_VOIDS } from './chat-harness.mjs';     // (9.0.0: WEEK_VOIDS, the week's void the harness sets aside)
+import { LIMITS, DAILY_VOIDS, WEEKLY_VOIDS, LB_DEV_NAME, canon, sealOf, weeklyTag, better, EVENTS_RAW } from '../chat-worker/src/leaderboard.js';
 import { easternDay, weekOf, weekEndsAt, easternMidnight, shiftDay } from '../chat-worker/src/eastern.js';
 import { pyParse, pyPlain, eventMessage } from '../chat-worker/src/pyjson.js';
 import { verify, toHex, fromHex, engine } from '../chat-worker/src/ed25519.js';
@@ -455,6 +455,31 @@ async function signedEvent(fields, seed = TEST_SEED) {
   check((await score(H, A, 'daily', hunt('silver', 1, 30), { start: { day } })).improved === true, 'more beasts with the same medal is better');
   check((await score(H, A, 'daily', hunt('silver', 1, 200), { start: { day } })).why === 'implausible', 'more beasts than seconds is impossible');
   check((await score(H, A, 'daily', { ...hunt('gold', 0, 5), finished: true, seconds: 60 }, { start: { day } })).why === 'result', 'a finished try has no beasts count');
+}
+
+// ---------------------------------------------------------------- 9.0.0: a week's Chaos board made void
+{
+  // The week of 6 December 2026: web 9.0.0 changed Chaos's world levels during the week; Russell chose to clear its board.
+  Object.assign(WEEKLY_VOIDS, WEEK_VOIDS);
+  const week = '2026-12-06'; const at = WEEKLY_VOIDS[week];
+  check(typeof at === 'number' && weekOf(at) === week && weekOf(at - 1) === week, 'the week of 6 December has a moment, within it, from which its Chaos board starts afresh');
+  const V = makeChat({ start: at - 3 * HOUR });
+  check((await score(V, A, 'chaos', chaos(400))).ok === true, 'before the change, a Chaos score is taken');
+  const early = (await start(V, B, 'chaos')).ticket;
+  V.clock.t = at + MIN;
+  V.room.boards.lastPrune = 0;
+  let b = (await V.get(`/lb/chaos?d=${A}`)).body;
+  check(b.week === week && b.entries.length === 0 && !b.me, 'after the change, every score from before it is gone from the week\'s board');
+  check((await score(V, B, 'chaos', chaos(300, 30, 2), { ticket: early, wait: false })).why === 'void', 'a run begun before the change is refused');
+  check((await score(V, C, 'chaos', chaos(200))).ok === true, 'a run begun after it is taken');
+  V.room.boards.lastPrune = 0;
+  b = (await V.get('/lb/chaos')).body;
+  check(b.entries.length === 1 && b.entries[0].points === 200, 'and stays on the board');
+  // Another week is untouched.
+  const N = makeChat({ start: Date.parse('2026-12-14T15:00:00Z') });
+  const old = (await start(N, A, 'chaos')).ticket;
+  N.clock.t += 10 * MIN;
+  check((await score(N, A, 'chaos', chaos(100, 300, 4), { ticket: old, wait: false })).ok === true, 'the next week is not void');
 }
 
 check(better('chaos', { points: 2, seconds: 9 }, { points: 1, seconds: 1 }) && !better('chaos', { points: 1, seconds: 5 }, { points: 1, seconds: 5 }), 'a tie is not better: the earlier entry keeps its place');

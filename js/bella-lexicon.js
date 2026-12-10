@@ -366,7 +366,7 @@ export const LEXICON = Object.freeze({
   "mole": "mˈOl", "moles": "mˈOlz", "moment": "mˈOmənt", "moments": "mˈOmənts",
   "monkeys": "mˈʌŋkiz", "mood": "mˈud", "moor": "mˈʊɹ", "more": "mˈɔɹ", "morning": "mˈɔɹnɪŋ",
   "morse": "mˈɔɹs", "most": "mˈOst", "mostly": "mˈOstli", "mother": "mˈʌðəɹ",
-  "mountain": "mˈWntᵊn", "move": "mˈuv", "moved": "mˈuvd", "moves": "mˈuvz", "moving": "mˈuvɪŋ",
+  "mountain": "mˈWntᵊn", "mouth": "mˈWθ", "move": "mˈuv", "moved": "mˈuvd", "moves": "mˈuvz", "moving": "mˈuvɪŋ",
   "much": "mˈʌʧ", "mud": "mˈʌd", "muffled": "mˈʌfᵊld", "multiplied": "mˈʌltəplˌId",
   "multiplier": "mˈʌltəplˌIəɹ", "munching": "mˈʌnʧɪŋ", "museum": "mjuzˈiəm", "mushroom": "mˈʌʃɹum",
   "mushrooms": "mˈʌʃɹumz", "music": "mjˈuzɪk", "musical": "mjˈuzɪkᵊl", "must": "mˈʌst",

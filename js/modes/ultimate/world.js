@@ -14,12 +14,29 @@
 // arena modes (3.0 units). Positions are cell centres: x = cx * CELL.
 //
 // This file has no sound and no DOM in it, so Node can test it (tests/world.mjs).
+//
+// Web 9.0.0 (Russell, 9 December 2026): every other mode of the game is a kind of
+// area too (ultimate/kinds.js): eight to twelve areas a world in Ultimate Mode, three
+// or four in a Chaos world. The kinds that would bleed into their neighbours are
+// always walled with doorways, as labyrinths are, and two pairs of kinds never stand
+// side by side. An Edge area is carved here: a solid rim of floor all the way round
+// it, a chasm inside, and a platform in the middle joined to the rim by a gravel
+// path one step wide.
+
+import { KINDS as ALL_KINDS, WALLED, AREAS_ULTIMATE, dealKinds, arrangeKinds } from './kinds.js';
 
 export const CELL = 3.0;
 export const AREA_CELLS = 33;          // an area is this many cells square (99 units; 22 until the first play test, Russell: 1.5 times bigger)
 export const PITCH = AREA_CELLS + 1;   // slot to slot: the shared border line takes one cell
-export const WORLD_AREAS = [5, 10];
-export const KINDS = ['labyrinth', 'island', 'tower', 'battle', 'event'];
+export const WORLD_AREAS = AREAS_ULTIMATE;   // (9.0.0: 8 to 12; 5 to 10 until then)
+export const KINDS = ALL_KINDS;
+// The Edge (9.0.0): the rim is this many cells wide all the way round, so the chasm
+// can always be walked past and never cuts the world in half; the platform in the
+// middle is this many cells each way from its middle (five across, as the Edge's own
+// starting square); the path runs straight for one or two cells between its bends.
+export const EDGE_RIM = 4;
+export const EDGE_PLATFORM = 2;
+export const EDGE_RUN = [1, 2];
 export const LAB_DENSITY = [0.10, 0.16];   // (0.16 to 0.24 at first: too many turns for the compass)
 export const DOOR_CELLS = 2;           // a doorway is this many cells wide
 export const OPEN_BORDER_CHANCE = 0.45;
@@ -60,14 +77,26 @@ function growSlots(r, n) {
   return slots;
 }
 
-// Make a world. opts: { seed, areas (count), kinds (forced list, tests) }.
+// Make a world. opts: { seed, areas (count), kinds (forced list, tests), fighting
+// (how many areas with enemies at least: 2, or 0 for a Chaos world), only (the kinds
+// to deal from, tests) }.
 export function makeWorld(opts = {}) {
   const r = rng(opts.seed);
-  const n = opts.areas || randint(r, WORLD_AREAS[0], WORLD_AREAS[1]);
+  const n = opts.areas || (opts.kinds ? opts.kinds.length : randint(r, WORLD_AREAS[0], WORLD_AREAS[1]));
   const slots = growSlots(r, n);
-  // Kinds: fully random, except that at least one area is an event area.
-  const kinds = opts.kinds ? [...opts.kinds] : slots.map(() => choice(r, KINDS));
-  if (!kinds.includes('event')) kinds[Math.floor(r() * kinds.length)] = 'event';
+  // Kinds (9.0.0, ultimate/kinds.js): a random mix, one of each new kind at most,
+  // always a safe zone and some areas with enemies; then dealt over the slots so that
+  // no forbidden pair are neighbours. (A forced list is taken as it is given.)
+  let kinds;
+  if (opts.kinds) {
+    kinds = [...opts.kinds];
+    if (!kinds.includes('event')) kinds[Math.floor(r() * kinds.length)] = 'event';
+  } else {
+    const at = new Map(slots.map(([ax, ay], i) => [key(ax, ay), i]));
+    const pairs = [];
+    slots.forEach(([ax, ay], i) => { for (const [dx, dy] of [[1, 0], [0, 1]]) { const j = at.get(key(ax + dx, ay + dy)); if (j !== undefined) pairs.push([i, j]); } });
+    kinds = arrangeKinds(r, dealKinds(r, n, { ...(opts.fighting === undefined ? {} : { fighting: opts.fighting }), only: opts.only || null }), pairs);
+  }
   const areas = slots.map(([ax, ay], i) => {
     const x0 = ax * PITCH; const y0 = ay * PITCH;
     return {
@@ -89,7 +118,7 @@ export function makeWorld(opts = {}) {
       const j = slotIndex.get(key(a.ax + dx, a.ay + dy));
       if (j === undefined) continue;
       const b = areas[j];
-      const lab = a.kind === 'labyrinth' || b.kind === 'labyrinth';
+      const lab = WALLED.includes(a.kind) || WALLED.includes(b.kind);   // (9.0.0: every walled kind, not only labyrinths)
       const type = !lab && r() < OPEN_BORDER_CHANCE ? 'open' : 'door';
       // The cells of the border line between them.
       const line = [];
@@ -126,6 +155,9 @@ export function makeWorld(opts = {}) {
       }
     }
   }
+  // The Edge: its chasm, its platform and its path (they are not floor: nothing is
+  // placed there and no route runs across; ultimate.js lets you step onto them).
+  for (const a of areas) if (a.kind === 'edge') carveEdge(a, floor, r);
   const world = {
     seed: opts.seed, areas, borders, floor, cellArea,
     bounds: {
@@ -137,6 +169,51 @@ export function makeWorld(opts = {}) {
   // A labyrinth's floor cells, for placing things off its walls.
   for (const a of areas) a.floorCells = areaFloor(world, a);
   return world;
+}
+
+// An Edge area: everything inside its rim comes out of the floor. `a.chasm` is the
+// cells you fall from, `a.gravel` the platform and the path (keys), `a.buzzer` the
+// platform's middle cell, `a.pathStart` the path's first cell, beside the rim, and
+// `a.path` its cells in order from the rim to the platform. The path is made from
+// the platform outward: straight for one or two cells, then a quarter turn to one
+// side for one or two, and so on, as the Edge's own ledge.
+export function carveEdge(a, floor, r = Math.random) {
+  const size = AREA_CELLS - 2 * EDGE_RIM;              // the inner square: 25 cells
+  const mid = Math.floor(size / 2);                     // 12
+  const lo = mid - EDGE_PLATFORM; const hi = mid + EDGE_PLATFORM;   // the platform: 10 to 14
+  // In the inner square's own cells, for a path coming in from the north side:
+  // from (tx, lo - 1) outward to y = 0.
+  const local = [];
+  let x = lo + Math.floor(r() * (hi - lo + 1)); let y = lo - 1;
+  local.push([x, y]);
+  while (y > 0) {
+    const run = randint(r, EDGE_RUN[0], EDGE_RUN[1]);
+    for (let i = 0; i < run && y > 0; i++) { y -= 1; local.push([x, y]); }
+    if (y <= 0) break;
+    const side = r() < 0.5 ? -1 : 1;
+    const n = randint(r, EDGE_RUN[0], EDGE_RUN[1]);
+    for (let i = 0; i < n; i++) {
+      const nx = x + side;
+      if (nx < 2 || nx > size - 3) break;
+      x = nx; local.push([x, y]);
+    }
+  }
+  local.reverse();                                      // from the rim inward
+  // Turned to come in from one of the four sides.
+  const side = Math.floor(r() * 4);
+  const turn = ([px, py]) => (side === 0 ? [px, py] : side === 1 ? [size - 1 - py, px] : side === 2 ? [size - 1 - px, size - 1 - py] : [py, size - 1 - px]);
+  const ox = a.x0 + EDGE_RIM; const oy = a.y0 + EDGE_RIM;
+  const world = ([px, py]) => [ox + px, oy + py];
+  a.chasm = new Set(); a.gravel = new Set();
+  for (let px = 0; px < size; px++) for (let py = 0; py < size; py++) { const [cx, cy] = world([px, py]); floor.delete(key(cx, cy)); a.chasm.add(key(cx, cy)); }
+  const lay = (c) => { const k = key(c[0], c[1]); a.chasm.delete(k); a.gravel.add(k); };
+  for (let px = lo; px <= hi; px++) for (let py = lo; py <= hi; py++) lay(world([px, py]));
+  a.path = local.map((c) => world(turn(c)));
+  for (const c of a.path) lay(c);
+  a.pathStart = a.path[0];
+  a.buzzer = world([mid, mid]);
+  a.pathSide = side;                                    // 0 north, 1 east, 2 south, 3 west: the side of the rim the path leaves from
+  return a;
 }
 
 // Every floor cell reachable from every other. Where not, a wall cell that

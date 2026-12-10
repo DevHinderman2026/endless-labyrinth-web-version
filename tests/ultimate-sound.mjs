@@ -27,6 +27,7 @@ await page.click('#start');
 await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 90000 });
 await page.keyboard.press('ArrowUp');
 await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
+await page.evaluate(() => { window.__el.game.utOnly = ['labyrinth', 'island', 'tower', 'battle', 'event']; });   // (9.0.0: this test is of the old five kinds of area; tests/web900.mjs is of the new nine)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // (The first run's notice, web 4.0.0, is ultimate-turn.mjs's to check: here it has been said.)
@@ -527,14 +528,14 @@ const third = await page.evaluate(async () => {
   for (let i = 0; i < 12; i++) { g._utSpawnTowerItem(tw); const it = u.towerItems.get(tw.id); if (it) dists.push(W.dist2 ? 0 : Math.hypot(g._utItemPos(it)[0] - g.playerPos[0], g._utItemPos(it)[1] - g.playerPos[1])); }
   out.itemDists = dists.map((d) => Math.round(d));
   out.itemsNear = dists.length === 12 && dists.every((d) => d >= ITEM_NEAR[0] - 0.01 && d <= ITEM_NEAR[1] + 0.01);
-  // The rival's ramp: difficulty and hits at ten minutes.
+  // The rival's ramp: difficulty and hits at fifteen minutes (9.0.0: the danger stretched over the longer run; ten minutes until then).
   const el0 = u.elapsed;
-  u.elapsed = 600;
+  u.elapsed = 900;
   out.diff10 = g._utThrowerDifficulty();
   const e = g._utSpawnEnemy(tw);
   out.hits10 = e ? e.hitsNeeded : null;
   if (e) { u.enemies.splice(u.enemies.indexOf(e), 1); }
-  u.elapsed = 300;
+  u.elapsed = 450;
   out.diff5 = g._utThrowerDifficulty();
   const e5 = g._utSpawnEnemy(tw);
   out.hits5 = e5 ? e5.hitsNeeded : null;
@@ -560,7 +561,7 @@ const third = await page.evaluate(async () => {
 });
 check(third.sideTaken && third.diagLeft && third.gained === 2, `a cartridge is taken from the square beside it, not from the diagonal (reach ${third.reach})`);
 check(third.itemsNear, 'a tower item appears 12 to 30 units from you, as on a tower floor: ' + JSON.stringify(third.itemDists));
-check(third.diff10 === 6 && third.hits10 === 12 && third.hitsStart === 1 && third.diff5 === 3 && third.hits5 === 5 && third.diffMax === 20, `(8.4.41: its hits up to 12 at ten minutes) the rival: difficulty 3 and 5 hits at five minutes, 6 and 12 hits at ten, 1 hit at the start, never above 20: ${third.diff5}/${third.hits5}, ${third.diff10}/${third.hits10}, ${third.hitsStart}, ${third.diffMax}`);
+check(third.diff10 === 6 && third.hits10 === 12 && third.hitsStart === 1 && third.diff5 === 3 && third.hits5 === 5 && third.diffMax === 20, `(8.4.41: its hits up to 12; 9.0.0: at fifteen minutes) the rival: difficulty 3 and 5 hits at seven and a half minutes, 6 and 12 hits at fifteen, 1 hit at the start, never above 20: ${third.diff5}/${third.hits5}, ${third.diff10}/${third.hits10}, ${third.hitsStart}, ${third.diffMax}`);
 // The crowd erupts right after the bang of a chaser going down in a battle area.
 const roar = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut; const a = window.__el.audio; const T = window.__ut;
@@ -601,16 +602,19 @@ check(!third.poolHasCrowd && third.safeZonesWithout && third.everyBattleHasCrowd
 const park = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut; const a = window.__el.audio; const T = window.__ut; const W = T.world;
   const { WATER_PARK, SLIDE_POINTS, SLIDE_CLIMB, SLIDE_DOWN } = T.mod;
-  // Regenerate until a safe zone with a water background exists (its slide with it).
-  for (let n = 0; n < 20 && !(u.slides && u.slides.length); n++) {
+  // (9.0.0: a slide stands only in a water park area, when it is one of the park's two or three attractions.)
+  // Regenerate until a world's water park has a slide.
+  g.utKinds = ['event', 'park', 'battle', 'island', 'labyrinth', 'tower', 'battle', 'event'];
+  for (let n = 0; n < 40 && !(u.slides && u.slides.length); n++) {
     u.worldTime = 0.05;
     for (let i = 0; i < 60; i++) g.updateUltimateMode(1 / 30);
     await new Promise((r) => setTimeout(r, 40));
   }
+  g.utKinds = null;
   u.bus = null; u.busAt = null;
   if (!(u.slides && u.slides.length)) return { skipped: true };
   const sl = u.slides[0]; const area = sl.area;
-  const out = { kind: area.kind, water: WATER_PARK.test(area.ambience), parksRight: u.world.areas.filter((x) => x.kind === 'event').every((x) => (!!x.waterPark) === WATER_PARK.test(x.ambience)) && u.slides.length === u.world.areas.filter((x) => x.waterPark).length };
+  const out = { kind: area.kind, water: true, parksRight: u.slides.every((s) => s.area.kind === 'park') && u.world.areas.every((x) => !x.waterPark) && u.slides.length === 1 };
   // Stand in the park, a few steps from the slide, on a side whose squares are floor
   // (the slide may stand by a wall or the park's edge): its beacon is Tower's staircase, placed.
   const floor = new Set(area.floorCells.map(([cx, cy]) => `${cx},${cy}`));
@@ -649,12 +653,12 @@ const park = await page.evaluate(async () => {
   return out;
 });
 check(!park.skipped, 'a world with a water park was found');
-check(park.skipped || (park.kind === 'event' && park.water && park.parksRight), 'every safe zone with a water background has a slide, and no other does');
+check(park.skipped || (park.kind === 'park' && park.water && park.parksRight), '(9.0.0) a water slide stands only in a water park area, never in a safe zone');
 check(park.skipped || (park.beacon && park.beacon.name === 'stairs_beacon' && park.beacon.placed && park.beacon.level > 0.3), 'the slide\'s beacon is Tower Mode\'s staircase, placed where the slide is: ' + JSON.stringify(park.beacon));
 check(park.skipped || (park.started && park.heldStill && park.stepSounds <= 1 && park.pauseBlocked), 'stepping beside the slide starts the ride; on it nothing answers (no walking, no shot, no compass, no pause)');
 check(park.skipped || (park.sounds.climb && park.sounds.rush && park.sounds.splash && park.order[0] < park.order[1] && park.order[1] < park.order[2]), 'the climb, then the rush, then the splash: ' + JSON.stringify(park.sounds));
 check(park.skipped || (park.landed && park.away >= 15 && park.slideStays), `you come up elsewhere in the park (${park.away && park.away.toFixed(1)} units away) and the slide stays to be found again`);
-check(park.skipped || park.points === park.expected, `a ride earns ${park.expected} points (15 times the multiplier) even though it is a safe zone: ${park.points}`);
+check(park.skipped || park.points === park.expected, `(9.0.0) the first ride in a world pays as an attraction, ${park.expected} points (15 times the multiplier): ${park.points}`);
 
 // --------------------------------------------------------------- 10. the bus
 const bus = await page.evaluate(async () => {
@@ -758,7 +762,7 @@ const bus = await page.evaluate(async () => {
 });
 check(bus.pulling && bus.pulling.stage === 'coming' && bus.pulling.sound && bus.pulling.voice && !bus.pulling.chimeYet, 'the bus is first heard pulling up where it will stand, before any chime: ' + JSON.stringify(bus.pulling));
 check(bus.came && bus.chime && bus.outsideSafe && bus.near >= 10 && bus.near <= 40, `when a safe zone is far (${bus.realSteps} steps here, told 100) a bus pulls up near you with its chime: ` + JSON.stringify({ near: bus.near && bus.near.toFixed(1), ride: bus.ride }));
-check(bus.ride && Math.abs(bus.ride - (5 + 5 * (100 - 45) / 105)) < 0.01, `(8.4.37: 5 to 10 seconds) the ride's length follows the walk it saves (${bus.ride && bus.ride.toFixed(1)} s for 100 steps)`);
+check(bus.ride && Math.abs(bus.ride - (10 + 10 * (100 - 45) / 105)) < 0.01, `(9.0.0: 10 to 20 seconds; 5 to 10 from 8.4.37) the ride's length follows the walk it saves (${bus.ride && bus.ride.toFixed(1)} s for 100 steps)`);
 check(bus.engine && bus.engine.name === 'ut_bus_idle' && bus.engine.placed && bus.engine.level > 0.3, 'its engine idles where it stands: ' + JSON.stringify(bus.engine));
 check(bus.legTowardBus && /^Compass on\. The bus, \d+ steps?\.$/.test(bus.compassSaid), 'the compass leads to the waiting bus and says so (6.3.3: the goal and how far, nothing more): ' + bus.compassSaid + ' ' + JSON.stringify(bus.routeDbg));
 check(bus.boarded && bus.heldStill, 'stepping up to the bus boards it; on the bus nothing answers');

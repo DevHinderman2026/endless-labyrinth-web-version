@@ -18636,6 +18636,1671 @@
 "from": [
 "leaderboard ceremony"
 ]
+},
+{
+"name": "vb_u9_1",
+"kind": "line",
+"end": 1,
+"text": "Compass not available here.",
+"from": [
+"js/modes/ultimate.js:3261",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_2",
+"kind": "line",
+"end": 0,
+"text": "an area",
+"from": [
+"js/modes/ultimate.js:3576"
+]
+},
+{
+"name": "vb_u9_3",
+"kind": "line",
+"end": 0,
+"text": "a road area",
+"from": [
+"js/modes/ultimate/kinds.js:37"
+]
+},
+{
+"name": "vb_u9_4",
+"kind": "line",
+"end": 0,
+"text": "in a road area",
+"from": [
+"js/modes/ultimate/kinds.js:37"
+]
+},
+{
+"name": "vb_u9_5",
+"kind": "line",
+"end": 0,
+"text": "a cave mouth",
+"from": [
+"js/modes/ultimate/kinds.js:37"
+]
+},
+{
+"name": "vb_u9_6",
+"kind": "line",
+"end": 0,
+"text": "at a cave mouth",
+"from": [
+"js/modes/ultimate/kinds.js:37"
+]
+},
+{
+"name": "vb_u9_7",
+"kind": "line",
+"end": 0,
+"text": "an abyss",
+"from": [
+"js/modes/ultimate/kinds.js:37"
+]
+},
+{
+"name": "vb_u9_8",
+"kind": "line",
+"end": 0,
+"text": "in an abyss",
+"from": [
+"js/modes/ultimate/kinds.js:37"
+]
+},
+{
+"name": "vb_u9_9",
+"kind": "line",
+"end": 0,
+"text": "at the edge",
+"from": [
+"js/modes/ultimate/kinds.js:38"
+]
+},
+{
+"name": "vb_u9_10",
+"kind": "line",
+"end": 0,
+"text": "a museum",
+"from": [
+"js/modes/ultimate/kinds.js:38"
+]
+},
+{
+"name": "vb_u9_11",
+"kind": "line",
+"end": 0,
+"text": "in a museum",
+"from": [
+"js/modes/ultimate/kinds.js:38"
+]
+},
+{
+"name": "vb_u9_12",
+"kind": "line",
+"end": 0,
+"text": "a water park",
+"from": [
+"js/modes/ultimate/kinds.js:38"
+]
+},
+{
+"name": "vb_u9_13",
+"kind": "line",
+"end": 0,
+"text": "in a water park",
+"from": [
+"js/modes/ultimate/kinds.js:38"
+]
+},
+{
+"name": "vb_u9_14",
+"kind": "line",
+"end": 0,
+"text": "a cursed park",
+"from": [
+"js/modes/ultimate/kinds.js:39"
+]
+},
+{
+"name": "vb_u9_15",
+"kind": "line",
+"end": 0,
+"text": "in a cursed park",
+"from": [
+"js/modes/ultimate/kinds.js:39"
+]
+},
+{
+"name": "vb_u9_16",
+"kind": "line",
+"end": 0,
+"text": "a toy room",
+"from": [
+"js/modes/ultimate/kinds.js:39"
+]
+},
+{
+"name": "vb_u9_17",
+"kind": "line",
+"end": 0,
+"text": "in a toy room",
+"from": [
+"js/modes/ultimate/kinds.js:39"
+]
+},
+{
+"name": "vb_u9_18",
+"kind": "line",
+"end": 0,
+"text": "a voice area",
+"from": [
+"js/modes/ultimate/kinds.js:39"
+]
+},
+{
+"name": "vb_u9_19",
+"kind": "line",
+"end": 0,
+"text": "in a voice area",
+"from": [
+"js/modes/ultimate/kinds.js:39"
+]
+},
+{
+"name": "vb_u9_20",
+"kind": "line",
+"end": 0,
+"text": "cave",
+"from": [
+"js/modes/ultimate/areas/cave.js:119",
+"words on their own"
+]
+},
+{
+"name": "vb_u9_21",
+"kind": "line",
+"end": 0,
+"text": "the car",
+"from": [
+"js/modes/ultimate/areas/cave.js:180",
+"js/modes/ultimate/areas/road.js:188",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_22",
+"kind": "line",
+"end": 0,
+"text": "below",
+"from": [
+"js/modes/ultimate/areas/edge.js:231",
+"words on their own"
+]
+},
+{
+"name": "vb_u9_23",
+"kind": "line",
+"end": 0,
+"text": "The buzzer is",
+"from": [
+"js/modes/ultimate/areas/edge.js:260",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_24",
+"kind": "line",
+"end": 1,
+"text": "of here.",
+"from": [
+"js/modes/ultimate/areas/edge.js:260"
+]
+},
+{
+"name": "vb_u9_25",
+"kind": "line",
+"end": 1,
+"text": "The buzzer is here.",
+"from": [
+"js/modes/ultimate/areas/edge.js:260",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_26",
+"kind": "line",
+"end": 0,
+"text": "soul",
+"from": [
+"js/modes/ultimate/areas/museum.js:289",
+"words on their own"
+]
+},
+{
+"name": "vb_u9_27",
+"kind": "line",
+"end": 0,
+"text": "a memory",
+"from": [
+"js/modes/ultimate/areas/museum.js:501",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_28",
+"kind": "line",
+"end": 0,
+"text": "the tipping bucket",
+"from": [
+"js/modes/ultimate/areas/park.js:319",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_29",
+"kind": "line",
+"end": 0,
+"text": "the wave pool",
+"from": [
+"js/modes/ultimate/areas/park.js:319",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_30",
+"kind": "line",
+"end": 0,
+"text": "the diving board",
+"from": [
+"js/modes/ultimate/areas/park.js:319",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_31",
+"kind": "line",
+"end": 0,
+"text": "the duck stand",
+"from": [
+"js/modes/ultimate/areas/park.js:319",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_32",
+"kind": "line",
+"end": 0,
+"text": "drive",
+"from": [
+"js/modes/ultimate/areas/road.js:170",
+"words on their own"
+]
+},
+{
+"name": "vb_u9_33",
+"kind": "line",
+"end": 0,
+"text": "a toy box",
+"from": [
+"js/modes/ultimate/areas/toys.js:170",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_34",
+"kind": "line",
+"end": 0,
+"text": "voice",
+"from": [
+"js/modes/ultimate/areas/voice.js:141",
+"js/modes/ultimate/areas/voice.js:142",
+"words on their own"
+]
+},
+{
+"name": "vb_u9_35",
+"kind": "line",
+"end": 0,
+"text": "the voice",
+"from": [
+"js/modes/ultimate/areas/voice.js:187",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_36",
+"kind": "line",
+"end": 1,
+"text": "You are in a road area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_37",
+"kind": "line",
+"end": 0,
+"text": "Beyond, a road area",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_38",
+"kind": "line",
+"end": 1,
+"text": "steps, into a road area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_39",
+"kind": "line",
+"end": 1,
+"text": "steps away, then a road area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_40",
+"kind": "line",
+"end": 1,
+"text": "step, into a road area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_41",
+"kind": "line",
+"end": 1,
+"text": "step away, then a road area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_42",
+"kind": "line",
+"end": 1,
+"text": "You are at a cave mouth.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_43",
+"kind": "line",
+"end": 0,
+"text": "Beyond, a cave mouth",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_44",
+"kind": "line",
+"end": 1,
+"text": "steps, into a cave mouth.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_45",
+"kind": "line",
+"end": 1,
+"text": "steps away, then a cave mouth.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_46",
+"kind": "line",
+"end": 1,
+"text": "step, into a cave mouth.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_47",
+"kind": "line",
+"end": 1,
+"text": "step away, then a cave mouth.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_48",
+"kind": "line",
+"end": 1,
+"text": "You are in an abyss.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_49",
+"kind": "line",
+"end": 0,
+"text": "Beyond, an abyss",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_50",
+"kind": "line",
+"end": 1,
+"text": "steps, into an abyss.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_51",
+"kind": "line",
+"end": 1,
+"text": "steps away, then an abyss.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_52",
+"kind": "line",
+"end": 1,
+"text": "step, into an abyss.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_53",
+"kind": "line",
+"end": 1,
+"text": "step away, then an abyss.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_54",
+"kind": "line",
+"end": 1,
+"text": "You are at the edge.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_55",
+"kind": "line",
+"end": 0,
+"text": "Beyond, the edge",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_56",
+"kind": "line",
+"end": 1,
+"text": "steps, into the edge.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_57",
+"kind": "line",
+"end": 1,
+"text": "steps away, then the edge.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_58",
+"kind": "line",
+"end": 1,
+"text": "step, into the edge.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_59",
+"kind": "line",
+"end": 1,
+"text": "step away, then the edge.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_60",
+"kind": "line",
+"end": 1,
+"text": "You are in a museum.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_61",
+"kind": "line",
+"end": 0,
+"text": "Beyond, a museum",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_62",
+"kind": "line",
+"end": 1,
+"text": "steps, into a museum.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_63",
+"kind": "line",
+"end": 1,
+"text": "steps away, then a museum.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_64",
+"kind": "line",
+"end": 1,
+"text": "step, into a museum.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_65",
+"kind": "line",
+"end": 1,
+"text": "step away, then a museum.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_66",
+"kind": "line",
+"end": 1,
+"text": "You are in a water park.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_67",
+"kind": "line",
+"end": 0,
+"text": "Beyond, a water park",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_68",
+"kind": "line",
+"end": 1,
+"text": "steps, into a water park.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_69",
+"kind": "line",
+"end": 1,
+"text": "steps away, then a water park.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_70",
+"kind": "line",
+"end": 1,
+"text": "step, into a water park.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_71",
+"kind": "line",
+"end": 1,
+"text": "step away, then a water park.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_72",
+"kind": "line",
+"end": 1,
+"text": "You are in a cursed park.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_73",
+"kind": "line",
+"end": 0,
+"text": "Beyond, a cursed park",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_74",
+"kind": "line",
+"end": 1,
+"text": "steps, into a cursed park.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_75",
+"kind": "line",
+"end": 1,
+"text": "steps away, then a cursed park.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_76",
+"kind": "line",
+"end": 1,
+"text": "step, into a cursed park.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_77",
+"kind": "line",
+"end": 1,
+"text": "step away, then a cursed park.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_78",
+"kind": "line",
+"end": 1,
+"text": "You are in a toy room.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_79",
+"kind": "line",
+"end": 0,
+"text": "Beyond, a toy room",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_80",
+"kind": "line",
+"end": 1,
+"text": "steps, into a toy room.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_81",
+"kind": "line",
+"end": 1,
+"text": "steps away, then a toy room.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_82",
+"kind": "line",
+"end": 1,
+"text": "step, into a toy room.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_83",
+"kind": "line",
+"end": 1,
+"text": "step away, then a toy room.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_84",
+"kind": "line",
+"end": 1,
+"text": "You are in a voice area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_85",
+"kind": "line",
+"end": 0,
+"text": "Beyond, a voice area",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_86",
+"kind": "line",
+"end": 1,
+"text": "steps, into a voice area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_87",
+"kind": "line",
+"end": 1,
+"text": "steps away, then a voice area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_88",
+"kind": "line",
+"end": 1,
+"text": "step, into a voice area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_89",
+"kind": "line",
+"end": 1,
+"text": "step away, then a voice area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_90",
+"kind": "line",
+"end": 1,
+"text": "then a labyrinth.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_91",
+"kind": "line",
+"end": 0,
+"text": "steps, into a labyrinth",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_92",
+"kind": "line",
+"end": 0,
+"text": "step, into a labyrinth",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_93",
+"kind": "line",
+"end": 1,
+"text": "then an island.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_94",
+"kind": "line",
+"end": 0,
+"text": "steps, into an island",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_95",
+"kind": "line",
+"end": 0,
+"text": "step, into an island",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_96",
+"kind": "line",
+"end": 1,
+"text": "then a tower area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_97",
+"kind": "line",
+"end": 0,
+"text": "steps, into a tower area",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_98",
+"kind": "line",
+"end": 0,
+"text": "step, into a tower area",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_99",
+"kind": "line",
+"end": 1,
+"text": "then a battle area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_100",
+"kind": "line",
+"end": 0,
+"text": "steps, into a battle area",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_101",
+"kind": "line",
+"end": 0,
+"text": "step, into a battle area",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_102",
+"kind": "line",
+"end": 1,
+"text": "then a safe zone.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_103",
+"kind": "line",
+"end": 0,
+"text": "steps, into a safe zone",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_104",
+"kind": "line",
+"end": 0,
+"text": "step, into a safe zone",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_105",
+"kind": "line",
+"end": 1,
+"text": "then a road area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_106",
+"kind": "line",
+"end": 0,
+"text": "steps, into a road area",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_107",
+"kind": "line",
+"end": 0,
+"text": "step, into a road area",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_108",
+"kind": "line",
+"end": 1,
+"text": "then a cave mouth.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_109",
+"kind": "line",
+"end": 0,
+"text": "steps, into a cave mouth",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_110",
+"kind": "line",
+"end": 0,
+"text": "step, into a cave mouth",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_111",
+"kind": "line",
+"end": 1,
+"text": "then an abyss.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_112",
+"kind": "line",
+"end": 0,
+"text": "steps, into an abyss",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_113",
+"kind": "line",
+"end": 0,
+"text": "step, into an abyss",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_114",
+"kind": "line",
+"end": 0,
+"text": "steps, into the edge",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_115",
+"kind": "line",
+"end": 0,
+"text": "step, into the edge",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_116",
+"kind": "line",
+"end": 1,
+"text": "then a museum.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_117",
+"kind": "line",
+"end": 0,
+"text": "steps, into a museum",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_118",
+"kind": "line",
+"end": 0,
+"text": "step, into a museum",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_119",
+"kind": "line",
+"end": 1,
+"text": "then a water park.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_120",
+"kind": "line",
+"end": 0,
+"text": "steps, into a water park",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_121",
+"kind": "line",
+"end": 0,
+"text": "step, into a water park",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_122",
+"kind": "line",
+"end": 1,
+"text": "then a cursed park.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_123",
+"kind": "line",
+"end": 0,
+"text": "steps, into a cursed park",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_124",
+"kind": "line",
+"end": 0,
+"text": "step, into a cursed park",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_125",
+"kind": "line",
+"end": 1,
+"text": "then a toy room.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_126",
+"kind": "line",
+"end": 0,
+"text": "steps, into a toy room",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_127",
+"kind": "line",
+"end": 0,
+"text": "step, into a toy room",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_128",
+"kind": "line",
+"end": 1,
+"text": "then a voice area.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_129",
+"kind": "line",
+"end": 0,
+"text": "steps, into a voice area",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_130",
+"kind": "line",
+"end": 0,
+"text": "step, into a voice area",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_131",
+"kind": "line",
+"end": 0,
+"text": "Nearby: the car",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_132",
+"kind": "line",
+"end": 1,
+"text": "Nearby: the car, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_133",
+"kind": "line",
+"end": 1,
+"text": "the car, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_134",
+"kind": "line",
+"end": 0,
+"text": "the car, right here",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_135",
+"kind": "line",
+"end": 0,
+"text": "Nearby: a memory",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_136",
+"kind": "line",
+"end": 1,
+"text": "Nearby: a memory, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_137",
+"kind": "line",
+"end": 1,
+"text": "a memory, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_138",
+"kind": "line",
+"end": 0,
+"text": "a memory, right here",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_139",
+"kind": "line",
+"end": 0,
+"text": "Nearby: a toy box",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_140",
+"kind": "line",
+"end": 1,
+"text": "Nearby: a toy box, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_141",
+"kind": "line",
+"end": 1,
+"text": "a toy box, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_142",
+"kind": "line",
+"end": 0,
+"text": "a toy box, right here",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_143",
+"kind": "line",
+"end": 0,
+"text": "Nearby: the voice",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_144",
+"kind": "line",
+"end": 1,
+"text": "Nearby: the voice, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_145",
+"kind": "line",
+"end": 1,
+"text": "the voice, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_146",
+"kind": "line",
+"end": 0,
+"text": "the voice, right here",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_147",
+"kind": "line",
+"end": 0,
+"text": "Nearby: the tipping bucket",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_148",
+"kind": "line",
+"end": 1,
+"text": "Nearby: the tipping bucket, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_149",
+"kind": "line",
+"end": 1,
+"text": "the tipping bucket, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_150",
+"kind": "line",
+"end": 0,
+"text": "the tipping bucket, right here",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_151",
+"kind": "line",
+"end": 0,
+"text": "Nearby: the wave pool",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_152",
+"kind": "line",
+"end": 1,
+"text": "Nearby: the wave pool, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_153",
+"kind": "line",
+"end": 1,
+"text": "the wave pool, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_154",
+"kind": "line",
+"end": 0,
+"text": "the wave pool, right here",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_155",
+"kind": "line",
+"end": 0,
+"text": "Nearby: the diving board",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_156",
+"kind": "line",
+"end": 1,
+"text": "Nearby: the diving board, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_157",
+"kind": "line",
+"end": 1,
+"text": "the diving board, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_158",
+"kind": "line",
+"end": 0,
+"text": "the diving board, right here",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_159",
+"kind": "line",
+"end": 0,
+"text": "Nearby: the duck stand",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_160",
+"kind": "line",
+"end": 1,
+"text": "Nearby: the duck stand, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_161",
+"kind": "line",
+"end": 1,
+"text": "the duck stand, right here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_162",
+"kind": "line",
+"end": 0,
+"text": "the duck stand, right here",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_163",
+"kind": "line",
+"end": 0,
+"text": "steps north and",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_164",
+"kind": "line",
+"end": 1,
+"text": "steps north of here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_165",
+"kind": "line",
+"end": 0,
+"text": "steps south and",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_166",
+"kind": "line",
+"end": 1,
+"text": "steps south of here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_167",
+"kind": "line",
+"end": 1,
+"text": "steps east of here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_168",
+"kind": "line",
+"end": 1,
+"text": "steps west of here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_169",
+"kind": "line",
+"end": 0,
+"text": "step north and",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_170",
+"kind": "line",
+"end": 1,
+"text": "step north of here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_171",
+"kind": "line",
+"end": 0,
+"text": "step south and",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_172",
+"kind": "line",
+"end": 1,
+"text": "step south of here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_173",
+"kind": "line",
+"end": 1,
+"text": "step east of here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_174",
+"kind": "line",
+"end": 1,
+"text": "step west of here.",
+"from": [
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_u9_175",
+"kind": "word",
+"end": 0,
+"text": "at",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_u9_176",
+"kind": "word",
+"end": 0,
+"text": "board",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_u9_177",
+"kind": "word",
+"end": 0,
+"text": "bucket",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_u9_178",
+"kind": "word",
+"end": 0,
+"text": "buzzer",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_u9_179",
+"kind": "word",
+"end": 0,
+"text": "diving",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_u9_180",
+"kind": "word",
+"end": 0,
+"text": "duck",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_u9_181",
+"kind": "word",
+"end": 0,
+"text": "mouth",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_u9_182",
+"kind": "word",
+"end": 0,
+"text": "stand",
+"from": [
+"words on their own"
+]
+},
+{
+"name": "vb_u9_183",
+"kind": "word",
+"end": 0,
+"text": "tipping",
+"from": [
+"words on their own"
+]
 }
 ],
 "guide": [

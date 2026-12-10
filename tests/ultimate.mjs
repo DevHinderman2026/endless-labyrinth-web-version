@@ -24,6 +24,7 @@ await page.click('#start');
 await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 90000 });
 await page.keyboard.press('ArrowUp');
 await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
+await page.evaluate(() => { window.__el.game.utOnly = ['labyrinth', 'island', 'tower', 'battle', 'event']; });   // (9.0.0: this test is of the old five kinds of area; tests/web900.mjs is of the new nine)
 const said = () => page.evaluate(() => document.getElementById('said').textContent);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -64,7 +65,7 @@ const setup = await page.evaluate(async () => {
 check(setup.menu[0] === 'Story Mode' && setup.menu.indexOf('Ultimate Mode') === setup.menu.indexOf('The Museum') + 1 && setup.menu.indexOf('Chaos Mode') === setup.menu.indexOf('Ultimate Mode') + 1, 'main menu: Story Mode first (7.5.0); Ultimate Mode between The Museum and Chaos: ' + setup.menu.join(', '));
 check(setup.names.indexOf('Story Mode') === setup.names.indexOf('General') + 1 && setup.names.indexOf('Ultimate Mode') === setup.names.indexOf('The Museum') + 1 && setup.names.indexOf('Chaos Mode') === setup.names.indexOf('Ultimate Mode') + 1
   && setup.names.indexOf('Demos, Ultimate Mode') === setup.names.indexOf('Demos, The Museum') + 1 && setup.names.indexOf('Demos, Chaos Mode') === setup.names.indexOf('Demos, Ultimate Mode') + 1, 'help sections in order: ' + setup.names.join(' | '));
-check(setup.topics === 21 && setup.demos === 25, `help: ${setup.topics} topics, ${setup.demos} demos`);
+check(setup.topics === 29 && setup.demos === 25, `help: ${setup.topics} topics, ${setup.demos} demos`);
 check(setup.silentBeforeRun.length === 0, 'every demo plays before any run' + (setup.silentBeforeRun.length ? ': silent ' + setup.silentBeforeRun.join(', ') : ''));
 check(setup.missingBeforeRun.length === 0, 'every demo sound exists before any run, for Help from the main menu' + (setup.missingBeforeRun.length ? ': missing ' + setup.missingBeforeRun.join(', ') : ''));
 check(setup.missing.length === 0, 'every demo sound exists' + (setup.missing.length ? ': missing ' + setup.missing.join(', ') : ''));
@@ -141,7 +142,7 @@ check(w0.worldNo === 1 && w0.areas.length >= 5 && w0.areas.length <= 10, `world 
 check(w0.eventAreas >= 1, 'at least one event area (the safe zone)');
 check(w0.hp === 100 && w0.points === 0, 'starts with 100 health and no points');
 check(Number.isInteger(w0.ammo) && w0.ammo >= 8 && w0.ammo <= 12 && Number.isInteger(w0.items) && w0.items >= 2 && w0.items <= 4, `and with a few shots and a few tower items in hand, eight to twelve and two to four (web 3.3.0): ${w0.ammo} shots, ${w0.items} items`);
-check(w0.worldTime > 59 && w0.worldTime <= 120, `the first world lasts somewhere between 60 and 120 seconds (8.4.39) (${w0.worldTime.toFixed(1)} left)`);
+check(w0.worldTime > 119 && w0.worldTime <= 240, `the first world lasts somewhere between two and four minutes (9.0.0; a minute to two from 8.4.39) (${w0.worldTime.toFixed(1)} left)`);
 check(w0.labsQuiet && w0.kindsRight, 'enemies only in battle, island and tower areas; throwers in tower areas only');
 check(w0.easyOk, `easy stretch: ${w0.enemies} enemies in ${w0.enemyAreas} enemy areas (one or two chasers in each battle or island area, one rival in each tower area): ` + JSON.stringify(w0.perArea));
 check(w0.farFromEnemies, 'no enemy within 10 units of the player at the start');
@@ -167,7 +168,7 @@ const walk = await page.evaluate(async () => {
   T.face('north');
   g.input('enter');
   const report = document.getElementById('said').textContent;
-  const left = (() => { const t = Math.max(0, Math.round(Math.ceil(600 - u.elapsed))); const m = Math.floor(t / 60); const r = t % 60; const w = (n, x) => `${n} ${x}${n === 1 ? '' : 's'}`; return !m ? w(r, 'second') : !r ? w(m, 'minute') : `${w(m, 'minute')} ${w(r, 'second')}`; })();
+  const left = (() => { const t = Math.max(0, Math.round(Math.ceil(900 - u.elapsed))); const m = Math.floor(t / 60); const r = t % 60; const w = (n, x) => `${n} ${x}${n === 1 ? '' : 's'}`; return !m ? w(r, 'second') : !r ? w(m, 'minute') : `${w(m, 'minute')} ${w(r, 'second')}`; })();
   const wanted = `${u.hp} health. ${u.points} ${u.points === 1 ? 'point' : 'points'}. ${u.ammo} ${u.ammo === 1 ? 'shot' : 'shots'}. ${u.items} ${u.items === 1 ? 'item' : 'items'}. ${left} left. Facing north.`;
   // One of each is said as one: 1 shot, 1 item.
   const had = [u.ammo, u.items];
@@ -531,7 +532,7 @@ check(!regen.spoken.some((t) => /regenerat/i.test(t)), 'nothing is said about th
 check(regen.counts === 5, `Battle's countdown over the last five seconds (${regen.counts} beeps)`);
 check(regen.phases.includes('fading') && !regen.phases.includes('silence') && regen.phases.includes('fadein'), 'fade out, then the new world at once, no silence: ' + regen.phases.join(', '));
 check(regen.levels.some(([l, s]) => l === 0 && s === 2) && regen.levels.some(([l, s]) => l === 1 && s === 0.5), 'the world fades out over two seconds and the new one rises in half a second: ' + JSON.stringify(regen.levels));
-check(regen.worldTime > 59 && regen.worldTime <= 120 && Math.abs(regen.worldTime - regen.worldLen) < 1.5, `the next world's length is drawn afresh between 60 and 120 seconds (${regen.worldTime && regen.worldTime.toFixed(1)} of ${regen.worldLen && regen.worldLen.toFixed(1)})`);
+check(regen.worldTime > 119 && regen.worldTime <= 240 && Math.abs(regen.worldTime - regen.worldLen) < 1.5, `the next world's length is drawn afresh between two and four minutes (9.0.0) (${regen.worldTime && regen.worldTime.toFixed(1)} of ${regen.worldLen && regen.worldLen.toFixed(1)})`);
 // Many worlds: the lengths vary, all within the range, and the status report never tells the time left.
 const lengths = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut;
@@ -547,7 +548,7 @@ const lengths = await page.evaluate(async () => {
   }
   return out;
 });
-check(lengths.lens.every((l) => l >= 60 && l <= 120) && new Set(lengths.lens).size >= 5 && Math.max(...lengths.lens) - Math.min(...lengths.lens) > 15, 'world lengths are random within 60 to 120 seconds (8.4.39): ' + lengths.lens.join(', '));
+check(lengths.lens.every((l) => l >= 120 && l <= 240) && new Set(lengths.lens).size >= 5 && Math.max(...lengths.lens) - Math.min(...lengths.lens) > 15, 'world lengths are random within two to four minutes (9.0.0; 60 to 120 seconds from 8.4.39): ' + lengths.lens.join(', '));
 check(lengths.statusLeaks === 0, 'the status report does not tell how long the world has left');
 check(regen.atEnd && regen.atStart && regen.atEnd.hp === regen.atStart.hp && regen.atEnd.ammo === regen.atStart.ammo && regen.atStart.ammo === 7, 'health and ammo carry over: ' + JSON.stringify([regen.atEnd, regen.atStart]));
 check(Math.abs(regen.mult - (1 + 0.5 * regen.worlds)) < 1e-9, `the multiplier is now ${regen.mult} (${regen.worlds} worlds survived)`);

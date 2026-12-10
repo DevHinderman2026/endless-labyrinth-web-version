@@ -45,9 +45,10 @@ const r = await page.evaluate(async (closestSrc) => {
   out.ult = { worst, fewest: Math.min(...counts), most: Math.max(...counts) };
 
   // The wizard's arena (Wizard, the Cursed Park and Ultimate's final round): several cartridges laid in turn.
-  toMenu(); u.elapsed = 598; u.worlds = 4; u.hp = 100; u.ammo = 12;
+  // (9.0.0: a run lasts fifteen minutes, so the final round begins at 900 seconds; 600 until then.)
+  toMenu(); u.elapsed = 898; u.worlds = 4; u.hp = 100; u.ammo = 12;
   g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
-  g.ut.elapsed = 598; g.ut.hp = 100; g.ut.ammo = 12;
+  g.ut.elapsed = 898; g.ut.hp = 100; g.ut.ammo = 12;
   for (let i = 0; i < 30 * 5 && g.state === 'ultimate'; i++) { if (g.ut) { g.ut.safe = 1; g.ut.hp = 100; } g.frame(1 / 30); }
   const cp = g.cp;
   let cworst = Infinity;
