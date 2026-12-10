@@ -86,7 +86,10 @@ export const areaMixin = {
   },
   _uaCrossed(was, now) {
     const a = was ? AREAS[was.kind] : null; if (a && a.left) a.left(this, was);
-    const b = now ? AREAS[now.kind] : null; if (b && b.entered) b.entered(this, now, was);     // (9.0.1: and where you came from)
+    // (9.0.1) Every area remembers the area you walked in from: the Edge's door, a drive's end and a
+    // cave's hole take you on, never back there.
+    if (now && now.x && was && was !== now) now.x.cameFrom = was;
+    const b = now ? AREAS[now.kind] : null; if (b && b.entered) b.entered(this, now, was);
   },
   _uaDangers(a) { const m = AREAS[a.kind]; return m && m.dangers ? m.dangers(this, a) : []; },
 
@@ -223,9 +226,9 @@ export const areaMixin = {
   },
   // A drive's end, a cave's hole and the Edge's door set you down in another part of the world, away
   // from any enemy, with a few safe seconds (the island lift's grace).
-  // (9.0.1, Russell, 10 December 2026) `onward`: the Edge's door takes you on, to a random part of the
-  // world, never back to a safe zone and not to the area you came to the Edge from, or you would get no
-  // further. In a small Chaos world that can leave little: then a road or a cave mouth on foot, then
+  // (9.0.1, Russell, 10 December 2026) `onward`: the Edge's door, a finished drive and a cave's hole take
+  // you on, to a random part of the world, never back to a safe zone and not to the area you came to them
+  // from, or you would get no further. In a small Chaos world that can leave little: then a road or a cave mouth on foot, then
   // the area you came from; a safe zone only when the world holds nothing else.
   _uaSetDown(from, { onward = false, cameFrom = null } = {}) {
     const u = this.ut; const w = u.world;

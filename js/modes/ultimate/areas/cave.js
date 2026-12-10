@@ -116,7 +116,7 @@ export default {
     if (sub.drop > 0) {
       sub.drop -= dt;
       if (!sub.landed && sub.drop <= CAVE_DROP_TIME - CAVE_LAND_AT) { sub.landed = true; if (g.audio.has(VC_LAND)) g.audio.play(VC_LAND, { keep: true }); }
-      if (sub.drop <= 0) { this._quiet(g, sub); if (sub.pays) g._uaPay(`cave:${sub.area.id}`, PAY.caveHole); g._uaSetDown(sub.area); }
+      if (sub.drop <= 0) { this._quiet(g, sub); if (sub.pays) g._uaPay(`cave:${sub.area.id}`, PAY.caveHole); g._uaSetDown(sub.area, { onward: true, cameFrom: sub.area.x.cameFrom }); }     // (9.0.1) on, never back
       return;
     }
     // After an explosion: back where you entered the cave.

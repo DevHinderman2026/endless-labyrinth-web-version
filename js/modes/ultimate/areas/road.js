@@ -168,7 +168,7 @@ export default {
     g._uaQuiet(sub, 'engine', 300);
     g.audio.play('brake');
     if (sub.pays) g._uaPay(`road:${sub.area.id}:drive`, PAY.drive);
-    g._uaSetDown(sub.area);
+    g._uaSetDown(sub.area, { onward: true, cameFrom: sub.area.x.cameFrom });     // (9.0.1) on, never back
   },
 
   _subSounds(g, sub) {

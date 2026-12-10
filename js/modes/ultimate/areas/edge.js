@@ -71,9 +71,6 @@ const mainOf = (face) => MAIN[((Math.round(face / (Math.PI / 2)) % 4) + 4) % 4];
 export default {
   kind: 'edge',
 
-  // (9.0.1) Where you came to the Edge from: the door does not take you back there.
-  entered(g, a, was) { if (was && was !== a) a.x.cameFrom = was; },
-
   setup(g, a) {
     a.ambience = aliasRecording(g.audio, AB_BACKGROUND, `event_amb_file_${AB_BACKGROUND}`);
     a.room = null;

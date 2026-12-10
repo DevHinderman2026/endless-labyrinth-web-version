@@ -354,6 +354,17 @@ r = await page.evaluate(async () => {
     return Object.keys(seen).sort().join();
   };
   out.doors = [doors(['event', 'labyrinth', 'battle', 'tower', 'edge'], 'labyrinth'), doors(['event', 'island', 'edge'], 'event'), doors(['event', 'cave', 'edge'], 'event'), doors(['event', 'museum', 'edge'], 'museum')];
+  // (9.0.1, Russell: the same rule for a finished drive and a cave's hole.)
+  const ends = (kind, from) => {
+    const ar = T.world(['event', from, 'labyrinth', kind]); const seen = {};
+    for (let i = 0; i < 16; i++) {
+      T.put(ar, ar.floorCells[0].map((c) => c * 3)); ar.x.cameFrom = u.world.areas.find((x) => x.kind === from);
+      g._uaSetDown(ar, { onward: true, cameFrom: ar.x.cameFrom }); seen[u.area.kind] = (seen[u.area.kind] || 0) + 1;
+    }
+    return Object.keys(seen).sort().join();
+  };
+  const src = (n) => T.areas[n][n === 'road' ? '_finish' : 'subUpdate'].toString();
+  out.ends = [ends('road', 'battle'), ends('cave', 'tower'), /onward: true/.test(src('road')) && /onward: true/.test(src('cave'))];
   // Walking in from an area is what the door remembers.
   const aw = T.world(['event', 'battle', 'edge']); const bt = u.world.areas.find((x) => x.kind === 'battle');
   g._uaCrossed(bt, aw);
@@ -367,6 +378,7 @@ check(r.landed[0] === 5 && r.landed[1] && !r.landed[2] && r.below[0] === 'below'
 // (The ride waits at its start while its long recording decodes, as an island's does: that wait is r.rideLen[0] - r.rideLen[2].)
 check(r.rideLen[2] >= 13 && r.rideLen[0] >= r.rideLen[2] - 0.2 && r.rideLen[1] !== null && Math.abs(r.rideLen[1] - (r.rideLen[0] - r.rideLen[2]) - (0.67 * r.rideLen[2] - 0.5)) < 0.5, `(9.0.1) the elevator up is a whole ride, the length of its recording, with its chime before the doors open (ride, chime, recording: ${r.rideLen})`);
 check(r.door[1] === 'battle', `(9.0.1) the door never takes you back to a safe zone: ${r.door[1]}`);
+check(r.ends[0] === 'labyrinth' && r.ends[1] === 'labyrinth' && r.ends[2], `(9.0.1) a finished drive and a cave's hole follow the same rule: never a safe zone nor where you came from (${r.ends})`);
 check(r.doors.join(' | ') === 'battle,tower | island | cave | museum' && r.came, `(9.0.1) the door: on to a random part of the world, never a safe zone nor where you came from; in a small world, what is left (${r.doors.join(' | ')})`);
 check(r.belowCase[0] && r.belowCase[1] === 20 && r.ride === 'ride' && r.back[0] === 'world' && r.back[1] && r.back[2] && r.back[3] === 0 && !r.back[4], `a case below scores 20; the elevator takes you back up onto the rim (${[r.belowCase, r.ride, r.back]})`);
 check(/^The buzzer is /.test(r.brief), `the compass names where the buzzer is, never the path: "${r.brief}"`);
