@@ -2577,7 +2577,18 @@ export class Game {
     const au = this.audio;
     const lead = (this.state === S.HELP || this.state === S.CONFIRM_EXIT) ? this.prevState : this.state;
     // (8.4.48) The Cursed Park too, once more than five rides hunt at once (cursedpark.js crowdedPark).
-    if (au && au.setLoud) au.setLoud(LOUD_STATES.has(lead) || (lead === 'cursed' && crowdedPark(this.cp)));
+    // (9.0.8, Russell, 10 December 2026: "the static appears on ultimate mode after a certain amount of time
+    // ... look at how static is dealt with with the rest of the code and then apply it to ultimate mode and
+    // make sure it's applied to ultimate chaos mode too".) Measured over a whole run played in real time, as
+    // 8.2.0 measured Battle Mode: in Ultimate's battle areas the game's sounds added together kept the
+    // limiter at work 89 percent of the time (Battle Mode's own, before its trim: 40 to 85), in its toy rooms
+    // and the abyss below the Edge about 30, on the drive 23; and over the whole run 9 to 41 percent of the
+    // time from the eighth minute, as the danger climbs. With this trim the same minutes measured 0 to 2.
+    // So Ultimate Mode plays quieter too, as Battle Mode and Driving do: its worlds, Chaos's worlds (the
+    // same state) and its final round (Wizard's state, cp.ult). Bella's voice is not in the mix, so she is
+    // exactly as loud as before.
+    const ultimateRun = lead === 'ultimate' || (lead === 'wizard' && this.cp && this.cp.ult);
+    if (au && au.setLoud) au.setLoud(LOUD_STATES.has(lead) || ultimateRun || (lead === 'cursed' && crowdedPark(this.cp)));
     // (8.2.9, Russell, 27 November 2026: in Volcanic Caves the sound sometimes stopped until he tapped.
     // There a finger may stay on the throttle for a long time, and only a lift (a tap) used to ask the
     // phone for the sound back: AudioEngine.wake.) During a run, sound whose clock has stopped for

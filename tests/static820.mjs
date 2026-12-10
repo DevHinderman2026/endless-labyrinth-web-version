@@ -11,7 +11,7 @@
 // Checked:
 // - The limiter: attack 3 ms, release a quarter second (was 2 ms and 0.15 s), in a fresh engine too.
 // - The master level per mode: Battle, Driving, and Chaos's battles and roads about 3 dB quieter
-//   (the game's mix at 0.708); Standard, The Abyss, Ultimate Mode and the menus as before (1); the
+//   (the game's mix at 0.708); (9.0.8) Ultimate Mode, its final round and Chaos's worlds too; Standard, The Abyss and the menus as before (1); the
 //   help opened from a battle keeps the battle's level; the master itself, where Bella plays, stays
 //   at 0.85 everywhere, so her loudness never changes.
 // - A fresh sound engine in the middle of a run: not before the engine in use is a minute old at
@@ -65,7 +65,7 @@ check(near(lim.attack, 0.003, 1e-4) && near(lim.release, 0.25, 1e-4) && lim.thre
 // ------------------------------------------------------------------ the master level per mode
 let m = await master();
 check(near(m, MASTER), `the main menu at the usual level (${m.toFixed(3)})`);
-for (const [mode, loud] of [['battle', true], ['drive', true], ['standard', false], ['abyss', false], ['ultimate', false]]) {
+for (const [mode, loud] of [['battle', true], ['drive', true], ['standard', false], ['abyss', false], ['ultimate', true]]) {     // (9.0.8: Ultimate quieter too)
   const st = await start(mode);
   m = await master();
   const b = await bella();
@@ -84,9 +84,26 @@ for (const [mode, loud] of [['battle', true], ['drive', true], ['standard', fals
 }
 m = await master();
 check(near(m, MASTER), `back on the main menu, the usual level again (${m.toFixed(3)})`);
+// (9.0.8) Ultimate's final round, in Wizard's state, quieter as Ultimate is; Wizard Mode itself as before.
+{
+  const st = await start('ultimate');
+  await page.evaluate(() => { const g = window.__el.game; g._utFinalStart(); });
+  await page.waitForFunction(() => window.__el.game.state === 'wizard', null, { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const fs = await page.evaluate(() => [window.__el.game.state, !!(window.__el.game.cp && window.__el.game.cp.ult)]);
+  m = await master();
+  check(fs[0] === 'wizard' && fs[1] && near(m, LOUD), `(9.0.8) Ultimate's final round (${fs}) is quieter as Ultimate is: ${m.toFixed(3)}`);
+  await toMenu();
+  await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g._menuGoto('battle'); g.input('enter'); g.input('down'); g.input('down'); g.input('enter'); });
+  await page.waitForTimeout(1500);
+  const ws = await page.evaluate(() => [window.__el.game.state, !!(window.__el.game.cp && window.__el.game.cp.ult)].join());
+  m = await master();
+  check(ws === 'wizard,false' && near(m, MASTER), `(9.0.8) Wizard Mode itself (${ws}) as before: ${m.toFixed(3)}`);
+  await toMenu();
+}
 
 // Chaos: a battle and a road in a Chaos run are quieter too; its labyrinth is not.
-for (const [stage, loud] of [['battle', true], ['drive', true], ['standard', false]]) {
+for (const [stage, loud] of [['battle', true], ['drive', true], ['standard', false], ['ultimate', true]]) {     // (9.0.8: Chaos's worlds too)
   await page.evaluate((stage) => { const g = window.__el.game; g._chaosPickNext = () => stage; }, stage);
   const st = await start('chaos', 2500);
   const cm = await page.evaluate(() => window.__el.game.chaosMode);
