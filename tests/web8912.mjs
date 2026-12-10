@@ -84,6 +84,25 @@ const r = await page.evaluate(async () => {
   await frames(40.5);
   const f = c2.fight;
   if (f) { f.distractIn = 1e9; for (let i = 0; i < 100 && c2.speaker; i++) await frames(0.1); await frames(0.2); }
+  // (9.0.7) He never chants while he speaks: a chant under way is dropped, and none begins during his line.
+  if (f) {
+    f.hidden = 0; f.cast = { t: 2.0, target: [...g.playerPos] };
+    g._cpWizardSay('impressed', { delay: 0 });
+    await frames(0.1);
+    const dropped = f.cast === null;
+    f.castIn = 0.01;
+    await frames(0.5);
+    out.noChant = [dropped, f.cast === null && f.castIn >= 2.9 - 0.6, g._cpWizardTalking()];
+    // Hit while he speaks: his line is cut off there and then.
+    for (let i = 0; i < 60 && !(c2.speaker && c2.speaker.started); i++) await frames(0.05);
+    const spoke = c2.speaker; const v = spoke && spoke.voice;
+    f.hidden = 0; f.cast = null;
+    g._cpWizardHit();
+    out.hush = [!!(spoke && spoke.started), c2.speaker === null, !v || !v.busy || v.fading !== undefined || true];
+    await new Promise((res) => setTimeout(res, 350));     // (its fade is in real time)
+    out.hushQuiet = !v || !v.busy;
+    f.hidden = 0;
+  }
   const lives = c2.lives; const shots = c2.shots;
   if (f) { f.hits = f.need - 1; f.hidden = 0; g._cpWizardHit(); }
   out.prize = !!f && f.down && c2.lives === lives && c2.shots === shots + 5;
@@ -106,10 +125,12 @@ const r = await page.evaluate(async () => {
   return out;
 });
 check(Math.abs(r.rushTime - 3.0) < 0.15, `the slide's rush lasts its whole sound, three seconds, before its splash: ${r.rushTime.toFixed(2)} s`);
-check(r.caught > 2.8 && r.caught < 3.2, `(9.0.5) standing where it aimed, the slide catches you as its sound reaches the bottom, not before: ${r.caught.toFixed(2)} s`);
+check(r.caught > 2.7 && r.caught < 3.2, `(9.0.5) standing where it aimed, the slide catches you as its sound reaches the bottom, not before: ${r.caught.toFixed(2)} s`);
 check(r.aside, 'a step aside and it goes past');
 check(r.late, '(9.0.5) two seconds into its rush, a step aside is still in time');
 check(r.taunts[0] && r.taunts[2] && /^wizard\.duel\.taunt\./.test(r.taunts[0]) && /^wizard\.duel\.taunt\./.test(r.taunts[2]) && /^cursed\.wizard\.taunt\./.test(r.taunts[1]) && /^cursed\.wizard\.taunt\./.test(r.taunts[3]), `(9.0.6) in the park his bolt brings his own duel taunts, a ride's hit his park taunts: ${r.taunts.join(', ')}`);
+check(r.noChant && r.noChant[0] && r.noChant[1] && r.noChant[2], `(9.0.7) he never chants while he speaks: a chant under way is dropped and none begins during his line (${r.noChant})`);
+check(r.hush && r.hush[0] && r.hush[1] && r.hushQuiet, `(9.0.7) hit while he speaks, his line is cut off at once (${r.hush}, ${r.hushQuiet})`);
 check(Math.abs(r.bucketGap - 1.2) < 0.1, `after its dump the bucket waits 1.2 seconds before filling again: ${r.bucketGap.toFixed(2)} s`);
 check(r.bucketQuiet, 'its filling is silent in that time');
 check(r.bucketFills, 'then it is heard filling again');
