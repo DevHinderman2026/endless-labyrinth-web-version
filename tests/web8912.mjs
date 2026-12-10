@@ -87,6 +87,19 @@ const r = await page.evaluate(async () => {
   const lives = c2.lives; const shots = c2.shots;
   if (f) { f.hits = f.need - 1; f.hidden = 0; g._cpWizardHit(); }
   out.prize = !!f && f.down && c2.lives === lives && c2.shots === shots + 5;
+  // (9.0.6) In the park, his own bolt brings his duel taunts ("You cannot dodge forever."), a ride's hit his park
+  // taunts ("Please keep your arms inside the ride at all times.").
+  {
+    const keep = Math.random; Math.random = () => 0;
+    const taunts = [];
+    for (const by of [null, { kind: 'slide' }, null, { kind: 'bucket' }]) {
+      c2.speaker = null; c2.grace = 0; c2.lives = 40; c2.done = false; c2.wizard = 'free';
+      g._cpHurt(by);
+      taunts.push(c2.speaker && c2.speaker.ln ? c2.speaker.ln.id : null);
+    }
+    Math.random = keep; c2.speaker = null;
+    out.taunts = taunts;
+  }
   const said = []; const speak = g.tts.speak.bind(g.tts); g.tts.speak = (text, o) => { if (text) said.push(text); return speak(text, o); };
   await frames(3.5);
   out.said = said.find((x) => /more shots/.test(x)) || '';
@@ -96,6 +109,7 @@ check(Math.abs(r.rushTime - 3.0) < 0.15, `the slide's rush lasts its whole sound
 check(r.caught > 2.8 && r.caught < 3.2, `(9.0.5) standing where it aimed, the slide catches you as its sound reaches the bottom, not before: ${r.caught.toFixed(2)} s`);
 check(r.aside, 'a step aside and it goes past');
 check(r.late, '(9.0.5) two seconds into its rush, a step aside is still in time');
+check(r.taunts[0] && r.taunts[2] && /^wizard\.duel\.taunt\./.test(r.taunts[0]) && /^wizard\.duel\.taunt\./.test(r.taunts[2]) && /^cursed\.wizard\.taunt\./.test(r.taunts[1]) && /^cursed\.wizard\.taunt\./.test(r.taunts[3]), `(9.0.6) in the park his bolt brings his own duel taunts, a ride's hit his park taunts: ${r.taunts.join(', ')}`);
 check(Math.abs(r.bucketGap - 1.2) < 0.1, `after its dump the bucket waits 1.2 seconds before filling again: ${r.bucketGap.toFixed(2)} s`);
 check(r.bucketQuiet, 'its filling is silent in that time');
 check(r.bucketFills, 'then it is heard filling again');

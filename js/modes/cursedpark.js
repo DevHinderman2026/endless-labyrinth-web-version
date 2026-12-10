@@ -936,7 +936,11 @@ const mixin = {
     cp.lives -= 1;
     if (cp.lives <= 0) { cp.lives = 0; this._cpEnd(); return; }
     this.tts.speak(`${cp.lives} ${plural(cp.lives, 'life', 'lives')} left.`, { interrupt: true });
-    if (cp.wizard === 'free' && !cp.chaos && !cp.speaker && rand() < CP_TAUNT) this._cpWizardSay('taunt', { delay: 1.2 });
+    // (9.0.6, Russell, 10 December 2026: "the wizard uses ride lines like keep your arms inside the ride at all
+    // times. That should only be if a ride hits you ... if you fail to dodge the wizard, then the wizard should
+    // use its own lines. For example, you can't dodge forever".) A ride's hit: his park taunts, the ride lines
+    // among them. His own bolt (no ride): his duel taunts, as in Wizard Mode ("You cannot dodge forever.").
+    if (cp.wizard === 'free' && !cp.chaos && !cp.speaker && rand() < CP_TAUNT) this._cpWizardSay('taunt', { delay: 1.2, duel: !r });
   },
 
   _cpEnd() {
@@ -1199,15 +1203,18 @@ const mixin = {
   },
 
   // One of his lines, picked at random (never the same twice running), unplaced unless `pos`.
-  _cpWizardSay(type, { n = null, delay = 0, pos = null } = {}) {
+  // (9.0.6) `duel`: one of his own duel lines (WIZARD_DUEL_LINES) even in the park, as when his bolt hits you.
+  _cpWizardSay(type, { n = null, delay = 0, pos = null, duel = false } = {}) {
     const cp = this.cp;
-    const list = (cp.wz ? WIZARD_DUEL_LINES : WIZARD_LINES)[type] || [];
+    const asDuel = !!cp.wz || duel;
+    const list = (asDuel ? WIZARD_DUEL_LINES : WIZARD_LINES)[type] || [];
     if (!list.length) return null;
     cp.lastLine = cp.lastLine || {};
+    const seen = asDuel && !cp.wz ? `duel.${type}` : type;
     let k = n;
-    if (!k) { const pool = [...list.keys()].map((i) => i + 1).filter((i) => list.length < 2 || i !== cp.lastLine[type]); k = choice(pool); }
-    cp.lastLine[type] = k;
-    const ln = cp.wz ? duelLine(type, k) : wizardLine(type, k);
+    if (!k) { const pool = [...list.keys()].map((i) => i + 1).filter((i) => list.length < 2 || i !== cp.lastLine[seen]); k = choice(pool); }
+    cp.lastLine[seen] = k;
+    const ln = asDuel ? duelLine(type, k) : wizardLine(type, k);
     // (Bug sweep, 6 December 2026) A line still playing is cut off by the new one, never left playing under
     // it, and its recording released; what was to follow it still follows.
     const old = cp.speaker;
