@@ -81,10 +81,14 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 // minutes, and a Chaos world level is a small world of any kinds with no multiplier; both are scored differently, so
 // their boards, ultimate and chaos, are cleared for every player; their marks are 7:45 PM Eastern. The score only:
 // their play time and runs are kept.)
-export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 8, 6, 15, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 10, 28, 18, 0, 0),
-  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 11, 10, 0, 45, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0),
+// (9.0.9, Russell, 10 December 2026: in Volcanic Caves, Chaos's caves and Ultimate's cave areas the car now turns
+// toward the hole once you face within 15 degrees of it, so "reset all the scores pertaining to those".) The boards
+// volcanic, chaos and ultimate are cleared for every player; their marks are 3:45 PM Eastern. Volcanic Caves with
+// its play time and runs, as at its earlier resets; Chaos and Ultimate the score only.
+export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 8, 6, 15, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 11, 10, 20, 45, 0),
+  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 11, 10, 20, 45, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0),
   park_attractions: Date.UTC(2026, 11, 6, 10, 0, 0), wizard: Date.UTC(2026, 11, 9, 18, 45, 0),
-  ultimate: Date.UTC(2026, 11, 10, 0, 45, 0), museum: Date.UTC(2026, 11, 7, 9, 10, 0),
+  ultimate: Date.UTC(2026, 11, 10, 20, 45, 0), museum: Date.UTC(2026, 11, 7, 9, 10, 0),
   cursed: Date.UTC(2026, 11, 9, 18, 45, 0) };   // (8.4.48, Russell: "we need to reset the score" for The Cursed Park, with more rides at once without end, the wizard twice as strong and feat lives at most every two levels; score only, 9:45 AM Eastern 7 December)   // (8.4.44, Russell: a much tighter clock in every museum; reset again, score only, 4:10 AM Eastern 7 December; 8.4.43: 3:45 AM)
   //   // (8.4.41, Russell: three times harder by ten minutes, tougher throwers; reset again, score only, 2:30 AM Eastern 7 December; 8.4.40: 2 AM)   // edge: 26 November 2026, 8 PM Eastern
 export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos', 'tower', 'park_attractions', 'wizard', 'ultimate', 'museum', 'cursed']);

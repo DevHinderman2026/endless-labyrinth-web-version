@@ -61,6 +61,26 @@ export function forwardOf(face) {
   return [Math.sin(face), -Math.cos(face)];
 }
 
+// (Web 9.0.9, Russell, 10 December 2026: in Volcanic Caves the car seemed to drift: facing the
+// hole and driving on, its beeping slid off to one side and the car went past it.) The car went
+// straight; the hole did not lie straight ahead. A flick turns 30 degrees and the hole lies any
+// way at all, so you could face up to 15 degrees off it with its beeping all but centred, and
+// as you neared it it swung further and further to the side. He chose: facing within
+// AIM_CONE of the hole while the car moves, the car turns quietly toward it, AIM_RATE at most,
+// so the beeping stays centred and you drop in; facing further off, nothing changes. Returns
+// the new facing, or null when there is nothing to do. (Volcanic Caves, Chaos's caves and
+// Ultimate's cave areas.)
+export const AIM_CONE = 15 * DEG;
+export const AIM_RATE = 60 * DEG;               // a second: from 15 degrees off to centred in a quarter of one
+export function aimToward(face, from, target, dt, cone = AIM_CONE, rate = AIM_RATE) {
+  const dx = target[0] - from[0]; const dy = target[1] - from[1];
+  if (Math.hypot(dx, dy) < 1e-6) return null;
+  let off = wrapAngle(Math.atan2(dx, -dy) - face);
+  if (off > Math.PI) off -= TWO_PI;
+  if (Math.abs(off) < 1e-9 || Math.abs(off) > cone + 1e-9) return null;
+  return wrapAngle(face + Math.sign(off) * Math.min(Math.abs(off), rate * dt));
+}
+
 export function facingWord(face) { return FACING_WORDS[Math.round(wrapAngle(face) / (QUARTER / 4)) % 16]; }
 
 // A place as you meet it: [to your right, ahead of you], from where you stand and

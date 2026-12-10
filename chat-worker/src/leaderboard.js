@@ -84,7 +84,9 @@ export const DAILY_VOIDS = { '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0) };
 // board, and the score of a run begun before that moment is refused, so the week's winner is decided under
 // the new rules only (as js/storage.js BOARD_RESETS clears each player's own Chaos high score). Web 9.0.0
 // made a Chaos world level a small world of three or four areas of any kind, with no multiplier.
-export const WEEKLY_VOIDS = { '2026-12-06': Date.UTC(2026, 11, 10, 0, 45, 0) };     // 7:45 PM Eastern, 9 December
+// (9.0.9, Russell, 10 December 2026: the same week cleared again, as a Chaos cave's car now turns toward the hole once
+// you face within 15 degrees of it.) The later moment takes in the earlier one.
+export const WEEKLY_VOIDS = { '2026-12-06': Date.UTC(2026, 11, 10, 20, 45, 0) };    // 3:45 PM Eastern, 10 December (9.0.0: 7:45 PM Eastern, 9 December)
 const MEDALS = ['', 'bronze', 'silver', 'gold'];
 
 const SCHEMA = [

@@ -15,6 +15,7 @@
 // car stops; turn, and drive on. At the cave mouth you walk as anywhere: its air is
 // the cave's own, and the car's engine idles where it stands.
 
+import { aimToward } from '../../../turning.js';
 import { PAY, REACH, uniform, choice, dist2, lerp, clamp, byClimb, clearSpot, pointToSegment } from './common.js';
 
 export const VC_AIR = 'vc_air';
@@ -125,6 +126,12 @@ export default {
     // After an explosion: back where you entered the cave.
     if (sub.hold > 0) { sub.hold -= dt; if (sub.hold <= 0) { g.playerPos = [...sub.start]; g._utListenerMix(); } return; }
     sub.speed = sub.throttle ? Math.min(CAVE_MAX_SPEED, sub.speed + CAVE_ACCEL * dt) : Math.max(0, sub.speed - CAVE_COAST * dt);
+    // (9.0.9, Russell) Facing within 15 degrees of the hole, the car turns quietly toward it
+    // (turning.js aimToward), as in Volcanic Caves. Not while you turn.
+    if (sub.speed > 0 && !u.turn) {
+      const aim = aimToward(u.face, g.playerPos, sub.hole, dt);
+      if (aim !== null) g._utFace(aim);
+    }
     const f = g._utForward(); const from = [...g.playerPos];
     let to = [from[0] + f[0] * sub.speed * dt, from[1] + f[1] * sub.speed * dt];
     // The cavern's edge is its only wall: a thud of rock, and the car stops.

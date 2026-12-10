@@ -176,6 +176,43 @@ check(drive.openRun, 'no walls inside the cave: the car drives on and on');
 check(drive.rock >= 1 && drive.stopped === 0 && Math.abs(drive.x - 60) < 0.5, `the edge is the only wall: a thud of rock, and the car stops there (${drive.rock} thuds)`);
 check(drive.slid, 'turned a little off the edge, the car slides on along it');
 
+// ------------------------------------------------------------------ 9.0.9: the car turns toward the hole
+// (Russell, 10 December 2026: facing the hole and driving on, the car seemed to drift, its beeping sliding
+// off to one side. He chose: within 15 degrees of the hole, the car turns quietly toward it as you drive.)
+const aim = await page.evaluate(() => {
+  const g = window.__el.game; const t = window.__t; const vc = g.vc;
+  const at = (deg, far) => [Math.sin(deg * Math.PI / 180) * far, -Math.cos(deg * Math.PI / 180) * far];
+  const out = {};
+  // (Put back afterwards: the tests that follow begin in the first cave, on the clock as it was.)
+  const keep = { depth: vc.depth, deepest: vc.deepest, time: g.timeLeft, next: g.nextAnnounceTime, thirty: g.thirtySecAnnounced };
+  // 14 degrees off, 60 units away: the car closes on it and drops in.
+  t.straight(); vc.hole = at(14, 58); vc.speed = 0; const d0 = vc.depth;
+  g.input('accel_on'); for (let i = 0; i < 150 && !vc.drop && g.vc === vc; i++) t.frames(1 / 30); g.input('accel_off');
+  out.inLeft = !!vc.drop || g.vc.depth > d0; out.faceRight = g.tn.face > 0.1 && g.tn.face < 0.3;
+  t.frames(3.0);
+  // 14 degrees to the left: the same, the other way.
+  t.straight(); g.vc.hole = at(-14, 58); const v2 = g.vc; const d2 = v2.depth;
+  g.input('accel_on'); for (let i = 0; i < 150 && !v2.drop && g.vc === v2; i++) t.frames(1 / 30); g.input('accel_off');
+  out.inRight = !!v2.drop || g.vc.depth > d2; out.faceLeft = g.tn.face > 2 * Math.PI - 0.3 && g.tn.face < 2 * Math.PI - 0.1;
+  t.frames(3.0);
+  // 25 degrees off: nothing changes; the car goes straight and passes it.
+  t.straight(); g.vc.hole = at(25, 40); const v3 = g.vc;
+  g.input('accel_on'); t.frames(2.0); g.input('accel_off');
+  out.wideFace = g.tn.face; out.wideX = g.playerPos[0];
+  // Standing still, nothing turns either.
+  t.straight(); g.vc.hole = at(10, 40); t.frames(1.0); out.stillFace = g.tn.face;
+  // While you turn yourself (a held turn), the car leaves the turning to you.
+  t.straight(); g.vc.hole = at(10, 40); g.vc.speed = 10; g._turnInput('turn_left_start'); t.frames(0.2); const heldFace = g.tn.face; g._turnInput('turn_end');
+  out.heldLeft = heldFace > Math.PI;
+  g.vc.depth = keep.depth; g.vc.deepest = keep.deepest; g.timeLeft = keep.time; g.nextAnnounceTime = keep.next; g.thirtySecAnnounced = keep.thirty;
+  return out;
+});
+check(aim.inLeft && aim.faceRight, `facing 14 degrees off the hole to the right, the car turns toward it and drops in (${JSON.stringify(aim)})`);
+check(aim.inRight && aim.faceLeft, 'and the same to the left');
+check(aim.wideFace === 0 && Math.abs(aim.wideX) < 1e-6, 'facing 25 degrees off, nothing changes: the car drives straight on');
+check(aim.stillFace === 0, 'standing still, nothing turns');
+check(aim.heldLeft, 'while you turn yourself, the car leaves the turning to you');
+
 // ------------------------------------------------------------------ bombs
 const bomb = await page.evaluate(() => {
   const g = window.__el.game; const t = window.__t; const vc = g.vc;

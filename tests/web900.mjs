@@ -484,6 +484,32 @@ check(r.air === 'vc_air' && r.in[0] === 'cave' && r.in[1] === true && r.in[2] >=
 check(r.boom[0] === 5 && r.boom[1] === 0 && r.backAtStart, `a bomb driven into head on costs health as any hit and sends you back to where you entered (${r.boom})`);
 check(r.hole[0] === 60 && r.hole[1] === 'world' && !r.hole[2] && /^cave:/.test(r.hole[3]), `the hole: 60 points, and you land in another area (${r.hole})`);
 
+// (9.0.9, Russell, 10 December 2026) Facing within 15 degrees of the hole, the car turns quietly toward it.
+r = await page.evaluate(() => {
+  const g = window.__el.game; const T = window.__t9; const u = g.ut;
+  const out = {};
+  const into = (deg) => {
+    const a = T.world(['event', 'battle', 'cave']); T.stepOnto(a, a.x.car.pos); const sub = u.sub;
+    sub.bombs = []; const ang = deg * Math.PI / 180;
+    sub.hole = [sub.start[0] + Math.sin(ang) * 50, sub.start[1] - Math.cos(ang) * 50];
+    sub.b = { x0: sub.start[0] - 90, x1: sub.start[0] + 90, y0: sub.start[1] - 90, y1: sub.start[1] + 90 };
+    g._utFace(0, true); u.safe = 0;
+    return sub;
+  };
+  let sub = into(14); let turned = false;
+  g.input('accel_on');
+  for (let i = 0; i < 900 && u.sub === sub && sub.drop <= 0; i++) { T.frames(1); if (u.face > 0.1 && u.face < 0.3) turned = true; }
+  g.input('accel_off');
+  out.aimed = [u.sub !== sub || sub.drop > 0, turned];
+  T.frames(200);
+  sub = into(25);
+  g.input('accel_on'); T.frames(90); g.input('accel_off');
+  out.wide = [u.face, Math.abs(g.playerPos[0] - sub.start[0]) < 1e-6];
+  return out;
+});
+check(r.aimed[0] && r.aimed[1], `(9.0.9) facing 14 degrees off the hole, the car turns toward it and drops in (${r.aimed})`);
+check(r.wide[0] === 0 && r.wide[1], `(9.0.9) facing 25 degrees off, the car drives straight on (${r.wide})`);
+
 // ---------------------------------------------------------------- a water park
 r = await page.evaluate(() => {
   const g = window.__el.game; const T = window.__t9; const u = g.ut;
