@@ -19,6 +19,9 @@
 //                       its middle, where the board bounces, before the water reaches you.
 // They hunt only while you are in the park: leave it, and they sleep again. A cursed
 // park is always walled with doorways, and never stands beside an abyss.
+//
+// (9.0.1, Russell, 10 December 2026) It has The Cursed Park's echo: the same hall, and
+// every sound of a ride, the lightning and its thunder sent into it as much as there.
 
 import { PAY, STEP, uniform, choice, shuffle, dist2, lerp, clamp, byClimb, boundsOf, had } from './common.js';
 import { AB_THUNDERS } from './creatures.js';
@@ -57,6 +60,9 @@ export const DUCK_FASTER = 1.3;
 export const DUCK_QUACK = 1.0;
 export const DIVE_SPREAD = 0.8;                 // of a ride's speed
 export const DIVE_BOARD_EVERY = 0.9;
+export const CURSED_ROOM = 'hall';             // (9.0.1) The Cursed Park's room (park.js PK_ROOM) ...
+export const CURSED_SEND = 0.4;                // ... and how much of each sound goes into its echo (PK_SEND)
+const S = { send: CURSED_SEND };
 
 const now = () => performance.now() / 1000;
 
@@ -65,7 +71,7 @@ export default {
 
   setup(g, a) {
     a.ambience = null;      // no park air at all: only silence
-    a.room = null;
+    a.room = CURSED_ROOM; a.stretch = 1.0;     // (9.0.1: it had no room, so no echo)
     const x = a.x;
     x.rides = []; x.wakeIn = [0.5]; x.deck = []; x.stepAt = -9; x.lastThunder = null;
   },
@@ -98,7 +104,7 @@ export default {
       r.t += dt;
       let hit = false;
       if (r.kind === 'slide') {
-        if (r.stage === 'come') { toward(r, speed); if (dist2(r.pos, p) <= SLIDE_RUSH_FROM) { r.stage = 'rush'; r.t = 0; const d = dist2(r.pos, p) || 1; r.dir = [(p[0] - r.pos[0]) / d, (p[1] - r.pos[1]) / d]; g._uaQuiet(r, 'voice', 100); r.rush = g._uaShot(CP_RUSH, r.pos, 1.0, { keep: true }); } }
+        if (r.stage === 'come') { toward(r, speed); if (dist2(r.pos, p) <= SLIDE_RUSH_FROM) { r.stage = 'rush'; r.t = 0; const d = dist2(r.pos, p) || 1; r.dir = [(p[0] - r.pos[0]) / d, (p[1] - r.pos[1]) / d]; g._uaQuiet(r, 'voice', 100); r.rush = g._uaShot(CP_RUSH, r.pos, 1.0, { keep: true, ...S }); } }
         else if (r.stage === 'rush') {
           r.pos = [clamp(r.pos[0] + r.dir[0] * SLIDE_RUSH_SPEED * dt, b.x0, b.x1), clamp(r.pos[1] + r.dir[1] * SLIDE_RUSH_SPEED * dt, b.y0, b.y1)];
           if (r.rush) g._utFollow(r.rush, r.pos, g._utReach(a, r.pos, CURSED_RANGE, 0.3));
@@ -108,24 +114,24 @@ export default {
       } else if (r.kind === 'bucket') {
         if (r.stage === 'come') { toward(r, speed); if (r.t >= BUCKET_FILL) { r.stage = 'count'; r.t = 0; r.bells = 0; } }
         else if (r.stage === 'count') {
-          if (r.bells < BUCKET_COUNT && r.t >= r.bells) { r.bells += 1; g._uaShot(CP_BELL, r.pos, Math.max(0.4, g._utReach(a, r.pos, CURSED_RANGE)), { keep: true }); }
-          if (r.t >= BUCKET_COUNT) { r.stage = 'dump'; r.t = 0; g._uaShot(CP_DUMP, r.pos, Math.max(0.4, g._utReach(a, r.pos, CURSED_RANGE)), { keep: true }); if (dist2(r.pos, p) <= BUCKET_DRENCH) hit = true; }
+          if (r.bells < BUCKET_COUNT && r.t >= r.bells) { r.bells += 1; g._uaShot(CP_BELL, r.pos, Math.max(0.4, g._utReach(a, r.pos, CURSED_RANGE)), { keep: true, ...S }); }
+          if (r.t >= BUCKET_COUNT) { r.stage = 'dump'; r.t = 0; g._uaShot(CP_DUMP, r.pos, Math.max(0.4, g._utReach(a, r.pos, CURSED_RANGE)), { keep: true, ...S }); if (dist2(r.pos, p) <= BUCKET_DRENCH) hit = true; }
         } else if (r.t >= 1.2 + BUCKET_SILENT) { r.stage = 'come'; r.t = 0; }
       } else if (r.kind === 'wave') {
         // It sends a wave at you: the rise, then the break. Stand still as it breaks.
-        if (r.stage === 'come' && r.t >= WAVE_EVERY) { r.stage = 'rise'; r.t = 0; const d = dist2(r.pos, p) || 1; g._uaShot(CP_WAVE, [p[0] + (r.pos[0] - p[0]) / d * Math.min(d, 6.0), p[1] + (r.pos[1] - p[1]) / d * Math.min(d, 6.0)], 1.0, { keep: true }); }
+        if (r.stage === 'come' && r.t >= WAVE_EVERY) { r.stage = 'rise'; r.t = 0; const d = dist2(r.pos, p) || 1; g._uaShot(CP_WAVE, [p[0] + (r.pos[0] - p[0]) / d * Math.min(d, 6.0), p[1] + (r.pos[1] - p[1]) / d * Math.min(d, 6.0)], 1.0, { keep: true, ...S }); }
         else if (r.stage === 'rise' && r.t >= WAVE_BREAK) { r.stage = 'broke'; r.t = 0; if (now() - x.stepAt <= WAVE_HIT[0]) hit = true; }
         else if (r.stage === 'broke') { if (r.t <= WAVE_HIT[1] && now() - x.stepAt < r.t) { hit = true; r.stage = 'come'; r.t = 0; } else if (r.t > WAVE_HIT[1]) { r.stage = 'come'; r.t = 0; } }
       } else if (r.kind === 'duck') {
         toward(r, speed * DUCK_FASTER);
         r.quack -= dt;
-        if (r.quack <= 0) { r.quack = DUCK_QUACK; g._uaShot(CP_QUACK, r.pos, Math.max(0.3, g._utReach(a, r.pos, CURSED_RANGE))); }
+        if (r.quack <= 0) { r.quack = DUCK_QUACK; g._uaShot(CP_QUACK, r.pos, Math.max(0.3, g._utReach(a, r.pos, CURSED_RANGE)), S); }
         if (dist2(r.pos, p) <= CURSED_TOUCH) { hit = true; let q = null; for (let i = 0; i < 40; i++) { q = [uniform(b.x0, b.x1), uniform(b.y0, b.y1)]; if (dist2(q, p) >= CURSED_WAKE_FROM * 0.75) break; } r.pos = q; }
       } else if (r.kind === 'dive') {
         // Its water spreads toward you; if the lapping edge reaches you, it has you, and draws back.
         r.r += speed * DIVE_SPREAD * dt;
         r.bounce -= dt;
-        if (r.bounce <= 0) { r.bounce = DIVE_BOARD_EVERY; g._uaShot(CP_BOARD, r.pos, Math.max(0.3, g._utReach(a, r.pos, CURSED_RANGE)) * 0.8); }
+        if (r.bounce <= 0) { r.bounce = DIVE_BOARD_EVERY; g._uaShot(CP_BOARD, r.pos, Math.max(0.3, g._utReach(a, r.pos, CURSED_RANGE)) * 0.8, S); }
         if (r.r >= dist2(r.pos, p)) { hit = true; r.r = 0; }
       }
       if (hit && g._uaTouch(r)) { if (!g._uaAlive(u)) return; }
@@ -137,13 +143,13 @@ export default {
     const here = u.place === 'world' && u.area === a;
     for (const r of x.rides) {
       const lv = here ? g._utReach(a, r.pos, CURSED_RANGE, 0.15) : 0;
-      if (r.kind === 'slide') g._uaLoop(r, 'voice', CP_STAIRS, r.pos, r.stage === 'come' ? lv : 0);
-      else if (r.kind === 'bucket') g._uaLoop(r, 'voice', CP_FILL, r.pos, r.stage === 'come' ? lv * (0.3 + 0.7 * Math.min(1, r.t / BUCKET_FILL)) : 0);
+      if (r.kind === 'slide') g._uaLoop(r, 'voice', CP_STAIRS, r.pos, r.stage === 'come' ? lv : 0, S);
+      else if (r.kind === 'bucket') g._uaLoop(r, 'voice', CP_FILL, r.pos, r.stage === 'come' ? lv * (0.3 + 0.7 * Math.min(1, r.t / BUCKET_FILL)) : 0, S);
       else if (r.kind === 'dive') {
         // The lapping edge, from the point of it nearest you.
         const d = dist2(r.pos, g.playerPos) || 1; const k = Math.min(r.r, d) / d;
         const at = [r.pos[0] + (g.playerPos[0] - r.pos[0]) * k, r.pos[1] + (g.playerPos[1] - r.pos[1]) * k];
-        g._uaLoop(r, 'lap', g.audio.has(CP_LAP) ? CP_LAP : 'underwater', at, here ? Math.max(0.2, 1 - (d - r.r) / 45) * 0.8 : 0);
+        g._uaLoop(r, 'lap', g.audio.has(CP_LAP) ? CP_LAP : 'underwater', at, here ? Math.max(0.2, 1 - (d - r.r) / 45) * 0.8 : 0, S);
       }
     }
   },
@@ -155,7 +161,7 @@ export default {
     const u = g.ut; const x = a.x;
     if (u.ammo <= 0) { g.audio.play('empty_click'); return true; }
     u.ammo -= 1;
-    g.audio.play(g.audio.has(CP_CRACKLE) ? CP_CRACKLE : 'laser');
+    g.audio.play(g.audio.has(CP_CRACKLE) ? CP_CRACKLE : 'laser', S);
     if (u.ammo <= 5 && u.ammo >= 1 && g.audio.has(`ut_low_ammo_${u.ammo}`)) g.audio.play(`ut_low_ammo_${u.ammo}`);
     const f = g._utForward(); let best = null; let bestD = Infinity;
     for (const r of x.rides) {
@@ -169,7 +175,7 @@ export default {
     if (best.rush && best.rush.busy) best.rush.fadeout(80);
     x.rides.splice(x.rides.indexOf(best), 1);
     const bank = had(g.audio, AB_THUNDERS);
-    if (bank.length) { const pool = bank.length > 1 ? bank.filter((n) => n !== x.lastThunder) : bank; x.lastThunder = choice(pool); g._utLater(0.15, x.lastThunder, best.pos, { volume: Math.max(0.6, g._utReach(a, best.pos, 120)), keep: true }); }
+    if (bank.length) { const pool = bank.length > 1 ? bank.filter((n) => n !== x.lastThunder) : bank; x.lastThunder = choice(pool); g._utLater(0.15, x.lastThunder, best.pos, { volume: Math.max(0.6, g._utReach(a, best.pos, 120)), keep: true, ...S }); }
     else g._utLater(0.15, 'explosion', best.pos);
     u.kills += 1;
     g._uaPay(`cursed:${a.id}`, PAY.ride, { fight: true, again: true });

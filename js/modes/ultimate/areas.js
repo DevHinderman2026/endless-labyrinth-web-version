@@ -86,7 +86,7 @@ export const areaMixin = {
   },
   _uaCrossed(was, now) {
     const a = was ? AREAS[was.kind] : null; if (a && a.left) a.left(this, was);
-    const b = now ? AREAS[now.kind] : null; if (b && b.entered) b.entered(this, now);
+    const b = now ? AREAS[now.kind] : null; if (b && b.entered) b.entered(this, now, was);     // (9.0.1: and where you came from)
   },
   _uaDangers(a) { const m = AREAS[a.kind]; return m && m.dangers ? m.dangers(this, a) : []; },
 
@@ -113,12 +113,13 @@ export const areaMixin = {
 
   // A new danger's hit: what any hit costs (5 rising to 30), whatever cover you had. False when it
   // ended the run. `say`: the voice says the health left (unless the low-health warning just did).
-  _uaHurt(by, { say = false } = {}) {
+  // `quiet` (9.0.1): the health goes, with no hit sound (the Edge's landing).
+  _uaHurt(by, { say = false, quiet = false } = {}) {
     const u = this.ut;
     u.safe = 0; u.hitCooldown = 0;
     if (u.compass.frozen) this._utCompassThaw();
     const warned = u.lowWarned;
-    this._utHurt(by);
+    this._utHurt(by, { quiet });
     if (this.ut !== u || this.state !== STATE) return false;
     if (say && u.lowWarned === warned) this.tts.speak(`${u.hp} health.`, { interrupt: true });
     return true;
@@ -222,13 +223,25 @@ export const areaMixin = {
   },
   // A drive's end, a cave's hole and the Edge's door set you down in another part of the world, away
   // from any enemy, with a few safe seconds (the island lift's grace).
-  _uaSetDown(from) {
+  // (9.0.1, Russell, 10 December 2026) `onward`: the Edge's door takes you on, to a random part of the
+  // world, never back to a safe zone and not to the area you came to the Edge from, or you would get no
+  // further. In a small Chaos world that can leave little: then a road or a cave mouth on foot, then
+  // the area you came from; a safe zone only when the world holds nothing else.
+  _uaSetDown(from, { onward = false, cameFrom = null } = {}) {
     const u = this.ut; const w = u.world;
     let spot = null;
-    for (const a of shuffle(w.areas.filter((x) => x !== from && !NO_START.includes(x.kind)))) {
-      const enemies = u.enemies.filter((e) => e.area === a).map((e) => [this._utEnemyPos(e), 0]);
-      const pos = this._uaClearSpotIn(a, enemies);
-      if (pos) { spot = { area: a, pos }; break; }
+    const tiers = [(x) => x !== from && !NO_START.includes(x.kind)];
+    if (onward) {
+      const on = (x) => x !== from && x.kind !== 'edge' && x.kind !== 'event';
+      tiers.splice(0, 1, (x) => on(x) && x !== cameFrom && !NO_START.includes(x.kind), (x) => on(x) && x !== cameFrom, on);
+    }
+    for (const ok of tiers) {
+      for (const a of shuffle(w.areas.filter(ok))) {
+        const enemies = u.enemies.filter((e) => e.area === a).map((e) => [this._utEnemyPos(e), 0]);
+        const pos = this._uaClearSpotIn(a, enemies);
+        if (pos) { spot = { area: a, pos }; break; }
+      }
+      if (spot) break;
     }
     if (!spot) spot = this._uaStartSpot();
     this.playerPos = [...spot.pos];

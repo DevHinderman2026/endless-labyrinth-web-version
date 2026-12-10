@@ -1618,7 +1618,8 @@ const mixin = {
   },
 
   // Struck: the damage of the moment, never over the cap; the run ends at zero.
-  _utHurt(by) {
+  // (9.0.1) `quiet`: no blow and no crowd, the health only (the Edge's landing, whose thud is the cue).
+  _utHurt(by, { quiet = false } = {}) {
     const u = this.ut;
     if (u.safe > 0 || u.hitCooldown > 0 || u.compass.frozen) return;
     if (u.place === 'bus' || u.place === 'slide') return;   // aboard the bus or on the slide, nothing reaches you
@@ -1629,9 +1630,9 @@ const mixin = {
     // (8.2.12) The blow that ends the run is played past the 3D world's own chain (`direct`).
     // That chain is taken away the moment the run ends (stopAll: spatialOff, now), in this
     // same instant, so the last hit was cut off before any of it was heard.
-    this.audio.play('player_hit', { keep: true, direct: u.hp <= 0 });
+    if (!quiet) this.audio.play('player_hit', { keep: true, direct: u.hp <= 0 });
     // In a battle area the crowd reacts to the blow (the last one too).
-    const crowd = !!(u.area && u.area.crowd && u.place === 'world');
+    const crowd = !quiet && !!(u.area && u.area.crowd && u.place === 'world');
     const react = HIT_REACTIONS.filter((n) => this.audio.has(n));
     if (u.hp <= 0) {
       // (Bug sweep, 6 December 2026: the last reaction is played as the last hit is, past the 3D chain

@@ -9,6 +9,13 @@
 // and creatures; an elevator there takes you back up. The compass names the area and
 // where the buzzer is, but never guides the path across.
 //
+// (9.0.1, Russell, 10 December 2026) The fall itself costs nothing and sounds like no
+// hit: the health goes as you land, with the landing's thud and Bella's health for its
+// cue. The elevator's ride up is a whole ride: the doors close, the car climbs and the
+// doors open, the length of its recording, as an island's elevator, while the clocks run
+// on. The buzzer's door takes you on to a random part of the world, never back to a safe
+// zone nor to the area you came to the Edge from.
+//
 // As in The Edge (js/modes/edge.js, whose sounds these are): a step always goes in the
 // main direction (north, east, south or west) nearest the way you face, and so does a
 // throw, so being turned a little off never sends you over the side. Glass that lands
@@ -49,13 +56,23 @@ export const EDGE_BELOW_RANGE = 60.0;           // how far the things below carr
 export const EDGE_BELOW_FLOOR = 0.12;
 export const EDGE_LIFT_FROM = [15.0, 30.0];
 export const EDGE_LIFT_DING = 1.6;
-export const EDGE_RIDE_SECONDS = 5.0;
+// (9.0.1) The ride up lasts as long as its recording (Island Mode's elevator_ride, 13.6 seconds: the doors
+// closing, the climb, the doors opening), kept between these; 8 when the recording is missing.
+export const EDGE_RIDE = [4.0, 16.0];
+export const EDGE_RIDE_TIME = 8.0;
+export const EDGE_RIDE_LEVEL = 0.7;              // as Ultimate's own island elevator (RIDE_LEVEL)
+export const EDGE_DOORS_SHUT = 0.34;             // the ride's stages, as fractions of it (island.js)
+export const EDGE_DOORS_OPEN = 0.67;
+export const EDGE_CHIME_LEAD = 0.5;              // the arrival chime, this long before the doors open
 export const EDGE_WIND_BELOW = 0.6;
 const MAIN = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // north, east, south, west
 const mainOf = (face) => MAIN[((Math.round(face / (Math.PI / 2)) % 4) + 4) % 4];
 
 export default {
   kind: 'edge',
+
+  // (9.0.1) Where you came to the Edge from: the door does not take you back there.
+  entered(g, a, was) { if (was && was !== a) a.x.cameFrom = was; },
 
   setup(g, a) {
     a.ambience = aliasRecording(g.audio, AB_BACKGROUND, `event_amb_file_${AB_BACKGROUND}`);
@@ -103,16 +120,14 @@ export default {
     g._uaQuiet(a.x, 'buzz', 150);
     g._uaPay(`edge:${a.id}`, PAY.edgeBuzzer);
     if (g.audio.has(MU_DOOR_OPEN)) g.audio.play(MU_DOOR_OPEN, { keep: true });
-    g._uaSetDown(a);
+    g._uaSetDown(a, { onward: true, cameFrom: a.x.cameFrom });     // (9.0.1) on, never back
     if (g.audio.has(MU_DOOR_CLOSE)) g._utLater(0.9, MU_DOOR_CLOSE, null, { keep: true });
     a.x.buzzIn = EDGE_BUZZ_EVERY;
   },
 
-  // Off the edge: what any hit costs, and down you go.
+  // Off the edge, and down you go. (9.0.1: the fall costs nothing; the landing does.)
   _fall(g, a, from) {
-    const u = g.ut;
     g._uaQuiet(a.x, 'buzz', 150);
-    if (!g._uaHurt('fall')) return;
     const sub = { mod: this, place: 'fall', area: a, stage: 'fall', t: 0, walks: false, turns: false, from: this._rimSpot(a), voices: [] };
     g._uaEnterSub(sub);
     for (const list of [ED_FALLS, ED_SCREAMS]) { const n = firstHad(g.audio, list); if (n) { const v = g._utPlay(n, null, { keep: true, send: 0 }); if (v) sub.voices.push(v); } }
@@ -133,7 +148,11 @@ export default {
     const u = g.ut; const a = sub.area;
     for (const v of sub.voices) v.fadeout(250);
     sub.voices = [];
-    if (g.audio.has(ED_LAND)) g.audio.play(ED_LAND, { keep: true });
+    // (9.0.1) The landing costs what any hit costs, with no hit sound: the thud is the cue. A landing
+    // that ends the run is played past the 3D chain, which goes with the run in this same instant.
+    const last = u.hp - g._utDamage() <= 0;
+    if (g.audio.has(ED_LAND)) g.audio.play(ED_LAND, { keep: true, direct: last });
+    if (!g._uaHurt('fall', { quiet: true, say: true })) return;
     const lo = EDGE_RIM + 1; const hi = AREA_CELLS - EDGE_RIM - 2;
     const b = { x0: (a.x0 + lo) * CELL, x1: (a.x0 + hi) * CELL, y0: (a.y0 + lo) * CELL, y1: (a.y0 + hi) * CELL };
     sub.b = b;
@@ -150,7 +169,6 @@ export default {
     for (let i = 0; i < 80; i++) { lift = spot(sub.cases.map((c) => [c.pos, 6.0]), 0); const d = dist2(lift, g.playerPos); if (d >= EDGE_LIFT_FROM[0] && d <= EDGE_LIFT_FROM[1]) break; }
     sub.lift = lift; sub.liftCell = cellOf(lift); sub.ding = 0.8; sub.hum = null; sub.wind = null;
     sub.stage = 'below'; sub.place = 'below'; u.place = 'below'; sub.walks = true; sub.turns = true;
-    g.tts.speak(`${u.hp} health.`, { interrupt: true });
   },
 
   subUpdate(g, sub, dt) {
@@ -166,16 +184,27 @@ export default {
       if (sub.ding <= 0) { sub.ding = EDGE_LIFT_DING; g._uaShot('elevator_arrive_1', sub.lift, level(sub.lift)); }
       return;
     }
-    if (sub.stage === 'ride' && sub.t >= EDGE_RIDE_SECONDS) {
+    if (sub.stage === 'ride') {
+      // (9.0.1) The whole ride, as an island's elevator: the doors close and the wind below goes
+      // muffled, the car climbs and it fades away, the chime, and the doors open on the rim. The
+      // ride waits for its recording to be ready, so the doors open as you arrive.
+      const v = sub.rideVoice;
+      if (v && v.busy && !v.dry) { sub.t -= dt; return; }
+      const L = sub.len;
+      const stage = (p, q) => Math.min(1, Math.max(0, (sub.t - p * L) / ((q - p) * L)));
+      const shut = stage(0, EDGE_DOORS_SHUT); const move = stage(EDGE_DOORS_SHUT, EDGE_DOORS_OPEN);
+      if (sub.wind) { const w = EDGE_WIND_BELOW * (1 - shut * 0.7) * (1 - move); sub.wind.setVolume(w, w); }
+      if (!sub.chimed && sub.t >= EDGE_DOORS_OPEN * L - EDGE_CHIME_LEAD) { sub.chimed = true; if (g.audio.has('elevator_arrive_2')) g.audio.play('elevator_arrive_2', { keep: true }); }
+      if (sub.capped && !sub.faded && sub.t >= L - 1.0) { sub.faded = true; if (v && v.busy) v.fadeout(1000); }
+      if (sub.t < L) return;
       // Back up on the rim, beside the path, facing it; a few safe seconds.
-      if (sub.rideVoice && sub.rideVoice.busy) sub.rideVoice.fadeout(300);
+      if (v && v.busy) v.fadeout(200);
       g._uaQuiet(sub, 'wind', 300);
       g.playerPos = [...sub.from.pos];
       g._utFace(sub.from.face, true);
       u.area = a;
       g._uaLeaveSub();
       u.safe = Math.max(u.safe, ARRIVE_SAFE);
-      if (g.audio.has('elevator_arrive_2')) g.audio.play('elevator_arrive_2', { keep: true });
     }
   },
 
@@ -205,9 +234,13 @@ export default {
     const [cx, cy] = cellOf(g.playerPos);
     if (cx === sub.liftCell[0] && cy === sub.liftCell[1]) {
       this._leaveBelow(g, sub);
-      sub.stage = 'ride'; sub.t = 0; sub.walks = false; sub.turns = false;
+      sub.stage = 'ride'; sub.t = 0; sub.walks = false; sub.turns = false; sub.chimed = false; sub.faded = false;
       g._utTurnStop(); g.stride = null;
-      sub.rideVoice = g.audio.has('elevator_ride') ? g._utPlay('elevator_ride', null, { keep: true, volume: 0.7, send: 0 }) : null;
+      // (9.0.1) As long as its recording (Island Mode's ride), not five seconds.
+      const e = g.audio.entries && g.audio.entries.get('elevator_ride');
+      const own = e && e.dry && e.dry.frames ? e.dry.frames / 44100 : EDGE_RIDE_TIME;
+      sub.len = Math.max(EDGE_RIDE[0], Math.min(EDGE_RIDE[1], own)); sub.capped = sub.len < own - 0.05;
+      sub.rideVoice = g.audio.has('elevator_ride') ? g._utPlay('elevator_ride', null, { keep: true, volume: EDGE_RIDE_LEVEL, send: 0 }) : null;
     }
   },
 

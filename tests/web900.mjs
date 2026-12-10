@@ -287,7 +287,7 @@ check(r.covered === 'wander' && r.walked === 'wander' && r.ran === 'charge', `th
 check(r.catch[0] === 5 && r.catch[1] && r.strike[0] && r.strike[1], 'a catch costs health as any hit and throws the creature far; lightning strikes with a thunderclap and five seconds of cover');
 
 // ---------------------------------------------------------------- the Edge
-r = await page.evaluate(() => {
+r = await page.evaluate(async () => {
   const g = window.__el.game; const T = window.__t9; const u = g.ut;
   const a = T.world(['event', 'battle', 'edge']);
   const out = {};
@@ -315,13 +315,16 @@ r = await page.evaluate(() => {
     walkTo(steps[0]);
   }
   out.door = [u.points - pts, u.area.kind, ['edge', 'road', 'cave'].includes(u.area.kind), u.safe >= 2.9, u.place, [...u.paid].join()];
-  // Off the ledge: a fall costs health and lands you in the abyss below; its elevator brings you back up.
+  // Off the ledge: the fall costs nothing and sounds like no hit; the landing costs health as any hit,
+  // quietly (9.0.1), and you are in the abyss below; its elevator brings you back up.
   T.put(a, [a.pathStart[0] * 3, a.pathStart[1] * 3]);
   u.safe = 0; const hp = u.hp;
+  T.played.length = 0;
   walkTo([a.pathStart[0] + off[0], a.pathStart[1] + off[1]]);
-  out.fall = [hp - u.hp, u.place, !!u.sub];
+  out.fall = [hp - u.hp, u.place, !!u.sub, T.played.includes('player_hit')];
   T.frames(160);
   out.below = [u.place, u.cases.filter((c) => c.below).length, u.sub && u.sub.field ? u.sub.field.creatures.length : 0];
+  out.landed = [hp - u.hp, T.played.includes('ed_land'), T.played.includes('player_hit')];
   const sub = u.sub;
   // A case below: smashed as any case, for its points.
   const c0 = sub.cases[0]; const p2 = u.points;
@@ -332,14 +335,39 @@ r = await page.evaluate(() => {
   sub.field.smashIn = 0; sub.field.smashers = [];
   g.playerPos = [sub.lift[0], sub.lift[1] + 3]; g._utFace(0, true); g.input('up');
   out.ride = sub.stage;
-  T.frames(160);
+  // (9.0.1) A whole elevator ride, as long as its recording (13.6 seconds): the chime before its doors open,
+  // and then the rim. (Its recording is long and may still be decoding: the ride waits for it.)
+  T.played.length = 0;
+  const e0 = u.elapsed; let chimeAt = null;
+  for (let i = 0; i < 400 && u.sub; i++) { T.frames(3); if (chimeAt === null && T.played.includes('elevator_arrive_2')) chimeAt = u.elapsed - e0; await new Promise((res) => setTimeout(res, 10)); }
+  out.rideLen = [+(u.elapsed - e0).toFixed(1), chimeAt === null ? null : +chimeAt.toFixed(1), +(sub.len || 0).toFixed(1)];
   out.back = [u.place, u.area === a, u.sub === null, u.cases.filter((c) => c.below).length, a.gravel.has(cellNow().join(',')) || a.chasm.has(cellNow().join(','))];
   out.brief = T.areas.edge.brief(g, a);
+  // (9.0.1) The door takes you on to a random part of the world: never back to a safe zone, nor to the
+  // area you came to the Edge from; in a small world (a Chaos world's three or four areas), what is left.
+  const doors = (kinds, from) => {
+    const ae = T.world(kinds); const seen = {};
+    for (let i = 0; i < 24; i++) {
+      T.put(ae, [...ae.x.buzzerPos]); ae.x.cameFrom = from ? u.world.areas.find((x) => x.kind === from) : null;
+      T.areas.edge._door(g, ae); seen[u.area.kind] = (seen[u.area.kind] || 0) + 1;
+    }
+    return Object.keys(seen).sort().join();
+  };
+  out.doors = [doors(['event', 'labyrinth', 'battle', 'tower', 'edge'], 'labyrinth'), doors(['event', 'island', 'edge'], 'event'), doors(['event', 'cave', 'edge'], 'event'), doors(['event', 'museum', 'edge'], 'museum')];
+  // Walking in from an area is what the door remembers.
+  const aw = T.world(['event', 'battle', 'edge']); const bt = u.world.areas.find((x) => x.kind === 'battle');
+  g._uaCrossed(bt, aw);
+  out.came = aw.x.cameFrom === bt;
   return out;
 });
 check(r.whoosh && r.onPath, 'the Edge: glass thrown over the edge whooshes away, and the path can be walked step by step in the main directions');
 check(r.door[0] === 60 && !r.door[2] && r.door[3] && r.door[4] === 'world' && /^edge:/.test(r.door[5]), `reaching the buzzer: 60 points, and the door carries you out into another part of the world, with safe seconds (${r.door})`);
-check(r.fall[0] === 5 && r.fall[1] === 'fall' && r.below[0] === 'below' && r.below[1] === 2 && r.below[2] >= 1, `a fall costs health as any hit and lands you in the abyss below, with cases and creatures (${[r.fall, r.below]})`);
+check(r.fall[0] === 0 && r.fall[1] === 'fall' && !r.fall[3], `(9.0.1) the fall itself costs nothing and sounds like no hit (${r.fall})`);
+check(r.landed[0] === 5 && r.landed[1] && !r.landed[2] && r.below[0] === 'below' && r.below[1] === 2 && r.below[2] >= 1, `(9.0.1) the landing costs health as any hit, with its thud and no hit sound, in the abyss below, with cases and creatures (${[r.landed, r.below]})`);
+// (The ride waits at its start while its long recording decodes, as an island's does: that wait is r.rideLen[0] - r.rideLen[2].)
+check(r.rideLen[2] >= 13 && r.rideLen[0] >= r.rideLen[2] - 0.2 && r.rideLen[1] !== null && Math.abs(r.rideLen[1] - (r.rideLen[0] - r.rideLen[2]) - (0.67 * r.rideLen[2] - 0.5)) < 0.5, `(9.0.1) the elevator up is a whole ride, the length of its recording, with its chime before the doors open (ride, chime, recording: ${r.rideLen})`);
+check(r.door[1] === 'battle', `(9.0.1) the door never takes you back to a safe zone: ${r.door[1]}`);
+check(r.doors.join(' | ') === 'battle,tower | island | cave | museum' && r.came, `(9.0.1) the door: on to a random part of the world, never a safe zone nor where you came from; in a small world, what is left (${r.doors.join(' | ')})`);
 check(r.belowCase[0] && r.belowCase[1] === 20 && r.ride === 'ride' && r.back[0] === 'world' && r.back[1] && r.back[2] && r.back[3] === 0 && !r.back[4], `a case below scores 20; the elevator takes you back up onto the rim (${[r.belowCase, r.ride, r.back]})`);
 check(/^The buzzer is /.test(r.brief), `the compass names where the buzzer is, never the path: "${r.brief}"`);
 
@@ -476,10 +504,13 @@ check(r.seen.duck && r.seen.duck.join() === 'true,true,true,15,0', `the duck sta
 check(r.seen.slide && r.seen.slide.join() === 'true,true,15,15', `the water slide: the first ride is 15 points, and a second in the same world pays nothing (${r.seen.slide})`);
 
 // ---------------------------------------------------------------- a cursed park
-r = await page.evaluate(() => {
+r = await page.evaluate(async () => {
   const g = window.__el.game; const T = window.__t9; const u = g.ut; const C = T.areas.cursed;
   const a = T.world(['event', 'labyrinth', 'cursed']); const x = a.x;
   const out = { air: a.ambience === null, doors: a.borders.every((b) => b.type === 'door') };
+  // (9.0.1) The Cursed Park's echo: its hall, and its sounds sent into it.
+  const bus = g.audio.areaBuses.get(a.id);
+  out.echo = [a.room, !!(bus && bus.conv), (await import('./js/modes/ultimate/areas/cursed.js')).CURSED_SEND];
   u.ammo = 20;
   T.frames(40);
   out.hunting = x.rides.length;
@@ -503,6 +534,7 @@ r = await page.evaluate(() => {
   return out;
 });
 check(r.air && r.doors && r.hunting === 1, `a cursed park: no air at all, walled with doorways, one ride hunting early in a run (${r.hunting})`);
+check(r.echo[0] === 'hall' && r.echo[1] && r.echo[2] === 0.4, `(9.0.1) a cursed park has The Cursed Park's echo: its hall, with the sounds sent into it as there (${r.echo})`);
 check(r.kills.every((k) => k.join() === '-1,15,15,false,true'), `a ride destroyed: one of your shots, the pistol's crackle, 15 points every time, counted as fighting (${JSON.stringify(r.kills)})`);
 check(r.hit === 5 && r.asleep, 'a ride\'s hit costs health as any hit; leave the park and the rides sleep');
 
