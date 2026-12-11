@@ -379,6 +379,16 @@ export function levelDeck(n) {
   return out.slice(0, n);
 }
 
+// (9.0.11, Russell, 11 December 2026: the lightning pistol had no echo at all; it must ring in the
+// room as the laser does.) Its crackle had no room of its own in the rules (made by the desktop's
+// pack builder, which never knew the pistol), so it was heard dry in every room: now it has the
+// laser's rooms and the laser's kind of echo, in The Cursed Park, Wizard, and both in Chaos.
+export function pistolEcho() {
+  RULES.ROOMS[CP_CRACKLE] = [...new Set([...(RULES.ROOMS[CP_CRACKLE] || []), ...(RULES.ROOMS.laser || [])])];
+  RULES.FAMILY[CP_CRACKLE] = RULES.FAMILY.laser || 'event';
+}
+pistolEcho();
+
 // ------------------------------------------------------------------ the game's own sound
 // The pistol's crackle, should its Pixabay recording not be there: a short burst of electric
 // snaps over a fizzing hiss, brighter than any thunder.
@@ -466,6 +476,7 @@ const mixin = {
 
   _cpNames() {
     const a = this.audio;
+    pistolEcho();
     const pick = (name) => {
       if (a.has(name)) return name;
       for (const s of CP_STAND_INS[name] || []) {

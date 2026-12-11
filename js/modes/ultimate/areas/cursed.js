@@ -166,12 +166,15 @@ export default {
 
   stepped(g, a) { a.x.stepAt = now(); },
 
-  // The attack is lightning here: the pistol's crackle, and a thunderclap for a ride destroyed. It uses your ammo.
+  // The attack here: your laser, and a thunderclap for a ride destroyed. It uses your ammo.
+  // (9.0.11, Russell, 11 December 2026: the shot was the Cursed Park's lightning pistol, but here you
+  // carry Ultimate Mode's laser, not the pistol. Now it is the laser as Ultimate's wizard final round
+  // plays it (cursedpark.js _cpFire), ringing in the park's echo.)
   attack(g, a) {
     const u = g.ut; const x = a.x;
     if (u.ammo <= 0) { g.audio.play('empty_click'); return true; }
     u.ammo -= 1;
-    g.audio.play(g.audio.has(CP_CRACKLE) ? CP_CRACKLE : 'laser', S);
+    g.audio.play('laser', { volume: 0.9, keep: true, ...S });
     if (u.ammo <= 5 && u.ammo >= 1 && g.audio.has(`ut_low_ammo_${u.ammo}`)) g.audio.play(`ut_low_ammo_${u.ammo}`);
     const f = g._utForward(); let best = null; let bestD = Infinity;
     for (const r of x.rides) {
