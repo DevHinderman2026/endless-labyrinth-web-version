@@ -2186,6 +2186,10 @@ export class Game {
     return !!(md && md.turns && md.turns(this));
   }
 
+  // Whether turning waits a moment: the pause after a tower climb (5.2.0), and (9.1.0) after an
+  // event's climb to its next level, room or round.
+  _turnHeld() { return this.climbHold > 0 || (this.state === 'event' && this.evClimbHold > 0); }
+
   _face(angle, instant = false) {
     this.tn.face = snapFace(angle);
     this.playerFacing = forwardOf(this.tn.face);
@@ -2193,7 +2197,7 @@ export class Game {
   }
 
   _turnQuick(dir) {
-    if (!this._turnsNow() || this.isPaused || this.climbHold > 0) { this.tn.turnWas = null; return; }
+    if (!this._turnsNow() || this.isPaused || this._turnHeld()) { this.tn.turnWas = null; return; }
     turnQuick(this.tn, dir);
   }
 
@@ -2202,7 +2206,7 @@ export class Game {
   _turnInput(g) {
     if (g === 'turn_end') { turnEnd(this.tn); return; }
     // (5.2.0: no turning during the pause after a tower climb, as no walking.)
-    if (!this._turnsNow() || this.isPaused || this.climbHold > 0) return;
+    if (!this._turnsNow() || this.isPaused || this._turnHeld()) return;
     turnStart(this.tn, g === 'turn_right_start' ? 1 : -1, (a) => this._face(a));
   }
 
@@ -2233,7 +2237,7 @@ export class Game {
     // 5.2.0: during the pause after a tower climb nothing moves, turning included:
     // a turn under way stops where it is (a quick one lands), and a held arrow or
     // finger has to be pressed again once the next floor has begun, as a run does.
-    if (this.climbHold > 0) { if (this.tn.turn) this._turnStop(); return; }
+    if (this._turnHeld()) { if (this.tn.turn) this._turnStop(); return; }
     if (a.facing !== this.tn.face) a.setFacing(this.tn.face, true);
     updateTurn(this.tn, dt, {
       face: (ang, instant) => this._face(ang, instant),
@@ -2362,6 +2366,9 @@ export class Game {
       clock: 'T. The clock.', yes: 'Y. Yes.', no: 'N. No.',
       hold: 'Held still for one second. In Ultimate Mode only, that turns the compass on or off.',
       compass: 'C. The compass, in Ultimate Mode.',
+      // (9.1.0) The sidestep, in events.
+      side_left: 'Two-finger swipe left. In an event, a step to your left without turning.',
+      side_right: 'Two-finger swipe right. In an event, a step to your right without turning.',
     };
     if (g === 'back') {
       const now = performance.now();
@@ -2614,6 +2621,10 @@ export class Game {
     // a keyboard's held arrows turn and run too.
     this.gestures.turnHold = this.state === S.PRACTICE
       || !!(this.playing && !this.isPaused && ((md && md.turnGesture && md.turnGesture(this)) || this._turnsNow()));
+    // (9.1.0) A two-finger swipe left or right, or Shift with the left or right arrow, is a step to
+    // the side only where the mode asks (an event that turns), and in Gesture Practice.
+    this.gestures.sideStep = this.state === S.PRACTICE
+      || !!(this.playing && !this.isPaused && md && md.sideStep && md.sideStep(this));
     this._tickTurn(dt);
     if (this.state === S.PRACTICE && performance.now() - (this.lastInputAt || 0) > 20000) {
       this.menuIndex = this._menuGoto('practice');

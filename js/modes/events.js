@@ -13,6 +13,28 @@ import { BlocksMixin } from './events/blocks.js';
 import { MoreMixin } from './events/more.js';
 import { eventHelp, eventDemos } from './events/help.js';
 
+// One step of [dx, dy] squares (each -1, 0 or 1; 3 units a square): the edge of the room and
+// the walls stop it, as they always have. (9.1.0: a diagonal step, in an event that turns, is
+// stopped too by two walls that meet only at their corners.)
+function eventStep(game, [dx, dy]) {
+  const step = 3.0;
+  const nx = game.playerPos[0] + dx * step;
+  const ny = game.playerPos[1] + dy * step;
+  game.playerFacing = [dx, dy];        // the way this step went (mOnStep keeps it: evLastStep)
+  const lim = game.arenaLimit;
+  if (nx >= -lim && nx <= lim && ny >= -lim && ny <= lim) {
+    if (game._evCornerShut(dx, dy)) { game.audio.play('wall', { at: [nx, ny] }); return; }
+    // web 5.0.0: a wall of an event's labyrinth (it knocks), or mud still holding you.
+    if (game.bStepRefused(nx, ny)) return;
+    game.playerPos = [nx, ny];
+    game.audio.play(game.bStepSound());     // the footstep of the floor the event has under you
+    // An event mission that counts steps, or listens for them.
+    game.mOnStep();
+  } else {
+    game.audio.play('boundary');
+  }
+}
+
 export default {
   name: 'events',
   menu: [
@@ -39,29 +61,40 @@ export default {
     if (g === 'clock') { game.eventClockReport(); return; }          // an event with no clock says so
     if (g === 'enter') { game.eventStatusReport(); return; }         // the report, as in every mode
     // 6.0.0: no walking or shooting during the climb to the next level, room or round.
-    if (game.evClimbHold > 0 && ['up', 'down', 'left', 'right', 'space'].includes(g)) return;
+    if (game.evClimbHold > 0 && ['up', 'down', 'left', 'right', 'space', 'side_left', 'side_right'].includes(g)) return;
     if (g === 'space') { game.eventFire(); return; }                 // the attack, as in every mode
+    // Web 9.1.0: an event turns with you (engine.js). Left and right turn you; a sidestep is
+    // its own gesture; a step goes to the square nearest the way it is taken.
+    if (game._evTurns()) {
+      if (g === 'left' || g === 'right') { game._turnQuick(g === 'right' ? 1 : -1); return; }
+      if (!['up', 'down', 'side_left', 'side_right'].includes(g)) return;
+      // (A mission that takes the swipes for itself: a step limit already used up.)
+      if (game.mArrow(g)) return;
+      eventStep(game, game._evStepDir(g));
+      return;
+    }
     if (!['up', 'down', 'left', 'right'].includes(g)) return;
     // Some missions use the swipes for something other than walking: a reflex event
     // answers a sound with the swipe toward it.
     if (game.mArrow(g)) return;
-    let [nx, ny] = game.playerPos;
-    const step = 3.0;
-    if (g === 'up') { ny -= step; game.playerFacing = [0, -1]; }
-    else if (g === 'down') { ny += step; game.playerFacing = [0, 1]; }
-    else if (g === 'left') { nx -= step; game.playerFacing = [-1, 0]; }
-    else { nx += step; game.playerFacing = [1, 0]; }
-    const lim = game.arenaLimit;
-    if (nx >= -lim && nx <= lim && ny >= -lim && ny <= lim) {
-      // web 5.0.0: a wall of an event's labyrinth (it knocks), or mud still holding you.
-      if (game.bStepRefused(nx, ny)) return;
-      game.playerPos = [nx, ny];
-      game.audio.play(game.bStepSound());     // the footstep of the floor the event has under you
-      // An event mission that counts steps, or listens for them.
-      game.mOnStep();
-    } else {
-      game.audio.play('boundary');
-    }
+    const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[g];
+    eventStep(game, d);
+  },
+
+  // Web 9.1.0: an event turns with you, except Reflex and Dance (and a Daily Challenge mission
+  // before 12 December 2026), where north stays ahead.
+  turns(game) { return game.state === S_EVENT && game._evTurns(); },
+  // A two-finger swipe left or right (Shift with the arrow on a computer) is a sidestep.
+  sideStep(game) { return game.state === S_EVENT && game._evTurns(); },
+  // A run's step in an event that turns may be a diagonal one (a little longer than a step
+  // north): it carried on if it moved you one square, and not into a new room.
+  strideMoved(game, before, dir) {
+    const d = Math.hypot(game.playerPos[0] - before[0], game.playerPos[1] - before[1]);
+    if (game._evTurns()) return d > 0.2 && d < 4.5;
+    const dx = game.playerPos[0] - before[0];
+    const dy = game.playerPos[1] - before[1];
+    const moved = dir === 'up' ? -dy : dy;
+    return Math.abs(dx) < 1e-6 && moved > 0.5 && moved < 3.5;
   },
 
   stopAll(game) {
@@ -94,6 +127,9 @@ export default {
   },
 
   // In the player's own square (an event's step): at their feet, not behind.
+  // (This is the world's south, as the game's own _behind is: the sound engine reads it as the
+  // way a thing lies and works out from your facing how far behind you it is, so in an event
+  // that turns it stays as it was.)
   behind(game, pos) {
     const dx = pos[0] - game.playerPos[0];
     const dy = pos[1] - game.playerPos[1];

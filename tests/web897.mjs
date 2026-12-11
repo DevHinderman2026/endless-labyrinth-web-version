@@ -101,7 +101,11 @@ const out = await page.evaluate(async () => {
   for (let i = 0; i < 400; i++, day = D.shiftDay(day, 1)) {
     const c = D.challengeFor(day);
     if (!c.moves) r.noMoves.push(day);
-    if (c.kind === 'mission' && !/a step sideways, not a turn/.test(c.moves)) r.sideStep = false;
+    // (9.1.0: from 12 December 2026 a mission turns, with a two-finger swipe for the step to the side;
+    // Reflex and Dance, and every day before, keep the side step on a swipe.)
+    if (c.kind === 'mission' && !(c.day >= '2026-12-12' && !['reflex', 'dance'].includes(c.mission)
+      ? /To step to the side without turning, swipe left or right with two fingers\./.test(c.moves)
+      : /a step sideways, not a turn/.test(c.moves))) r.sideStep = false;
     if (c.kind === 'mode' && !['drive', 'volcanic', 'chaos'].includes(c.key) && !/turns with you/.test(c.moves)) r.turnWords = false;
   }
   return r;

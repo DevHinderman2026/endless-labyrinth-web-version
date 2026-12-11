@@ -172,7 +172,8 @@ export const MoreMixin = {
   _xAimed(things) {
     let best = null;
     for (const th of things) {
-      const dx = th.x - this.playerPos[0]; const dy = th.y - this.playerPos[1];
+      // (9.1.0: across the way you face, in an event that turns.)
+      const [dx, dy] = this._rel([th.x, th.y]);
       const dist = Math.hypot(dx, dy);
       if (dist < 1.0 || Math.abs(dx / dist) < 0.72) {
         if (best === null || dist < best[0]) best = [dist, th];

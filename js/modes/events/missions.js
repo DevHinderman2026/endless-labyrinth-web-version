@@ -1390,11 +1390,12 @@ export const MissionsMixin = {
     this.audio.play(this.mCastSound);
     let best = null;
     for (const th of this.evItems) {
-      const dx = th.x - this.playerPos[0]; const dy = th.y - this.playerPos[1];
-      const d = Math.hypot(dx, dy);
+      // (9.1.0: [to your right, ahead of you], by the way you face; north wherever nothing turns.)
+      const [dx, ahead] = this._rel([th.x, th.y]);
+      const d = Math.hypot(dx, ahead);
       if (d > fi.cast_distance || d < 0.01) continue;
-      // A cast goes out in front: north, as everything ahead is.
-      if (dy > 0) continue;
+      // A cast goes out in front: the way you face (north, in an event that does not turn).
+      if (ahead < 0) continue;
       if (Math.abs(dx / d) <= fi.aim && (best === null || d < best[0])) best = [d, th];
     }
     if (!best) return;

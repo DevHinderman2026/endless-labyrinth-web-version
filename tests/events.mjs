@@ -130,8 +130,12 @@ await page.evaluate(() => {
   const g = () => window.__el.game;
   // The next swipe toward a thing at (tx, ty): walk the grid of steps, landing on it
   // with a swipe up or down, never landing (up or down) in a square in `avoid`.
+  // (9.1.0: an event turns with you, so the player never turns and steps sideways with the
+  // sidestep, side_left and side_right, and any step lands on what is there.)
   window.__toward = (tx, ty, avoid = []) => {
     const G = g();
+    const turns = G._turnsNow();
+    const side = (m) => (turns && (m === 'left' || m === 'right') ? 'side_' + m : m);
     const sx = Math.round(G.playerPos[0] / 3); const sy = Math.round(G.playerPos[1] / 3);
     const tcx = Math.round(tx / 3); const tcy = Math.round(ty / 3);
     const lim = Math.floor(G.arenaLimit / 3);
@@ -144,14 +148,14 @@ await page.evaluate(() => {
         const nx = cx + dx; const ny = cy + dy;
         if (Math.abs(nx) > lim || Math.abs(ny) > lim) continue;
         const k = nx + ',' + ny;
-        if (dy && nx === tcx && ny === tcy) {
+        if ((dy || turns) && nx === tcx && ny === tcy) {
           // Found: walk back to the first move.
           let first = gname; let at = cx + ',' + cy;
           while (prev.get(at)) { first = prev.get(at)[1]; at = prev.get(at)[0]; }
-          return first;
+          return side(first);
         }
         if (prev.has(k)) continue;
-        if (dy && bad.has(k)) continue;
+        if ((dy || turns) && bad.has(k)) continue;
         prev.set(k, [cx + ',' + cy, gname]);
         q.push([nx, ny]);
       }

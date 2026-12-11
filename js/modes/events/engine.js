@@ -15,7 +15,33 @@ import { uniform, randint, randrange, choice, sample, choices, random, shuffle }
 
 import { gestureWords } from './wording.js';
 import { X_OWN } from './more.js';
+import { wrapAngle, forwardOf } from '../../turning.js';
+import { missionTurns } from '../../daily.js';
 export { gestureWords };
+
+// Web 9.1.0 (Russell, 11 December 2026: "it's time for the event system to have the same turning
+// dynamics as all the other modes ... that make Call of Fate easier since you'd be able to actually
+// turn and listen for the bell"). On the website an event turns with you, as the walking modes have
+// since 5.0.0 (js/turning.js): a flick left or right is a quick turn of 30 degrees, a slide or a held
+// arrow turns for as long as it is held, and every sound swings round with you. The Windows game and
+// the event files are unchanged: there north stays ahead. His choices:
+//   - A step goes to the next square nearest the way you face, diagonals included (within 22.5
+//     degrees), so everything built on squares (walls, crates, traps, mines, stepping stones, every
+//     item in its square) works as before and nothing can be stepped past.
+//   - Any step collects, forward, back or to the side (until now only Up or Down did).
+//   - A sidestep keeps the old step to the side: a two-finger swipe left or right, or Shift with the
+//     left or right arrow on a computer. It goes to the square nearest your side.
+//   - An event with a clock has 15 percent more time (turning takes time), as the walking modes got;
+//     not Survive, where lasting the clock is the challenge itself.
+//   - The laser takes what is centred straight ahead or straight behind you, as in Battle Mode.
+// Reflex and Dance keep the old controls (the swipes are answers there, not steps), and a Daily
+// Challenge mission turns from the challenge of 12 December 2026 (daily.js MISSION_TURN_DAY), so a
+// day already being played stays fair.
+export const EVENT_FIXED_MISSIONS = ['reflex', 'dance'];
+export const EVENT_TURN_TIME = 1.15;
+const NEAR8_DIRS = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];   // north, then clockwise
+// The square next to yours nearest a facing: [east, south], each -1, 0 or 1.
+export function near8(angle) { return NEAR8_DIRS[Math.round(wrapAngle(angle) / (Math.PI / 4)) % 8]; }
 
 export const S_EVENT = 'event';
 
@@ -473,12 +499,56 @@ export const EngineMixin = {
     return `No medal this time: ${count(ev.medals[first], 'point')} wins ${first}. `;
   },
 
+  // ------------------------------------------------------------ turning (web 9.1.0)
+  // Whether this event turns with you (see EVENT_FIXED_MISSIONS above).
+  _evTurns() {
+    const ev = this.ev;
+    if (!ev || this.state !== S_EVENT) return false;
+    if (EVENT_FIXED_MISSIONS.includes(ev.mission)) return false;
+    if (this.daily && this.daily.ch && !missionTurns(this.daily.ch)) return false;
+    return true;
+  },
+
+  // The clock an event starts with: 15 percent more where it turns. Not in Survive, where the
+  // clock is what you must outlast, and not in a Daily Challenge, whose clock (with its medal
+  // times and the words that say it) already has the extra from daily.js.
+  _evTimeScale(ev) {
+    if (this.daily || ev.mission === 'survive') return 1.0;
+    return this._evTurns() ? EVENT_TURN_TIME : 1.0;
+  },
+
+  // A spot as [east, south] from the player, turned so that "ahead" is the way the player faces
+  // (north, wherever nothing turns): what inDirection reads.
+  _evRelDelta(x, y) {
+    const [right, ahead] = this._rel([x, y]);
+    return [right, -ahead];
+  },
+
+  // One step in an event that turns: to the square next to yours nearest the way you face
+  // ('up'), straight back from it ('down'), or to your side ('side_left', 'side_right').
+  // Returns [east, south], each -1, 0 or 1.
+  _evStepDir(g) {
+    const face = this.tn.face;
+    if (g === 'up') return near8(face);
+    if (g === 'down') return near8(face + Math.PI);
+    return near8(face + (g === 'side_right' ? 1 : -1) * Math.PI / 2);
+  },
+
+  // Whether a step from where you stand by [dx, dy] squares runs between two walls that touch
+  // only at their corners (a diagonal step never squeezes through such a gap).
+  _evCornerShut(dx, dy) {
+    if (!dx || !dy || !this.bWalls || !this.bWalls.size) return false;
+    const [px, py] = this.playerPos;
+    return this.bWalls.has(sq(px + dx * EVENT_STEP, py)) && this.bWalls.has(sq(px, py + dy * EVENT_STEP));
+  },
+
   // Whether the player has walked into something at pos in an event: the last step
   // was Up or Down (Left and Right never touch anything), and it is in the square the
   // player stands in.
+  // (9.1.0: in an event that turns, any step does: forward, back or to the side.)
   evSteppedOnto(pos, reach = EVENT_REACH) {
     const step = this.evLastStep || [0, -1];
-    if (step[0] !== 0) return false;
+    if (step[0] !== 0 && !this._evTurns()) return false;
     const half = EVENT_SQUARE_HALF * reach / EVENT_REACH;
     return Math.abs(pos[0] - this.playerPos[0]) <= half && Math.abs(pos[1] - this.playerPos[1]) <= half;
   },
@@ -518,7 +588,7 @@ export const EngineMixin = {
     this.grid = new Set();
     this.arenaLimit = ev.room_size;
     this.evClock = hasClock(ev);
-    this.timeLeft = this.evClock ? ev.time_limit_seconds : 0.0;
+    this.timeLeft = this.evClock ? Math.round(ev.time_limit_seconds * this._evTimeScale(ev)) : 0.0;
     const step = this.evClock ? ev.clock.announce_every_seconds : 0;
     this.evNextAnnounce = step ? Math.floor((this.timeLeft - 1) / step) * step : -1.0;
     this.evFakes = []; this.evExit = null; this.evDarkExit = null;
@@ -647,7 +717,8 @@ export const EngineMixin = {
       if (d < Math.max(minD * relax, clear) || (maxD && d > maxD)) continue;
       if (used.has(sq(x, y))) continue;
       if (zones.some(([zx, zy, zr]) => Math.hypot(x - zx, y - zy) < zr)) continue;
-      if (attempt < 250 && !inDirection(x - px, y - py, direction)) continue;
+      // (9.1.0: ahead, behind and the sides are the way you face, in an event that turns.)
+      if (attempt < 250 && !inDirection(...this._evRelDelta(x, y), direction)) continue;
       if (taken.some(([a, b]) => Math.hypot(x - a, y - b) < EVENT_ITEM_SPACING * relax)) continue;
       return [x, y];
     }
@@ -828,8 +899,9 @@ export const EngineMixin = {
     let best = null;
     for (const th of this.evHazards) {
       if (th.downFor >= 0) continue;
-      const dx = th.x - this.playerPos[0]; const dy = th.y - this.playerPos[1];
-      const dist = Math.hypot(dx, dy);
+      // (9.1.0: across the way you face, in an event that turns; north wherever nothing turns.)
+      const [dx, ahead] = this._rel([th.x, th.y]);
+      const dist = Math.hypot(dx, ahead);
       const pan = dist > 0 ? dx / dist : 0.0;
       if (Math.abs(pan) < BATTLE_AIM_PAN || dist < 1.0) {
         if (best === null || dist < best[0]) best = [dist, th];
@@ -996,10 +1068,23 @@ export const EngineMixin = {
       th.value += (target - th.value) * a;
       const dx = th.x - px; const dy = th.y - py;
       const d = Math.hypot(dx, dy);
-      const pan = d > 1e-6 ? dx / d : 0.0;
+      // (9.1.0: in an event that turns, the lean is toward the zone's side of you, by the way you face.)
+      const turns = this._evTurns();
+      const pan = d > 1e-6 ? (turns ? this._rel([th.x, th.y])[0] : dx) / d : 0.0;
       th.age += (pan - th.age) * a;
       const left = th.value * (1.0 - ZONE_PAN * Math.max(0.0, th.age));
       const right = th.value * (1.0 - ZONE_PAN * Math.max(0.0, -th.age));
+      if (th.channel && turns) {
+        // A zone has always been heard in front of you, leaning a little toward its side of the
+        // room (the sound engine read north as ahead). Where you turn, the same gentle lean is
+        // given as a way in the world, in front of the way you face, so it stays in front and
+        // leans to its side of you as you turn, as it did when north was always ahead.
+        const lv = Math.max(left, right);
+        const soft = lv > 1e-6 ? Math.max(-1, Math.min(1, (right - left) / lv)) : 0.0;
+        const f = forwardOf(this.tn.face);
+        const c = Math.sqrt(Math.max(0, 1 - soft * soft));
+        th.channel.atRel = [f[0] * c - f[1] * soft, f[1] * c + f[0] * soft];
+      } else if (th.channel && th.channel.atRel) th.channel.atRel = null;
       if (th.channel) th.channel.setVolume(left, right);
     });
   },

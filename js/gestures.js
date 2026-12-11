@@ -5,6 +5,8 @@
 //   triple tap                    back (Escape)      menus only
 //   four taps                     help (H)           menus only
 //   two-finger tap                Space
+//   two-finger swipe left, right  'side_left', 'side_right': a step to the side (web 9.1.0; only where
+//                                 the game asks, sideStep: an event that turns, and Gesture Practice)
 //   three-finger tap              pause and resume
 //
 // In menus a tap count is final once no further tap follows for a moment, so a
@@ -94,6 +96,7 @@ export class Gestures {
     this.holdCompass = false;   // Ultimate Mode: a still finger is the compass
     this.holdTimer = null;
     this.turnHold = false;      // a mode that turns: sliding left or right turns you while the finger is down, and held arrows turn and run
+    this.sideStep = false;      // (9.1.0) an event that turns: a two-finger swipe left or right, or Shift with the arrow, steps to the side
     this.turnTimer = null;
     this.turnKey = null;        // the arrow key that is turning, or waiting to: { key, dir, on, timer }
     this.strideKey = null;      // the arrow key that is running or walking back
@@ -237,6 +240,14 @@ export class Gestures {
     const g = this.g;
     // A second finger: a finger already running, walking back or turning carries
     // on, and the new finger does nothing (lift to shoot).
+    // (9.1.0) Except a second finger that lands at once beside a first one only just setting off
+    // sideways, where a sidestep is asked for: the two are one two-finger swipe (see _move), and
+    // the first finger's flick is no turn.
+    if (g.max === 2 && this.sideStep && this._holds() && g.turn && !g.turn.on && now - g.start <= MULTI_START) {
+      clearTimeout(this.turnTimer);
+      this.turnTimer = null;
+      g.turn = null;
+    }
     if (g.max > 1 && (g.stride || g.turn)) g.moved = true;
     if (g.max === 1) this._armHold(); else this._cancelHold();
   }
@@ -313,6 +324,22 @@ export class Gestures {
         } else this.emit(dy > 0 ? 'down' : 'up');
       }
     }
+    this._sideSwipe(g);
+  }
+
+  // (9.1.0) Two fingers swiping left or right together, where the game asks for it: a sidestep,
+  // once per touch. Both must have travelled a swipe's length the same way, clearly sideways.
+  _sideSwipe(g) {
+    if (!this.sideStep || !this._holds() || g.side || g.max !== 2 || g.touches.size !== 2) return;
+    if (g.stride || g.turn || g.held || g.strideDone) return;
+    const ps = [...g.touches.values()];
+    const dx = ps.map((p) => p.x - p.x0); const dy = ps.map((p) => p.y - p.y0);
+    if (!dx.every((d, i) => Math.abs(d) >= SWIPE_MIN && Math.abs(d) > SIDEWAYS_RATIO * Math.abs(dy[i]))) return;
+    if (Math.sign(dx[0]) !== Math.sign(dx[1])) return;
+    g.side = true;
+    g.moved = true;
+    this._resetTaps();
+    this.emit(dx[0] > 0 ? 'side_right' : 'side_left');
   }
 
   _end(e) {
@@ -418,6 +445,12 @@ export class Gestures {
         this.accelBy = 'key';
         this.emit('accel_on', { keyboard: true });
       }
+      return;
+    }
+    if (this.sideStep && e.shiftKey && (this.mode === 'run' || this.mode === 'practice') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      // (9.1.0) Shift with the left or right arrow: a step to the side, in an event that turns.
+      e.preventDefault();
+      this.emit(e.key === 'ArrowRight' ? 'side_right' : 'side_left', { keyboard: true });
       return;
     }
     if (this.turnHold && (this.mode === 'run' || this.mode === 'drive') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {

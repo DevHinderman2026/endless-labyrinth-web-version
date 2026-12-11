@@ -7,6 +7,29 @@
 // matters: longer phrases before the shorter ones inside them.
 
 const SENTENCES = [
+  // (9.1.0) Events turn with you, with a sidestep (Events help, General help, the Daily Challenge's
+  // How you move). On a computer: the arrows turn and step, and Shift with an arrow is the sidestep.
+  [/flick left or right to turn, swipe up to step the way you face and down to step back, and swipe left or right with two fingers to step to the side\. Reflex and Dance keep north straight ahead\. On a computer the arrow keys turn and step, and Shift with the left or right arrow steps to the side\./g,
+    'the left and right arrows turn you, the up arrow steps the way you face and the down arrow steps back, and Shift with the left or right arrow steps to the side. Reflex and Dance keep north straight ahead.'],
+  [/Flick left or right for a quick turn of thirty degrees, or slide left or right and keep your finger down to keep turning, and lift to stop/g,
+    'Press the left or right arrow for a quick turn of thirty degrees, or hold one down to keep turning, and let go to stop'],
+  [/Swipe up for one step the way you face, and down for one step straight back\./g,
+    'Press the up arrow for one step the way you face, and the down arrow for one step straight back.'],
+  [/To step to the side without turning, swipe left or right with two fingers\./g,
+    'To step to the side without turning, hold Shift and press the left or right arrow.'],
+  [/Slide a finger up and keep it on the screen to keep stepping forward, fast, until you lift it, or slide down and hold to keep stepping back, more slowly\./g,
+    'Hold the up arrow down to keep stepping forward, fast, until you let go, or hold the down arrow to keep stepping back, more slowly.'],
+  [/ On a computer, the left and right arrows turn you, a quick press for a quick turn and held to keep turning; the up and down arrows step, held to keep stepping; and Shift with the left or right arrow is a step to the side\./g, ''],
+  [/Reflex, where you stand still and swipe toward each sound, and Dance, where the swipes are the steps of the dance;/g,
+    'Reflex, where you stand still and press the arrow toward each sound, and Dance, where the arrows are the steps of the dance;'],
+  [/In Reflex and Dance, which do not turn, the swipes are answers, not steps\./g, 'In Reflex and Dance, which do not turn, the arrow keys are answers, not steps.'],
+  [/there a swipe left or right with two fingers is a step to the side without turning/g, 'there Shift with the left or right arrow is a step to the side without turning'],
+  [/and a two-finger swipe left or right, or Shift with the left or right arrow on a computer, is a step to the side without turning/g,
+    'and Shift with the left or right arrow is a step to the side without turning'],
+  [/flick left or right to turn, swipe up to step the way you face, and swipe left or right with two fingers to step to the side/g,
+    'press the left or right arrow to turn, the up arrow to step the way you face, and Shift with the left or right arrow to step to the side'],
+  [/Swipe up to take one step the way you are facing and down to take one step straight back; slide up and hold to run\./g,
+    'Press the up arrow to take one step the way you are facing and the down arrow to take one step straight back; hold the up arrow to run.'],
   // Web 5.0.0: the walking modes turn with you (General Gestures, General Turning
   // and the modes' own help). On a computer an arrow can be held, to turn or to run.
   [/In a menu, swipe up and down to move through it\./g, 'In a menu, use the up and down arrows to move through it.'],

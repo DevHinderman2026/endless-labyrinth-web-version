@@ -311,6 +311,7 @@ export const BlocksMixin = {
     const [dx, dy] = this.evLastStep || [0, -1];
     const nx = this.playerPos[0] + dx * STEP; const ny = this.playerPos[1] + dy * STEP;
     if (Math.abs(nx) > this.arenaLimit || Math.abs(ny) > this.arenaLimit || this.bWalls.has(sqKey(nx, ny))) return;
+    if (this._evCornerShut(dx, dy)) return;        // (9.1.0: a diagonal slide stops at two walls' corners, as a step does)
     this.bSliding = true;
     try {
       this.playerPos = [nx, ny];
@@ -474,12 +475,15 @@ export const BlocksMixin = {
     const ev = this.ev;
     this.bLevel += 1;
     this._bClearThings();
-    const glass = new Set(this.bGlassExtra);
     this._bLayRoom();
     this._bUnwallThings();
-    // The glass of the cases already smashed stays where it lies, as long as no wall
-    // of the new level stands on it.
-    this.bGlassExtra = new Set([...glass].filter((k) => !this.bWalls.has(k)));
+    // (9.1.0, Russell, 11 December 2026, Shattered Heaven: "every level when you have a new room,
+    // there should be absolutely no glass on the floor at all unless glass cases have been
+    // smashed".) A new level is a new room: the glass of the cases smashed in the last one is not
+    // carried into it (until now it was, wherever no new wall stood on it). Broken glass lies only
+    // round the cases smashed in this room. (_bLayRoom has already cleared it. The floor's own
+    // glass patches, for an event that sets them, are laid afresh as before.)
+    this.bGlassExtra = new Set();
     if (ev.mission === 'song') this._bNewTune();
     this._bLevelItems();
     this._bLevelCreatures(ev.levels.more_creatures_each);
@@ -1114,7 +1118,8 @@ export const BlocksMixin = {
     const lu = this.ev.lure;
     if (this.bCarry <= 0) { this.audio.play('empty_click'); return; }
     this.bCarry -= 1;
-    const [dx, dy] = this.evLastStep || [0, -1];
+    // (9.1.0: in an event that turns, the stone flies the way you face, to the squares nearest it.)
+    const [dx, dy] = this._evTurns() ? this._evStepDir('up') : (this.evLastStep || [0, -1]);
     let [x, y] = this.playerPos;
     for (let i = 0; i < lu.throw_steps; i++) {
       const nx = x + dx * STEP; const ny = y + dy * STEP;

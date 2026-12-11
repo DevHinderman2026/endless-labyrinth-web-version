@@ -281,10 +281,10 @@ export const DAILY_MISSION_HELP = {
     + 'There is no end to them: the more you bring down, the faster they come. Besides the beast\'s own sound, '
     + 'a beep follows it, rising in pitch and repeating faster as it closes in, so you always know how near it is. '
     + 'You start with fifteen shots. An ammo box appears every fifteen seconds, at most two at a time, with its '
-    + 'own calling sound: walk onto it, with a step forward or back, for six more shots. A beast that reaches you '
+    + 'own calling sound: walk onto it for six more shots. A beast that reaches you '
     + 'costs a life and is thrown back to its corner; lose all three and the try is over. The laser takes '
-    + 'whatever is centred between your ears, straight ahead of you or straight behind you, nearest first: in a '
-    + 'mission you do not turn, so step left or right until the beast is centred, then shoot. A double tap tells '
+    + 'whatever is centred between your ears, straight ahead of you or straight behind you, nearest first: '
+    + 'turn until the beast is centred, then shoot. A double tap tells '
     + 'you your shots, and the clock.',
 };
 
@@ -316,7 +316,28 @@ const MISSION_MOVES = 'In a mission you never turn: north is always straight ahe
   + 'until it is centred between your ears, straight ahead of you or straight behind you, then step forward or back '
   + 'to it. You take or touch something only by stepping forward or back onto it; a step to the side never does. '
   + 'On a computer, the arrow keys do the same, one step each.';
+// (9.1.0, Russell, 11 December 2026) Events turn with you on the website now, and so does a
+// Daily Challenge mission, from the challenge of 12 December 2026 (so the day already being played
+// stays as it began). Reflex and Dance keep north ahead: their swipes are answers, not steps. A
+// mission that turns has 15 percent more time on its clock, as events do (not one where lasting
+// until the clock ends is the task).
+export const MISSION_TURN_DAY = '2026-12-12';
+export const MISSION_FIXED = ['reflex', 'dance'];
+export const MISSION_TURN_TIME = 1.15;
+export function missionTurns(ch) {
+  if (!ch || ch.kind !== 'mission') return true;
+  return ch.day >= MISSION_TURN_DAY && !MISSION_FIXED.includes(ch.mission);
+}
+const MISSION_TURN_MOVES = 'A mission turns with you, as the walking modes do. Flick left or right for a quick turn of '
+  + 'thirty degrees, or slide left or right and keep your finger down to keep turning, and lift to stop. Swipe up to '
+  + 'take one step the way you are facing and down to take one step straight back; slide up and hold to run. To step '
+  + 'to the side without turning, swipe left or right with two fingers. Everything in the room sits in a square one '
+  + 'step across, so a step takes you to the next square nearest the way you face, diagonals included, and any step '
+  + 'onto something takes or touches it. A soft tick marks east, south and west as you turn, and a higher tick marks '
+  + 'north. On a computer, the left and right arrows turn you, the up and down arrows step, and Shift with the left '
+  + 'or right arrow steps to the side.';
 export function movesFor(ch) {
+  if (ch.kind === 'mission' && missionTurns(ch)) return MISSION_TURN_MOVES;
   if (ch.kind === 'mission') {
     if (ch.mission === 'reflex') return MISSION_MOVES + ' In Reflex itself you stand still, and the swipes answer the sounds: see About the mission.';
     return MISSION_MOVES;
@@ -474,6 +495,12 @@ function twistFor(ch) {
 // Everything the Daily Challenge screen shows and the run needs, for one day.
 export function challengeFor(day) {
   const ch = baseChallenge(day);
+  // (9.1.0) A mission that turns: 15 percent more on its clock, and its medal times with it.
+  if (ch.kind === 'mission' && ch.finishing && missionTurns(ch)) {
+    ch.limit = Math.round(ch.limit * MISSION_TURN_TIME);
+    ch.ev = { ...ch.ev, time_limit_seconds: ch.limit };
+    ch.silver = Math.round(ch.limit * 0.6); ch.goldTime = Math.round(ch.limit * 0.45);
+  }
   ch.twist = twistFor(ch);
   if (ch.twist === 'short' && ch.kind === 'mission') {
     // A mission's clock is the event's own: shortened here, and its medal times with it.
