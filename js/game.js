@@ -2177,7 +2177,7 @@ export class Game {
   // one press of an arrow is a quick turn of 30 degrees, a slide or a held arrow
   // turns for as long as it is held, a step goes the way you face, and the
   // listener turns (AudioEngine.setFacing), so every sound sweeps round with you.
-  // Driving, chaos's roads, the events and an elevator ride do not turn: north
+  // Driving, chaos's roads and an elevator ride do not turn (events do, since 9.1.0): north
   // stays ahead there. Ultimate Mode keeps the way it faces for itself.
   _turnsNow() {
     if (!this.playing) return false;

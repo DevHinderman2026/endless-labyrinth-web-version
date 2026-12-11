@@ -35,7 +35,7 @@ import { VC_AIR, VC_LAVA, VC_TICK, VC_TOCK, VC_ROCK, VC_POP, VC_LAND, VC_ACCEL, 
 import { ED_STEPS, ED_GLASS_STONE, ED_GLASS_WHOOSH, ED_GLASS_BELOW, ED_KICK, ED_DROP_DELAY, ED_DROP_LEVEL, ED_THROW_GAP, ED_BACKGROUND, ED_BUZZ_GAIN, ED_BUZZ_RANGE, ED_BUZZ_FLOOR, mainOf } from './edge.js';
 import { MU_BUZZER, MU_BUZZ_GAP, MU_BUZZ_LEN } from './museum.js';
 import { CP_CRACKLE, CP_AIM, makeCursedSounds } from './cursedpark.js';
-import { COMPASS_DIRS } from '../turning.js';
+import { COMPASS_DIRS, wrapAngle } from '../turning.js';
 import { STORY_LINES } from '../storymode-lines.js';
 import { RULES } from '../sound-rules.js';
 
@@ -45,6 +45,7 @@ export const MENU_STATE = 'story_menu';
 // ------------------------------------------------------------------ constants
 export const SM_STEP = 3.0;                     // one step, in the game's units
 export const SM_HALF = 30.0;                    // a room: this far each way from its middle (20 steps across)
+const SM_NEAR8 = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];   // (9.1.2) north, then clockwise, as events step
 export const SM_DOOR_REACH = 3.5;               // units: this near the door is walking through it
 export const SM_DOOR_RANGE = [15.0, 24.0];      // how far from you the door appears
 export const SM_DOOR_AWAY = 12.0;               // and never nearer than this (four steps: you always walk to it)
@@ -859,8 +860,10 @@ const mixin = {
     // the mode: a step only buzzes.)
     if (room.stand) { this.audio.play('boundary'); return; }
     if (room.events) {
-      // An event's step: one step north, south, west or east, whatever the way you face.
-      const dir = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[g];
+      // An event's step (9.1.2, as events since 9.1.0): to the square next to yours nearest the
+      // way you face, diagonals included; down, straight back; a sidestep, to your side.
+      const face = this.tn ? this.tn.face : 0;
+      const dir = SM_NEAR8[Math.round(wrapAngle(face + { up: 0, down: Math.PI, side_left: -Math.PI / 2, side_right: Math.PI / 2 }[g]) / (Math.PI / 4)) % 8];
       const to = [from[0] + dir[0] * SM_STEP, from[1] + dir[1] * SM_STEP];
       if (Math.abs(to[0]) > SM_HALF || Math.abs(to[1]) > SM_HALF) { this.audio.play('boundary'); return; }
       this.playerPos = to;
@@ -927,7 +930,6 @@ const mixin = {
       this.playerPos = [SM_LANES[lane], 0];
       return;
     }
-    if (room && room.events) { this._smStep(g); return; }
     this._turnQuick(g === 'right' ? 1 : -1);
   },
 
@@ -1548,7 +1550,7 @@ const SETUP = {
     room.check = function (r) { if (dist2(r.exit, this.playerPos) < SM_DOOR_REACH) this._smTaskDone(); };
     room.onDone = function (r) { this._smUnplace(r.exitSound, 200); r.exitSound = null; };
   },
-  // 25. Events: a collecting mission, stepped north, south, west and east.
+  // 25. Events: a collecting mission, stepped square to square the way you face (9.1.2).
   25(room) {
     room.events = true;
     room.items = 0;
@@ -1581,7 +1583,7 @@ const SETUP = {
 // ------------------------------------------------------------------ help
 const HELP_SECTIONS = [
   ['Story Mode', [
-    { title: 'Story Mode', sound: null, desc: 'Story Mode, new in 7.3.0, is a walk through how Endless Labyrinth works, in twenty-seven chapters, told by Bella, the game\'s own voice. The first chapters are the basics: headphones and centring a sound, turning with a flick and with a held slide, walking, telling in front from behind, running and walking backwards, walls and edges, echo, and the report. Then there is a chapter for every mode, from Standard Mode to Chaos Mode, the modes found inside others among them, each after the mode it is inside (Toy Memory after Battle, Volcanic Caves after Driving and The Edge after The Abyss, added in 8.2.27), and The Cursed Park right after Water Park (added in 8.3.0), with three for Ultimate Mode: the world, the compass, and the safe zones and their characters. Then Events, and last of all help and settings. Each chapter is a room with one small task: as you arrive, Bella tells you about it, then gives you the task. Only the room\'s background plays while she talks; everything you play with starts once she has finished. Nothing can hurt you, there is no clock, and no task can be failed: take as long as you like. You turn and walk as in every walking mode (see General Turning), except on the road in the Driving chapter and in the Events chapter, where north stays ahead, as it does in those modes. In the Volcanic Caves chapter you drive as in that mode: slide a finger up and hold it, or hold the up arrow, to accelerate, lift it and flick left or right to turn, and swipe down to brake. In The Edge\'s chapter a tap with two fingers, or the spacebar, throws glass, and no step can take you over the edge. In The Cursed Park\'s chapter the same tap, or the spacebar, fires the lightning pistol, and the ride hunting you cannot hurt you. About 40 minutes from start to finish. Double tap for the chapter you are in and whether its door is open, and the way you are facing.' },
+    { title: 'Story Mode', sound: null, desc: 'Story Mode, new in 7.3.0, is a walk through how Endless Labyrinth works, in twenty-seven chapters, told by Bella, the game\'s own voice. The first chapters are the basics: headphones and centring a sound, turning with a flick and with a held slide, walking, telling in front from behind, running and walking backwards, walls and edges, echo, and the report. Then there is a chapter for every mode, from Standard Mode to Chaos Mode, the modes found inside others among them, each after the mode it is inside (Toy Memory after Battle, Volcanic Caves after Driving and The Edge after The Abyss, added in 8.2.27), and The Cursed Park right after Water Park (added in 8.3.0), with three for Ultimate Mode: the world, the compass, and the safe zones and their characters. Then Events, and last of all help and settings. Each chapter is a room with one small task: as you arrive, Bella tells you about it, then gives you the task. Only the room\'s background plays while she talks; everything you play with starts once she has finished. Nothing can hurt you, there is no clock, and no task can be failed: take as long as you like. You turn and walk as in every walking mode (see General Turning), except on the road in the Driving chapter, where north stays ahead, as it does in that mode. In the Events chapter you turn as in an event since 9.1.0: a step goes to the square nearest the way you face, and a two-finger swipe left or right, or Shift with the left or right arrow, is a sidestep. In the Volcanic Caves chapter you drive as in that mode: slide a finger up and hold it, or hold the up arrow, to accelerate, lift it and flick left or right to turn, and swipe down to brake. In The Edge\'s chapter a tap with two fingers, or the spacebar, throws glass, and no step can take you over the edge. In The Cursed Park\'s chapter the same tap, or the spacebar, fires the lightning pistol, and the ride hunting you cannot hurt you. About 40 minutes from start to finish. Double tap for the chapter you are in and whether its door is open, and the way you are facing.' },
     { title: 'Story Mode Doors', sound: null, desc: 'When a chapter\'s task is done you hear a chime, and a door opens somewhere in the room, always a few steps away: it sounds like a battle exit\'s Morse signal. About two seconds later Bella tells you the task is done. Find the door by ear and walk through it: it closes behind you, everything goes quiet for about three seconds, and then the next chapter begins. You can stay in a room as long as you like first. Through the last door, after chapter 27, you are back at the main menu.' },
     { title: 'Story Mode The Twist', sound: null, desc: 'Once, midway through the story, not everything is so easy. You will find out when you get there. Whatever happens, nothing there can hurt you either.' },
     { title: 'Story Mode Chapters', sound: null, desc: 'The first time, the chapters come in order. Once you have walked the story to its end, Story Mode opens with a list of the chapters: choose one and the story carries on from there to the end. (In 7.4.0 the story became a tour of how the game works, and everyone started again from chapter 1; 7.5.0 made it twenty-three chapters, 8.2.27 twenty-six, and 8.3.0 twenty-seven, with Walking moved up to chapter 3, right after Turning: if you had already walked it to its end, you keep your place, and the new chapters are in the list.) With the Speech setting turned Off, Bella\'s lines go to your Braille display.' },
@@ -1611,6 +1613,7 @@ function input(game, g) {
   if (g === 'accel_on' || g === 'accel_off') { if (sm.room && sm.room.cave) sm.room.throttle = g === 'accel_on'; return; }
   if (g === 'down' && sm.room && sm.room.cave) { sm.room.speed = 0; sm.room.throttle = false; return; }
   if (g === 'left' || g === 'right') { game._smSide(g); return; }
+  if (g === 'side_left' || g === 'side_right') { if (sm.room && sm.room.events) game._smStep(g); return; }
   if (g === 'up' || g === 'down') game._smStep(g);
 }
 
@@ -1656,8 +1659,10 @@ export default {
   gestureMode(game) { return game.sm && game.sm.room && game.sm.room.cave ? 'drive' : null; },
   // A finger held still: the compass, in The compass's chapter only.
   holdGesture(game) { return !!(game.sm && game.sm.room && game.sm.room.compass); },
-  // (Chapter 10's road and chapter 19's event do not turn: north is ahead there.)
-  turns(game) { return game.state === STATE && !(game.sm && game.sm.room && (game.sm.room.drive || game.sm.room.events)); },
+  // (Chapter 10's road does not turn: north is ahead there. The Events chapter turns, as events do since 9.1.0.)
+  turns(game) { return game.state === STATE && !(game.sm && game.sm.room && game.sm.room.drive); },
+  // (9.1.2) In the Events chapter, a two-finger swipe left or right, or Shift with the arrow, is a sidestep.
+  sideStep(game) { return game.state === STATE && !!(game.sm && game.sm.room && game.sm.room.events); },
   surroundings(game, pos, room) {
     if (room === 'cathedral') return [1.0, 0.0];
     return game._arenaSurroundings(pos);
