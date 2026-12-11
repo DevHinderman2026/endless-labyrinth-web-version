@@ -554,16 +554,20 @@ const late = await page.evaluate(async () => {
   out.c18 = await goal(() => g.sm.room.exit, 1.0);
   out.exitQuiet = !g.sm.room.exitSound;
   out.to19 = await t.through() && t.ch() === 26;
-  // 22. Events: north ahead; each swipe a step that way.
+  // 22. Events (9.1.2): it turns, as events do since 9.1.0; a step goes to the square nearest the
+  // way you face, and a two-finger swipe is a sidestep.
   await t.toTask();
-  out.noTurn19 = !g._turnsNow();
-  const x0 = g.playerPos[0]; g.input('right'); out.east = g.playerPos[0] === x0 + 3;
+  out.noTurn19 = g._turnsNow() && g.gestures.sideStep;
+  g._turnStop(); g._face(0, true);
+  const x0 = g.playerPos[0]; const y0 = g.playerPos[1]; g.input('side_right'); out.east = g.playerPos[0] === x0 + 3 && g.playerPos[1] === y0;
+  g._face(Math.PI / 4, true); const x1 = g.playerPos[0]; const y1 = g.playerPos[1]; g.input('up'); out.east = out.east && g.playerPos[0] === x1 + 3 && g.playerPos[1] === y1 - 3;
+  g.input('right'); out.east = out.east && g.playerPos[0] === x1 + 3 && g.playerPos[1] === y1 - 3;
   for (let k = 0; k < 3 && g.sm.phase === 'task'; k++) {
     for (let i = 0; i < 30; i++) {
       const it = g.sm.room.item; if (!it) break;
       const dx = it.pos[0] - g.playerPos[0]; const dy = it.pos[1] - g.playerPos[1];
       if (Math.hypot(dx, dy) < 0.5) break;
-      g.input(Math.abs(dx) > 0.5 ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+      t.face(it.pos); g.input('up');
       await t.frames(0.05);
     }
     await t.frames(0.1);
@@ -572,8 +576,7 @@ const late = await page.evaluate(async () => {
   out.c19e = g.sm.phase;
   await t.skip();
   for (let i = 0; i < 90 && t.ch() === 26 && g.sm.door; i++) {
-    const d = g.sm.door.pos; const dx = d[0] - g.playerPos[0]; const dy = d[1] - g.playerPos[1];
-    g.input(Math.abs(dx) > 1.6 ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    t.face(g.sm.door.pos); g.input('up');
     await t.frames(0.1);
   }
   for (let i = 0; i < 50 && g.sm && g.sm.phase === 'between'; i++) await t.frames(0.1);
@@ -601,7 +604,7 @@ check(late.aOnly && late.bNow && late.c17 === 'done' && late.toCompass, 'chapter
 check(late.silent && late.on && late.pitch && late.arrived && late.c19 === 'done' && late.toHazel, 'chapter 23: the safe zone is silent; a held finger turns the compass on, it names the goal and how far, beeps higher facing it, and says when you arrive');
 check(late.greets && late.herVoice && late.hazelLines === 'witch.story.001,witch.gift.001' && late.gift && late.c20 === 'done' && late.to21, 'chapter 24: Mother Hazel greets from where she stands, in her own recorded voice; beside her, her story and her gift');
 check(late.chaosExit && late.c18 === 'done' && late.exitQuiet && late.to19, 'chapter 25: the exit\'s Morse signal, reached; it falls silent, and the door opens elsewhere (7.5.1)');
-check(late.noTurn19 && late.east && late.picked === 3 && late.c19e === 'done' && late.to20, 'chapter 26: north ahead, a step each way, three chimes collected');
+check(late.noTurn19 && late.east && late.picked === 3 && late.c19e === 'done' && late.to20, 'chapter 26 (9.1.2): it turns, as events do; a sidestep, a diagonal step the way you face, a flick a turn, not a step; three chimes collected');
 check(!late.before && late.lines20 === 'story.26.story.b,story.26.end' && late.menu === 'menu' && late.done2 && late.finished, 'chapter 27: no task; the last door leads back to the menu, the story marked as walked');
 
 // ------------------------------------------------------------------ the chapter list
