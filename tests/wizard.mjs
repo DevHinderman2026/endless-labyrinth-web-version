@@ -76,7 +76,7 @@ const round = await page.evaluate(async () => {
     if (r) { r.alive = false; if (r.voice) r.voice.stop(); cp.rides = cp.rides.filter((x) => x.alive); f.ride = null; } }
   f.distractIn = 1e9;
   // (8.4.8) His incantation begins the moment he appears.
-  await t.frames(0.1); out.castAtOnce = !f.starting && !f.cast && f.castIn > 1.5;     // (8.4.28: two quiet seconds)     // (8.4.9: three quiet seconds first, as before 8.4.8)
+  await t.frames(0.1); out.castAtOnce = !f.starting && !!f.cast;     // (9.0.12, Russell: his first chant begins the moment his line is done)     // (8.4.28: two quiet seconds)     // (8.4.9: three quiet seconds first, as before 8.4.8)
   t.said.length = 0; g._cpReport(); out.report = t.said[t.said.length - 1] || '';
   // (8.4.28) Eight hits in round 1; his spells keep a steady beat, and after a hit mid-spell he stays
   // gone until its bolt, so wait for him as long as it takes.
@@ -124,7 +124,7 @@ const round = await page.evaluate(async () => {
 check(/^Round 1\. 8 hits to go\. 40 lives\. 40 shots\. 0 rounds won\./.test(round.report), 'a double tap: the round, the hits he still needs, lives, shots, rounds won: ' + round.report);
 check(round.appearSpell, '(8.4.13) when his line ends, he appears with the shimmering spell');
 check(round.rideNear, '(8.4.11) a distracting ride wakes 26 to 34 steps away, not in a far corner');
-check(round.castAtOnce && round.castOnReturn, '(8.4.9) three quiet seconds before his incantation when he appears and when he reappears, as before 8.4.8');
+check(round.castAtOnce && round.castOnReturn, '(9.0.12) his first chant begins the moment he appears, his line done');
 check(round.down && round.thunderNear, '(8.4.28) eight hits, each with a thunderclap close to you: his scream, and the round is won');
 check(round.cartOpen, '(8.4.6) near the fence, a break\'s cartridge lies on the open side, three to seven steps away');
 check(round.endless, '(8.4.3) the break gives cartridges one at a time for as long as it lasts');

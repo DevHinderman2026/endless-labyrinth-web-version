@@ -92,7 +92,7 @@ const r = await page.evaluate(async () => {
     const dropped = f.cast === null;
     f.castIn = 0.01;
     await frames(0.5);
-    out.noChant = [dropped, f.cast === null && f.castIn >= 2.9 - 0.6, g._cpWizardTalking()];
+    out.noChant = [dropped, f.cast === null && f.castIn <= 0, g._cpWizardTalking()];     // (9.0.12: due, but held while he speaks)
     // Hit while he speaks: his line is cut off there and then.
     for (let i = 0; i < 60 && !(c2.speaker && c2.speaker.started); i++) await frames(0.05);
     const spoke = c2.speaker; const v = spoke && spoke.voice;
