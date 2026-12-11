@@ -487,7 +487,7 @@ export const LEXICON = Object.freeze({
   "shallow": "ʃˈælO", "shape": "ʃˈAp", "share": "ʃˈɛɹ", "shared": "ʃˈɛɹd", "shares": "ʃˈɛɹz",
   "sharing": "ʃˈɛɹɪŋ", "sharp": "ʃˈɑɹp", "shattered": "ʃˈæɾəɹd", "she": "ʃi", "sheep": "ʃˈip",
   "sheepdog": "ʃˈipdˌɔɡ", "shelf": "ʃˈɛlf", "shelter": "ʃˈɛltəɹ", "shelters": "ʃˈɛltəɹz",
-  "shelves": "ʃˈɛlvz", "shifts": "ʃˈɪfts", "shimmer": "ʃˈɪməɹ", "shimmering": "ʃˈɪməɹɪŋ",
+  "shelves": "ʃˈɛlvz", "shift": "ʃˈɪft", "shifts": "ʃˈɪfts", "shimmer": "ʃˈɪməɹ", "shimmering": "ʃˈɪməɹɪŋ",
   "shimmers": "ʃˈɪməɹz", "ship": "ʃˈɪp", "ships": "ʃˈɪps", "shoot": "ʃˈut",
   "shootable": "ʃˈuɾəbᵊl", "shooting": "ʃˈuɾɪŋ", "shoots": "ʃˈuts", "shop": "ʃˈɑp",
   "shore": "ʃˈɔɹ", "shores": "ʃˈɔɹz", "short": "ʃˈɔɹt", "shortcut": "ʃˈɔɹtkˌʌt",
