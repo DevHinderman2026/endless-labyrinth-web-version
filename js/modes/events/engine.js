@@ -70,6 +70,18 @@ const DECOY_START_SPREAD = 2.5;       // the bells of a new level start ringing 
 const DECOY_EXIT_GAP = 15.0;          // the exit appears at least this far from you
 const DECOY_DARK_GUARD = 6.0;         // the exit of the dead opens this far in front of the way out (2 steps)
 const DECOY_RING_PAUSE = 1.5;         // after a ring, the real bell is quiet this long before ringing from its new place
+// Web 9.1.2 (Russell's design, after Papa Sangre): a rung real bell does not jump to its new place
+// in silence. It flies there: a high laugh travels through the air from where it was to where it
+// lands, over BELL_FLIGHT seconds, and it lands with a thump. Only then does the ring pause begin
+// (and, on the last ring, only then does the way out open). Nothing can ring it in the air. This
+// is how every decoys event plays; no event file and no setting is changed. The two sounds are
+// the events4 pack's (tools/sound/make_bell_sounds.py); if that pack is not there, recordings
+// already in the event library stand in, so the flight is always heard.
+export const BELL_FLIGHT = 1.5;       // seconds in the air (the Windows game uses the same name and number)
+const BELL_LAUGH = ['evt_bell_laugh', 'evt_witch_cackle'];
+const BELL_THUMP = ['evt_bell_thump', 'evt_drum_hit'];
+const BELL_LAUGH_GAIN = 1.0;
+const BELL_LAUGH_FADE = 150;          // milliseconds: a laugh still sounding as the bell lands fades out under the thump
 // Web 6.1.0 (Russell): a level's "Ring N times" is said this long before the climb up to
 // it ends (it was said as the climb began), and the level begins as the climb ends.
 const CLIMB_SAY_BEFORE = 0.5;
@@ -418,6 +430,10 @@ export const EngineMixin = {
     this.evPreparing = token;
     const files = [...new Set([...soundFiles(ev), ev.item.bonus_file].filter((f) => f))];
     const audio = this.audio;
+    // (9.1.2) A decoys event's bell flies: its laugh and its thump are unpacked with the rest.
+    if (ev.mission === 'decoys') {
+      for (const stem of [this._bellStem(BELL_LAUGH), this._bellStem(BELL_THUMP)]) if (stem && !files.includes(stem)) files.push(stem);
+    }
     // (8.2.12) Each unpacking fills a table of its own. They all filled, and emptied,
     // this.evRecordings: back out of an event still being unpacked and double tap one
     // again, and the first, finishing, threw away the table the second was still
@@ -637,6 +653,10 @@ export const EngineMixin = {
     let ownItems = false;
     if (ev.mission === 'decoys') {
       [this.evRealPool, this.evFakePool] = this._decoyPool(ev);
+      // (9.1.2) The flying bell's laugh (placed and moved like a bell, so a mono copy) and its thump.
+      this.evFlights = [];
+      this.evBellLaugh = this.loadEventRecording(this._bellStem(BELL_LAUGH), 'beacon');
+      this.evBellThump = this.loadEventRecording(this._bellStem(BELL_THUMP), 'pickup');
       this._decoyLevel();
       ownItems = true;
     } else if (['relay', 'follow', 'order'].includes(ev.mission)) {
@@ -1236,6 +1256,8 @@ export const EngineMixin = {
   },
 
   _decoyClear() {
+    for (const fl of this.evFlights || []) { try { if (fl.channel) fl.channel.stop(); } catch (e) { /* gone */ } }
+    this.evFlights = [];
     const exits = [this.evExit, this.evDarkExit].filter((e) => e);
     for (const th of [...this.evItems, ...this.evFakes, ...exits]) {
       for (const ch of [th.channel, th.extra]) { try { if (ch) ch.stop(); } catch (e) { /* gone */ } }
@@ -1289,10 +1311,66 @@ export const EngineMixin = {
     return dist;
   },
 
+  // ------------------------------------------------------------ the flying bell (web 9.1.2)
+  // The first of these recordings that the loaded packs hold (null if none is there).
+  _bellStem(names) {
+    for (const n of names) {
+      const pair = this.audio.entries.get(n);
+      if (pair && pair.dry) return n;
+    }
+    return null;
+  },
+
+  // A rung bell leaves `from` for `to`, laughing. `th` is the bell, already given its new place
+  // and silent until it lands; null on its last ring, when the bell itself is gone.
+  _bellFly(from, to, th) {
+    const fl = { from: [...from], to: [...to], pos: [...from], t: 0.0, th, channel: null };
+    if (th) th.flying = true;
+    if (this.evBellLaugh) {
+      try { fl.channel = this.audio.play(this.evBellLaugh, { volume: 0.0 }); } catch (e) { fl.channel = null; }
+    }
+    this.evFlights.push(fl);
+    this._bellAim(fl);
+  },
+
+  // The laugh is heard from where the bell is in the air now, by the way you face.
+  _bellAim(fl) {
+    if (!fl.channel) return;
+    const [left, right] = this._battleLevels(fl.pos, BELL_LAUGH_GAIN);
+    fl.channel.setVolume(left, right, this._behind(fl.pos));
+  },
+
+  // Every bell in the air moves on (only while the game runs: a pause holds it where it is);
+  // one that arrives thumps down. Then the ring pause begins, the bell takes its new note and the
+  // false ones follow, exactly as they did the moment it was rung until 9.1.2; a bell on its last
+  // ring is gone, and the way out opens at its thump once no real bell is left.
+  _bellFlights(dt) {
+    for (const fl of [...(this.evFlights || [])]) {
+      fl.t += dt;
+      const k = Math.min(1.0, fl.t / BELL_FLIGHT);
+      fl.pos = [fl.from[0] + (fl.to[0] - fl.from[0]) * k, fl.from[1] + (fl.to[1] - fl.from[1]) * k];
+      this._bellAim(fl);
+      if (k < 1.0) continue;
+      this.evFlights.splice(this.evFlights.indexOf(fl), 1);
+      if (fl.channel) { try { fl.channel.fadeout(BELL_LAUGH_FADE); } catch (e) { /* ended by itself */ } }
+      if (this.evBellThump) this.audio.play(this.evBellThump, { at: [...fl.to] });
+      const th = fl.th;
+      if (th) {
+        th.flying = false;
+        this._decoyGiveNote(th, th.note);
+        th.age = -DECOY_RING_PAUSE;
+        this._decoyFakesFollow();
+      } else if (!this.evItems.length && !this.evFlights.some((f) => !f.th)) {
+        this._decoyOpenExit();
+      }
+    }
+  },
+
   // Returns true if the run has ended.
   _decoyUpdate(dt) {
     const it = this.ev.item; const dc = this.ev.decoys;
     this._evDt = dt;
+    this._bellFlights(dt);
     for (const th of [...this.evFakes]) {
       this._decoySound(th, it.volume);
       if (this.evSteppedOnto([th.x, th.y], EVENT_REACH)) {
@@ -1305,6 +1383,7 @@ export const EngineMixin = {
       }
     }
     for (const th of [...this.evItems]) {
+      if (th.flying) continue;            // (9.1.2) in the air: silent, and it cannot be rung
       this._decoySound(th, it.volume);
       if (this.evSteppedOnto([th.x, th.y], EVENT_REACH)) {
         if (th.channel) { th.channel.stop(); th.channel = null; }
@@ -1313,18 +1392,19 @@ export const EngineMixin = {
         this.evLevelFound += 1;
         this.evPoints += it.points;
         th.hits -= 1;
+        const from = [th.x, th.y];
         if (th.hits > 0) {
-          // Rung, but not done: it falls quiet, then rings from somewhere new with
-          // another note, and the fakes take up that note too.
+          // Rung, but not done: it falls quiet and (9.1.2) flies, laughing, to somewhere new.
+          // When it has landed it rings from there with another note, and the fakes take up
+          // that note too (_bellFlights).
           [th.x, th.y] = this._eventSpot(it.min_distance, it.max_distance);
-          this._decoyGiveNote(th, th.note);
-          th.age = -DECOY_RING_PAUSE;
-          this._decoyFakesFollow();
+          this._bellFly(from, [th.x, th.y], th);
           continue;
         }
         this.evItems.splice(this.evItems.indexOf(th), 1);
         if (this.evItems.length) this._decoyFakesFollow();
-        else this._decoyOpenExit();
+        // (9.1.2) Its last ring: it flies off all the same, and the way out opens as it lands.
+        this._bellFly(from, this._eventSpot(it.min_distance, it.max_distance), null);
       }
     }
     const dark = this.evDarkExit;
