@@ -1003,7 +1003,12 @@ const mixin = {
     } else if (sp.voice) this._muHush(80);
     if (held && sp.held && sp.held.voice !== held.voice) { try { sp.held.voice.stop(); } catch (e) { /* gone */ } }
     sp.held = held || sp.held || null;
-    const after = () => { this.tts.speak(words, { interrupt: true }); sp.until = Math.max(sp.until, 0.8 + words.length * 0.06); sp.resume = true; };
+    // (9.1.3) A memory's story that was waiting or being told has its own follow-up in sp.after (the next
+    // memory, or the door: _muAfterStory). The cry took that place and never gave it back, so once the
+    // story was heard out nothing followed: no next memory, no door, until the chaos clock ran out.
+    // Now the story's follow-up is put back when the cry is over.
+    const before = sp.after;
+    const after = () => { this.tts.speak(words, { interrupt: true }); sp.until = Math.max(sp.until, 0.8 + words.length * 0.06); sp.resume = true; if (before && !sp.after) sp.after = before; };
     // (Said first of anything waiting, as soon as its recording is ready; the game's voice follows it.)
     const gasp = this._muLine('fell');
     if (gasp) { sp.queue = sp.queue.filter((q) => q !== gasp); sp.queue.unshift(gasp); sp.after = { line: gasp, f: after }; }

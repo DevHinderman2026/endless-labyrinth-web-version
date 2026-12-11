@@ -669,6 +669,8 @@ const chaos = await page.evaluate(async () => {
   for (let i = 0; i < 60 && !(sp.voice && sp.voice.busy && sp.line === story); i++) { if (!sp.voice) g._muSay(story); await t.frames(0.1); }
   const storyVoice = sp.voice;
   await t.frames(0.3);
+  // (9.1.3) As in play, the story has a follow-up waiting for its end (the next memory, or the door).
+  let followed = false; sp.after = { line: story, f: () => { followed = true; } };
   g.muSaid = [];
   const said0 = t.said.length;
   g.input('up'); await t.frames(0.2);
@@ -686,6 +688,8 @@ const chaos = await page.evaluate(async () => {
   r.bella = t.said.slice(said0).some((x) => /^Pulled out of the pool\. 70 health\.$/.test(x));
   for (let i = 0; i < 80 && !(sp.voice === storyVoice && !storyVoice.paused); i++) await t.frames(0.1);
   r.resumed = sp.voice === storyVoice && !storyVoice.paused && storyVoice.busy;
+  for (let i = 0; i < 600 && !followed; i++) await t.frames(0.1);
+  r.followed = followed;
   for (const c of mu2.creatures) { c.x = 38; c.y = 38; }
   g.towerHp = 40;
   g.playerPos = [0, 5]; g._face(0, true);
@@ -708,6 +712,7 @@ check(chaos.out.state === 'museum' && chaos.out.hp === 70 && Math.abs(chaos.out.
 check(chaos.edgeFirst, '(8.4.42) in Chaos too, the edge stops a running step');
 check(chaos.held && chaos.gasp && chaos.bellaWaits, `(8.4.42) a fall: the memory being told is held, the character cries out, and the game's voice waits its turn: ${JSON.stringify({ held: chaos.held, gasp: chaos.gasp, waits: chaos.bellaWaits })}`);
 check(chaos.bella && chaos.resumed, `then the game's voice says your health, and the memory carries on where it was held: ${JSON.stringify({ bella: chaos.bella, resumed: chaos.resumed })}`);
+check(chaos.followed, '(9.1.3) after a fall the held story is heard out and its follow-up still comes: the next memory, or the door');
 check(chaos.edgeAgain, 'pulled out and set down, the next edge you run at stops you again');
 check(chaos.end === 'game_over' && /bottomless pool/.test(chaos.said || ''), 'with 50 health or less, a pool ends the chaos run: ' + chaos.said);
 

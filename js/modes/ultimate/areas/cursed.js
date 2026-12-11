@@ -36,7 +36,10 @@ export const CP_BELL = 'evt_bell_real_6';
 export const CP_WAVE = 'wp_wave';
 export const CP_QUACK = 'evt_duck';
 export const CP_BOARD = 'wp_board';
-export const CP_LAP = 'island_09_waves_breaking';
+// (9.1.3, Russell, 11 December 2026) "The water lapping is not playing": here the pool's edge was a looped
+// recording of waves breaking, not The Cursed Park's lapping. Now it laps as there (cursedpark.js _cpPool):
+// a water step every DIVE_LAP_EVERY seconds from the point of its edge nearest you. The loop is gone.
+export const CP_LAPS = ['ut_water_step_1', 'ut_water_step_2', 'ut_water_step_3', 'ut_water_step_4'];   // park.js PK_WADE
 export const CURSED_AT_ONCE = [1, 5];           // rides hunting at once: early in a run, and at its peak
 export const CURSED_SPEED = [3.0, 4.75];        // units a second (a walk is about six)
 export const CURSED_WAKE_FROM = 40.0;           // a ride wakes at least this far from you
@@ -64,6 +67,8 @@ export const DUCK_FASTER = 1.3;
 export const DUCK_QUACK = 1.0;
 export const DIVE_SPREAD = 0.8;                 // of a ride's speed
 export const DIVE_BOARD_EVERY = 0.9;
+export const DIVE_LAP_EVERY = 0.7;              // (9.1.3) seconds between the laps of its edge (cursedpark.js CP_LAP_EVERY)
+export const DIVE_LAP_GAIN = 0.9;               // (9.1.3) a lap's level, as The Cursed Park's
 export const CURSED_ROOM = 'hall';             // (9.0.1) The Cursed Park's room (park.js PK_ROOM) ...
 export const CURSED_SEND = 0.4;                // ... and how much of each sound goes into its echo (PK_SEND)
 const S = { send: CURSED_SEND };
@@ -90,9 +95,9 @@ export default {
     const kind = x.deck.pop() || choice(CP_KINDS);
     let pos = null; let far = -1;
     for (let i = 0; i < 60; i++) { const p = [uniform(b.x0, b.x1), uniform(b.y0, b.y1)]; const d = dist2(p, g.playerPos); if (d >= CURSED_WAKE_FROM) { pos = p; break; } if (d > far) { pos = p; far = d; } }
-    x.rides.push({ kind, pos, t: 0, stage: 'come', r: 0, bells: 0, voice: null, quack: 0, bounce: 0 });
+    x.rides.push({ kind, pos, t: 0, stage: 'come', r: 0, bells: 0, voice: null, quack: 0, bounce: 0, lap: 0 });
   },
-  _sleep(g, a) { for (const r of a.x.rides) { g._uaQuiet(r, 'voice', 200); g._uaQuiet(r, 'lap', 200); } a.x.rides = []; a.x.wakeIn = [1.0]; },
+  _sleep(g, a) { for (const r of a.x.rides) g._uaQuiet(r, 'voice', 200); a.x.rides = []; a.x.wakeIn = [1.0]; },
 
   left(g, a) { this._sleep(g, a); },
   stop(g, a) { a.x.rides = []; },
@@ -142,6 +147,15 @@ export default {
         r.r += speed * DIVE_SPREAD * dt;
         r.bounce -= dt;
         if (r.bounce <= 0) { r.bounce = DIVE_BOARD_EVERY; g._uaShot(CP_BOARD, r.pos, Math.max(0.3, g._utReach(a, r.pos, CURSED_RANGE)) * 0.8, S); }
+        // (9.1.3) Its edge laps at the spot nearest you, as in The Cursed Park.
+        r.lap = (r.lap || 0) - dt;
+        if (r.lap <= 0) {
+          r.lap = DIVE_LAP_EVERY;
+          const d = dist2(r.pos, p) || 1; const k = Math.min(r.r, d) / d;
+          const edge = [r.pos[0] + (p[0] - r.pos[0]) * k, r.pos[1] + (p[1] - r.pos[1]) * k];
+          const bank = had(g.audio, CP_LAPS);
+          if (bank.length) g._uaShot(choice(bank), edge, Math.max(0.3, g._utReach(a, edge, CURSED_RANGE)) * DIVE_LAP_GAIN, S);
+        }
         if (r.r >= dist2(r.pos, p)) { hit = true; r.r = 0; }
       }
       if (hit && g._uaTouch(r)) { if (!g._uaAlive(u)) return; }
@@ -155,12 +169,7 @@ export default {
       const lv = here ? g._utReach(a, r.pos, CURSED_RANGE, 0.15) : 0;
       if (r.kind === 'slide') g._uaLoop(r, 'voice', CP_STAIRS, r.pos, r.stage === 'come' ? lv : 0, S);
       else if (r.kind === 'bucket') g._uaLoop(r, 'voice', CP_FILL, r.pos, r.stage === 'come' ? lv * (0.3 + 0.7 * Math.min(1, r.t / BUCKET_FILL)) : 0, S);
-      else if (r.kind === 'dive') {
-        // The lapping edge, from the point of it nearest you.
-        const d = dist2(r.pos, g.playerPos) || 1; const k = Math.min(r.r, d) / d;
-        const at = [r.pos[0] + (g.playerPos[0] - r.pos[0]) * k, r.pos[1] + (g.playerPos[1] - r.pos[1]) * k];
-        g._uaLoop(r, 'lap', g.audio.has(CP_LAP) ? CP_LAP : 'underwater', at, here ? Math.max(0.2, 1 - (d - r.r) / 45) * 0.8 : 0, S);
-      }
+      // (9.1.3) The diving pool has no loop: its edge laps, and its board bounces (update).
     }
   },
 
@@ -184,7 +193,7 @@ export default {
       if (((ahead > 0 && side < CURSED_AIM) || d <= 2 * STEP) && d < bestD) { best = r; bestD = d; }
     }
     if (!best) return true;
-    g._uaQuiet(best, 'voice', 80); g._uaQuiet(best, 'lap', 80);
+    g._uaQuiet(best, 'voice', 80);
     if (best.rush && best.rush.busy) best.rush.fadeout(80);
     x.rides.splice(x.rides.indexOf(best), 1);
     const bank = had(g.audio, AB_THUNDERS);

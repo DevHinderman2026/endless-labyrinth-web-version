@@ -90,6 +90,12 @@ async function open(opts = {}, before = null) {
   check(/^Your best run: 40 points, silver medal, 3 runs played\. Best set on .*2026\.$/.test(pumpkinRuns), `own runs with a medal and a date: ${pumpkinRuns}`);
   check(/^Ended on /.test(await page.locator('#event-pumpkin-hunt-2026 .event-status').textContent()), 'an ended event says when it ended');
   const fate = page.locator('#event-call-of-fate-2026');
+  // (9.1.3) After a description, the clock a run really has, where turning gives more than the file's.
+  if (fs.existsSync(path.join(EVENTS, 'shattered-heaven-2026.json'))) {
+    const told = await page.locator('#event-shattered-heaven-2026 .event-clock').allTextContents();
+    check(told.length === 1 && told[0] === 'With turning, your clock is 3 minutes 27 seconds.', `Shattered Heaven's entry says the real clock after its description (${told})`);
+    check((await fate.locator('.event-clock').count()) === 0, 'an event with no clock has no such line');
+  }
   check(/^Coming soon\. Starts in \d+ days/.test(await fate.locator('.event-status').textContent()), 'Call of Fate is coming soon');
   check((await fate.locator('.event-runs').textContent()) === 'You have not played this event on this device.', 'an event never played says so');
   const desc = await fate.locator('.event-description').textContent();

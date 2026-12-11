@@ -14,6 +14,7 @@ import { monoCopy, centred } from '../../audio.js';
 import { uniform, randint, randrange, choice, sample, choices, random, shuffle } from './py.js';
 
 import { gestureWords } from './wording.js';
+import { clockLine } from './clock.js';
 import { X_OWN } from './more.js';
 import { wrapAngle, forwardOf } from '../../turning.js';
 import { missionTurns } from '../../daily.js';
@@ -319,7 +320,9 @@ export const EngineMixin = {
     // Worked out now, every time it is said, so "ends in" is never out of date.
     const nowFor = this.eventFeed.nowFor(ev);
     const now = nowFor === null ? ev._start : nowFor;
-    const desc = ev.description.trim() ? ' ' + gestureWords(ev.description.trim()) : '';
+    // (9.1.3) After the description, the clock a run really has, where turning gives more than the file's.
+    const told = clockLine(ev);
+    const desc = (ev.description.trim() ? ' ' + gestureWords(ev.description.trim()) : '') + (told ? ' ' + told : '');
     const st = eventStatus(ev, now);
     if (ev._website_only) {
       // Made for a newer version of the game than the one this device is holding.

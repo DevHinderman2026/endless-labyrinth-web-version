@@ -12,6 +12,7 @@
 import { EventFeed, EventScores } from './modes/events/feed.js';
 import { status as eventStatus, describeDuration } from './modes/events/schema.js';
 import { siteWords } from './modes/events/wording.js';
+import { clockLine } from './modes/events/clock.js';
 import { board as lbBoard, entryWords, api as lbApi } from './leaderboard.js';
 
 export const CANNOT_REACH = 'The event server can\'t be reached. Please try again later.';
@@ -104,6 +105,9 @@ function entry(ev, now, rec) {
   art.append(el('p', { class: 'event-dates', text: `From ${localMoment(ev._start)} to ${localMoment(ev._end)}, your local time.` }));
   const desc = (ev.description || '').trim();
   if (desc) art.append(el('p', { class: 'event-description', text: siteWords(desc) }));
+  // (9.1.3) The clock a run really has, where turning gives more than the description says.
+  const told = clockLine(ev);
+  if (told) art.append(el('p', { class: 'event-clock', text: told }));
   art.append(el('p', { class: 'event-runs', text: ownRuns(rec) }));
   return art;
 }

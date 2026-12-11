@@ -1112,8 +1112,9 @@ export const BlocksMixin = {
   },
 
   // ================================================================ the new missions' own things
-  // Lure: a stone flies a set number of steps the way the player last stepped (a wall
-  // or the edge of the room stops it short), and lands with a noise.
+  // Lure: a stone flies a set number of steps the way the player faces (where an event does
+  // not turn: the way the player last stepped); a wall or the edge of the room stops it short,
+  // and it lands with a noise.
   _bThrow() {
     const lu = this.ev.lure;
     if (this.bCarry <= 0) { this.audio.play('empty_click'); return; }
