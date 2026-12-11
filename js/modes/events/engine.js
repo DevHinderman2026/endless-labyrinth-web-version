@@ -431,7 +431,7 @@ export const EngineMixin = {
     const files = [...new Set([...soundFiles(ev), ev.item.bonus_file].filter((f) => f))];
     const audio = this.audio;
     // (9.1.2) A decoys event's bell flies: its laugh and its thump are unpacked with the rest.
-    if (ev.mission === 'decoys') {
+    if (ev.mission === 'decoys' || (ev._stages || []).some((stage) => stage && stage.mission === 'decoys')) {
       for (const stem of [this._bellStem(BELL_LAUGH), this._bellStem(BELL_THUMP)]) if (stem && !files.includes(stem)) files.push(stem);
     }
     // (8.2.12) Each unpacking fills a table of its own. They all filled, and emptied,

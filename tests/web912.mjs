@@ -95,6 +95,9 @@ let r = await inGame(`
   for (let i = 0; i < 400 && !bell.channel; i++) frame();          // until it is ringing
   T.bell = bell;
   const out = { laugh: G.evBellLaugh, thump: G.evBellThump, pickup: G.evPickup, ringing: !!bell.channel, exitBefore: !!G.evExit };
+  // Both sounds were unpacked with the event, so neither is late or left out when first played.
+  out.laughReady = G.audio.buffers.has('dry:' + G.evBellLaugh); out.thumpReady = G.audio.buffers.has('dry:' + G.evBellThump);
+  out.pack = G.audio.has('evt_bell_laugh') && G.audio.has('evt_bell_thump');
   const old = [bell.x, bell.y];
   const before = G.evCollected;
   standOn(bell.x, bell.y);
@@ -151,6 +154,9 @@ check(!r.none && r.ringing && r.rang === 1, `stepping onto the real bell rings i
 check(r.played && r.played.includes(r.pickup) && r.pickupAt && r.pickupAt[0] === r.old[0] && r.pickupAt[1] === r.old[1], `its ring sounds where it was, as before: ${JSON.stringify(r.played)}`);
 check(r.flights === 1 && r.flying && r.silent && r.bellAtNew && r.moved > 3, `the bell stops ringing and is in the air, bound for a new place ${r.moved && r.moved.toFixed(1)} away`);
 check(r.voice && r.played.includes(r.laugh) && !!r.laugh, `the laugh is playing: ${r.laugh}`);
+check(r.laughReady && r.thumpReady && !!r.thump, `the laugh and the thump are unpacked and ready: ${r.laugh}, ${r.thump}`);
+check(!r.pack || (r.laugh === 'event_beacon_file_evt_bell_laugh' && r.thump === 'event_pickup_file_evt_bell_thump'),
+  r.pack ? 'the events4 pack is there, and its two recordings are the ones used' : 'the events4 pack is not there: the event library stands in');
 check(r.from && r.from[0] === r.old[0] && r.from[1] === r.old[1], 'the laugh starts where the bell was');
 check(r.path && r.path.every((p) => p.onLine) && r.path[0].gone < r.path[1].gone && r.path[1].gone < r.path[2].gone && r.path[1].gone > 0.3 && r.path[1].gone < 0.4,
   `the laugh moves smoothly from the old place toward the new one: ${JSON.stringify(r.path)}`);
