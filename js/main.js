@@ -464,7 +464,7 @@ function closeDaily() {
   // (8.5.17, bug review) Sounds loaded but the game not begun yet: the swipe up still begins it, and
   // Play the Game has nothing more to load, so the words say that again.
   setText('lead', game ? 'Press Play the Game for the main menu.' : ready ? 'Sounds loaded. ' + offInstructions()
-    : 'Wear headphones. Press Play the Game to load the game\'s sounds. The game will then ask you to turn your screen reader off while you play.');
+    : 'Wear headphones. Press Play the Game to load the game\'s sounds. The game will then ask you to turn your screen reader off while you play (on Windows, only its speech).');
   $('daily').focus();
 }
 
