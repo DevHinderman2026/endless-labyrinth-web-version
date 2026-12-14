@@ -58,6 +58,59 @@ const WIDE_GAIN = 1.2;
 // Mode only: Ultimate's own levels were set by ear with its backgrounds already wide.
 // (Measured: the same recording rendered plain and wide, facing north and east.)
 const WIDE_TRIM = { underwater: 0.46 };
+// (9.1.6; Russell, 14 December 2026: "Should there also be one speaker in front as well", "I want it
+// baked in".) Four speakers, not two. A wide background had its left side in the west and its
+// right side in the east, and nothing in the north or south: facing east or west both speakers
+// stood straight ahead and straight behind, and the room narrowed to the middle of the head. Now
+// the left side is heard from the north as well and the right side from the south, each a moment
+// later (WIDE_BACK_DELAYS, seconds: the north, the south), as a room's front and back walls give
+// a sound back. The same moment of the recording, not another: a background with a tune, a beat
+// or a clock's tick would be heard twice out of step from a copy half a loop on. So short a wait
+// is not heard as an echo; it only keeps the two pairs from being one sound.
+// The north and south speakers play at half the level of the west and east (WIDE_BACK_LEVEL).
+// At the same level the room was widest facing east or west and narrowed facing north, where
+// every run begins, more than it gained: the two speakers ahead and behind are heard alike by
+// both ears. Measured, how alike the two ears' sound is between 500 and 4000 hertz (1: one
+// sound in the middle of the head), facing north, north-east, east, over all 112 looping
+// backgrounds: with two speakers 0.15, 0.26, 1.00; with the north and south at half 0.35,
+// 0.13, 0.61. (At the same level, on 38 of them: 0.67, 0, 0.14, against 0.25, 0.34, 1.00.)
+// So facing north it is nearly as wide as it was, and facing east it is no longer one sound.
+// With four speakers playing, what they share is turned down (WIDE_FOUR) so that the
+// background is as loud as it was with two (measured: the looping backgrounds of the game
+// rendered through two speakers and through four, at three to five facings. At 0.85: the
+// whole sound 0.1 decibels under two speakers facing north, the deep part the same to 0.01,
+// 500 to 4000 hertz 0.1 under, above 4000 hertz 1.3 under; so a little over, 0.87.
+// tests/web916.mjs renders it again with noise).
+// The north and south speakers are added a moment after the sound begins (WIDE_BACK_AFTER) and
+// brought in over WIDE_BACK_FADE: in a mode that turns every looping sound begins as a wide one
+// until the mode gives it a direction (a beacon, an enemy), and those must not each make two
+// more panners for one frame. In the 3D worlds a wide background is asked for by name
+// (AudioEngine.play's `wide`), so there the four are there from the start.
+// The background's own echo and its dull copy keep two speakers (the dull copy is silent for a
+// sound with no place; the echo is the room's, all round already).
+// Only what lies above WIDE_BACK_FROM (hertz) goes to the north and south speakers, and only
+// that much of the west and east is turned down (a shelf, `wide.shelf`): the deep part of a
+// background plays through its two speakers exactly as it always has. A low note reaches both
+// ears alike from every side, so from four speakers, two of them late, it would add up or
+// cancel by its pitch (one drone's note twice as strong, another's gone); and a deep recording
+// whose two sides are alike, as the seabed's water is, came out louder again and woke the
+// limiter (tests/island.mjs caught it; see WIDE_TRIM). The deep part carries no sense of side
+// to lose: what tells the ears where a sound is lies above it.
+// One north speaker and one south speaker serve every wide background playing (WIDE_BACK, kept
+// by the mix they play into, as the pool of panners is): they always stand in the same two
+// places, and a panner is linear, so one pair hears them all exactly as a pair each would (as
+// 6.3.3's shared panner of a sound's clean and dull copies). An HRTF panner is the costliest
+// thing in the game's sound: Battle Mode alone has four wide backgrounds at once (its air, its
+// drums and the crowd's two copies), which would have been eight more panners; this way the
+// whole game gains two, however many backgrounds play.
+const WIDE_BACK_DELAYS = [0.011, 0.017];
+const WIDE_BACK_FROM = 300;
+const WIDE_FOUR = 0.87;
+const WIDE_BACK_LEVEL = 0.5;
+const WIDE_BACK_AFTER = 0.25;
+const WIDE_BACK_FADE = 0.3;
+const WIDE_BACK = new WeakMap();    // the mix -> { north, south, dn, ds, users }
+export const WIDE_SPEAKERS = { gain: WIDE_GAIN, four: WIDE_FOUR, back: WIDE_BACK_LEVEL, delays: WIDE_BACK_DELAYS, from: WIDE_BACK_FROM, after: WIDE_BACK_AFTER, fade: WIDE_BACK_FADE };   // (for the tests)
 const BIG_KEEP = 3;
 // A looping sound's own echoes (see _loopWet) are kept up to this many bytes.
 const LOOP_WET_KEEP = 32e6;
@@ -189,6 +242,19 @@ function perSlice(owner, names) {
     try { if (owner[k] && owner[k].automationRate !== 'k-rate') owner[k].automationRate = 'k-rate'; } catch (e) { /* kept per sample, as before */ }
   }
   return owner;
+}
+
+// One speaker of a wide background (Voice._branch, AudioEngine.wideBack): an HRTF panner with
+// no roll-off of its own, to be stood a step from the listener.
+function widePanner(ctx) {
+  const p = ctx.createPanner();
+  p.panningModel = 'HRTF';
+  p.distanceModel = 'linear';
+  p.refDistance = 1;
+  p.maxDistance = 10000;
+  p.rolloffFactor = 0;
+  perSlice(p, PANNER_PARAMS);    // (7.1.5: see PANNER_PARAMS)
+  return p;
 }
 
 // A glide that ends: from where the parameter is now, straight to v.
@@ -1585,6 +1651,36 @@ export class AudioEngine {
   // (8.2.0: the mix, not the master itself, see LOUD_MODE_TRIM.)
   get bus() { return this.spatial && this.worldIn ? this.worldIn : this.mix; }
 
+  // (9.1.6) The north and south speakers every wide background shares (see WIDE_BACK): made
+  // the first time one is wanted for this mix, each behind its short wait. Used again after
+  // nothing was sounding through them, they are made new inside first, as a panner from the
+  // pool is (wakePanner): the listener may have turned meanwhile.
+  wideBack() {
+    const bus = this.bus; const ctx = this.ctx;
+    let set = WIDE_BACK.get(bus);
+    if (!set) {
+      const north = widePanner(ctx); const south = widePanner(ctx);
+      const dn = ctx.createDelay(0.1); const ds = ctx.createDelay(0.1);
+      dn.delayTime.value = WIDE_BACK_DELAYS[0]; ds.delayTime.value = WIDE_BACK_DELAYS[1];
+      // (Only what lies above WIDE_BACK_FROM: the deep part keeps to the west and east.)
+      const hn = ctx.createBiquadFilter(); const hs = ctx.createBiquadFilter();
+      for (const h of [hn, hs]) { h.type = 'highpass'; h.frequency.value = WIDE_BACK_FROM; h.Q.value = Math.SQRT1_2; }
+      dn.connect(hn); ds.connect(hs);
+      hn.connect(north); hs.connect(south);
+      north.connect(bus); south.connect(bus);
+      Voice._place(north, 0, 0, -1, ctx.currentTime, true);
+      Voice._place(south, 0, 0, 1, ctx.currentTime, true);
+      set = { north, south, dn, ds, hn, hs, users: 0 };
+      WIDE_BACK.set(bus, set);
+    } else if (set.users <= 0) {
+      for (const [p, z] of [[set.north, -1], [set.south, 1]]) {
+        try { p.panningModel = 'equalpower'; p.panningModel = 'HRTF'; } catch (e) { /* as it was */ }
+        Voice._place(p, 0, 0, z, ctx.currentTime, true);
+      }
+    }
+    return set;
+  }
+
   // An HRTF panner plugged into the mix, placed at (x, y, z): a free one if there
   // is one (see PANNERS), else a new one.
   // (`to`, web 6.3.3: the mix to plug it into, if not the usual one: the output itself
@@ -1943,26 +2039,23 @@ export class Voice {
       // it always was; turn, and the recording turns round your head with the
       // rest of the world. (A recording whose two sides are the same has nothing
       // to turn: it sounds the same whichever way you face.)
-      const side = (x) => {
-        const p = ctx.createPanner();
-        p.panningModel = 'HRTF';
-        p.distanceModel = 'linear';
-        p.refDistance = 1;
-        p.maxDistance = 10000;
-        p.rolloffFactor = 0;
-        perSlice(p, PANNER_PARAMS);    // (7.1.5: see PANNER_PARAMS)
-        Voice._place(p, x, 0, 0, ctx.currentTime, true);
-        return p;
-      };
-      const west = side(-1); const east = side(1);
+      const west = this._wideSide(-1, 0); const east = this._wideSide(1, 0);
       // (The panners take a little off a sound straight to the side: put back.)
       const lift = ctx.createGain();
-      lift.gain.value = WIDE_GAIN * (this.audio.spatial ? 1 : (WIDE_TRIM[this.name] || 1));
+      const level = WIDE_GAIN * (this.audio.spatial ? 1 : (WIDE_TRIM[this.name] || 1));
+      lift.gain.value = level;
       gl.connect(west); gr.connect(east);
       west.connect(lift); east.connect(lift);
-      lift.connect(this.audio.bus);
+      // (9.1.6: a shelf on the pair's way out, doing nothing until the north and south
+      // speakers are added: then it turns down what lies above WIDE_BACK_FROM to WIDE_FOUR,
+      // see _widen. At nothing it passes the sound exactly as it came. In the way from the
+      // start, so that nothing is re-plugged while the sound plays.)
+      const shelf = ctx.createBiquadFilter();
+      shelf.type = 'highshelf'; shelf.frequency.value = WIDE_BACK_FROM; shelf.gain.value = 0;
+      lift.connect(shelf);
+      shelf.connect(this.audio.bus);
       // (The merged pair is left unconnected: nothing of this sound goes out plain.)
-      wide = { west, east, lift };
+      wide = { west, east, lift, shelf, level };
       return { buffer, fade, split, gl, gr, merge, panner, wide };
     }
     if ((this.placed || this.binPlaced) && share) {
@@ -1979,6 +2072,58 @@ export class Voice {
       merge.connect(this.direct ? this.audio.mix : this.audio.bus);   // (8.2.0: the mix, see LOUD_MODE_TRIM)
     }
     return { buffer, fade, split, gl, gr, merge, panner, wide };
+  }
+
+  // One speaker of a wide background (see _branch): standing a step from the listener, to
+  // the east (x) or the south (z), wherever the player walks.
+  _wideSide(x, z) {
+    const p = widePanner(this.ctx);
+    Voice._place(p, x, 0, z, this.ctx.currentTime, true);
+    return p;
+  }
+
+  // (9.1.6) A wide background's way into the north and south speakers (see WIDE_BACK_DELAYS):
+  // its left side to the north and its right side to the south, at WIDE_BACK_LEVEL of its
+  // west and east, and what the west and east play above WIDE_BACK_FROM turned down to
+  // WIDE_FOUR (its shelf), the north and south with them.
+  // `instant`: there from the first sample (the 3D worlds); otherwise brought in over
+  // WIDE_BACK_FADE while its west and east come down. Only the sound itself: its dull copy
+  // and its echo keep two.
+  _widen(instant = false) {
+    const br = this.dry;
+    const w = br && br.wide;
+    if (!w || w.back || this.stopped || this.ended || !br.buffer || br.buffer.numberOfChannels < 2) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    try {
+      const set = this.audio.wideBack();
+      const back = [ctx.createGain(), ctx.createGain()];
+      const level = w.level * WIDE_FOUR * WIDE_BACK_LEVEL;
+      for (const g of back) {
+        if (instant) g.gain.value = level;
+        else { g.gain.value = 0; g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(level, now + WIDE_BACK_FADE); }
+      }
+      const down = 20 * Math.log10(WIDE_FOUR);      // (decibels, as a shelf is set)
+      if (instant) w.shelf.gain.value = down;
+      else { w.shelf.gain.setValueAtTime(0, now); w.shelf.gain.linearRampToValueAtTime(down, now + WIDE_BACK_FADE); }
+      br.gl.connect(back[0]); br.gr.connect(back[1]);
+      back[0].connect(set.dn); back[1].connect(set.ds);
+      set.users += 1;
+      w.back = back; w.set = set;
+    } catch (e) { /* it keeps its two speakers */ }
+  }
+
+  // A branch's wide speakers let go: its own west and east, and its way into the shared
+  // north and south (which stay, for the next background).
+  static _wideOff(br) {
+    const w = br && br.wide;
+    if (!w) return;
+    if (w.back) {
+      try { br.gl.disconnect(w.back[0]); br.gr.disconnect(w.back[1]); } catch (e) { /* already */ }
+      if (w.set && !w.off) w.set.users = Math.max(0, w.set.users - 1);
+      w.off = true;
+    }
+    for (const n of [w.west, w.east, w.lift, w.shelf, ...(w.back || [])]) { if (!n) continue; try { n.disconnect(); } catch (e) { /* already */ } }
   }
 
   static _place(panner, x, y, z, now, instant, same = false) {
@@ -2094,6 +2239,15 @@ export class Voice {
     }
     if (buf && this.pair.dry.frames > BIG_FRAMES) a._noteBig(dryKey);
     this.dry = this._branch(buf);
+    // (9.1.6) A wide background's north and south speakers: at once in the 3D worlds, where it
+    // was asked for by name; elsewhere a moment on, if it is still a background then.
+    if (this.dry.wide && buf.numberOfChannels === 2) {
+      if (a.spatial) this._widen(true);
+      else {
+        const br = this.dry;
+        setTimeout(() => { if (this.dry === br && !this.posd) this._widen(false); }, WIDE_BACK_AFTER * 1000);
+      }
+    }
     const dullBuf = this.pair.dull ? a.buffers.get('dull:' + this.name) : null;
     if (dullBuf && a.room !== 'tunnel') this.dull = this._branch(dullBuf, false, a.spatial ? (this.dry.panner || null) : null);
     // The echo. A looping sound gets its own (see AudioEngine._loopWet), played in
@@ -2257,15 +2411,13 @@ export class Voice {
       // the next sound instead of unplugged, see PANNERS.)
       if (br.panner && !br.shared) this.audio.givePanner(br.panner);
       br.panner = null;
-      if (br.wide) {
-        for (const n of [br.wide.west, br.wide.east, br.wide.lift]) { try { n.disconnect(); } catch (e) { /* already */ } }
-      }
+      Voice._wideOff(br);
     }
     if (this.wet) {
       try { this.wet.merge.disconnect(); } catch (e) { /* already */ }
       const w = this.wet;
       if (w.panner) { this.audio.givePanner(w.panner); w.panner = null; }
-      for (const n of (w.wide ? [w.wide.west, w.wide.east, w.wide.lift] : [])) { try { n.disconnect(); } catch (e) { /* already */ } }
+      Voice._wideOff(w);
       for (const tap of (this.wet.taps || new Map()).values()) { try { tap.disconnect(); } catch (e) { /* already */ } }
     }
   }
@@ -2322,8 +2474,9 @@ export class Voice {
     if (share) br.shared = true;
     if (br.wide) {
       try { br.gl.disconnect(br.wide.west); br.gr.disconnect(br.wide.east); } catch (e) { /* already */ }
-      // (6.3.0: the wide pair's own panners go too, not only their way out.)
-      for (const n of [br.wide.west, br.wide.east, br.wide.lift]) { try { n.disconnect(); } catch (e) { /* already */ } }
+      // (6.3.0: the wide pair's own panners go too, not only their way out. 9.1.6: and its
+      // way into the north and south speakers, if it has one.)
+      Voice._wideOff(br);
       br.wide = null;
     } else {
       try { br.merge.disconnect(); } catch (e) { /* already */ }
