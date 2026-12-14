@@ -28,7 +28,10 @@ import { NAMES as MORE_NAMES } from './modes/events/more-spec.js';
 // The Windows game reads daily-rules.json when its Daily Challenge menu opens; if the website's number is higher
 // than its own, it tells its player that today's challenge there may differ and to update the game.
 // (tests/web914.mjs checks that the file and this number agree.)
-export const DAILY_RULES = 1;
+export const DAILY_RULES = 2;     // (2, 9.1.5: a mission's clock and medal times without the 15 percent, and The Abyss's one clock; 1: 9.1.4)
+// (9.1.5) The Abyss as a day's task: one clock for the whole challenge from this day on (see challengeFor).
+export const ABYSS_ONE_CLOCK_DAY = '2026-12-14';
+export const ABYSS_DAILY_CASE = 15;
 
 export const TRIES = 3;
 // (8.5.6, Russell, 7 December 2026) A streak earns more tries while it lasts: thirty days in a row
@@ -333,7 +336,11 @@ const MISSION_MOVES = 'In a mission you never turn: north is always straight ahe
 // until the clock ends is the task).
 export const MISSION_TURN_DAY = '2026-12-12';
 export const MISSION_FIXED = ['reflex', 'dance'];
-export const MISSION_TURN_TIME = 1.15;
+// (9.1.5, Russell, 14 December 2026: the 15 percent is gone from events, and from the Daily Challenge "for
+// today's and future challenges".) A mission's clock and medal times are its own again, turning or not. (It had
+// reached no finished day: 12 and 14 December were mode tasks, and on the 13th lasting to the clock's end was
+// the task.) The number stays, at 1, for the tests that read it.
+export const MISSION_TURN_TIME = 1.0;
 export function missionTurns(ch) {
   if (!ch || ch.kind !== 'mission') return true;
   return ch.day >= MISSION_TURN_DAY && !MISSION_FIXED.includes(ch.mission);
@@ -505,12 +512,8 @@ function twistFor(ch) {
 // Everything the Daily Challenge screen shows and the run needs, for one day.
 export function challengeFor(day) {
   const ch = baseChallenge(day);
-  // (9.1.0) A mission that turns: 15 percent more on its clock, and its medal times with it.
-  if (ch.kind === 'mission' && ch.finishing && missionTurns(ch)) {
-    ch.limit = Math.round(ch.limit * MISSION_TURN_TIME);
-    ch.ev = { ...ch.ev, time_limit_seconds: ch.limit };
-    ch.silver = Math.round(ch.limit * 0.6); ch.goldTime = Math.round(ch.limit * 0.45);
-  }
+  // (9.1.0 to 9.1.4: a mission that turned had 15 percent more on its clock, and its medal times with it.
+  // 9.1.5: its own clock and medal times again; see MISSION_TURN_TIME.)
   ch.twist = twistFor(ch);
   if (ch.twist === 'short' && ch.kind === 'mission') {
     // A mission's clock is the event's own: shortened here, and its medal times with it.
@@ -524,6 +527,17 @@ export function challengeFor(day) {
   }
   if (ch.kind === 'mission') ch.task = missionTask(ch);
   ch.twistWords = ch.twist ? TWISTS[ch.twist].words : '';
+  // (9.1.5, Russell, 14 December 2026: the day's Abyss with Short Clock was "confusing": only the first case
+  // had the shorter clock, and nothing on the screen said that every case has a clock of its own. He chose one
+  // clock for the whole challenge, with room: ABYSS_DAILY_CASE seconds for each case to smash, on one clock that
+  // nothing adds to. The task says it; Short Clock takes a quarter off that one clock, and says what is left.
+  // Medals as they were: bronze for all the cases in time, silver within the target, gold without a catch.)
+  ch.clock = null;
+  if (ch.kind === 'mode' && ch.key === 'abyss' && ch.day >= ABYSS_ONE_CLOCK_DAY) {
+    ch.clock = ABYSS_DAILY_CASE * ch.n;
+    ch.task = `Smash ${plural(ch.n, 'glass case', 'glass cases')} before the clock runs out. There is one clock for the whole challenge, ${timeWords(ch.clock)}, and nothing adds to it.`;
+    if (ch.twist === 'short') ch.twistWords = `Today's twist, Short Clock: a quarter less time on the clock, ${timeWords(Math.round(ch.clock * 0.75))} in all.`;
+  }
   ch.medalWords = medalWordsFor(ch);
   ch.moves = movesFor(ch);                       // (8.9.7) how you move, said before the try
   ch.note = DAY_NOTES[day] || '';                // (8.9.7) the developer's note on the day, if any
@@ -565,7 +579,12 @@ export function medalFor(ch, { done, secs = 0, mistakes = 0, halfHealth = false,
 // (8.9.7, Russell, 9 December 2026: "all scores are void ... all tries are reset as well".) The day's
 // Hunt ended once three beasts were down; it now lasts until the clock ends, so the day starts afresh.
 // The leaderboard's board for the day is cleared the same way (chat-worker/src/leaderboard.js DAILY_VOIDS).
-export const DAY_RESETS = { '2026-12-07': Date.UTC(2026, 11, 8, 4, 40, 0), '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0) };
+// (9.1.5, Russell, 14 December 2026: "reset tries".) The day's task is The Abyss, nine glass cases, and The Abyss
+// itself changed that morning (9.1.4: everything waits while the report is read, a smash cuts the countdown's
+// line off), so the day starts afresh for everyone: its mark is 12 noon Eastern. The day's board is cleared
+// the same way (DAILY_VOIDS).
+export const DAY_RESETS = { '2026-12-07': Date.UTC(2026, 11, 8, 4, 40, 0), '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0),
+  '2026-12-14': Date.UTC(2026, 11, 14, 17, 0, 0) };
 
 export function dailyData(settings) {
   let d = settings.daily && typeof settings.daily === 'object' ? settings.daily : {};

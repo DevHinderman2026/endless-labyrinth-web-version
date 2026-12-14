@@ -39,7 +39,13 @@ export { gestureWords };
 // Challenge mission turns from the challenge of 12 December 2026 (daily.js MISSION_TURN_DAY), so a
 // day already being played stays fair.
 export const EVENT_FIXED_MISSIONS = ['reflex', 'dance'];
-export const EVENT_TURN_TIME = 1.15;
+// (9.1.5, Russell, 14 December 2026: "I don't think the 15% adjustment is a good idea ... that would disturb
+// the balance".) From 9.1.0 to 9.1.4 an event that turns began with 15 percent more time than its file's clock.
+// That is gone: an event's clock is the clock written in its file, on the website, in the Windows game that
+// turns and in the one that does not, so its description is right everywhere and its medals, which are set in
+// points, are as hard as they were made. An event that feels tight with turning gets a longer clock of its own
+// in the Event Maker. (The number stays, at 1, for the code and tests that read it.)
+export const EVENT_TURN_TIME = 1.0;
 const NEAR8_DIRS = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];   // north, then clockwise
 // The square next to yours nearest a facing: [east, south], each -1, 0 or 1.
 export function near8(angle) { return NEAR8_DIRS[Math.round(wrapAngle(angle) / (Math.PI / 4)) % 8]; }
@@ -528,9 +534,8 @@ export const EngineMixin = {
     return true;
   },
 
-  // The clock an event starts with: 15 percent more where it turns. Not in Survive, where the
-  // clock is what you must outlast, and not in a Daily Challenge, whose clock (with its medal
-  // times and the words that say it) already has the extra from daily.js.
+  // The clock an event starts with, against its file's: the same (9.1.5; 15 percent more where it turned,
+  // from 9.1.0 to 9.1.4: see EVENT_TURN_TIME).
   _evTimeScale(ev) {
     if (this.daily || ev.mission === 'survive') return 1.0;
     return this._evTurns() ? EVENT_TURN_TIME : 1.0;

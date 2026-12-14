@@ -86,7 +86,7 @@ let r = await inGame(`
   return out;
 `);
 check(r.turns && r.hold && r.side, `an event turns, and asks for held turns and sidesteps: ${JSON.stringify(r)}`);
-check(r.clock > 136 && r.clock <= 138, `the clock has 15 percent more: 120 becomes 138 (${r.clock.toFixed(1)} after a few frames)`);
+check(r.clock > 118 && r.clock <= 120, `(9.1.5) the clock is the file's own, with no 15 percent added: 120 stays 120 (${r.clock.toFixed(1)} after a few frames)`);
 check(r.north[0] === 0 && r.north[1] === -3, `facing north, a step goes one square north: ${r.north}`);
 check(r.face30 === 30 && r.ne[0] === 3 && r.ne[1] === -6, `turned 30 degrees, a step goes to the nearest square, north-east: ${r.ne}`);
 check(r.face90 === 90 && r.east[0] === 6 && r.east[1] === -6, `facing east, a step goes east: ${r.east}`);
@@ -213,8 +213,8 @@ r = await page.evaluate(async () => {
 });
 check(r['2026-12-09'].kind === 'mission' && !r['2026-12-09'].turns && /never turn/.test(r['2026-12-09'].moves), `a mission before 12 December keeps north ahead: ${JSON.stringify(r['2026-12-09'])}`);
 check(r['2026-12-13'].turns && r['2026-12-13'].limit === 120, `a mission to last until the clock ends turns, with its clock unchanged: ${JSON.stringify(r['2026-12-13'])}`);
-check(r['2026-12-15'].turns && r['2026-12-15'].limit === 241 && r['2026-12-15'].evLimit === 241 && /turns with you/.test(r['2026-12-15'].moves),
-  `a mission from 12 December turns, with 15 percent more on its clock: ${JSON.stringify(r['2026-12-15'])}`);
+check(r['2026-12-15'].turns && r['2026-12-15'].limit === 210 && r['2026-12-15'].evLimit === 210 && /turns with you/.test(r['2026-12-15'].moves),
+  `a mission from 12 December turns, on its own clock (9.1.5: no 15 percent): ${JSON.stringify(r['2026-12-15'])}`);
 
 // ------------------------------------------------------------ Shattered Heaven: no glass in a new room
 if (shattered) {

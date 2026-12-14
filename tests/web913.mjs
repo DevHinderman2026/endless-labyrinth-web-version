@@ -24,9 +24,9 @@ const fixed = /EVENT_FIXED_MISSIONS\s*=\s*\[([^\]]*)\]/.exec(engineSrc)[1].match
 check(clock.TOLD_TURN_TIME === turnTime && clock.TOLD_FIXED_MISSIONS.join() === fixed.join(), `the clock told uses the engine's own numbers (${turnTime}; ${fixed})`);
 const ev = (mission, seconds, on = true) => ({ mission, time_limit_seconds: seconds, clock: { on } });
 // (9.1.4: the line itself is gone; every description states the real clock. The clock's own numbers are still checked.)
-check(clock.clockLine(ev('smash', 180)) === '' && clock.clockWords(clock.realClock(ev('smash', 180))) === '3 minutes 27 seconds', 'Shattered Heaven, three minutes in its file: a run has 3 minutes 27 seconds; no line is added (9.1.4)');
-check(clock.clockWords(clock.realClock(ev('collect', 120))) === '2 minutes 18 seconds', 'two minutes in the file is 2 minutes 18 seconds');
-check(clock.clockWords(clock.realClock(ev('smash', 150))) === '2 minutes 53 seconds', 'two and a half minutes is 2 minutes 53 seconds (172.5 rounds up, as the run\'s clock does)');
+check(clock.clockLine(ev('smash', 180)) === '' && clock.clockWords(clock.realClock(ev('smash', 180))) === '3 minutes', 'Shattered Heaven, three minutes in its file: a run has three minutes (9.1.5: no 15 percent); no line is added (9.1.4)');
+check(clock.clockWords(clock.realClock(ev('collect', 120))) === '2 minutes', 'two minutes in the file is two minutes for a run');
+check(clock.clockWords(clock.realClock(ev('smash', 150))) === '2 minutes 30 seconds', 'two and a half minutes is 2 minutes 30 seconds for a run');
 check(clock.realClock(ev('smash', 150)) === Math.round(150 * turnTime), 'the seconds told are the seconds the run starts with');
 check(clock.clockLine(ev('survive', 120)) === '' && clock.clockLine(ev('reflex', 60)) === '' && clock.clockLine(ev('dance', 60)) === '', 'Survive, Reflex and Dance keep the file\'s clock: nothing is added');
 check(clock.clockLine(ev('decoys', 0, false)) === '' && clock.clockLine(ev('collect', 120, false)) === '', 'an event with no clock: nothing is added');

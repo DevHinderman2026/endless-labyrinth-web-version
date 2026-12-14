@@ -14,7 +14,7 @@
 import { hasClock } from './schema.js';
 
 export const TOLD_FIXED_MISSIONS = ['reflex', 'dance'];   // engine.js EVENT_FIXED_MISSIONS: these do not turn
-export const TOLD_TURN_TIME = 1.15;                        // engine.js EVENT_TURN_TIME
+export const TOLD_TURN_TIME = 1.0;                         // engine.js EVENT_TURN_TIME (9.1.5: 1; 1.15 from 9.1.0 to 9.1.4)
 
 // The seconds a run of this event starts with (0: it has no clock). Survive keeps its file's
 // clock, since the clock is what you must outlast there; so do Reflex and Dance, which do not turn.
@@ -36,7 +36,7 @@ export function clockWords(seconds) {
 
 // The line once said after an event's description ("With turning, your clock is 3 minutes 27 seconds.", 9.1.3).
 // (9.1.4, Russell, 14 December 2026: "change every event description so it matches the time you get"; asked what
-// should become of this line, he chose to remove it completely.) Every description is rewritten to state the
-// clock a run really has, and signed again by him, so the game adds nothing: this is always empty now. realClock
-// and clockWords stay: they are how the rewritten descriptions are checked (tests/web914.mjs).
+// should become of this line, he chose to remove it completely.) (9.1.5, the same day: the 15 percent itself
+// is gone, so a run's clock is its file's and every description is right as it was written; nothing was
+// rewritten or signed again.) This is always empty. realClock and clockWords stay for the tests.
 export function clockLine(ev) { return ''; }

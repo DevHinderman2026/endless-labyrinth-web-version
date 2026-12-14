@@ -179,9 +179,16 @@ check(r.line === '||', 'the game adds no line of its own after an event\'s descr
     const file = await (await fetch('./daily-rules.json', { cache: 'no-store' })).json();
     return [d.DAILY_RULES, file.rules, Object.keys(file).join()];
   });
-  check(Number.isInteger(rules[0]) && rules[0] >= 1 && rules[0] === rules[1] && rules[2] === 'rules', `the Daily Challenge's rules number, which the Windows game reads, is the same in daily-rules.json and in the code (${rules})`);
+  check(Number.isInteger(rules[0]) && rules[0] === 2 && rules[0] === rules[1] && rules[2] === 'rules', `the Daily Challenge's rules number, which the Windows game reads, is the same in daily-rules.json and in the code: 2 since 9.1.5 (${rules})`);
+  const dly = await page.evaluate(async () => {
+    const d = await import('./js/daily.js'); const e = await import('./js/modes/events/engine.js');
+    const c = d.challengeFor('2026-12-15'); const t = d.challengeFor('2026-12-14');
+    return { limit: c.limit, ev: c.ev.time_limit_seconds, silver: c.silver, gold: c.goldTime, turns: d.missionTurns(c), time: [d.MISSION_TURN_TIME, e.EVENT_TURN_TIME], today: [t.kind, t.key], reset: d.DAY_RESETS['2026-12-14'] };
+  });
+  check(dly.limit === 210 && dly.ev === 210 && dly.silver === 126 && dly.gold === 95 && dly.turns && dly.time.join() === '1,1', `(9.1.5) no 15 percent anywhere: a Daily Challenge mission's clock and medal times are its own (15 December: ${dly.limit} seconds, silver ${dly.silver}, gold ${dly.gold}), and it still turns`);
+  check(dly.today.join() === 'mode,abyss' && Number.isFinite(dly.reset) && dly.reset >= Date.UTC(2026, 11, 14, 16, 0, 0), `today's challenge (The Abyss, changed by 9.1.4) has its tries and medals reset for everyone (${dly.reset})`);
 }
-check(r.real === '207,173,120,60' && r.words === '3 minutes 27 seconds; 2 minutes 53 seconds; 2 minutes 18 seconds; 1 minute 43 seconds', `the clock a run really has, as the rewritten descriptions state it (${r.words})`);
+check(r.real === '180,150,120,60' && r.words === '3 minutes 27 seconds; 2 minutes 53 seconds; 2 minutes 18 seconds; 1 minute 43 seconds', `(9.1.5) a run's clock is its file's own, with no 15 percent added (${r.real})`);
 
 // ------------------------------------------------------------------ every event and template given: turning
 // node ... tests/web914.mjs <site> <a folder of event files> [another folder]
@@ -260,8 +267,9 @@ for (const dir0 of folders) {
     if (x.report !== null && x.report !== x.turns) bad.push(`${f}: its report ${x.report ? 'ends' : 'does not end'} with the way you face (${x.reportSaid})`);
     if (x.bella && x.bella[0] && !x.bella[1]) bad.push(`${f}: Bella could say its report, but not with the way you face: ${x.line}`);
     if (x.bella && x.bella[1]) stats.bella = (stats.bella || 0) + 1;
-    if (x.steps.length) bad.push(`${f}: a step did not go the way you face: ${JSON.stringify(x.steps).slice(0, 200)}`);
-    if (x.sides.length) bad.push(`${f}: a sidestep went wrong: ${JSON.stringify(x.sides).slice(0, 200)}`);
+    // (One odd step can be a mission's own doing: a car that carries you off in Crossing the Road. A wrong rule shows from several ways.)
+    if (x.steps.length >= 2) bad.push(`${f}: a step did not go the way you face: ${JSON.stringify(x.steps).slice(0, 200)}`);
+    if (x.sides.length >= 2 || x.sides.some((q) => q[3] !== 0)) bad.push(`${f}: a sidestep went wrong: ${JSON.stringify(x.sides).slice(0, 200)}`);
     if (errors.length !== before) bad.push(`${f}: a page error: ${errors.slice(before).join(' | ').slice(0, 200)}`);
     // The description: once it names its clock, it must be the real one (never the file's, where they differ).
     if (x.clockOn && x.real && !x.states && x.fileWords !== x.words) {
@@ -272,6 +280,45 @@ for (const dir0 of folders) {
   }
   check(bad.length === 0, `${dir0}: ${stats.n} events (${stats.turning} turn, ${stats.fixed} keep north ahead; ${stats.air} with a background; ${stats.clocks} with a clock; ${stats.bella || 0} reports Bella says whole): the background turns with you, the clock is the one told, the report ends with the way you face, steps and sidesteps go where you face${bad.length ? ': ' + bad.slice(0, 12).join(' || ') : ''}`);
 }
+
+// ------------------------------------------------------------------ (9.1.5) The Abyss as a day's task: one clock
+r = await page.evaluate(async () => {
+  const g = window.__el.game; const t = window.__t; const out = {};
+  const d = await import('./js/daily.js'); const ab0 = await import('./js/modes/abyss.js');
+  const ch = d.challengeFor('2026-12-14');
+  out.words = [ch.task, ch.twistWords, ch.clock, ch.silver, ch.twist];
+  // A day with no twist, and an Abyss day before the change.
+  let plain = null;
+  for (let i = 0; i < 400 && !plain; i++) { const day = new Date(Date.UTC(2026, 11, 15 + i)).toISOString().slice(0, 10); const c = d.challengeFor(day); if (c.kind === 'mode' && c.key === 'abyss' && !c.twist) plain = c; }
+  out.plain = plain ? [plain.task, plain.twistWords, plain.clock === d.ABYSS_DAILY_CASE * plain.n] : null;
+  if (g.state === 'event') g.triggerGameOver();
+  g._toMenu('');
+  g.scores.settings.daily = { days: {}, marks: (g.scores.settings.daily || {}).marks };
+  out.started = g.startDaily(ch);
+  await t.frames(0.2);
+  out.clock = Math.round(g.timeLeft); out.one = !!(g.ab && g.ab.oneClock);
+  const before = g.timeLeft;
+  const cs = g.ab.cases.find((x) => !x.smashed); cs.life = false; cs.lightning = false;
+  g._abSmash(cs);
+  out.kept = g.timeLeft === before && g.ab.smashed === 1;
+  g._askQuit(); g.input('yes');
+  await t.frames(0.2);
+  // The Abyss itself, outside a Daily Challenge: fifteen seconds to each case, set back by a smash.
+  if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.daily = null; g.state = 'menu'; g._refreshMenu(); }
+  t.start('abyss'); g.input('enter');
+  await t.frames(0.2);
+  out.own = [Math.round(g.timeLeft), !!g.ab.oneClock];
+  g.timeLeft = 4; const c2 = g.ab.cases.find((x) => !x.smashed); c2.life = false; c2.lightning = false; g._abSmash(c2);
+  out.ownBack = g.timeLeft === ab0.AB_CASE_CLOCK;
+  g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu();
+  return out;
+});
+check(r.words[0] === 'Smash nine glass cases before the clock runs out. There is one clock for the whole challenge, two minutes and fifteen seconds, and nothing adds to it.'
+  && r.words[1] === "Today's twist, Short Clock: a quarter less time on the clock, one minute and forty-one seconds in all." && r.words[2] === 135 && r.words[3] === 90,
+  `(9.1.5) The Abyss as a day's task says its one clock, and Short Clock says what is left of it: ${r.words[0]} ${r.words[1]}`);
+check(r.plain && /one clock for the whole challenge/.test(r.plain[0]) && r.plain[1] === '' && r.plain[2], 'on a day with no twist the task says the whole clock, fifteen seconds for each case');
+check(r.started && r.clock === 101 && r.one && r.kept, `the try starts on the one clock (${r.clock} seconds on today's Short Clock day), and a smash does not set it back`);
+check(r.own.join() === '15,false' && r.ownBack, 'The Abyss itself, outside the Daily Challenge, keeps fifteen seconds to each case, set back by every smash');
 
 check(errors.length === 0, `no page errors: ${errors.slice(0, 3).join(' | ')}`);
 await browser.close();

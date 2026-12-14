@@ -413,11 +413,15 @@ const mixin = {
     this._wake(true);
     if (this.ambienceChannel) { this.ambienceChannel.stop(); this.ambienceChannel = null; }
     if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
-    this.timeLeft = this._dailyClock(AB_CASE_CLOCK);     // (8.5.9: fifteen seconds to the first case; 8.5.4: a Daily Challenge's Short Clock twist)
+    // (9.1.5, Russell, 14 December 2026) As a Daily Challenge's task The Abyss has one clock for the whole
+    // challenge, which no smash sets back (js/daily.js ABYSS_DAILY_CASE): `one` is its seconds, 0 anywhere else.
+    const one = this.daily && this.daily.ch && this.daily.ch.key === 'abyss' && this.daily.ch.clock ? this.daily.ch.clock : 0;
+    this.timeLeft = this._dailyClock(one || AB_CASE_CLOCK);     // (8.5.9: fifteen seconds to the first case; 8.5.4: a Daily Challenge's Short Clock twist)
     this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
     this.thirtySecAnnounced = this.timeLeft <= 30.0;
     this.lastBeepSecond = -1;
     this._abBegin({ chaos: false, quota: 0, lives: AB_LIVES + this._dailyTake('life') });     // (8.5.0, 8.5.4: the Daily Challenge's gold bonus and Short Clock twist)
+    if (this.ab) this.ab.oneClock = !!one;     // (9.1.5)
   },
 
   // A run, or a chaos stage (quota: the cases wanted; 0 for a run of its own).
@@ -947,7 +951,7 @@ const mixin = {
     if (!ab.below) {
       // (8.5.9) The Abyss: back to fifteen seconds, for the next case. Chaos: the case's time on the chaos clock.
       if (ab.chaos) this.timeLeft += c.value;
-      else this.timeLeft = AB_CASE_CLOCK;
+      else if (!ab.oneClock) this.timeLeft = AB_CASE_CLOCK;     // (9.1.5: a Daily Challenge's one clock runs on)
       this.thirtySecAnnounced = this.timeLeft <= 30.0;
       const step = this._announceStep();
       this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
@@ -966,7 +970,7 @@ const mixin = {
     // (9.1.4, Russell, 14 December 2026: "if the timer hits 10 seconds and if the player smashes a glass case
     // right in the middle of the text-to-speech, it needs to cut off.") The clock is back at fifteen: whatever
     // the countdown was saying ("10 seconds left.", or its count from five) stops at once.
-    else if (!ab.chaos && !ab.below && /^(10 seconds left\.|[1-5]\.)$/.test(this.tts.current || '')) this.tts.stop();
+    else if (!ab.chaos && !ab.below && !ab.oneClock && /^(10 seconds left\.|[1-5]\.)$/.test(this.tts.current || '')) this.tts.stop();
     if (c.lightning) this._abStrike();
     else if (ab.cover <= 0) {
       // (8.5.8) The nearest few that heard it, after a roar from the nearest.

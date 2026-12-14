@@ -78,7 +78,9 @@ const BOARDS = ['chaos', 'daily', 'event'];
 // its board, and such a try's score is refused, so the day starts afresh for everyone (as js/daily.js
 // DAY_RESETS clears the day's tries and medals in each browser). The day's Hunt ended once three beasts
 // were down; it now lasts until the clock ends.
-export const DAILY_VOIDS = { '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0) };
+// (9.1.5, Russell, 14 December 2026: "reset tries".) The day's task is The Abyss, which changed that morning
+// (web 9.1.4): the day's board starts afresh, as js/daily.js DAY_RESETS clears its tries and medals.
+export const DAILY_VOIDS = { '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0), '2026-12-14': Date.UTC(2026, 11, 14, 17, 0, 0) };
 // (9.0.0, Russell, 9 December 2026: "Clear this week's board".) A week's Chaos board whose scoring changed
 // during the week, named by its Sunday: every score sent for it before the moment given is taken off the
 // board, and the score of a run begun before that moment is refused, so the week's winner is decided under
