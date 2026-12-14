@@ -109,7 +109,14 @@ export default {
     x.thrownAt = now;
     const d = mainOf(g.ut.face);
     const [cx, cy] = cellOf(g.playerPos);
-    const at = posOf(cx + d[0], cy + d[1]);
+    // (9.1.8, Russell, 14 December 2026: in Ultimate's Edge "when you throw the glass, it should always land
+    // in front of you. For some reason, it's always landing to the side".) As in The Edge itself since 8.0.2
+    // (js/modes/edge.js _edThrow): the glass is heard one step straight ahead the way you face, never left or
+    // right. Until now it was played in the middle of the next square in the nearest main direction, so being
+    // turned a little off that direction, or standing off the middle of your square (you walk in freely from
+    // other areas), put it to the side. Where it lands, safe or not, is still that square. In Chaos's worlds too.
+    const f = g._utForward();
+    const at = [g.playerPos[0] + f[0] * CELL, g.playerPos[1] + f[1] * CELL];
     if (a.chasm.has(key(cx + d[0], cy + d[1]))) {
       g._uaShot(ED_GLASS_WHOOSH, at, 1.0, { keep: true });
       if (g.audio.has(ED_GLASS_BELOW)) g._utLater(uniform(EDGE_DROP_DELAY[0], EDGE_DROP_DELAY[1]), ED_GLASS_BELOW, at, { volume: EDGE_DROP_LEVEL, height: -6 });
