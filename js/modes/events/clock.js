@@ -34,9 +34,9 @@ export function clockWords(seconds) {
   return parts.join(' ');
 }
 
-// The line said after an event's description: nothing where the run's clock is the file's own.
-export function clockLine(ev) {
-  const real = realClock(ev);
-  if (!real || real === ev.time_limit_seconds) return '';
-  return `With turning, your clock is ${clockWords(real)}.`;
-}
+// The line once said after an event's description ("With turning, your clock is 3 minutes 27 seconds.", 9.1.3).
+// (9.1.4, Russell, 14 December 2026: "change every event description so it matches the time you get"; asked what
+// should become of this line, he chose to remove it completely.) Every description is rewritten to state the
+// clock a run really has, and signed again by him, so the game adds nothing: this is always empty now. realClock
+// and clockWords stay: they are how the rewritten descriptions are checked (tests/web914.mjs).
+export function clockLine(ev) { return ''; }

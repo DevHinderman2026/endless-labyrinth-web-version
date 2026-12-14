@@ -93,7 +93,7 @@ async function open(opts = {}, before = null) {
   // (9.1.3) After a description, the clock a run really has, where turning gives more than the file's.
   if (fs.existsSync(path.join(EVENTS, 'shattered-heaven-2026.json'))) {
     const told = await page.locator('#event-shattered-heaven-2026 .event-clock').allTextContents();
-    check(told.length === 1 && told[0] === 'With turning, your clock is 3 minutes 27 seconds.', `Shattered Heaven's entry says the real clock after its description (${told})`);
+    check(told.length === 0, `(9.1.4) no line is added after a description any more: each description states the real clock itself (${told})`);
     check((await fate.locator('.event-clock').count()) === 0, 'an event with no clock has no such line');
   }
   check(/^Coming soon\. Starts in \d+ days/.test(await fate.locator('.event-status').textContent()), 'Call of Fate is coming soon');

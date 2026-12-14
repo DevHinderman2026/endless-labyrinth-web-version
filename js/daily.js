@@ -20,6 +20,16 @@
 import { MISSIONS, THEMES, DEFAULTS, checkEvent } from './modes/events/schema.js';
 import { NAMES as MORE_NAMES } from './modes/events/more-spec.js';
 
+// (9.1.4, Russell, 14 December 2026: "the Windows game needs to read the website for the daily challenges".)
+// The day's challenge is worked out from the date alone, here and in the Windows game (daily_mode.py), by the
+// same rules, so both give the same challenge with nothing downloaded. This is the number of those rules. RAISE
+// IT BY ONE, here and in daily-rules.json at the site's root, whenever challengeFor(day) can give a different
+// challenge for any day from then on (a new mission, mode task, twist, number or wording that changes the task).
+// The Windows game reads daily-rules.json when its Daily Challenge menu opens; if the website's number is higher
+// than its own, it tells its player that today's challenge there may differ and to update the game.
+// (tests/web914.mjs checks that the file and this number agree.)
+export const DAILY_RULES = 1;
+
 export const TRIES = 3;
 // (8.5.6, Russell, 7 December 2026) A streak earns more tries while it lasts: thirty days in a row
 // with a medal, four tries a day; one hundred, five. Miss a day, and it is three again.

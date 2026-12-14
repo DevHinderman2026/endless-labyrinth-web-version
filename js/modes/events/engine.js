@@ -1694,6 +1694,12 @@ export const EngineMixin = {
     }
   },
 
+  // (9.1.4, Russell, 14 December 2026) The end of an event's report: the event's own last words, then, in an
+  // event that turns, the way you face ("Facing north."), as the walking modes' reports end. Some missions speak
+  // in compass directions (the Treasure Map: "three steps north, two east"), and events have turned since 9.1.0.
+  // Reflex and Dance do not turn: nothing is added there.
+  _evReportTail() { return this._bStatusExtra() + this._facingTail(); },
+
   eventStatusReport() {
     const it = this.ev.item;
     if (this.MORE.includes(this.ev.mission)) {
@@ -1704,7 +1710,7 @@ export const EngineMixin = {
         msg = msg.trimEnd() + ` ${lv} li${lv === 1 ? 'fe' : 'ves'} left against the ${this.ev.hazards.name}s.`;
       }
       if (this.evClock) msg += ` ${Math.trunc(Math.max(0, this.timeLeft))} seconds left.`;
-      this.tts.speak((msg + this._bStatusExtra()).trim(), { interrupt: true });
+      this.tts.speak((msg + this._evReportTail()).trim(), { interrupt: true });
       return;
     }
     if (this.NEW_MISSIONS.includes(this.ev.mission)) {
@@ -1720,7 +1726,7 @@ export const EngineMixin = {
         msg = msg.trimEnd() + ` ${Math.max(0, it.total - done)} ${what}.`;
       }
       if (this.evClock) msg += ` ${Math.trunc(Math.max(0, this.timeLeft))} seconds left.`;
-      this.tts.speak((msg + this._bStatusExtra()).trim());
+      this.tts.speak((msg + this._evReportTail()).trim());
       return;
     }
     if (this.ev.mission === 'decoys') {
@@ -1739,7 +1745,7 @@ export const EngineMixin = {
         msg += ` ${lv} li${lv === 1 ? 'fe' : 'ves'} left.`;
       }
       if (this.evClock) msg += ` ${Math.trunc(Math.max(0, this.timeLeft))} seconds left.`;
-      this.tts.speak(msg + this._bStatusExtra());
+      this.tts.speak(msg + this._evReportTail());
       return;
     }
     const n = this.evCollected;
@@ -1760,7 +1766,7 @@ export const EngineMixin = {
       msg += ` ${lv} li${lv === 1 ? 'fe' : 'ves'} left.`;
     }
     if (this.evClock) msg += ` ${Math.trunc(Math.max(0, this.timeLeft))} seconds left.`;
-    this.tts.speak(msg + this._bStatusExtra());
+    this.tts.speak(msg + this._evReportTail());
   },
 
   _eventStopAll() {

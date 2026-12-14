@@ -322,6 +322,7 @@ r = await page.evaluate(async () => {
   T.played.length = 0;
   walkTo([a.pathStart[0] + off[0], a.pathStart[1] + off[1]]);
   out.fall = [hp - u.hp, u.place, !!u.sub, T.played.includes('player_hit')];
+  out.fallStep = T.played.filter((n) => /^ed_step_/.test(n)).length;     // (9.1.4) no footstep before the fall
   T.frames(160);
   out.below = [u.place, u.cases.filter((c) => c.below).length, u.sub && u.sub.field ? u.sub.field.creatures.length : 0];
   out.landed = [hp - u.hp, T.played.includes('ed_land'), T.played.includes('player_hit')];
@@ -404,6 +405,7 @@ r = await page.evaluate(async () => {
 });
 check(r.whoosh && r.onPath, 'the Edge: glass thrown over the edge whooshes away, and the path can be walked step by step in the main directions');
 check(r.door[0] === 60 && !r.door[2] && r.door[3] && r.door[4] === 'world' && /^edge:/.test(r.door[5]), `reaching the buzzer: 60 points, and the door carries you out into another part of the world, with safe seconds (${r.door})`);
+check(r.fallStep === 0, `(9.1.4) a step off the Edge makes no footstep: only the fall, as in The Edge itself (${r.fallStep} footsteps)`);
 check(r.fall[0] === 0 && r.fall[1] === 'fall' && !r.fall[3], `(9.0.1) the fall itself costs nothing and sounds like no hit (${r.fall})`);
 check(r.landed[0] === 5 && r.landed[1] && !r.landed[2] && r.below[0] === 'below' && r.below[1] === 2 && r.below[2] >= 1, `(9.0.1) the landing costs health as any hit, with its thud and no hit sound, in the abyss below, with cases and creatures (${[r.landed, r.below]})`);
 // (The ride waits at its start while its long recording decodes, as an island's does: that wait is r.rideLen[0] - r.rideLen[2].)

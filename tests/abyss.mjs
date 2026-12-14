@@ -289,7 +289,7 @@ check(JSON.stringify(cases.creaturesFor) === JSON.stringify([10, 10, 10, 11, 11,
 // ------------------------------------------------------------------ 8.1.0: harder long runs, Chaos's stages unchanged
 {
   const M = await import('../js/modes/abyss.js');
-  check(M.creaturesFor(50) === 20 && M.creaturesFor(49) === 19 && M.creaturesFor(300) === 20, 'twenty creatures from case 50 on (8.4.36)');
+  check(M.creaturesFor(50) === 20 && M.creaturesFor(49) === 19 && M.creaturesFor(100) === 30 && M.creaturesFor(300) === 30, 'twenty creatures at case 50 (8.4.36), thirty from case 100 on (9.1.4)');
   check(M.creaturesFor(300, true) === 20 && M.creaturesFor(0, true) === 10 && M.creaturesFor(8, true) === 11, 'in Chaos\'s Abyss stages too: ten at first, at most twenty (8.4.36)');
   check(JSON.stringify([1, 5, 6, 12, 30, 60].map((k) => M.caseReward(k))) === JSON.stringify([10, 10, 11, 12, 15, 20]), 'a case\'s time starts at 10 seconds (8.2.14; 7 in 8.2.13, 5 in 8.2.11 and 8.2.12) and grows gently: one second more every six cases (8.1.4)');
   check(JSON.stringify(M.strikeGap(30, true)) === JSON.stringify([16, 25]) && JSON.stringify(M.strikeGap(6, true)) === JSON.stringify([8, 14]), 'in Chaos too, lightning up to 25 seconds apart (8.1.4)');
@@ -315,6 +315,7 @@ const far = await page.evaluate(async () => {
   const caseFar = (await import('./js/modes/abyss.js')).caseFar(ab.smashed);   // (8.1.0: cases are let go further off as the tiers go up)
   out.casesNear = ab.cases.filter((c) => !c.smashed).every((c) => Math.hypot(c.x - g.playerPos[0], c.y - g.playerPos[1]) <= caseFar);
   t.said.length = 0; g.input('enter'); out.report = t.said[t.said.length - 1];
+  out.reportHolds = !!g.ab.hold; g.ab.hold = null;     // (9.1.4: everything waits while the report is read; tests/web914.mjs. The test goes on at once.)
   out.canSay = window.__el.speech.bella ? window.__el.speech.bella.canSay(out.report) : null;
   out.canSayCaught = window.__el.speech.bella ? ['Caught. 2 lives left.', '10 more seconds.', '60 more seconds.'].every((x) => window.__el.speech.bella.canSay(x)) : null;
   return out;

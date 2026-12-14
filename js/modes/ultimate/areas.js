@@ -12,6 +12,7 @@
 //   beforeStep(g, a, dir, k)  your step from inside it: false for none, or another direction
 //   stepped(g, a, from, to)   after your step inside it
 //   stepSound(g, a)           its own floor underfoot, or null for the usual
+//   silentStep(g, a)          (9.1.4) true when the step just taken makes no footstep (off the Edge)
 //   attack(g, a)              the attack inside it; false for the usual laser
 //   smashed(g, a, c)          one of its own glass cases, broken
 //   telling(g, a)             whether its character is telling you a story line from within three steps

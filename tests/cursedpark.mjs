@@ -120,7 +120,7 @@ const rides = await page.evaluate(async () => {
   const { ridesFor, speedFor, bucketFillFor } = await import('./js/modes/cursedpark.js');
   out.table = [1, 3, 4, 6, 7, 9, 10, 12, 13, 14].map(ridesFor).join();
   out.more = [15, 19, 20, 35, 70, 100].map(ridesFor).join();     // (8.4.48)
-  out.speed = [speedFor(1), speedFor(8)];
+  out.speed = [speedFor(1), speedFor(10)];
   out.fill = bucketFillFor(1);
   const cp = g.cp; cp.lives = 40;
   const only = async (kind) => { for (const r of cp.rides) { r.alive = false; if (r.voice) r.voice.stop(); } cp.rides = []; if (cp.lvl) cp.lvl.queue = []; cp.grace = 0; return g._cpWake(kind, 0); };
@@ -169,7 +169,7 @@ const rides = await page.evaluate(async () => {
 });
 check(rides.table === '1,1,2,2,3,3,4,4,5,5', `rides hunting at once: 1, 2, 3, 4, then 5 on levels 13 and 14: ${rides.table}`);
 check(rides.more === '6,6,7,10,17,23', `(8.4.48) then one more every fifth level, with no limit: 6 from level 15, 7 from 20, 10 from 35, 17 from 70: ${rides.more}`);
-check(rides.speed[0] === 3 && rides.speed[1] === 4.75, `ride speed: 3 on level 1, a quarter more each level (8.4.14), 4.75 at level 8 (8.4.16) (${rides.speed.join(', ')})`);
+check(rides.speed[0] === 3 && rides.speed[1] === 5.25, `ride speed: 3 on level 1, a quarter more each level (8.4.14), 5.25 at level 10 (9.1.4; 4.75 at level 8 from 8.4.16) (${rides.speed.join(', ')})`);
 check(rides.fill === 12, `the bucket fills at half the regular park's speed at first: ${rides.fill} seconds`);
 check(rides.bells === 3 && rides.dumped, `the bucket counts three bells, a second apart, then dumps: under it, a life (${rides.bells} bells)`);
 check(rides.windup && rides.sidestep, 'the slide closes in, its rush heard, then rushes; a step aside and it goes past');
@@ -216,7 +216,7 @@ check(feats.feat, 'a feat catches the wizard\'s eye: by chance, a life, and he s
 check(feats.featFirst && feats.featSaid, '(8.3.4) an extra life: the wizard speaks first; then the heart, and the voice says Extra life, with your lives');
 check(feats.odds, '(8.4.11) extra lives rarer: 1 in 25, 1 in 20, 1 in 15, 1 in 15; the free park 1 in 15');
 check(feats.onePerLevel, '(8.3.3) never more than one extra life in a level');
-check(feats.speedCap === '3,4.5,4.75,4.75,4.75,4.75', `(8.4.16) ride speed: from 3, a quarter more each level, no faster from level 8: ${feats.speedCap}`);
+check(feats.speedCap === '3,4.5,4.75,5,5.25,5.25', `(9.1.4) ride speed: from 3, a quarter more each level, no faster from level 10 (level 8 from 8.4.16): ${feats.speedCap}`);
 check(feats.ammo, '(8.3.2) less ammo: two or three cartridges a break (8.4.48: six to eight before the wizard, three or four before), one or two shots each; bonus shots 1 or 2, one ride in five');
 check(feats.cast, '(8.4.28) the wizard casts every five seconds');
 check(feats.levelRides === '4,4,5,6,7,8,13', `(8.3.2) rides in a level: four on level 1, one more every three levels: ${feats.levelRides}`);

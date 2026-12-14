@@ -3138,10 +3138,13 @@ const mixin = {
       // Pickups are taken the moment you step onto them, not a frame later.
       this._utUpdatePickups();
       this._utUpdateCases();
-      this.audio.play(this._utStepSound(a));
       // (9.0.0) What the step does in an area of a new kind: heard by an abyss's creatures, onto a
       // memory, into a pool, off the Edge.
       const sm = AREAS[a.kind];
+      // (9.1.4, Russell, 14 December 2026: at the Edge "you hear the player take a step and then fall in ...
+      // the player just falls in if they step off the edge".) A step that carries you off the Edge makes no
+      // footstep: only the fall, as in The Edge itself (js/modes/edge.js _edStep). In Chaos's worlds too.
+      if (!(sm && sm.silentStep && sm.silentStep(this, a))) this.audio.play(this._utStepSound(a));
       if (sm && sm.stepped && this.ut === u && u.place === 'world') sm.stepped(this, a, from, w.pos, g);
     }
     // (Until web 5.0.0 the seabed made no sound underfoot, as in Island Mode. Now

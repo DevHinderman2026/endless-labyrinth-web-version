@@ -89,6 +89,8 @@ export default {
   },
 
   stepSound(g, a) { const bank = had(g.audio, ED_STEPS); return bank.length ? choice(bank) : null; },
+  // (9.1.4) Off the edge: no footstep, only the fall (ultimate.js _utStep).
+  silentStep(g, a) { const [cx, cy] = cellOf(g.playerPos); return a.chasm.has(key(cx, cy)); },
 
   stepped(g, a, from) {
     const [cx, cy] = cellOf(g.playerPos); const k = key(cx, cy);

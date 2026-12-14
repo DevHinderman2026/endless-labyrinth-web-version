@@ -2188,7 +2188,12 @@ export class Game {
 
   // Whether turning waits a moment: the pause after a tower climb (5.2.0), and (9.1.0) after an
   // event's climb to its next level, room or round.
-  _turnHeld() { return this.climbHold > 0 || (this.state === 'event' && this.evClimbHold > 0); }
+  // (9.1.4) And whenever the mode says so (holdTurn): The Abyss, while its report is being read.
+  _turnHeld() {
+    if (this.climbHold > 0 || (this.state === 'event' && this.evClimbHold > 0)) return true;
+    const md = this.mode;
+    return !!(md && md.holdTurn && md.holdTurn(this));
+  }
 
   _face(angle, instant = false) {
     this.tn.face = snapFace(angle);

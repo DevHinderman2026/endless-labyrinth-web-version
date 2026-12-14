@@ -41,6 +41,16 @@ let started = false;
 let dailyChosen = null;
 let dailyWaiting = false;
 let dailyRunning = false;
+// (9.1.4, Russell, 14 December 2026: "on the website, the static can appear right when a challenge starts ...
+// make sure the same logic is applied throughout the whole game".) Every other run begins some seconds after the
+// phone's own voice has read the main menu, in a sound engine that has had time to settle. A Daily Challenge try
+// began in the very moment of the swipe that follows the screen reader being switched off, as the phone handed
+// the sound back, with nothing said first. Now a try begins as every other run does: the phone's own voice says a
+// short line (he chose "Daily Challenge. Starting now."), and the try starts as the line ends. The task itself is
+// still not read out (8.5.3). On trial: it can be heard only on an iPhone.
+const DAILY_START_LINE = 'Daily Challenge. Starting now.';
+const DAILY_START_LATEST_MS = 5000;     // the try begins by then even if the voice never says it has finished
+let dailyStarting = false;              // the line is being said: no gesture reaches the game until the try has begun
 let dailyOpen = false;
 
 function setText(id, text) { $(id).textContent = text; }
@@ -275,6 +285,7 @@ for (const type of ['touchend', 'pointerup', 'click', 'keydown']) {
 
 function onGesture(g) {
   if (audio) audio.resume();
+  if (dailyStarting) return;     // (9.1.4) a try's opening line is being said
   // (8.5.0) The Daily Challenge screen is open after a try: the game waits; a swipe up or Enter
   // starts the next try once it has been asked for.
   if (started && dailyOpen) {
@@ -491,7 +502,7 @@ function dailyStartPressed() {
 }
 
 function startDailyRun() {
-  if (!game || dailyRunning) return;
+  if (!game || dailyRunning || dailyStarting) return;
   const ch = dailyChosen && dailyChosen.day === easternDay() ? dailyChosen : challengeFor(easternDay());
   dailyOpen = false;
   dailyWaiting = false;
@@ -499,13 +510,27 @@ function startDailyRun() {
   $('intro').hidden = true;
   document.body.classList.add('playing');
   if (windowsOnly()) { $('console').hidden = false; braille.hold(true); }
-  if (!game.startDaily(ch)) {
-    // No try left (another copy of the game used it): back to the screen.
-    speech.speak('No tries left today. Turn your screen reader back on to read the Daily Challenge.');
-    openDaily(true);
-    return;
-  }
-  dailyRunning = true;
+  const begin = () => {
+    if (!game.startDaily(ch)) {
+      // No try left (another copy of the game used it): back to the screen.
+      speech.speak('No tries left today. Turn your screen reader back on to read the Daily Challenge.');
+      openDaily(true);
+      return;
+    }
+    dailyRunning = true;
+  };
+  if (triesLeft(store.settings, ch.day) <= 0) { begin(); return; }
+  // (9.1.4) The phone's own voice first, then the try, as its line ends (see DAILY_START_LINE).
+  dailyStarting = true;
+  let guard = 0;
+  const go = () => {
+    if (!dailyStarting) return;
+    dailyStarting = false;
+    clearTimeout(guard);
+    begin();
+  };
+  guard = setTimeout(go, DAILY_START_LATEST_MS);
+  speech.speak(DAILY_START_LINE, { interrupt: true, after: go, now: true, device: true });
 }
 
 // The try has ended and its result has been said: back to the screen.
