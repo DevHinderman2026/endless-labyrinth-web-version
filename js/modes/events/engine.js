@@ -63,6 +63,19 @@ const NO_ORDINARY_ITEMS = ['memory', 'pairs', 'detector', 'dodge', 'hold', 'bomb
 // Walking into things, in events only: a thing is reached only on an Up or Down step
 // that lands the player in its square.
 export const EVENT_SQUARE_HALF = 1.5;
+// (9.1.7; Russell, 14 December 2026: "the turning is very finicky. It's hard to pick up items or ring a
+// bell.") Where an event turns, a thing sits anywhere in the room but was reached only in its own square,
+// and a step goes to the square nearest the way you face: so a bell in the square beside you, near that
+// square's corner, was stepped past by the very step taken straight at it, and then lay behind you; turn,
+// step, and you were back where you began. A player who faces the bell and steps forward, again and again,
+// never reached one bell in ten that way (one in four with quick turns alone; 20,000 bells each). Now a
+// forward step taken at a thing reaches it when it ends within EVENT_NEAR of it (less than one step), if
+// the thing lay within EVENT_NEAR_CONE of the way you faced as the step began. With that the same player
+// reaches every bell, and no sooner than the fewest steps allow by more than a fraction of a step.
+// His choice: only for what is walked at; a danger keeps its exact square (evSteppedOnto's `exact`: a
+// false bell, the exit of the dead), and so does anything you merely pass, a step back or a sidestep.
+export const EVENT_NEAR = 2.5;
+export const EVENT_NEAR_CONE = Math.PI / 4;
 const EVENT_CREDIT_GAIN = 0.7;        // credits a little quieter than the items, like battle mode
 const EVENT_ITEM_SPACING = 8.0;       // items and credits never appear closer than this to each other
 // How much louder the echo is in each event room than the game's usual slight echo.
@@ -570,11 +583,24 @@ export const EngineMixin = {
   // was Up or Down (Left and Right never touch anything), and it is in the square the
   // player stands in.
   // (9.1.0: in an event that turns, any step does: forward, back or to the side.)
-  evSteppedOnto(pos, reach = EVENT_REACH) {
+  // (9.1.7: or, where it turns, the forward step just taken was taken at it and ended within
+  // EVENT_NEAR of it; see EVENT_NEAR. `exact`: a danger, reached only in its own square.)
+  evSteppedOnto(pos, reach = EVENT_REACH, exact = false) {
     const step = this.evLastStep || [0, -1];
-    if (step[0] !== 0 && !this._evTurns()) return false;
+    const turns = this._evTurns();
+    if (step[0] !== 0 && !turns) return false;
     const half = EVENT_SQUARE_HALF * reach / EVENT_REACH;
-    return Math.abs(pos[0] - this.playerPos[0]) <= half && Math.abs(pos[1] - this.playerPos[1]) <= half;
+    const dx = pos[0] - this.playerPos[0]; const dy = pos[1] - this.playerPos[1];
+    if (Math.abs(dx) <= half && Math.abs(dy) <= half) return true;
+    const aim = this.evAim;
+    if (exact || !turns || !aim) return false;
+    // The step must be the one that brought you here (not a slide, a teleport or a new room since).
+    if (aim.at[0] !== this.playerPos[0] || aim.at[1] !== this.playerPos[1]) return false;
+    if (Math.hypot(dx, dy) > EVENT_NEAR * reach / EVENT_REACH) return false;
+    const fx = pos[0] - aim.from[0]; const fy = pos[1] - aim.from[1];
+    if (Math.hypot(fx, fy) < 1e-6) return true;
+    const off = Math.abs(wrapAngle(Math.atan2(fx, -fy) - aim.face + Math.PI) - Math.PI);
+    return off <= EVENT_NEAR_CONE;
   },
 
   startEvent(ev, _carry = null) {
@@ -584,6 +610,7 @@ export const EngineMixin = {
     this.state = S_EVENT;
     this.resetGameState();
     this.evLastStep = [0, -1];      // as if facing north: nothing is near at the start
+    this.evAim = null;              // (9.1.7) the forward step just taken, where it turns: see evSteppedOnto
     this.evUpdatedAt = null;
     // An event's own ambience never picks a room variation, so the plain room is used.
     delete this.audio.variants[ev.room];
@@ -1381,7 +1408,7 @@ export const EngineMixin = {
     this._bellFlights(dt);
     for (const th of [...this.evFakes]) {
       this._decoySound(th, it.volume);
-      if (this.evSteppedOnto([th.x, th.y], EVENT_REACH)) {
+      if (this.evSteppedOnto([th.x, th.y], EVENT_REACH, true)) {      // (9.1.7: a danger, only in its own square)
         // A false one: the run is over. Its own warped ring sounds once more, right
         // beside you, under the hit.
         this._eventFinish('fake');
@@ -1419,7 +1446,7 @@ export const EngineMixin = {
     if (dark) {
       const [left, right] = this._battleLevels([dark.x, dark.y], 0.9 * (dc.dark_exit_volume === undefined ? 1.0 : dc.dark_exit_volume));
       if (dark.channel) dark.channel.setVolume(left, right, this._behind([dark.x, dark.y]));
-      if (this.evSteppedOnto([dark.x, dark.y], EVENT_REACH)) {
+      if (this.evSteppedOnto([dark.x, dark.y], EVENT_REACH, true)) {      // (9.1.7: a danger, only in its own square)
         this._eventFinish('dark');
         return true;
       }

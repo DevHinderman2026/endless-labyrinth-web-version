@@ -86,8 +86,8 @@ const WIDE_TRIM = { underwater: 0.46 };
 // until the mode gives it a direction (a beacon, an enemy), and those must not each make two
 // more panners for one frame. In the 3D worlds a wide background is asked for by name
 // (AudioEngine.play's `wide`), so there the four are there from the start.
-// The background's own echo and its dull copy keep two speakers (the dull copy is silent for a
-// sound with no place; the echo is the room's, all round already).
+// The background's dull copy keeps two speakers (it is silent for a sound with no place), and
+// its echo, like every looping sound's, is heard all round and does not turn (9.1.7, Voice._branch).
 // Only what lies above WIDE_BACK_FROM (hertz) goes to the north and south speakers, and only
 // that much of the west and east is turned down (a shelf, `wide.shelf`): the deep part of a
 // background plays through its two speakers exactly as it always has. A low note reaches both
@@ -110,6 +110,15 @@ const WIDE_BACK_LEVEL = 0.5;
 const WIDE_BACK_AFTER = 0.25;
 const WIDE_BACK_FADE = 0.3;
 const WIDE_BACK = new WeakMap();    // the mix -> { north, south, dn, ds, users }
+// (9.1.7) A looping sound's echo played all round (Voice._branch), against the same echo through the
+// two wide speakers as it had been: the speakers made it louder, by an amount of its own for each echo
+// (measured on the 165 echoes of the labyrinth, the arena, the tower and the cathedral: 1.03 to 2.68
+// times, the middle one 1.25; the deep ones most, since a low sound reaches both ears from both
+// speakers and adds up). Russell's choice: as loud as it was. So each echo is turned up by its own
+// amount, worked out from its spectrum as it is made (js/wetworker.js `round`: within a decibel of the
+// measured figure for 158 of the 165, half a decibel on the whole); ECHO_ROUND stands in for an echo
+// that came without one.
+export const ECHO_ROUND = 1.25;
 export const WIDE_SPEAKERS = { gain: WIDE_GAIN, four: WIDE_FOUR, back: WIDE_BACK_LEVEL, delays: WIDE_BACK_DELAYS, from: WIDE_BACK_FROM, after: WIDE_BACK_AFTER, fade: WIDE_BACK_FADE };   // (for the tests)
 const BIG_KEEP = 3;
 // A looping sound's own echoes (see _loopWet) are kept up to this many bytes.
@@ -1523,6 +1532,8 @@ export class AudioEngine {
         const buf = this.ctx.createBuffer(2, l.length, job.rate || this.ctx.sampleRate);
         buf.copyToChannel(l, 0);
         buf.copyToChannel(r, 1);
+        // (9.1.7: how much to turn it up, played all round; see ECHO_ROUND.)
+        if (ev.data.round > 0) buf.__round = ev.data.round;
         job(buf);
       };
       this._wetWorker.onerror = () => {
@@ -1541,7 +1552,7 @@ export class AudioEngine {
       this._wetJobs.set(id, resolve);
       const dryCh = chans(dry);
       const irCh = chans(ir);
-      this._wetWorker.postMessage({ id, dry: dryCh, ir: irCh }, [...dryCh, ...irCh].map((c) => c.buffer));
+      this._wetWorker.postMessage({ id, dry: dryCh, ir: irCh, rate: dry.sampleRate }, [...dryCh, ...irCh].map((c) => c.buffer));
     });
   }
 
@@ -2030,6 +2041,19 @@ export class Voice {
     gl.connect(merge, 0, 0); gr.connect(merge, 0, 1);
     let panner = null;
     let wide = null;
+    if (echo) {
+      // (9.1.7; Russell, 14 December 2026: "even though you're in a cathedral some of the reverb was
+      // lost".) A looping sound's own echo is heard all round you and never turns: plain, as the room's
+      // shared echo of every other sound is. Since 5.0.0 (events: 9.1.0) it had gone through a wide
+      // background's west and east speakers, because every loop begins as a wide one: so it turned with
+      // the world, and facing east or west, both speakers straight ahead and behind, a cathedral's echo
+      // was one sound in the middle of the head (measured in Call of Fate: the two ears' sound alike
+      // 1.00 facing east; 0.19 before events turned, whichever way). An echo comes from everywhere. It
+      // is as loud as it was through the speakers (see ECHO_ROUND). And each echo no longer has two
+      // HRTF panners of its own: a late level of Call of Fate, sixteen bells, had thirty-two.
+      merge.connect(this.audio.bus);
+      return { buffer, fade, split, gl, gr, merge, panner, wide };
+    }
     if (wideHere) {
       // A wide recording in the 3D world (web 4.1.0): until now it was plain
       // stereo, all round you, and stayed put while everything else swept round
@@ -2276,6 +2300,7 @@ export class Voice {
     } else if (loopWet) {
       const br = this._branch(loopWet, true);
       this.wet = { buffer: loopWet, fade: br.fade, split: br.split, wl: br.gl, wr: br.gr, merge: br.merge, panner: br.panner, wide: br.wide };
+      this.wetScale = loopWet.__round || ECHO_ROUND;      // (9.1.7: all round, as loud as it was; see ECHO_ROUND)
     } else if (a.room && this.send > 0 && (rooms.includes(a.room) || (this.sendSet && !a.spatial))) {
       const takes = RULES.TAKES[this.name] || 1;
       const once = !this.loop && (this.pair.dry.loop || reverbIsLoop(this.name));

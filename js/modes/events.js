@@ -16,17 +16,22 @@ import { eventHelp, eventDemos } from './events/help.js';
 // One step of [dx, dy] squares (each -1, 0 or 1; 3 units a square): the edge of the room and
 // the walls stop it, as they always have. (9.1.0: a diagonal step, in an event that turns, is
 // stopped too by two walls that meet only at their corners.)
-function eventStep(game, [dx, dy]) {
+// (9.1.7: `face`, for a forward step in an event that turns: the way you faced as it began. A thing
+// the step was taken at is reached a little short of its own square, see engine.js EVENT_NEAR.)
+function eventStep(game, [dx, dy], face = null) {
   const step = 3.0;
+  const from = [game.playerPos[0], game.playerPos[1]];
   const nx = game.playerPos[0] + dx * step;
   const ny = game.playerPos[1] + dy * step;
   game.playerFacing = [dx, dy];        // the way this step went (mOnStep keeps it: evLastStep)
+  game.evAim = null;                   // (a step that is stopped, or goes back or to the side, is taken at nothing)
   const lim = game.arenaLimit;
   if (nx >= -lim && nx <= lim && ny >= -lim && ny <= lim) {
     if (game._evCornerShut(dx, dy)) { game.audio.play('wall', { at: [nx, ny] }); return; }
     // web 5.0.0: a wall of an event's labyrinth (it knocks), or mud still holding you.
     if (game.bStepRefused(nx, ny)) return;
     game.playerPos = [nx, ny];
+    if (face !== null) game.evAim = { from, at: [nx, ny], face };
     game.audio.play(game.bStepSound());     // the footstep of the floor the event has under you
     // An event mission that counts steps, or listens for them.
     game.mOnStep();
@@ -48,6 +53,7 @@ export default {
 
   reset(game) {
     game.evLastStep = [0, -1];
+    game.evAim = null;
     game.evClimbHold = 0;            // 6.0.0: the pause after a climb
   },
 
@@ -70,7 +76,7 @@ export default {
       if (!['up', 'down', 'side_left', 'side_right'].includes(g)) return;
       // (A mission that takes the swipes for itself: a step limit already used up.)
       if (game.mArrow(g)) return;
-      eventStep(game, game._evStepDir(g));
+      eventStep(game, game._evStepDir(g), g === 'up' ? game.tn.face : null);
       return;
     }
     if (!['up', 'down', 'left', 'right'].includes(g)) return;
