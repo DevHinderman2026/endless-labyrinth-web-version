@@ -70,6 +70,20 @@ const mode = await page.evaluate(async () => {
   const cross = () => {
     const ed = g.ed; const k = E.mainOf(g.tn.face);
     const fwd = [[0, -1], [1, 0], [0, 1], [-1, 0]][k];
+    // (9.1.13) First, from the middle of the starting square: back up two steps, turned a little off. The second
+    // brings you to the edge behind you, and the stone it kicks is heard straight behind you.
+    const back = [];
+    for (const turn of [0, 25, -30]) {
+      const start = [...ed.cell]; const p0 = [...g.playerPos];
+      g._turnStop(); g._face(k * Math.PI / 2 + turn * Math.PI / 180, true);
+      const n = T.placed.length;
+      g.input('down'); const early = T.placed.slice(n).filter((s) => s.name === 'ed_kick').length;
+      g.input('down');
+      const kk = T.placed.slice(n).filter((s) => s.name === 'ed_kick');
+      back.push(early === 0 && kk.length === 1 && Math.abs(T.off(kk[0]) - 180) < 0.01 && !ed.falling);
+      ed.cell = start; g.playerPos = p0;
+    }
+    g._turnStop(); g._face(k * Math.PI / 2, true);
     const n0 = T.placed.length; const before = ed.crossed; const lvl = g.level;
     let offMiddle = 0;
     const r = T.byEar(fwd, {
@@ -80,7 +94,7 @@ const mode = await page.evaluate(async () => {
     });
     const mine = T.placed.slice(n0);
     const glass = mine.filter((s) => /^ed_glass_/.test(s.name)); const kicks = mine.filter((s) => s.name === 'ed_kick');
-    return { ...r, done: ed.crossed > before || !!ed.done || g.level !== lvl, fell: !!ed.falling || !!ed.dead, offMiddle,
+    return { ...r, back, done: ed.crossed > before || !!ed.done || g.level !== lvl, fell: !!ed.falling || !!ed.dead, offMiddle,
       glass: glass.length, glassWorst: Math.max(0, ...glass.map(T.off)), kicks: kicks.length, kickWorst: Math.max(0, ...kicks.map(T.off)) };
   };
   // The Edge: three crossings in a row.
@@ -101,6 +115,7 @@ for (const r of mode.runs) {
   check(r.done && !r.fell && r.offMiddle === 0, `${r.where}: crossed by ear alone, on the middle of a stone at every step (${r.steps} steps, ${r.throws} throws)`);
   check(r.glass > 0 && r.glassWorst < 0.01 && r.kicks > 0 && r.kickWorst < 0.01, `${r.where}: every piece of glass and every kicked stone heard straight in front, turned up to 32 degrees off (${r.glass} sounds of glass, ${r.kicks} kicks; worst ${r.glassWorst.toFixed(3)} and ${r.kickWorst.toFixed(3)} degrees; a kick was up to 32 degrees to one side before)`);
 }
+check(mode.runs.length === 4 && mode.runs.every((r) => r.back.length === 3 && r.back.every(Boolean)), '(9.1.13) The Edge and a Chaos Edge level: backing up to an edge behind you kicks one stone, heard straight behind you, facing square on or turned up to 30 degrees off');
 check(mode.runs.length === 4, `The Edge three times and a Chaos Edge level were played (${mode.runs.length} crossings; chaos reached '${mode.chaosState}')`);
 
 // ------------------------------------------------------------------ 2. the Edge in an Ultimate world, and in a Chaos world

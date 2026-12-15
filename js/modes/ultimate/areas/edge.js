@@ -232,10 +232,36 @@ export default {
     }
     sub.field = makeField(b, byClimb(g, EDGE_BELOW_CREATURES[0], EDGE_BELOW_CREATURES[1]), [[g.playerPos, 24.0], ...sub.cases.map((c) => [c.pos, 12.0])]);
     sub.field.strikeIn = 1.5;
-    let lift = null;
-    for (let i = 0; i < 80; i++) { lift = spot(sub.cases.map((c) => [c.pos, 6.0]), 0); const d = dist2(lift, g.playerPos); if (d >= EDGE_LIFT_FROM[0] && d <= EDGE_LIFT_FROM[1]) break; }
-    sub.lift = lift; sub.liftCell = cellOf(lift); sub.ding = 0.8; sub.hum = null; sub.wind = null;
+    // (9.1.13, Russell, 15 December 2026: "The elevator shouldn't unlock until you smash all the cases because
+    // right now you can just take the elevator straight up", in Chaos's worlds too.) There is no elevator yet:
+    // the last case smashed brings it (_openLift), as in Chaos's Edge levels (js/modes/abyss.js _abOpenLift).
+    // Until 9.1.13 it stood there calling from the moment you landed.
+    sub.spot = spot;
+    sub.lift = null; sub.liftCell = null; sub.open = false; sub.ding = 0.8; sub.hum = null; sub.wind = null;
     sub.stage = 'below'; sub.place = 'below'; u.place = 'below'; sub.walks = true; sub.turns = true;
+  },
+
+  // (9.1.13) Every case below is smashed: the creatures and the lightning go, as at the same moment in Chaos's
+  // Edge levels (he chose that they go), the wind plays on, and an elevator calls you, some way off.
+  _openLift(g, sub) {
+    fieldQuiet(g, sub.field);
+    sub.field.creatures = []; sub.field.smashers = []; sub.field.smashIn = 0; sub.field.cover = 0;
+    let lift = null; let far = -1;
+    for (let i = 0; i < 80; i++) {
+      const p = sub.spot([], 0); const d = dist2(p, g.playerPos);
+      if (d >= EDGE_LIFT_FROM[0] && d <= EDGE_LIFT_FROM[1]) { lift = p; break; }
+      if (d > far && d <= EDGE_LIFT_FROM[1]) { far = d; lift = p; }
+    }
+    if (!lift) lift = sub.spot([], 0);
+    sub.lift = lift; sub.liftCell = cellOf(lift); sub.open = true; sub.ding = 0;
+  },
+
+  // (9.1.13) The double tap below: how many cases are smashed and how many are wanted, said first, in the words
+  // Chaos's Edge levels use below (the recorded voice has them).
+  subReport(g, sub) {
+    if (sub.stage !== 'below' || !sub.cases) return '';
+    const n = sub.cases.filter((c) => c.smashed).length; const q = sub.cases.length;
+    return n >= q ? `All ${q} glass cases.` : `${n} of ${q} glass cases.`;
   },
 
   subUpdate(g, sub, dt) {
@@ -244,8 +270,10 @@ export default {
     if (sub.stage === 'fall') { if (sub.t >= EDGE_FALL_SECONDS) this._land(g, sub); return; }
     if (sub.stage === 'below') {
       const level = this._belowLevel(g);
-      if (!fieldUpdate(g, sub.field, dt, level)) return;
+      // (9.1.13) The creatures and the lightning, until the last case is smashed; then the elevator.
+      if (!sub.open) { if (!fieldUpdate(g, sub.field, dt, level)) return; }
       g._utUpdateCases(dt);
+      if (!sub.open) return;
       // The elevator: one note every 1.6 seconds, and its hum where it stands, as on a seabed.
       sub.ding -= dt;
       if (sub.ding <= 0) { sub.ding = EDGE_LIFT_DING; g._uaShot('elevator_arrive_1', sub.lift, level(sub.lift)); }
@@ -295,11 +323,11 @@ export default {
     g.playerPos = w.pos;
     const bank = had(g.audio, AB_STEPS_GLASS);
     if (bank.length) g.audio.play(choice(bank));
-    fieldStep(g, sub.field, g.strideStepping === 'up' && !!g.stride);
+    if (!sub.open) fieldStep(g, sub.field, g.strideStepping === 'up' && !!g.stride);
     g._utUpdateCases();
-    // Onto the elevator's square: the ride up.
+    // Onto the elevator's square: the ride up. (9.1.13: once every case is smashed; until then there is none.)
     const [cx, cy] = cellOf(g.playerPos);
-    if (cx === sub.liftCell[0] && cy === sub.liftCell[1]) {
+    if (sub.open && cx === sub.liftCell[0] && cy === sub.liftCell[1]) {
       this._leaveBelow(g, sub);
       sub.stage = 'ride'; sub.t = 0; sub.walks = false; sub.turns = false; sub.chimed = false; sub.faded = false;
       g._utTurnStop(); g.stride = null;
@@ -330,7 +358,11 @@ export default {
     const u = g.ut;
     g._uaPay(`below:${a.id}:${c.id}`, PAY.abyssCase);
     u.lastCase = { kind: 'abyss', came: 0 };
-    if (u.sub && u.sub.field) fieldSmash(g, u.sub.field, c.pos, this._belowLevel(g));
+    const sub = u.sub && u.sub.mod === this ? u.sub : null;
+    if (!sub || !sub.field) return;
+    // (9.1.13) The last one: the elevator. Any other: the creatures that hear it.
+    if (!sub.open && sub.cases.every((x) => x.smashed)) this._openLift(g, sub);
+    else if (!sub.open) fieldSmash(g, sub.field, c.pos, this._belowLevel(g));
   },
 
   sounds(g, a, dt) {
@@ -345,7 +377,7 @@ export default {
     if (sub && sub.stage === 'below') {
       const lv = this._belowLevel(g);
       fieldSounds(g, sub.field, lv, true);
-      g._uaLoop(sub, 'hum', 'elevator_hum', sub.lift, lv(sub.lift) * 0.4);
+      if (sub.open) g._uaLoop(sub, 'hum', 'elevator_hum', sub.lift, lv(sub.lift) * 0.4);
       g._uaLoopFlat(sub, 'wind', a.ambience, EDGE_WIND_BELOW);
     }
   },

@@ -3234,16 +3234,23 @@ const mixin = {
 
   _utReport() {
     const u = this.ut;
+    // (9.1.13) In a place of an area's own that has something to count (the cases below the Edge): said first.
+    const first = u.sub && u.sub.mod && u.sub.mod.subReport ? u.sub.mod.subReport(this, u.sub) : '';
+    if (first) { this._utReportSay(`${first} `); return; }
+    this._utReportSay('');
+  },
+  _utReportSay(first) {
+    const u = this.ut;
     if (u.chaos) {
       // In chaos: no points of the world's own, the chaos clock and the run's points instead.
       const pts = (this.chaosPoints || 0) + (this.islandPoints || 0);
-      this.tts.speak(`${u.hp} health. ${u.ammo} ${plural(u.ammo, 'shot')}. ${u.items} ${plural(u.items, 'item')}.${this._clockTail()} ${pts} points total.${this._utNearestWords()} Facing ${this._utFacingWord()}.`, { interrupt: true });
+      this.tts.speak(`${first}${u.hp} health. ${u.ammo} ${plural(u.ammo, 'shot')}. ${u.items} ${plural(u.items, 'item')}.${this._clockTail()} ${pts} points total.${this._utNearestWords()} Facing ${this._utFacingWord()}.`, { interrupt: true });
       return;
     }
     // (Shots, then items: what the attack has to work with, wherever you are.)
     // Last, the way you face, as one of eight words (web 4.0.0: you can stop at any angle).
     // (8.4.35) Then the run's time left.
-    this.tts.speak(`${u.hp} health. ${u.points} ${plural(u.points, 'point')}. ${u.ammo} ${plural(u.ammo, 'shot')}. ${u.items} ${plural(u.items, 'item')}. ${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left.${this._utNearestWords()} Facing ${this._utFacingWord()}.`, { interrupt: true });
+    this.tts.speak(`${first}${u.hp} health. ${u.points} ${plural(u.points, 'point')}. ${u.ammo} ${plural(u.ammo, 'shot')}. ${u.items} ${plural(u.items, 'item')}. ${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left.${this._utNearestWords()} Facing ${this._utFacingWord()}.`, { interrupt: true });
   },
 
   // (9.0.4, Russell: "Report names the nearest") The nearest area from another mode not yet finished in

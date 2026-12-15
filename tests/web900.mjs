@@ -334,6 +334,21 @@ r = await page.evaluate(async () => {
   g.playerPos = [c0.pos[0], c0.pos[1] + 3]; g._utFace(0, true); T.frames(1); g.input('space');
   out.belowCase = [c0.smashed, u.points - p2];
   sub.field.smashIn = 0; sub.field.smashers = [];
+  // (9.1.13, Russell, 15 December 2026) No elevator until every case below is smashed: none stands there, none
+  // calls or hums, the creatures and the lightning are still about, and the double tap counts the cases.
+  T.played.length = 0; const saidAt = T.said.length;
+  T.frames(90);
+  g.input('enter');
+  out.locked = [sub.open, sub.lift, T.played.includes('elevator_arrive_1'), !!sub.hum, sub.field.creatures.length, sub.stage, T.said.slice(saidAt).map((x) => x.t).join(' ')];
+  // The last case: the creatures and the lightning go, and the elevator calls, some way off.
+  const c1 = sub.cases[1]; sub.field.strikeIn = 99;
+  for (const c of sub.field.creatures) c.pos = [sub.b.x0, sub.b.y0];
+  g.playerPos = [c1.pos[0], c1.pos[1] + 3]; g._utFace(0, true); T.frames(1); g.input('space');
+  T.played.length = 0; const strikes0 = sub.field.strikes || 0; sub.field.strikeIn = 0.1; const saidAt2 = T.said.length;
+  T.frames(120);
+  g.input('enter');
+  const dLift = sub.lift ? Math.hypot(sub.lift[0] - g.playerPos[0], sub.lift[1] - g.playerPos[1]) : -1;
+  out.unlocked = [c1.smashed, sub.open, !!sub.lift, T.played.includes('elevator_arrive_1'), !!sub.hum, sub.field.creatures.length, (sub.field.strikes || 0) - strikes0, dLift >= 3 && dLift <= 30.01, T.said.slice(saidAt2).map((x) => x.t).join(' ')];
   g.playerPos = [sub.lift[0], sub.lift[1] + 3]; g._utFace(0, true); g.input('up');
   out.ride = sub.stage;
   // (9.0.1) A whole elevator ride, as long as its recording (13.6 seconds): the chime before its doors open,
@@ -413,6 +428,10 @@ check(r.rideLen[2] >= 13 && r.rideLen[0] >= r.rideLen[2] - 0.2 && r.rideLen[1] !
 check(r.door[1] === 'battle', `(9.0.1) the door never takes you back to a safe zone: ${r.door[1]}`);
 check(r.ends[0] === 'labyrinth' && r.ends[1] === 'labyrinth' && r.ends[2], `(9.0.1) a finished drive and a cave's hole follow the same rule: never a safe zone nor where you came from (${r.ends})`);
 check(r.doors.join(' | ') === 'battle,tower | island | cave | museum' && r.came, `(9.0.1) the door: on to a random part of the world, never a safe zone nor where you came from; in a small world, what is left (${r.doors.join(' | ')})`);
+check(r.locked[0] === false && r.locked[1] === null && !r.locked[2] && !r.locked[3] && r.locked[4] >= 1 && r.locked[5] === 'below' && /^1 of 2 glass cases\. /.test(r.locked[6]),
+  `(9.1.13) below the Edge there is no elevator until every case is smashed: none stands, calls or hums, the creatures stay, and the double tap counts the cases: "${r.locked[6].slice(0, 60)}" (${r.locked.slice(0, 6)})`);
+check(r.unlocked[0] && r.unlocked[1] && r.unlocked[2] && r.unlocked[3] && r.unlocked[4] && r.unlocked[5] === 0 && r.unlocked[6] === 0 && r.unlocked[7] && /^All 2 glass cases\. /.test(r.unlocked[8]),
+  `(9.1.13) the last case smashed: the creatures and the lightning go, and the elevator calls and hums, some steps off: "${r.unlocked[8].slice(0, 60)}" (${r.unlocked.slice(0, 8)})`);
 check(r.belowCase[0] && r.belowCase[1] === 20 && r.ride === 'ride' && r.back[0] === 'world' && r.back[1] && r.back[2] && r.back[3] === 0 && !r.back[4], `a case below scores 20; the elevator takes you back up onto the rim (${[r.belowCase, r.ride, r.back]})`);
 check(r.middle, '(9.0.5) the path leaves the rim from the middle of a side, as in The Edge itself (9.1.12: one from each side; tests/web9112.mjs)');
 check(/^Compass on\. The start of the path, \d+ steps?\.$/.test(r.edgeOn) && /^The path to the buzzer begins \d+ steps? (north|south|east|west)/.test(r.brief), `(9.0.5) on the rim the compass leads to the start of the path, and a double tap says where it begins: "${r.edgeOn}" / "${r.brief}"`);
