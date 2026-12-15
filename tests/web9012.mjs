@@ -31,7 +31,7 @@ const r = await page.evaluate(async () => {
   const afterLine = async (f) => {
     for (let i = 0; i < 400 && g._cpWizardTalking(); i++) { g.frame(1 / 30); await new Promise((res) => setTimeout(res, 10)); }
     let n = 0;
-    while (!f.cast && n < 120 && !g._cpWizardTalking()) { g.frame(1 / 30); n += 1; }
+    while (!f.cast && n < 120 && !g._cpWizardTalking() && !(f.hidden > 0)) { g.frame(1 / 30); n += 1; }
     return { talking: g._cpWizardTalking(), frames: f.cast ? n : -1, hidden: f.hidden };
   };
   const fight = async (label) => {
@@ -62,7 +62,8 @@ const r = await page.evaluate(async () => {
 });
 for (const k of ['wizard', 'chaos']) {
   const x = r[k];
-  check(x && x.openingCast && x.opening.frames >= 0 && x.opening.frames <= 1, `${x && x.label}: his opening line done, his first chant begins at once (${JSON.stringify(x && x.opening)})`);
+  // (9.1.9, Russell, 14 December 2026) After his opening line, one second of quiet first (CP_OPEN_QUIET): 30 frames.
+  check(x && x.openingCast && x.opening.frames >= 28 && x.opening.frames <= 31, `${x && x.label}: his opening line done, his first chant begins one second later (9.1.9; at once until then) (${JSON.stringify(x && x.opening)})`);
   check(x && x.heldWhileTalking === true && x.mid.frames >= 0 && x.mid.frames <= 1, `${x && x.label}: no chant while he speaks mid-fight, and it begins the moment his line is done (${JSON.stringify(x && { held: x.heldWhileTalking, mid: x.mid })})`);
 }
 check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''));

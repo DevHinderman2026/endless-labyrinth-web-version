@@ -3718,6 +3718,9 @@ export default {
     // chime) are made now, with the game, so Help's demos have them before any run
     // (they were made only when a run began, and the demos were silent until then).
     try { if (game.audio && game.audio.ctx) makeSounds(game.audio); } catch (e) { /* made again when a run begins */ }
+    // (9.1.9) The museum characters' lines are fetched now, with the game, so the first world of a run has
+    // them; until now they were first asked for as a run began, too late for its first world's museum.
+    try { AREAS.museum.makeSounds(); } catch (e) { /* asked for again when a run begins */ }
   },
   reset,
   update(game, dt) { game.updateUltimateMode(dt); },

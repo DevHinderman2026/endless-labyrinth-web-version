@@ -119,7 +119,13 @@ export default {
     const at = [g.playerPos[0] + f[0] * CELL, g.playerPos[1] + f[1] * CELL];
     if (a.chasm.has(key(cx + d[0], cy + d[1]))) {
       g._uaShot(ED_GLASS_WHOOSH, at, 1.0, { keep: true });
-      if (g.audio.has(ED_GLASS_BELOW)) g._utLater(uniform(EDGE_DROP_DELAY[0], EDGE_DROP_DELAY[1]), ED_GLASS_BELOW, at, { volume: EDGE_DROP_LEVEL, height: -6 });
+      // (9.1.9, Russell, 14 December 2026: "when you throw glass and it goes over the edge, it always needs to
+      // sound in front of you because the edge is in front of you, just like the regular abyss".) As in The Edge
+      // itself, Chaos's Edge levels and Story Mode's Edge chapter: the glass breaks far below two steps further
+      // out, straight ahead, faint. Until now it broke six units straight under the step ahead (height -6), so
+      // steeply below you that it could be heard to the side or behind.
+      const below = [at[0] + f[0] * CELL * 2, at[1] + f[1] * CELL * 2];
+      if (g.audio.has(ED_GLASS_BELOW)) g._utLater(uniform(EDGE_DROP_DELAY[0], EDGE_DROP_DELAY[1]), ED_GLASS_BELOW, below, { volume: EDGE_DROP_LEVEL });
     } else g._uaShot(ED_GLASS_STONE, at, 1.0, { keep: true });
     return true;
   },

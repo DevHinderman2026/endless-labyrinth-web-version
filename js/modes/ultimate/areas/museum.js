@@ -397,11 +397,30 @@ export default {
   },
 
   // ---------------------------------------------------------------- every frame
+  // (9.1.9, Russell, 14 December 2026: "if you drop into the museum from the cave, there is no narrator".)
+  // The characters' lines are fetched as the game opens (ultimate.js init) and again as a run begins; a world
+  // made before they had arrived (the run's first world, at once) gave its museum a character with no lines,
+  // and that museum stayed silent all world, however you came in. Its character's lines are taken the moment
+  // they arrive (the character and the museum's air stay the ones chosen, unless that character has none).
+  _ensureLines(g, a) {
+    const x = a.x;
+    if (x.lines || !lines) return;
+    if (!(x.ch && lines.has(x.ch.id))) {
+      const u = g.ut;
+      const all = (castList() || []).filter((c) => lines.has(c.id));
+      const pool = all.filter((c) => !(u.castHere && u.castHere.has(c.id)));
+      x.ch = (pool.length ? choice(pool) : all[0]) || null;
+    }
+    x.lines = x.ch ? lines.get(x.ch.id) || null : null;
+  },
+
   update(g, a, dt, here) {
     const u = g.ut; const x = a.x;
+    this._ensureLines(g, a);
     this._speak(g, a, dt, here);
     if (!here) return;
-    if (!x.introSaid) { x.introSaid = true; const t = this._target(g, a); if (t) this._say(g, a, this._line(x, 'intro'), t.pos, { story: true }); }
+    // (9.1.9) The introduction waits for a line to say; until now it was used up with nothing said.
+    if (!x.introSaid && x.lines) { x.introSaid = true; const t = this._target(g, a); if (t) this._say(g, a, this._line(x, 'intro'), t.pos, { story: true }); }
     // A fiery memory's firework, the warning half a second into it, and a story that waits its few seconds.
     if (x.firework) { x.firework.t += dt; if (x.firework.t >= x.firework.burst) { x.firework = null; x.sparksLeft = randint(MU_SPARKS[0], MU_SPARKS[1]); } }
     if (x.warnIn > 0) { x.warnIn -= dt; if (x.warnIn <= 0 && x.warnLine) { this._say(g, a, x.warnLine, g.playerPos, { now: true }); x.warnLine = null; } }
