@@ -377,7 +377,6 @@ function fillDaily() {
   info.append(el('h3', `Today: ${ch.name}`));
   if (ch.kind === 'mode') info.append(el('p', `Difficulty: ${ch.level}.`));
   info.append(el('p', ch.task));
-  if (ch.twistWords) info.append(el('p', ch.twistWords));       // (8.5.4) about one day in three
   if (ch.note) info.append(el('p', ch.note));                    // (8.9.7) the developer's note on the day
   // (8.9.7, Russell: "so that each player can come prepared") how you move in today's task.
   info.append(el('h3', 'How you move'));

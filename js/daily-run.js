@@ -139,27 +139,14 @@ export const DailyRun = {
     return BONUS_AMOUNT[kind] || 0;
   },
 
-  // A mode's starting clock, as a Daily Challenge has it: a quarter less on a Short Clock day (8.5.4,
-  // the first clock of the run only), and the gold bonus's thirty seconds. Any other run: unchanged.
+  // A mode's starting clock, as a Daily Challenge has it: with the gold bonus's thirty seconds. Any other
+  // run: unchanged. (8.5.4 to 9.1.10: a quarter less on a Short Clock day. 9.1.11: no twists.)
   _dailyClock(secs) {
     const d = this.daily;
     // (8.9.0) Outside a Daily Challenge: last week's leaderboard winner's 30 extra seconds, on the run's
     // starting clock (only the winner, only the week after; nothing for everyone else).
     if (!d) return secs + (this._lbClockOnce ? this._lbClockOnce() : 0);
-    let out = secs;
-    if (d.ch.twist === 'short' && d.ch.kind === 'mode' && !d.shortUsed) { d.shortUsed = true; out = Math.round(secs * 0.75); }
-    return out + this._dailyTake('time');
-  },
-
-  // (8.5.4) The No Report twist: the double tap's report and the clock key say nothing during the
-  // try (a click instead). Ultimate's compass, whose double tap describes the way, is left alone.
-  _dailyQuiet(g) {
-    const d = this.daily;
-    if (!d || d.over || d.ch.twist !== 'noreport' || !this.playing || this.isPaused) return false;
-    if (g !== 'enter' && g !== 'clock') return false;
-    if (this.ut && this.ut.compass && this.ut.compass.on) return false;
-    this.audio.play('empty_click');
-    return true;
+    return secs + this._dailyTake('time');
   },
 
   // ---------------------------------------------------------------- every frame

@@ -24,11 +24,11 @@ import { NAMES as MORE_NAMES } from './modes/events/more-spec.js';
 // The day's challenge is worked out from the date alone, here and in the Windows game (daily_mode.py), by the
 // same rules, so both give the same challenge with nothing downloaded. This is the number of those rules. RAISE
 // IT BY ONE, here and in daily-rules.json at the site's root, whenever challengeFor(day) can give a different
-// challenge for any day from then on (a new mission, mode task, twist, number or wording that changes the task).
+// challenge for any day from then on (a new mission, mode task, number or wording that changes the task).
 // The Windows game reads daily-rules.json when its Daily Challenge menu opens; if the website's number is higher
 // than its own, it tells its player that today's challenge there may differ and to update the game.
 // (tests/web914.mjs checks that the file and this number agree.)
-export const DAILY_RULES = 2;     // (2, 9.1.5: a mission's clock and medal times without the 15 percent, and The Abyss's one clock; 1: 9.1.4)
+export const DAILY_RULES = 3;     // (3, 9.1.11: no twists; 2, 9.1.5: a mission's clock and medal times without the 15 percent, and The Abyss's one clock; 1: 9.1.4)
 // (9.1.5) The Abyss as a day's task: one clock for the whole challenge from this day on (see challengeFor).
 export const ABYSS_ONE_CLOCK_DAY = '2026-12-14';
 export const ABYSS_DAILY_CASE = 15;
@@ -371,6 +371,12 @@ export const DAY_NOTES = {
     + 'you at a time, each a little faster than the last, with ammo boxes to collect, until the clock runs out at '
     + 'one minute and thirty seconds. Every try, medal and leaderboard score from before the change has been '
     + 'cleared, so everyone has fresh tries today.',
+  // (9.1.11) The day began with the No Report twist; twists are gone, and the day began again.
+  '2026-12-15': 'A note from the developer: today\'s challenge has been changed. It began with a twist, No Report, '
+    + 'which made the double tap report and the clock key silent. The developer found that twist invalid, and twists '
+    + 'have been removed from the Daily Challenge altogether: from now on a day is its task, its clock and its medals, '
+    + 'and nothing more. Every try, medal and leaderboard score from before the change has been cleared, so everyone '
+    + 'has fresh tries today.',
 };
 
 const THEME_PLURALS = { pumpkin: 'pumpkins', bell: 'bells', gem: 'gems', star: 'stars', snowflake: 'snowflakes', heart: 'hearts' };
@@ -415,7 +421,7 @@ export function missionEvent(day, mission, rnd) {
 }
 
 // ------------------------------------------------------------------ the day's challenge
-// The medals in words, from the challenge's own times (so a twist that changes them is said right).
+// The medals in words, from the challenge's own times.
 function medalWordsFor(ch) {
   if (ch.kind === 'mission') {
     return ch.finishing
@@ -434,7 +440,7 @@ function medalWordsFor(ch) {
     `Gold: complete it within ${timeWords(ch.silver)}, without ${ch.mistake}.`];
 }
 
-// The day's task, before any twist.
+// The day's task.
 function baseChallenge(day, attempt = 0) {
   const rnd = seeded(`endless-labyrinth-daily|${day}|${attempt}`);
   const isMission = attempt < 3 ? rnd() < 0.5 : false;     // (after three refused missions, a mode task)
@@ -485,58 +491,27 @@ function missionTask(ch) {
   return task;
 }
 
-// ------------------------------------------------------------------ the day's twist
-// (8.5.4, Russell, 7 December 2026.) About one day in three, from 8 December, a twist: an extra
-// rule chosen from those that fit the day's task. Its own random numbers, so the task itself is
-// the same with or without it.
-export const TWISTS_FROM = '2026-12-08';
-export const TWIST_CHANCE = 1 / 3;
-export const TWISTS = {
-  short: { name: 'Short Clock', words: 'Today\'s twist, Short Clock: a quarter less time on the starting clock.' },
-  noreport: { name: 'No Report', words: 'Today\'s twist, No Report: the double tap report, and the clock key, are silent. Keep track yourself.' },
-  tight: { name: 'Tight Medals', words: 'Today\'s twist, Tight Medals: silver and gold need a quarter less time.' },
-};
-// The modes whose run has a clock a twist can shorten (a mission always has one).
-export const CLOCK_MODES = ['standard', 'battle', 'drive', 'volcanic', 'tower', 'edge', 'park', 'museum', 'chaos', 'abyss'];
-
-function twistFor(ch) {
-  if (ch.day < TWISTS_FROM) return null;
-  const rnd = seeded(`endless-labyrinth-daily-twist|${ch.day}`);
-  if (rnd() >= TWIST_CHANCE) return null;
-  const fits = ['noreport'];
-  if (ch.kind === 'mission' || CLOCK_MODES.includes(ch.key)) fits.push('short');
-  if (ch.silver) fits.push('tight');
-  return fits[Math.floor(rnd() * fits.length)];
-}
+// ------------------------------------------------------------------ no twists (9.1.11)
+// (8.5.4 to 9.1.10: about one day in three, from 8 December 2026, had a twist, an extra rule: Short Clock,
+// No Report or Tight Medals.) (9.1.11, Russell, 15 December 2026: "today's twist, the double tap report being
+// silent is invalid. In fact, remove the daily twists from the challenge completely".) There are no twists any
+// more, on any day: a day's challenge is its task, its clock and its medal times, and nothing else.
 
 // Everything the Daily Challenge screen shows and the run needs, for one day.
 export function challengeFor(day) {
   const ch = baseChallenge(day);
   // (9.1.0 to 9.1.4: a mission that turned had 15 percent more on its clock, and its medal times with it.
   // 9.1.5: its own clock and medal times again; see MISSION_TURN_TIME.)
-  ch.twist = twistFor(ch);
-  if (ch.twist === 'short' && ch.kind === 'mission') {
-    // A mission's clock is the event's own: shortened here, and its medal times with it.
-    ch.limit = Math.round(ch.limit * 0.75);
-    ch.ev = { ...ch.ev, time_limit_seconds: ch.limit };
-    if (ch.finishing) { ch.silver = Math.round(ch.limit * 0.6); ch.goldTime = Math.round(ch.limit * 0.45); }
-  }
-  if (ch.twist === 'tight') {
-    ch.silver = Math.round(ch.silver * 0.75);
-    if (ch.goldTime) ch.goldTime = Math.round(ch.goldTime * 0.75);
-  }
+  // (9.1.11: no twists; see above.)
   if (ch.kind === 'mission') ch.task = missionTask(ch);
-  ch.twistWords = ch.twist ? TWISTS[ch.twist].words : '';
-  // (9.1.5, Russell, 14 December 2026: the day's Abyss with Short Clock was "confusing": only the first case
-  // had the shorter clock, and nothing on the screen said that every case has a clock of its own. He chose one
-  // clock for the whole challenge, with room: ABYSS_DAILY_CASE seconds for each case to smash, on one clock that
-  // nothing adds to. The task says it; Short Clock takes a quarter off that one clock, and says what is left.
+  // (9.1.5, Russell, 14 December 2026: the day's Abyss was "confusing": nothing on the screen said that every
+  // case has a clock of its own. He chose one clock for the whole challenge, with room: ABYSS_DAILY_CASE seconds
+  // for each case to smash, on one clock that nothing adds to. The task says it.
   // Medals as they were: bronze for all the cases in time, silver within the target, gold without a catch.)
   ch.clock = null;
   if (ch.kind === 'mode' && ch.key === 'abyss' && ch.day >= ABYSS_ONE_CLOCK_DAY) {
     ch.clock = ABYSS_DAILY_CASE * ch.n;
     ch.task = `Smash ${plural(ch.n, 'glass case', 'glass cases')} before the clock runs out. There is one clock for the whole challenge, ${timeWords(ch.clock)}, and nothing adds to it.`;
-    if (ch.twist === 'short') ch.twistWords = `Today's twist, Short Clock: a quarter less time on the clock, ${timeWords(Math.round(ch.clock * 0.75))} in all.`;
   }
   ch.medalWords = medalWordsFor(ch);
   ch.moves = movesFor(ch);                       // (8.9.7) how you move, said before the try
@@ -583,8 +558,11 @@ export function medalFor(ch, { done, secs = 0, mistakes = 0, halfHealth = false,
 // itself changed that morning (9.1.4: everything waits while the report is read, a smash cuts the countdown's
 // line off), so the day starts afresh for everyone: its mark is 12 noon Eastern. The day's board is cleared
 // the same way (DAILY_VOIDS).
+// (9.1.11, Russell, 15 December 2026: "remove the daily twists from the challenge completely and every board gets
+// a fresh reset, so everybody gets three tries again".) The day began with the No Report twist, which he found
+// invalid; with twists gone the day starts afresh for everyone. Its board is cleared the same way (DAILY_VOIDS).
 export const DAY_RESETS = { '2026-12-07': Date.UTC(2026, 11, 8, 4, 40, 0), '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0),
-  '2026-12-14': Date.UTC(2026, 11, 14, 17, 0, 0) };
+  '2026-12-14': Date.UTC(2026, 11, 14, 17, 0, 0), '2026-12-15': Date.UTC(2026, 11, 15, 13, 6, 0) };
 
 export function dailyData(settings) {
   let d = settings.daily && typeof settings.daily === 'object' ? settings.daily : {};

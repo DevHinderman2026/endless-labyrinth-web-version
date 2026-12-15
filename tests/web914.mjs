@@ -179,7 +179,7 @@ check(r.line === '||', 'the game adds no line of its own after an event\'s descr
     const file = await (await fetch('./daily-rules.json', { cache: 'no-store' })).json();
     return [d.DAILY_RULES, file.rules, Object.keys(file).join()];
   });
-  check(Number.isInteger(rules[0]) && rules[0] === 2 && rules[0] === rules[1] && rules[2] === 'rules', `the Daily Challenge's rules number, which the Windows game reads, is the same in daily-rules.json and in the code: 2 since 9.1.5 (${rules})`);
+  check(Number.isInteger(rules[0]) && rules[0] === 3 && rules[0] === rules[1] && rules[2] === 'rules', `the Daily Challenge's rules number, which the Windows game reads, is the same in daily-rules.json and in the code: 3 since 9.1.11 (${rules})`);
   const dly = await page.evaluate(async () => {
     const d = await import('./js/daily.js'); const e = await import('./js/modes/events/engine.js');
     const c = d.challengeFor('2026-12-15'); const t = d.challengeFor('2026-12-14');
@@ -287,7 +287,13 @@ r = await page.evaluate(async () => {
   const d = await import('./js/daily.js'); const ab0 = await import('./js/modes/abyss.js');
   const ch = d.challengeFor('2026-12-14');
   out.words = [ch.task, ch.twistWords, ch.clock, ch.silver, ch.twist];
-  // A day with no twist, and an Abyss day before the change.
+  // (9.1.11) No day has a twist any more: not a field of one, in a year of days.
+  out.noTwists = true; out.exports = ['TWISTS', 'TWIST_CHANCE', 'TWISTS_FROM'].filter((k) => k in d);
+  for (let i = 0; i < 400; i++) { const c = d.challengeFor(new Date(Date.UTC(2026, 11, 7 + i)).toISOString().slice(0, 10)); if (c.twist || c.twistWords) out.noTwists = false; }
+  const snake = d.challengeFor('2026-12-15');
+  out.today = [snake.mission, snake.limit, snake.silver, snake.goldTime, !!snake.note, d.DAY_RESETS['2026-12-15'] > 0, d.DAILY_RULES];
+  out.quiet = typeof g._dailyQuiet;
+  // Another Abyss day.
   let plain = null;
   for (let i = 0; i < 400 && !plain; i++) { const day = new Date(Date.UTC(2026, 11, 15 + i)).toISOString().slice(0, 10); const c = d.challengeFor(day); if (c.kind === 'mode' && c.key === 'abyss' && !c.twist) plain = c; }
   out.plain = plain ? [plain.task, plain.twistWords, plain.clock === d.ABYSS_DAILY_CASE * plain.n] : null;
@@ -314,10 +320,12 @@ r = await page.evaluate(async () => {
   return out;
 });
 check(r.words[0] === 'Smash nine glass cases before the clock runs out. There is one clock for the whole challenge, two minutes and fifteen seconds, and nothing adds to it.'
-  && r.words[1] === "Today's twist, Short Clock: a quarter less time on the clock, one minute and forty-one seconds in all." && r.words[2] === 135 && r.words[3] === 90,
-  `(9.1.5) The Abyss as a day's task says its one clock, and Short Clock says what is left of it: ${r.words[0]} ${r.words[1]}`);
-check(r.plain && /one clock for the whole challenge/.test(r.plain[0]) && r.plain[1] === '' && r.plain[2], 'on a day with no twist the task says the whole clock, fifteen seconds for each case');
-check(r.started && r.clock === 101 && r.one && r.kept, `the try starts on the one clock (${r.clock} seconds on today's Short Clock day), and a smash does not set it back`);
+  && r.words[1] == null && r.words[2] === 135 && r.words[3] === 90 && r.words[4] == null,
+  `(9.1.5) The Abyss as a day's task says its one clock: ${r.words[0]}`);
+check(r.plain && /one clock for the whole challenge/.test(r.plain[0]) && r.plain[1] == null && r.plain[2], 'on another Abyss day the task says the whole clock, fifteen seconds for each case');
+check(r.started && r.clock === 135 && r.one && r.kept, `the try starts on the one clock (${r.clock} seconds: no Short Clock any more), and a smash does not set it back`);
+check(r.noTwists && r.exports.length === 0 && r.quiet === 'undefined', '(9.1.11) no day of the next 400 has a twist, the twists are gone from the rules, and nothing silences the report in a Daily Challenge');
+check(r.today.join() === 'snake,210,126,95,true,true,3', `(9.1.11) today's challenge (15 December, Snake) is its task alone, with its own clock and medal times, a developer's note, a reset of the day, and rules number 3 (${r.today.join()})`);
 check(r.own.join() === '15,false' && r.ownBack, 'The Abyss itself, outside the Daily Challenge, keeps fifteen seconds to each case, set back by every smash');
 
 check(errors.length === 0, `no page errors: ${errors.slice(0, 3).join(' | ')}`);

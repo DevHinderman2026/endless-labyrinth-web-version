@@ -1770,7 +1770,6 @@ export class Game {
     this._checkSound();
     // (8.5.0) A Daily Challenge mission's room is being unpacked: nothing to do until it starts.
     if (this.daily && this.state === 'events_menu') return;
-    if (this.daily && this._dailyQuiet(g)) return;     // (8.5.4) the No Report twist
     if (this.state === S.PRACTICE) { this._practiceInput(g); return; }
     if (this.state === S.KEY_TEST) { if (g === 'back' && this.braille) this.braille.endKeyTest(); return; }
     if (g === 'run_start' || g === 'back_start' || g === 'stride_end') { this._strideInput(g); return; }
