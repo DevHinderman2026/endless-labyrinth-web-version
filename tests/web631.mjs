@@ -59,16 +59,24 @@ await page.evaluate(() => { clearInterval(window.__keep); window.__t.menu(); });
 // ------------------------------------------------------------------ 2. backgrounds turn
 const sides = await page.evaluate(async () => {
   const a = window.__el.audio; const mod = await import('./js/audio.js');
+  const ev = await import('./js/modes/events/sounds.js');
   const out = {};
-  for (const n of mod.TWO_SIDED) {
-    const b = await a._decode('dry:' + n, a.entries.get(n).dry || a.entries.get(n));
+  // (9.1.9) Each listed background, and an event's or a safe zone's background asked for by its alias.
+  const names = [...mod.TWO_SIDED.keys()];
+  const alias = ev.aliasRecording(a, 'evt_amb_cafe', 'event_amb_file_evt_amb_cafe');
+  for (const n of [...names, alias]) {
+    const e = a.entries.get(n);
+    if (!e) { out[n] = { missing: true }; continue; }
+    const b = await a._decode('dry:' + n, e.dry || e);
     const l = b.getChannelData(0); const r = b.numberOfChannels > 1 ? b.getChannelData(1) : l;
-    let same = true; for (let i = 0; i < l.length; i += 97) if (l[i] !== r[i]) { same = false; break; }
-    out[n] = { ch: b.numberOfChannels, same };
+    let same = true; let lr = 0; let ll = 0; let rr = 0;
+    for (let i = 0; i < l.length; i += 7) { if (l[i] !== r[i]) same = false; lr += l[i] * r[i]; ll += l[i] * l[i]; rr += r[i] * r[i]; }
+    out[n] = { ch: b.numberOfChannels, same, corr: +(lr / Math.sqrt(ll * rr || 1)).toFixed(2) };
   }
   return out;
 });
-check(Object.keys(sides).length === 5 && Object.values(sides).every((x) => x.ch === 2 && !x.same), 'the backgrounds recorded with both sides alike, or one side only, are given a second side (four, and since 8.2.14 Toy Memory\'s fountain): ' + JSON.stringify(sides));
+check(Object.keys(sides).length === 26 && Object.values(sides).every((x) => x.ch === 2 && !x.same && Math.abs(x.corr) < 0.7),     // (the clock: 0.65, its ticks kept together on purpose)
+  'every background recorded with both sides alike or nearly so is given a second side (five since 6.3.1 and 8.2.14, twenty more in 9.1.9), also by its alias: ' + JSON.stringify(sides));
 
 const modes = await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio; const t = window.__t;

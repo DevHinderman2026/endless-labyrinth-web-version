@@ -382,18 +382,50 @@ export function centred(name) {
 // you when you turn".) Toy Memory's fountain (tm_ambience) is a recording with one side only: set
 // to turn with you like every background, it had nothing to turn. It is given its second side here
 // like the four above.
-export const TWO_SIDED = new Set(['lab_01_cavewind', 'lab_08_waterflow_2', 'lab_09_waterflow_1', 'island_06_wind_and_waves', 'tm_ambience']);
+// (9.1.9, Russell, 14 December 2026: "the park ambience is not two sided, therefore it doesn't work with the four
+// speaker model ... in ultimate mode there's a safe zone that has a restaurant-like sound, but it's not two sided ...
+// every ambience sound needs to reflect that". He chose to widen them in the game, the files untouched.) Every looping
+// background was measured, by how alike its two sides are from 500 to 4000 Hz, where turning is heard (1 is one sound
+// in the middle of the head; the game's natural stereo recordings lie between about 0.45 and 0.85). Thirteen more
+// had both sides the same (the café and fast-food safe zones, the volcanic cave's air, and others), and seven were
+// above 0.9, nearly one-sided: the water park among them. Each now has its right side from further on in the same
+// loop, as the five above; a recording with two sides keeps its left side and has its right side moved on. Where a
+// recording has a beat or chords, its second side starts where they line up: the clock two seconds on (its tick and
+// tock, two seconds a pair), the tribal drums two of their beats on (1.37 seconds each), the ghost choir where its
+// sound is most like itself. The value: how far on the right side starts, as a share of the recording's length.
 export const TWO_SIDED_SHIFT = 0.37;    // of the recording's length: how far on its second side starts
-export function twoSidedCopy(ctx, buf) {
-  if (!buf || buf.numberOfChannels !== 1) return buf;
+// (9.1.9) Each is kept as loud as it was: the two sides no longer alike add up a little differently in the four
+// speakers (facing north a little louder, facing east a little quieter), so a recording that came out quieter on
+// the whole, by its average over the four main ways you can face, is raised by that much (db). Measured through four
+// HRTF speakers placed as the game places them, the whole length of each recording (tests/web919.mjs keeps the list).
+const S = TWO_SIDED_SHIFT;
+export const TWO_SIDED = new Map([
+  ['lab_01_cavewind', { at: S }], ['lab_08_waterflow_2', { at: S }], ['lab_09_waterflow_1', { at: S }],
+  ['island_06_wind_and_waves', { at: S }], ['tm_ambience', { at: S }],
+  // (9.1.9) both sides the same:
+  ['vc_air', { at: S }], ['evt_amb_cafe', { at: S }], ['evt_amb_fast_food', { at: S, db: 0.6 }],
+  ['evt_amb_cicadas', { at: S, db: 1.7 }], ['evt_amb_forest_night', { at: S, db: 1.3 }], ['evt_amb_marsh_frogs', { at: S, db: 1.1 }],
+  ['evt_amb_ship_creak', { at: S, db: 2.5 }], ['evt_amb_spooky', { at: S }], ['evt_amb_summer', { at: S }],
+  ['evt_amb_waterfall', { at: S, db: 0.8 }], ['event_amb_cathedral', { at: S, db: 1.6 }], ['event_amb_night', { at: S, db: 0.5 }],
+  ['evt_amb_ghost_choir', { at: 0.73 }],
+  // (9.1.9) nearly one-sided (above 0.9):
+  ['wp_park', { at: S }], ['lab_10_dreary_tunnels', { at: S, db: 0.6 }], ['evt_amb_morning_birds', { at: S, db: 1.4 }],
+  ['evt_amb_water_drip', { at: S, db: 0.9 }], ['evt_amb_fireworks', { at: S }],
+  ['evt_amb_clock', { seconds: 2.0 }], ['drm_06_tribal_beat', { seconds: 2.745, db: 2.1 }],
+]);
+export function twoSidedCopy(ctx, buf, how = { at: TWO_SIDED_SHIFT }) {
+  if (!buf || buf.numberOfChannels > 2) return buf;
   const n = buf.length;
+  const k = how.seconds !== undefined ? Math.round(how.seconds * buf.sampleRate) % n : Math.floor(n * (how.at ?? TWO_SIDED_SHIFT));
+  if (k <= 0) return buf;
+  const g = how.db ? Math.pow(10, how.db / 20) : 1;
   const out = ctx.createBuffer(2, n, buf.sampleRate);
   const x = buf.getChannelData(0);
-  out.copyToChannel(x, 0);
-  const k = Math.floor(n * TWO_SIDED_SHIFT);
-  const r = new Float32Array(n);
-  r.set(x.subarray(k), 0);
-  r.set(x.subarray(0, k), n - k);
+  const y = buf.numberOfChannels === 2 ? buf.getChannelData(1) : x;
+  const l = new Float32Array(n); const r = new Float32Array(n);
+  for (let i = 0; i < n; i++) l[i] = x[i] * g;
+  for (let i = 0; i < n; i++) r[i] = y[(i + k) % n] * g;
+  out.copyToChannel(l, 0);
   out.copyToChannel(r, 1);
   return out;
 }
@@ -1278,7 +1310,10 @@ export class AudioEngine {
       // (6.0.0 review fix: the key is 'dry:<name>'; asked by the whole key, the copy was never made.)
       const bare = key.slice(key.indexOf(':') + 1);
       let buf = centred(bare) ? monoCopy(this.ctx, buf0) : buf0;
-      if (TWO_SIDED.has(bare.replace(/_muffled$/, ''))) buf = twoSidedCopy(this.ctx, buf);
+      // (9.1.9) Asked for by its own name, its muffled twin's, or an alias of it (an event's or a safe zone's background,
+      // `event_amb_file_<name>`, js/modes/events/sounds.js aliasRecording): each is given the same second side.
+      const twin = bare.replace(/^event_[a-z_]*?_file_/, '').replace(/_muffled$/, '');
+      if (TWO_SIDED.has(twin)) buf = twoSidedCopy(this.ctx, buf, TWO_SIDED.get(twin));     // (9.1.9: each its own start)
       // (8.2.16) A loop played from a cut of its recording: the duck stand's organ.
       if (LOOP_CUTS[bare]) buf = loopCutCopy(this.ctx, buf, LOOP_CUTS[bare]);
       // (8.4.34) A recording raised in its copy: the Water Park's token machine (and its muffled copy).
