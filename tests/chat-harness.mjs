@@ -22,6 +22,13 @@ const worker = await import('../chat-worker/src/index.js');
 const { WEEKLY_VOIDS } = await import('../chat-worker/src/leaderboard.js');
 export const WEEK_VOIDS = { ...WEEKLY_VOIDS };
 for (const k of Object.keys(WEEKLY_VOIDS)) delete WEEKLY_VOIDS[k];
+// (9.1.12) The same for the announcements a release posts by itself (chat-worker/src/room.js RELEASE_POSTS):
+// set aside for every test that uses this harness, and kept in POSTS for their own test (tests/chat-worker.mjs),
+// which puts them back.
+const { RELEASE_POSTS } = await import('../chat-worker/src/room.js');
+export const POSTS = [...RELEASE_POSTS];
+RELEASE_POSTS.length = 0;
+export { RELEASE_POSTS };
 
 // (8.9.0) fetch: a stand-in for the network (GitHub's event files), never the real one; eventKeyHex:
 // the public event key the room trusts (a test key).

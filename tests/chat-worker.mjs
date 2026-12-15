@@ -1,6 +1,6 @@
 // Web 8.7.0 (8 December 2026): the chat's program on Cloudflare (chat-worker/), run here in node.
 // No browser and no network: node --no-warnings tests/chat-worker.mjs
-import { makeChat } from './chat-harness.mjs';
+import { makeChat, POSTS, RELEASE_POSTS } from './chat-harness.mjs';
 import { LIMITS, nameFor } from '../chat-worker/src/room.js';
 import { checkMessage } from '../chat-worker/src/filter.js';
 
@@ -186,7 +186,40 @@ check(checkMessage('I saw a zebra', ['zebra']).why === 'word' && checkMessage('I
   throws = 1; calls = 0;
   const p = await c.post('/say', { d: A, text: 'hello' });
   check(p.status === 503 && calls === 1, 'a message is never sent twice: a write is not asked again');
-  check((await c.get('/')).body.version === '9.0.9', 'the front door gives the version this program was last changed in');
+  check((await c.get('/')).body.version === '9.1.12', 'the front door gives the version this program was last changed in');
+}
+
+// ------------------------------------------------------------------ (9.1.12) an announcement posted with a release
+{
+  const KEY = 'correct horse battery staple';
+  const post = POSTS.find((p) => p.key === 'no-twists-2026-12-15');
+  check(!!post && post.text.length <= LIMITS.ANN_TEXT_MAX && post.head.length <= LIMITS.ANN_HEAD_MAX && post.link === 'daily.html' && post.linkWords.length <= LIMITS.LINK_WORDS_MAX
+    && /Twists have been removed from the Daily Challenge altogether/.test(post.text) && /15 December/.test(post.text),
+    '(9.1.12) the announcement that the Daily Challenge has no twists is part of the program, within an announcement\'s limits');
+  RELEASE_POSTS.push(...POSTS);
+  try {
+    const c = makeChat({ start: post.from - 3600e3 });        // an hour before its time
+    check((await c.get('/news')).body.announcements.length === 0, 'before its time nothing is posted');
+    c.clock.t = post.from + 60e3;
+    let ann = (await c.get('/news')).body.announcements;
+    check(ann.length === 1 && ann[0].head === post.head && ann[0].text === post.text && ann[0].link === 'daily.html' && ann[0].ends === post.ends && ann[0].t === c.clock.t,
+      'from its time on, the first reader finds it posted, with its heading, its link and its end');
+    await c.get('/news'); await c.get('/chat'); c.wake(); await c.get('/news');
+    check((await c.get('/news')).body.announcements.length === 1, 'it is posted once, however often the chat is read or the room woken');
+    // The developer's tools find it as any other, and one he removes stays removed.
+    const ed = await c.post('/dev', { key: KEY, action: 'edit', id: ann[0].id, text: 'Changed by the developer.', head: 'Changed' });
+    check(ed.status === 200 && ed.body.announcements[0].text === 'Changed by the developer.', 'the developer can change it with his tools');
+    const rm = await c.post('/dev', { key: KEY, action: 'unannounce', id: ann[0].id });
+    c.wake();
+    check(rm.status === 200 && (await c.get('/news')).body.announcements.length === 0, 'and once he removes it, it is never posted again');
+    // A room that first looks after its end never posts it; and it goes by itself at its end.
+    const late = makeChat({ start: post.ends + 1000 });
+    check((await late.get('/news')).body.announcements.length === 0, 'a room that first looks after its end does not post it');
+    const c2 = makeChat({ start: post.from + 1000 });
+    const had = (await c2.get('/news')).body.announcements.length;
+    c2.clock.t = post.ends + 1000;
+    check(had === 1 && (await c2.get('/news')).body.announcements.length === 0, 'it goes by itself at its end, a week on');
+  } finally { RELEASE_POSTS.length = 0; }
 }
 
 console.log(failures ? `${failures} FAILED` : 'ALL PASSED');

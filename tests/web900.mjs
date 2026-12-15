@@ -391,7 +391,7 @@ r = await page.evaluate(async () => {
     g.playerPos = [path[0][0] * 3, path[0][1] * 3]; T.frames(2);     // (moved directly: T.put turns the compass off)
   }
   out.startSaid = said().slice(n0).join(' ');
-  out.atDoor = (() => { const p = [Math.round(g.playerPos[0] / 3), Math.round(g.playerPos[1] / 3)]; return p[0] === ae.pathDoor[0] && p[1] === ae.pathDoor[1]; })();
+  out.atDoor = (() => { const p = [Math.round(g.playerPos[0] / 3), Math.round(g.playerPos[1] / 3)]; return ae.crossings.some((c) => p[0] === c.door[0] && p[1] === c.door[1]); })();     // (9.1.12: the nearest of the four starts)
   out.briefDoor = T.areas.edge.brief(g, ae);
   // From another area, the compass calls it the edge of the abyss.
   const bt2 = v.world.areas.find((x) => x.kind === 'battle');
@@ -414,7 +414,7 @@ check(r.door[1] === 'battle', `(9.0.1) the door never takes you back to a safe z
 check(r.ends[0] === 'labyrinth' && r.ends[1] === 'labyrinth' && r.ends[2], `(9.0.1) a finished drive and a cave's hole follow the same rule: never a safe zone nor where you came from (${r.ends})`);
 check(r.doors.join(' | ') === 'battle,tower | island | cave | museum' && r.came, `(9.0.1) the door: on to a random part of the world, never a safe zone nor where you came from; in a small world, what is left (${r.doors.join(' | ')})`);
 check(r.belowCase[0] && r.belowCase[1] === 20 && r.ride === 'ride' && r.back[0] === 'world' && r.back[1] && r.back[2] && r.back[3] === 0 && !r.back[4], `a case below scores 20; the elevator takes you back up onto the rim (${[r.belowCase, r.ride, r.back]})`);
-check(r.middle, '(9.0.5) the path leaves the rim from the middle of one side, as in The Edge itself');
+check(r.middle, '(9.0.5) the path leaves the rim from the middle of a side, as in The Edge itself (9.1.12: one from each side; tests/web9112.mjs)');
 check(/^Compass on\. The start of the path, \d+ steps?\.$/.test(r.edgeOn) && /^The path to the buzzer begins \d+ steps? (north|south|east|west)/.test(r.brief), `(9.0.5) on the rim the compass leads to the start of the path, and a double tap says where it begins: "${r.edgeOn}" / "${r.brief}"`);
 check(r.atDoor && /You are at the start of the path\. Compass off\./.test(r.startSaid) && r.briefDoor === 'The path to the buzzer begins here.', `(9.0.5) following it round the rim: "${r.startSaid}" / "${r.briefDoor}"`);
 check(/^Compass on\. The edge of the abyss, \d+ steps?\.$/.test(r.fromAway), `(9.0.5) from another area the compass calls it the edge of the abyss: "${r.fromAway}"`);

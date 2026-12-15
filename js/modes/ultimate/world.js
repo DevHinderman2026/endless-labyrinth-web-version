@@ -20,10 +20,14 @@
 // or four in a Chaos world. The kinds that would bleed into their neighbours are
 // always walled with doorways, as labyrinths are, and two pairs of kinds never stand
 // side by side. An Edge area is carved here: a solid rim of floor all the way round
-// it, a chasm inside, and a platform in the middle joined to the rim by a gravel
-// path one step wide.
+// it, a chasm inside, and the buzzer in the middle, reached by a gravel ledge one step
+// wide from the middle of each side of the rim (9.1.12: each one a crossing of The Edge
+// itself, laid by its own rule, js/modes/edge-rules.js; the area walled, with a doorway
+// in the middle of each side that has a neighbour, so the ledge begins straight ahead
+// of the doorway you come in by).
 
 import { KINDS as ALL_KINDS, WALLED, AREAS_ULTIMATE, dealKinds, arrangeKinds } from './kinds.js';
+import { layCrossing, ED_PLATFORM, ED_EXIT_DEPTH, ED_EXIT_WIDE } from '../edge-rules.js';
 
 export const CELL = 3.0;
 export const AREA_CELLS = 33;          // an area is this many cells square (99 units; 22 until the first play test, Russell: 1.5 times bigger)
@@ -31,10 +35,17 @@ export const PITCH = AREA_CELLS + 1;   // slot to slot: the shared border line t
 export const WORLD_AREAS = AREAS_ULTIMATE;   // (9.0.0: 8 to 12; 5 to 10 until then)
 export const KINDS = ALL_KINDS;
 // The Edge (9.0.0): the rim is this many cells wide all the way round, so the chasm
-// can always be walked past and never cuts the world in half; the platform in the
-// middle is this many cells each way from its middle (five across, as the Edge's own
-// starting square); the path runs straight for one or two cells between its bends.
+// can always be walked past and never cuts the world in half.
 export const EDGE_RIM = 4;
+// (9.1.12) Each of its four crossings is a crossing of The Edge itself (edge-rules.js layCrossing) with this
+// many bends: as a crossing of The Edge's own run a little way in, or of Chaos's Edge levels (six to twelve).
+// With the rim four wide the buzzer in the middle is thirteen stones in from the rim, so a ledge has ten
+// stones forward, as it has had since 9.0.5, and what it has sideways is The Edge's own.
+export const EDGE_BENDS = [8, 10, 12];
+// A doorway into an Edge area is this many cells wide, in the exact middle of its side.
+export const EDGE_DOOR_CELLS = 3;
+// (9.0.0 to 9.1.11: the platform in the middle was this many cells each way from its middle, five across, and
+// the path ran straight for one or two cells. Kept for the tests that read them.)
 export const EDGE_PLATFORM = 2;
 export const EDGE_RUN = [1, 2];
 export const LAB_DENSITY = [0.10, 0.16];   // (0.16 to 0.24 at first: too many turns for the compass)
@@ -119,14 +130,24 @@ export function makeWorld(opts = {}) {
       if (j === undefined) continue;
       const b = areas[j];
       const lab = WALLED.includes(a.kind) || WALLED.includes(b.kind);   // (9.0.0: every walled kind, not only labyrinths)
-      const type = !lab && r() < OPEN_BORDER_CHANCE ? 'open' : 'door';
+      // (9.1.12, Russell, 15 December 2026: the Edge must play by "the exact same logic" as The Edge, where
+      // "the ledge leaves from the middle of the side ahead of you".) An Edge area is always walled, and its
+      // doorway is in the exact middle of the side, three cells wide: the ledge to the buzzer leaves the rim
+      // from the middle of that side, so it begins straight ahead of the doorway. (Until 9.1.12 an Edge could
+      // be open along a whole side, or its doorway anywhere along it, and the one path left from the middle
+      // of one side of the four: you came to the chasm anywhere, and had to walk round the rim to find it.)
+      const atEdge = a.kind === 'edge' || b.kind === 'edge';
+      const type = !lab && !atEdge && r() < OPEN_BORDER_CHANCE ? 'open' : 'door';
       // The cells of the border line between them.
       const line = [];
       if (dx) { const x = a.x1 + 1; for (let y = a.y0; y <= a.y1; y++) line.push([x, y]); }
       else { const y = a.y1 + 1; for (let x = a.x0; x <= a.x1; x++) line.push([x, y]); }
       let open;
       if (type === 'open') open = line;
-      else {
+      else if (atEdge) {
+        const at = Math.floor(line.length / 2) - Math.floor(EDGE_DOOR_CELLS / 2);
+        open = line.slice(at, at + EDGE_DOOR_CELLS);
+      } else {
         const at = randint(r, 2, line.length - 1 - DOOR_CELLS - 1);
         open = line.slice(at, at + DOOR_CELLS);
       }
@@ -172,55 +193,126 @@ export function makeWorld(opts = {}) {
 }
 
 // An Edge area: everything inside its rim comes out of the floor. `a.chasm` is the
-// cells you fall from, `a.gravel` the platform and the path (keys), `a.buzzer` the
-// platform's middle cell, `a.pathStart` the path's first cell, beside the rim, and
-// `a.path` its cells in order from the rim to the platform.
+// cells you fall from, `a.gravel` the ledges and the open stone round the buzzer (keys),
+// `a.buzzer` the area's middle cell, and `a.crossings` its four crossings, one from the
+// middle of each side of the rim: { side (0 north, 1 east, 2 south, 3 west: the side of
+// the rim it leaves from), door (the rim's cell beside its first stone), ledge (its
+// stones in order from the rim), patch (the open stone at its far end), bends }.
+// (`a.path`, `a.pathStart`, `a.pathDoor`, `a.pathSide`: the first of them, as before 9.1.12.)
+//
 // (9.0.5, Russell, 10 December 2026: "on some generations ... you can't find the buzzer ... you can keep going
-// around the edge" - "look at how the regular edge mode uses its logic".) As in The Edge itself (edge.js
-// ED_DRIFT, 8.0.3), the path leaves from the middle of one side of the rim, `a.pathDoor` being the rim's
-// cell beside its first stone, and goes only forward or sideways, never back: straight for one or two
-// stones, then a quarter turn to one side for one or two, then forward again, never more than
-// EDGE_PLATFORM stones off its line, so its last stretch leads straight onto the platform and the buzzer
-// is always ahead. (Until 9.0.5 it was made from the platform outward and could leave the rim anywhere
-// along a side, up to ten stones off its middle.)
+// around the edge" - "look at how the regular edge mode uses its logic". 9.1.8, 14 December: "make sure that the
+// pathway always leads to the buzzer". 9.1.12, 15 December: "You need to really look at the difference of how
+// each edge crossing is laid out in the regular edge mode versus the ultimate mode, and match them both. You
+// haven't been doing so".) What was different until 9.1.12, with The Edge's own rule beside it:
+// - The path was laid by a rule written for this area, not by The Edge's. It kept within two stones of its
+//   line, so it doubled back beside itself, and stretches of it were two stones wide with holes in them: glass
+//   clinked to several sides and said nothing of the way on. The Edge's ledge never runs beside itself: a
+//   stone of it touches only the one before and the one after, so after a stretch forward exactly one side
+//   leads on, and after a stretch sideways the way on is forward.
+// - Its first stretch could be three stones straight. The Edge's is never more than two.
+// - It ended at the side of a square five across with the buzzer in its middle, up to two stones to one side
+//   of where you stepped on. The Edge's ledge ends at open stone three wide and three deep with the buzzer at
+//   its far end, straight ahead: you walk straight in.
+// - There was one path, from the middle of one side of the four, and you came to the chasm wherever you had
+//   walked in: the way toward the buzzer was edge, and so was the way round, however far you went. In The Edge
+//   the ledge leaves from the middle of the side ahead of you.
+// Now each crossing IS a crossing of The Edge: laid by layCrossing itself (the same function The Edge and
+// Chaos's Edge levels call), with the rim in the place of its starting square. One leaves from the middle of
+// every side, and every doorway into the area is in the middle of its side (makeWorld), so the ledge begins
+// straight ahead of the doorway you come in by, with the buzzer straight ahead beyond it. All four end at
+// the one buzzer in the middle, each at its own open stone, three wide and three deep.
 export function carveEdge(a, floor, r = Math.random) {
   const size = AREA_CELLS - 2 * EDGE_RIM;              // the inner square: 25 cells
-  const mid = Math.floor(size / 2);                     // 12
-  const lo = mid - EDGE_PLATFORM; const hi = mid + EDGE_PLATFORM;   // the platform: 10 to 14
-  // In the inner square's own cells, for a path coming in from the north side: from (mid, 0), the middle of
-  // the side, to row lo - 1, beside the platform; its columns stay within the platform's, lo to hi.
-  const local = [];
-  let x = mid; let y = 0;
-  local.push([x, y]);
-  while (y < lo - 1) {
-    const run = randint(r, EDGE_RUN[0], EDGE_RUN[1]);
-    for (let i = 0; i < run && y < lo - 1; i++) { y += 1; local.push([x, y]); }
-    if (y >= lo - 1) break;
-    const room = [-1, 1].filter((s) => x + s >= lo && x + s <= hi);
-    const side = room[Math.floor(r() * room.length)];
-    const n = randint(r, EDGE_RUN[0], EDGE_RUN[1]);
-    for (let i = 0; i < n; i++) {
-      const nx = x + side;
-      if (nx < lo || nx > hi) break;
-      x = nx; local.push([x, y]);
-    }
-  }
-  // Turned to come in from one of the four sides.
-  const side = Math.floor(r() * 4);
-  const turn = ([px, py]) => (side === 0 ? [px, py] : side === 1 ? [size - 1 - py, px] : side === 2 ? [size - 1 - px, size - 1 - py] : [py, size - 1 - px]);
+  const mid = Math.floor(size / 2);                     // 12: the buzzer, and the middle of each side
+  const P = ED_PLATFORM;
+  // In The Edge's plan the starting square's north row is y = -P and the ledge's first stone y = -P - 1. Here
+  // the rim is the starting square: the ledge's first stone is the inner square's first row (depth 0), and the
+  // exit, the buzzer, is at depth `mid`: plan y = -(P + 1 + mid), straight ahead of the start (plan x = 0).
+  const want = [0, -(P + 1 + mid)];
+  const local = ([x, y]) => [mid + x, -y - P - 1];      // a stone of the plan, in the inner square's cells, coming in from the north
   const ox = a.x0 + EDGE_RIM; const oy = a.y0 + EDGE_RIM;
   const world = ([px, py]) => [ox + px, oy + py];
+  const turnTo = (side) => ([px, py]) => (side === 0 ? [px, py] : side === 1 ? [size - 1 - py, px] : side === 2 ? [size - 1 - px, size - 1 - py] : [py, size - 1 - px]);
+  // One crossing that ends at the buzzer: The Edge's own rule, asked again until its exit is the buzzer (its
+  // forward stones and its sideways stones are its own choice; about one in twenty ends there).
+  const oneCrossing = () => {
+    for (let t = 0; t < 4000; t++) {
+      const bends = EDGE_BENDS[Math.floor(r() * EDGE_BENDS.length)];
+      const lay = layCrossing(bends, r);
+      if (lay.exit[0] === want[0] && lay.exit[1] === want[1]) return { lay, bends };
+    }
+    // (Never in practice.) Two forward, one to the side, by turns: ten forward, straight to the buzzer.
+    const ledge = []; let x = 0; let y = -P;
+    for (let i = 0; i < 5; i++) { for (let k = 0; k < 2; k++) { y -= 1; ledge.push([x, y]); } if (i < 4) { x += i % 2 ? -1 : 1; ledge.push([x, y]); } }
+    const patch = [];
+    for (let d = 1; d <= ED_EXIT_DEPTH; d++) for (let w = -ED_EXIT_WIDE; w <= ED_EXIT_WIDE; w++) patch.push([x + w, y - d]);
+    return { lay: { ledge, patch, exit: [x, y - ED_EXIT_DEPTH] }, bends: 8 };
+  };
+  let crossings = null;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    crossings = [];
+    for (let side = 0; side < 4; side++) {
+      const { lay, bends } = oneCrossing();
+      const turn = turnTo(side);
+      crossings.push({
+        side, bends,
+        door: world(turn([mid, -1])),
+        ledge: lay.ledge.map((c) => world(turn(local(c)))),
+        patch: lay.patch.map((c) => world(turn(local(c)))),
+      });
+    }
+    if (edgeFaults(a, crossings, world([mid, mid])).length === 0) break;
+  }
   a.chasm = new Set(); a.gravel = new Set();
   for (let px = 0; px < size; px++) for (let py = 0; py < size; py++) { const [cx, cy] = world([px, py]); floor.delete(key(cx, cy)); a.chasm.add(key(cx, cy)); }
   const lay = (c) => { const k = key(c[0], c[1]); a.chasm.delete(k); a.gravel.add(k); };
-  for (let px = lo; px <= hi; px++) for (let py = lo; py <= hi; py++) lay(world([px, py]));
-  a.path = local.map((c) => world(turn(c)));
-  for (const c of a.path) lay(c);
-  a.pathStart = a.path[0];
-  a.pathDoor = world(turn([mid, -1]));                  // (9.0.5) the rim's cell beside the path's first stone
+  for (const cr of crossings) { for (const c of cr.ledge) lay(c); for (const c of cr.patch) lay(c); }
+  a.crossings = crossings;
   a.buzzer = world([mid, mid]);
-  a.pathSide = side;                                    // 0 north, 1 east, 2 south, 3 west: the side of the rim the path leaves from
+  // (As before 9.1.12, for what reads one path: the first crossing.)
+  a.path = crossings[0].ledge;
+  a.pathStart = a.path[0];
+  a.pathDoor = crossings[0].door;
+  a.pathSide = crossings[0].side;
   return a;
+}
+
+// What is wrong with an Edge area's crossings, by The Edge's own rule (nothing, when carveEdge made them; the
+// tests ask too): each ledge leaves the rim at its door and nowhere else, each of its stones is one straight
+// step from the last, runs straight for two stones at most, and touches, side to side, only the stone
+// before it and the stone after it (the rim before the first, its own open stone after the last); the open
+// stone is three wide and three deep and ends at the buzzer, straight ahead of the last stone.
+export function edgeFaults(a, crossings, buzzer) {
+  const faults = [];
+  const inRim = ([x, y]) => x >= a.x0 && x <= a.x0 + AREA_CELLS - 1 && y >= a.y0 && y <= a.y0 + AREA_CELLS - 1
+    && (x < a.x0 + EDGE_RIM || x > a.x0 + AREA_CELLS - 1 - EDGE_RIM || y < a.y0 + EDGE_RIM || y > a.y0 + AREA_CELLS - 1 - EDGE_RIM);
+  const stone = new Map();     // key -> what it is: ['ledge', crossing, index] or ['patch', crossing]
+  for (const cr of crossings) {
+    cr.ledge.forEach((c, i) => { const k = key(c[0], c[1]); if (stone.has(k)) faults.push(`two stones at ${k}`); stone.set(k, ['ledge', cr.side, i]); });
+    for (const c of cr.patch) { const k = key(c[0], c[1]); if (!stone.has(k)) stone.set(k, ['patch', cr.side]); else if (stone.get(k)[0] === 'ledge') faults.push(`a ledge through open stone at ${k}`); }
+  }
+  for (const cr of crossings) {
+    const L = cr.ledge;
+    if (cr.patch.length !== ED_EXIT_DEPTH * (2 * ED_EXIT_WIDE + 1)) faults.push(`side ${cr.side}: the open stone is not three by three`);
+    const last = L[L.length - 1]; const before = L[L.length - 2];
+    const dir = [last[0] - before[0], last[1] - before[1]];
+    if (last[0] + dir[0] * ED_EXIT_DEPTH !== buzzer[0] || last[1] + dir[1] * ED_EXIT_DEPTH !== buzzer[1]) faults.push(`side ${cr.side}: the buzzer is not straight ahead of the last stone`);
+    if (Math.abs(L[0][0] - cr.door[0]) + Math.abs(L[0][1] - cr.door[1]) !== 1 || !inRim(cr.door)) faults.push(`side ${cr.side}: the ledge does not leave from its door`);
+    let run = 1;
+    L.forEach((c, i) => {
+      if (inRim(c)) faults.push(`side ${cr.side}: a ledge stone on the rim`);
+      const prev = i ? L[i - 1] : cr.door; const next = i < L.length - 1 ? L[i + 1] : [last[0] + dir[0], last[1] + dir[1]];
+      if (Math.abs(c[0] - prev[0]) + Math.abs(c[1] - prev[1]) !== 1) faults.push(`side ${cr.side}: a gap in the ledge at stone ${i}`);
+      if (i >= 2) { const s1 = [c[0] - L[i - 1][0], c[1] - L[i - 1][1]]; const s0 = [L[i - 1][0] - L[i - 2][0], L[i - 1][1] - L[i - 2][1]]; run = s1[0] === s0[0] && s1[1] === s0[1] ? run + 1 : 1; if (run > 2) faults.push(`side ${cr.side}: more than two stones straight at stone ${i}`); }
+      for (const [dx, dy] of DIRS) {
+        const n = [c[0] + dx, c[1] + dy];
+        if ((n[0] === prev[0] && n[1] === prev[1]) || (n[0] === next[0] && n[1] === next[1])) continue;
+        if (stone.has(key(n[0], n[1])) || inRim(n)) faults.push(`side ${cr.side}: stone ${i} touches ground that is not the ledge's next or last stone`);
+      }
+    });
+  }
+  return faults;
 }
 
 // Every floor cell reachable from every other. Where not, a wall cell that

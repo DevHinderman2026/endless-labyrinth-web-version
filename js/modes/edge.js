@@ -58,35 +58,28 @@ import { aliasRecording, addMade } from './events/sounds.js';
 import { AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
 import { AB_BACKGROUND, STATE as AB_STATE } from './abyss.js';
 import { MU_BUZZER, MU_BUZZ_GAP, MU_BUZZ_LEN, MU_STEPS } from './museum.js';
-import { wrapAngle, QUARTER, COMPASS_DIRS } from '../turning.js';
+import { COMPASS_DIRS } from '../turning.js';
+// (9.1.12) The Edge's own rules, which Ultimate Mode's Edge area plays by as well: how a crossing is laid
+// out, and where the glass and the kicked stone are heard (js/modes/edge-rules.js).
+import { ED_PLATFORM, ED_DRIFT, ED_RUN, ED_EXIT_DEPTH, ED_EXIT_WIDE, ED_THROW_GAP, ED_DROP_DELAY, ED_DROP_LEVEL, ED_BUZZ_GAIN, ED_BUZZ_FLOOR, ED_BUZZ_RANGE,
+  mainOf, turnCell, layCrossing as layByRule, glassSpots, kickSpot } from './edge-rules.js';
+
+export { ED_PLATFORM, ED_DRIFT, ED_RUN, ED_EXIT_DEPTH, ED_EXIT_WIDE, ED_THROW_GAP, ED_DROP_DELAY, ED_DROP_LEVEL, ED_BUZZ_GAIN, ED_BUZZ_FLOOR, ED_BUZZ_RANGE, mainOf, turnCell };
 
 export const STATE = 'edge';
 export const BOARD = 'edge';
 
 // ------------------------------------------------------------------ constants
 export const ED_STEP = 3.0;                     // one step (one stone), in the game's units
-export const ED_PLATFORM = 2;                   // the starting square: this many stones each way from its middle (five across)
 // The bends in a crossing: six in the first, two more each crossing, at most thirty.
 export const ED_BENDS = [6, 2, 30];
 // In Chaos: six the first time in a run, two more each time, at most twelve (8.0.3; was
 // five, one more each time: a crossing now always has an even number of bends, so its
 // last stretch, and the exit, are straight ahead).
 export const ED_CHAOS_BENDS = [6, 2, 12];
-// (8.0.3, Russell, 25 November 2026: on crossing 2 the way toward the buzzer kept being
-// edge, and he could not find a way round. The path could wander off sideways and even
-// back, away from the buzzer.) Now it only ever goes forward or sideways, never back:
-// forward, then a jog of one or two steps left or right, then forward again, so the
-// buzzer is always somewhere ahead, and at every bend after going forward one of the two
-// sides leads on; after going sideways, the way on is always forward. Nor does it drift
-// more than this many steps to either side of where it began.
-export const ED_DRIFT = 4;
-export const ED_RUN = [1, 2];                   // stones straight between two bends (never more than two)
-export const ED_EXIT_DEPTH = 3;                 // the open stone at the far side: this many steps deep ...
-export const ED_EXIT_WIDE = 1;                  // ... and this many stones to each side of the ledge (three across)
+// (ED_DRIFT, ED_RUN, ED_EXIT_DEPTH, ED_EXIT_WIDE and ED_PLATFORM: js/modes/edge-rules.js, since 9.1.12.)
 export const ED_KICK_CHANCE = 1.0;              // a step to the edge kicks a stone off it: every time (8.0.2; was 0.5)
-export const ED_THROW_GAP = 0.3;                // seconds between two throws, at least
-export const ED_DROP_DELAY = [1.8, 2.4];        // seconds before glass that went over the edge breaks far below
-export const ED_DROP_LEVEL = 0.18;              // how loud that is: far below
+// (ED_THROW_GAP, ED_DROP_DELAY, ED_DROP_LEVEL and the buzzer's ED_BUZZ_GAIN, ED_BUZZ_FLOOR, ED_BUZZ_RANGE: edge-rules.js too.)
 // (8.1.0: the new scream, Russell, 26 November 2026.) In The Edge: its first eight seconds,
 // fading away as you fall, then the run ends. In Chaos: all of it, landing included.
 export const ED_FALL_TIME = 8.0;                // seconds of falling (the scream) before the run ends (8.0.0 to 8.0.4: 2.6)
@@ -135,10 +128,6 @@ export const ED_CREDIT_FLOOR = 0.15;          // heard, faintly, from anywhere o
 export const ED_CHAOS_DONE_TIME = 15;            // (8.4.32: halved; 30)
 export const ED_CHAOS_DONE_AFTER_FALL = 30;      // (8.4.32: halved; 60)
 export const ED_CHAOS_FALL_TIME = 75;
-// The buzzer: as loud as The Museum's door, heard from anywhere on the crossing.
-export const ED_BUZZ_GAIN = 1.0;
-export const ED_BUZZ_FLOOR = 0.3;
-export const ED_BUZZ_RANGE = 90.0;
 // Chaos (Russell, 25 November 2026; 8.1.0, 26 November 2026).
 export const ED_CHAOS_FALL_HEALTH = 35;         // a fall's cost in health (and ED_CHAOS_FALL_TIME)
 export const ED_BELOW_QUOTA = [3, 1, 15];       // cases to smash below: in the run's first Edge level, more each Edge level, at most (8.1.2: 15)
@@ -183,14 +172,6 @@ const choice = (arr) => arr[Math.floor(rand() * arr.length)];
 const plural = (n, word, many = word + 's') => (n === 1 ? word : many);
 const key = (x, y) => `${x},${y}`;
 
-// The main direction nearest a facing: 0 north, 1 east, 2 south, 3 west.
-export function mainOf(face) { return Math.round(wrapAngle(face) / QUARTER) % 4; }
-// A stone of the plan (forward = north), turned k quarter turns clockwise.
-export function turnCell([x, y], k) {
-  let p = [x, y];
-  for (let i = 0; i < ((k % 4) + 4) % 4; i++) p = [-p[1], p[0]];
-  return p;
-}
 // The recordings of a crossing (held in memory while it lasts).
 export const ED_RECORDINGS = [ED_GLASS_STONE, ED_GLASS_WHOOSH, ED_GLASS_BELOW, ED_KICK, ED_FALL, ED_SCREAM, ED_FALL_WHOLE, ED_SCREAM_WHOLE, ED_LAND];
 // The cases to smash on the abyss's floor after a Chaos fall in the run's nth Edge level
@@ -202,78 +183,9 @@ export function bendsFor(crossing, table = ED_BENDS) {
 }
 
 // ------------------------------------------------------------------ the crossing
-// A crossing laid out, facing north from the middle of the starting square:
-//   { stones: Set of 'x,y', exit: [x, y], ledge: [[x, y]...], platform: [[x, y]...] }
-// The ledge leaves from the middle of the square's north side; it runs ED_RUN stones
-// at a time between quarter-turn bends, never beside itself (a stone of the ledge
-// touches, side to side, only the stones before and after it), and ends in a patch
-// of open stone ED_EXIT_DEPTH deep and three across with the exit at its far end.
-export function layCrossing(bends) {
-  bends += bends % 2;      // (even: the last stretch, and the exit, straight ahead)
-  const P = ED_PLATFORM;
-  const platform = [];
-  for (let x = -P; x <= P; x++) for (let y = -P; y <= P; y++) platform.push([x, y]);
-  for (let attempt = 0; attempt < 400; attempt++) {
-    const stones = new Set(platform.map(([x, y]) => key(x, y)));
-    const ledge = [];
-    let pos = [0, -P]; let dir = [0, -1];
-    // Free: not a stone yet, and touching (side to side) no stone but the one it comes from.
-    const free = (c, from) => {
-      if (stones.has(key(c[0], c[1]))) return false;
-      for (const [dx, dy] of COMPASS_DIRS) {
-        const n = [c[0] + dx, c[1] + dy];
-        if (n[0] === from[0] && n[1] === from[1]) continue;
-        if (stones.has(key(n[0], n[1]))) return false;
-      }
-      return true;
-    };
-    let ok = true;
-    for (let b = 0; b <= bends && ok; b++) {
-      const len = randint(ED_RUN[0], ED_RUN[1]);
-      for (let i = 0; i < len; i++) {
-        const next = [pos[0] + dir[0], pos[1] + dir[1]];
-        if (!free(next, pos)) { ok = false; break; }
-        stones.add(key(next[0], next[1])); ledge.push(next); pos = next;
-      }
-      if (!ok || b === bends) break;
-      // After going sideways: forward again. After going forward: a jog left or right,
-      // whichever the next stone can go (both: either), never further than ED_DRIFT out.
-      if (dir[0] !== 0) { dir = [0, -1]; continue; }
-      const sides = [[-1, 0], [1, 0]].filter((d) => Math.abs(pos[0] + d[0] * ED_RUN[1]) <= ED_DRIFT || Math.abs(pos[0] + d[0]) < Math.abs(pos[0]));
-      const can = sides.filter((d) => free([pos[0] + d[0], pos[1] + d[1]], pos));
-      if (!can.length) { ok = false; break; }
-      dir = choice(can);
-    }
-    if (!ok) continue;
-    // The open stone at the far side, straight on from the last stone of the ledge.
-    const side = [-dir[1], dir[0]];
-    const patch = [];
-    for (let d = 1; d <= ED_EXIT_DEPTH; d++) {
-      for (let s = -ED_EXIT_WIDE; s <= ED_EXIT_WIDE; s++) patch.push([pos[0] + dir[0] * d + side[0] * s, pos[1] + dir[1] * d + side[1] * s]);
-    }
-    const patchKeys = new Set(patch.map(([x, y]) => key(x, y)));
-    const clash = patch.some(([x, y]) => {
-      if (stones.has(key(x, y))) return true;
-      for (const [dx, dy] of COMPASS_DIRS) {
-        const n = key(x + dx, y + dy);
-        if (patchKeys.has(n) || n === key(pos[0], pos[1])) continue;
-        if (stones.has(n)) return true;
-      }
-      return false;
-    });
-    if (clash) continue;
-    for (const [x, y] of patch) stones.add(key(x, y));
-    const exit = [pos[0] + dir[0] * ED_EXIT_DEPTH, pos[1] + dir[1] * ED_EXIT_DEPTH];
-    return { stones, exit, ledge, platform, patch };
-  }
-  // (Never in practice: a straight ledge always fits.)
-  const stones = new Set(platform.map(([x, y]) => key(x, y)));
-  const ledge = [];
-  for (let i = 1; i <= 4; i++) { ledge.push([0, -P - i]); stones.add(key(0, -P - i)); }
-  const patch = [];
-  for (let d = 1; d <= ED_EXIT_DEPTH; d++) for (let s = -1; s <= 1; s++) { patch.push([s, -P - 4 - d]); stones.add(key(s, -P - 4 - d)); }
-  return { stones, exit: [0, -P - 4 - ED_EXIT_DEPTH], ledge, platform, patch };
-}
+// A crossing laid out (js/modes/edge-rules.js layCrossing, which Ultimate Mode's Edge area uses too), with
+// this mode's own random numbers, which the Daily Challenge can seed.
+export function layCrossing(bends) { return layByRule(bends, rand); }
 
 // ------------------------------------------------------------------ the game's own sounds
 // The kicked stone, until its recording is in the game: a few knocks of stone on stone,
@@ -424,8 +336,7 @@ const mixin = {
     // (8.0.2, Russell, 25 November 2026: the glass is always heard straight in front of you,
     // never off to the right or left, even when you face a little off a main direction.
     // Where it lands, safe or not, is still the step in the nearest main direction.)
-    const f = this._forward();
-    const pos = [this.playerPos[0] + f[0] * ED_STEP, this.playerPos[1] + f[1] * ED_STEP];
+    const { at: pos, below } = glassSpots(this.playerPos, this._forward(), ED_STEP);
     if (this._edStone(cell)) {
       const n = this._edName(ED_GLASS_STONE);
       if (n) this.audio.play(n, { at: pos, volume: 0.9, keep: true });
@@ -434,7 +345,7 @@ const mixin = {
     const w = this._edName(ED_GLASS_WHOOSH);
     if (w) this.audio.play(w, { at: pos, volume: 0.9, keep: true });
     // (Further out, and far below: it is heard away ahead of you, faint.)
-    ed.drops.push({ t: uniform(...ED_DROP_DELAY), pos: [pos[0] + f[0] * ED_STEP * 2, pos[1] + f[1] * ED_STEP * 2] });
+    ed.drops.push({ t: uniform(...ED_DROP_DELAY), pos: below });
   },
 
   _edUpdateDrops(dt) {
@@ -465,20 +376,25 @@ const mixin = {
     if (bank.length) this.audio.play(choice(bank));
     if (ed.credit && to[0] === ed.credit.cell[0] && to[1] === ed.credit.cell[1]) this._edTakeCredit();
     if (to[0] === ed.exit[0] && to[1] === ed.exit[1]) { this._edCrossed(); return; }
-    this._edMaybeKick(d);
+    this._edMaybeKick(d, g !== 'up');
   },
 
   // At an edge straight ahead, a stone is kicked off it: you hear it go, and tumble away.
   // Every time you step to an edge (8.0.2). (ed.loose can still mark a spot, by hand, as
   // giving no warning: false.)
-  _edMaybeKick(d) {
+  // (9.1.12, Russell, 15 December 2026: "When you kick pebbles over the edge, they should always sound in front
+  // of you because that's the whole point.") It is heard one step straight ahead of the way you walked, as the
+  // glass is (edge-rules.js kickSpot): in front of you when you walked forward, even turned a little off a main
+  // direction; behind you only when you backed up (`back`) to an edge behind you. Until 9.1.12 it was played in
+  // the middle of the next square in the main direction, up to 45 degrees to one side when you were turned.
+  _edMaybeKick(d, back = false) {
     const ed = this.ed;
     const ahead = [ed.cell[0] + d[0], ed.cell[1] + d[1]];
     if (this._edStone(ahead)) return;
     const k = `${key(ed.cell[0], ed.cell[1])}>${d[0]},${d[1]}`;
     if (ed.loose.has(k) ? !ed.loose.get(k) : rand() >= ED_KICK_CHANCE) return;
     const n = this._edName(ED_KICK);
-    if (n) this.audio.play(n, { at: this._edPos(ahead), volume: 0.9, keep: true });
+    if (n) this.audio.play(n, { at: kickSpot(this.playerPos, this._forward(), ED_STEP, back), volume: 0.9, keep: true });
   },
 
   // Off the edge: you fall, screaming. In The Edge, the run is over once the scream
@@ -709,7 +625,7 @@ const HELP_SECTIONS = [
     { title: 'The Edge', sound: null, desc: 'The Edge is a mode of its own inside The Abyss, new in 8.0.0: choose The Abyss on the main menu, then The Edge. Inspired by the abyss level of Papa Sangre II, you cross the abyss on a narrow path of gravel, one step wide, with only the wind of the abyss around you. There are no creatures at all: the only danger is the edge. The way across is marked by the buzzer of The Museum\'s door, which you hear from the start. Reach it, and you are across. You have five minutes for the whole run, and time credits on some crossings add to it. You turn and walk as in every walking mode (see General Turning). Double tap for the crossing you are on, the crossings you have finished, the clock, and the way you are facing.' },
     { title: 'The Edge Throwing Glass', sound: null, desc: 'You cannot see the edge, so you throw glass, and you have as much of it as you like. Tap with two fingers, or press the spacebar, and a piece of glass lands one step ahead of you, the way you face. If it lands on the gravel with a clink, like a cup set down, that step is safe. The glass is always heard straight in front of you, never to one side. If it whooshes away into the dark, and a moment later breaks far below, that is the edge: do not step there. Turn and throw again until you find the way on. A throw always goes in the main direction, north, east, south or west, nearest the way you face, and so does every step, so being turned a little off never takes you over the side.' },
     { title: 'The Edge The Ledge', sound: null, desc: 'You always begin in the middle of a small square of gravel, five steps across, so you are two steps from the edge on every side: walk about, get your bearings and throw some glass before you set out. The ledge leaves from the middle of the side ahead of you. It runs straight for one or two steps, never more, then bends a quarter turn to the left or the right: three flicks, and the ticks for north, east, south and west help you count. It only ever goes forward or sideways, never back, so the buzzer is always somewhere ahead of where you started: after a stretch forward, the way on is to your left or your right; after a stretch sideways, the way on is forward again, toward the buzzer. Near the far side it opens out, three steps wide and three deep, and the buzzer is at its far end, so you can walk straight in.' },
-    { title: 'The Edge Loose Stones', sound: null, desc: 'Every time a step brings you to the edge, with the edge straight ahead of you, your foot kicks a stone off it, and you hear it tumble away: do not step forward again. Turn, throw glass, and find the way on. The warning comes only for the edge straight ahead, the way you walked; the edge beside you is found with the glass.' },
+    { title: 'The Edge Loose Stones', sound: null, desc: 'Every time a step brings you to the edge, with the edge straight ahead of you, your foot kicks a stone off it, and you hear it tumble away: do not step forward again. Since 9.1.12 you always hear it straight in front of you, as you hear the glass, even when you are turned a little off north, east, south or west; if you back up to an edge behind you, you hear it go behind you. Turn, throw glass, and find the way on. The warning comes only for the edge straight ahead, the way you walked; the edge beside you is found with the glass.' },
     { title: 'The Edge Clock, Falling and Score', sound: null, desc: 'You have five minutes for the whole run: finish as many crossings as you can before the clock runs out. On about half the crossings a time credit lies on a stone of the path, marked by the spinning credit beacon, higher and faster the more it is worth: 20 seconds most often, 30 sometimes, and 40 rarely. Step onto its stone to take it, and the coins tell you which you got. The clock stops while you fall, and for the moment between one crossing and the next. Step off the path and you fall, screaming, and the run is over at once: there are no lives. Each crossing you finish counts: the next one begins a moment after the buzzer, on a new path with two more bends than the last, up to thirty. Your score is the number of crossings you finish, and The Edge has its own high score board.' },
     { title: 'The Edge in Chaos Mode', sound: null, desc: 'Chaos Mode has Edge levels too, one crossing to a level: you know one by the gravel underfoot, the wind of the abyss and the buzzer. You begin in the middle of a square of gravel, two steps from the edge on every side, and the path leaves from the side you happen to be facing. A crossing in chaos has six bends the first time in a run, and two more each time after, up to twelve. The chaos clock keeps running while you cross, and reaching the buzzer puts fifteen seconds on it, or thirty if you fell during that crossing. A fall costs 35 health and 75 seconds, a little more than the buzzer can give back, and it is a long one: you fall the whole way, screaming, and land with a heavy thud on the broken glass floor of the abyss below. The first lightning strike comes a moment after you land. There The Abyss\'s own rules hold (see The Abyss): listen for the lightning, as for five seconds after a strike your steps are not heard; the creatures hunt by sound; the glass cases hum, and the nearest one knocks. You must smash a number of cases before you can leave: three in your first Edge level of a run, one more for each Edge level after, up to fifteen, and every fall in the same level asks the same, so a fall late in a run costs you far more time than one early on. Smashing a case says nothing; a double tap tells you how many you have smashed and how many you need. They give no time, and the chaos clock keeps running while you are down there. A creature that catches you costs 25 health and 10 seconds. When the last case breaks, the creatures and the lightning go, and an elevator calls you, with its hum and a single note, as on an island\'s seabed. Walk into it: the ride up stops the clock, and it carries you back onto the spot you fell from, and the crossing goes on, the buzzer still ahead. Climbing out gives no time: only reaching the buzzer does. If a fall, or anything below, leaves you with no health, or the chaos clock with no time, the run is over. Double tap for your health, the clock and the points; below, for the cases smashed and wanted first.' },
   ]],

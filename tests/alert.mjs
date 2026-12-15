@@ -32,7 +32,7 @@ async function open(path, release, { github = true } = {}) {
       liveAlerts: document.querySelectorAll('[role="alert"]').length, tag: a.tagName,
       id: a.id, text: a.textContent.trim(),
       // The first thing a screen reader meets (the empty live region before it is never reached).
-      first: [...document.body.children].find((c) => c.id !== 'site-announcer' && c.id !== 'scores-reset-alert') === a,
+      first: [...document.body.children].find((c) => c.id !== 'site-announcer' && c.id !== 'scores-reset-alert' && c.id !== 'daily-twists-alert') === a,
       link: a.querySelector('a') ? a.querySelector('a').getAttribute('href') : null,
       buttons: a.querySelectorAll('button').length,
     };
@@ -195,6 +195,40 @@ for (const path of ['/about.html', '/play.html', '/help.html', '/events.html']) 
   const after = await at(RESET + 6 * 3600 * 1000 + 60000);
   const before = await at(RESET - 60000);
   check(!after.shown && !before.shown, 'it is gone six hours after the reset, and was not there before it');
+}
+
+// ------------------------------------------------------------------ the Daily Challenge's twists removed (web 9.1.12)
+{
+  const FROM = Date.UTC(2026, 11, 15, 13, 6, 0); const UNTIL = Date.UTC(2026, 11, 17, 5, 0, 0);
+  const freshThen = { ...fresh, published_at: new Date(FROM - 1 * day).toISOString() };
+  const at = async (ms) => {
+    const page = await browser.newPage();
+    await page.route('https://api.github.com/**', (route) => route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(freshThen) }));
+    await page.route('**/packs/manifest.json', async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, headers: { ...res.headers(), date: new Date(ms).toUTCString() } });
+    });
+    await page.goto(base + '/index.html');
+    await page.waitForTimeout(1200);
+    const r = await page.evaluate(() => {
+      const kids = [...document.body.children].filter((c) => c.id !== 'site-announcer');
+      const s = document.getElementById('daily-twists-alert');
+      const link = s && s.querySelector('a');
+      return { shown: !!s, first: kids[0] === s, windowsNext: !!s && !!s.nextElementSibling && /windows/.test(s.nextElementSibling.id),
+        role: s && s.getAttribute('role'), label: s && s.getAttribute('aria-label'), text: s ? s.textContent : '', link: link ? [link.getAttribute('href'), link.textContent] : null, live: s && s.getAttribute('aria-live') };
+    });
+    await page.close();
+    return r;
+  };
+  const during = await at(FROM + 2 * 3600 * 1000);
+  check(during.shown && during.first && during.windowsNext && during.role === 'region' && during.label === 'Alert' && !during.live
+    && /^Daily Challenge: twists have been removed from the Daily Challenge altogether\./.test(during.text) && /No Report/.test(during.text) && /every try, medal and leaderboard score of that day/.test(during.text)
+    && during.link && during.link[0] === 'daily.html' && during.link[1] === 'The Daily Challenge page',
+    '(9.1.12) after the Daily Challenge\'s twists were removed, the home page says so in the first region on the page, named Alert, with a link to the Daily Challenge page and the Windows alert right below it: ' + JSON.stringify(during));
+  const nextDay = await at(Date.UTC(2026, 11, 16, 20, 0, 0));
+  const after = await at(UNTIL + 60000);
+  const before = await at(FROM - 60000);
+  check(nextDay.shown && !after.shown && !before.shown, 'it is still there the next day, gone at midnight Eastern at the end of 16 December, and was not there before the change');
 }
 
 await browser.close();

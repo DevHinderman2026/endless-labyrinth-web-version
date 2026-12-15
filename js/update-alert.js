@@ -208,9 +208,38 @@ export function buildScoresAlert(a = SCORES_ALERT) {
   ]);
 }
 
-// A Windows alert goes just below the high scores alert, if that is showing.
+// ------------------------------------------------------------------ the Daily Challenge's twists removed (web 9.1.12)
+// Russell, 15 December 2026: "remove the daily twists from the challenges altogether and post a new developer
+// announcement in the chat as well as an alert on the homepage of the actual site". The day's twist, No Report,
+// was not valid; twists are gone from the Daily Challenge (9.1.11), and that day's tries, medals and board were
+// cleared for everyone. The home page says so in a region named Alert, at the very top, from the moment of the
+// reset until the end of the next day in Eastern time, judged by internet time, and then it goes by itself. A
+// plain region, as the high scores alert was: not spoken over the screen reader.
+export const DAILY_ALERT = {
+  from: Date.UTC(2026, 11, 15, 13, 6, 0) / 1000,      // 8:06 AM Eastern, 15 December 2026: when the day began again
+  until: Date.UTC(2026, 11, 17, 5, 0, 0) / 1000,      // midnight Eastern at the end of 16 December
+  heading: 'Daily Challenge: ',
+  text: 'twists have been removed from the Daily Challenge altogether. The twist on Tuesday, 15 December, was No Report, '
+    + 'which made the double tap report and the clock key silent, and it was not valid for that challenge. From now on '
+    + 'every day is its task, its clock and its medals, and nothing more. The challenge of 15 December began again for '
+    + 'everyone: every try, medal and leaderboard score of that day from before the change was cleared, so everyone got '
+    + 'fresh tries and a fresh board. Streaks from earlier days were kept. ',
+  link: ['daily.html', 'The Daily Challenge page'],
+};
+
+export function dailyAlertDue(now, a = DAILY_ALERT) {
+  return now !== null && now >= a.from && now < a.until;
+}
+
+export function buildDailyAlert(a = DAILY_ALERT) {
+  return el('section', { role: 'region', 'aria-label': 'Alert', class: 'site-alert', id: 'daily-twists-alert' }, [
+    el('p', {}, [el('strong', { text: a.heading }), a.text, el('a', { href: a.link[0], text: a.link[1] }), '.']),
+  ]);
+}
+
+// A Windows alert goes just below the high scores alert or the Daily Challenge's, if one is showing.
 function placeAlert(alert) {
-  const first = document.getElementById('scores-reset-alert');
+  const first = document.getElementById('scores-reset-alert') || document.getElementById('daily-twists-alert');
   if (first) { first.after(alert); return; }
   const header = document.querySelector('header.site');
   if (header) header.before(alert); else document.body.prepend(alert);
@@ -221,6 +250,11 @@ export async function showUpdateAlert() {
   if (scoresAlertDue(now)) {
     const header = document.querySelector('header.site');
     if (header) header.before(buildScoresAlert()); else document.body.prepend(buildScoresAlert());
+  }
+  // (9.1.12) The Daily Challenge's twists removed: the first thing on the page, while it is due.
+  if (dailyAlertDue(now)) {
+    const header = document.querySelector('header.site');
+    if (header) header.before(buildDailyAlert()); else document.body.prepend(buildDailyAlert());
   }
   const special = RELEASE_ALERT;
   // The release's own alert: only once GitHub says that very release is out, for its

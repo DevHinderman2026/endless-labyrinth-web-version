@@ -58,6 +58,28 @@ export function keepWords(ms) {
 // An announcement's link: one of the website's own pages, or an address beginning https://.
 export function linkOk(url) { return /^https:\/\/[^\s<>"']+$/.test(url) || /^[a-z0-9-]+\.html(#[A-Za-z0-9-]+)?$/.test(url); }
 
+// (9.1.12, Russell, 15 December 2026: "post a new developer announcement in the chat".) An announcement the
+// developer asks to be posted with a release, when he is not at his computer to post it with his passphrase:
+// its words are part of the program, and the room posts it itself, once, the first time it is read from its
+// `from` on. After that it is an announcement like any other: he can edit it, pin it, move it or remove it with
+// his tools, and one he removed is never posted again (the room remembers by its key). One whose end had
+// already come when the room first looked is never posted. Nothing here needs, or holds, the passphrase.
+export const RELEASE_POSTS = [
+  {
+    key: 'no-twists-2026-12-15',
+    from: Date.UTC(2026, 11, 15, 13, 6, 0),        // 8:06 AM Eastern, 15 December 2026: when the day began again
+    ends: Date.UTC(2026, 11, 22, 5, 0, 0),         // gone by itself at midnight Eastern, a week on
+    head: 'Daily Challenge: twists removed, and 15 December starts afresh',
+    text: 'Twists have been removed from the Daily Challenge altogether. The twist on Tuesday, 15 December, was No Report, '
+      + 'which made the double tap report and the clock key silent, and it was not valid for that challenge. From now on '
+      + 'every day is its task, its clock and its medals, and nothing more: no Short Clock, no No Report and no Tight Medals.\n'
+      + 'The challenge of 15 December began again for everyone: every try, every medal and every leaderboard score of that '
+      + 'day from before the change was cleared, so everyone had fresh tries and a fresh board. Streaks from earlier days '
+      + 'were kept. This is web version 9.1.11.',
+    link: 'daily.html', linkWords: 'The Daily Challenge page',
+  },
+];
+
 const ADJECTIVES = ['Brave', 'Clever', 'Swift', 'Quiet', 'Bright', 'Gentle', 'Bold', 'Calm', 'Merry', 'Lucky', 'Kind', 'Steady', 'Nimble',
   'Sunny', 'Daring', 'Friendly', 'Curious', 'Patient', 'Cheerful', 'Mighty', 'Noble', 'Jolly', 'Keen', 'Wise', 'Eager', 'Hardy', 'Lively',
   'Plucky', 'Sturdy', 'Trusty', 'Witty', 'Zesty', 'Golden', 'Silver', 'Crimson', 'Amber', 'Misty', 'Starry', 'Northern', 'Roaming'];
@@ -169,7 +191,30 @@ export class Room {
     this.announcements = this.sql('SELECT id, t, text, head, link, link_words AS linkWords, pinned, ends, edited FROM announcements ORDER BY pinned DESC, pos DESC, id DESC');
   }
 
+  // (9.1.12) The announcements that come with a release (RELEASE_POSTS): each posted once, by the room itself.
+  _postReleases() {
+    if (this.postsSeen) return;
+    const now = this.now();
+    let waiting = false;
+    for (const p of RELEASE_POSTS) {
+      const k = `post:${p.key}`;
+      if (this.meta[k]) continue;
+      if (now < p.from) { waiting = true; continue; }
+      if (p.ends && now >= p.ends) { this._set(k, 'late'); continue; }
+      if (this.announcements.length >= LIMITS.ANN_MAX) { waiting = true; continue; }
+      const text = String(p.text || '').slice(0, LIMITS.ANN_TEXT_MAX); const head = String(p.head || '').slice(0, LIMITS.ANN_HEAD_MAX);
+      const link = p.link && linkOk(p.link) ? String(p.link).slice(0, LIMITS.LINK_MAX) : ''; const linkWords = link ? String(p.linkWords || '').slice(0, LIMITS.LINK_WORDS_MAX) : '';
+      const top = this.sql('SELECT MAX(pos) AS p FROM announcements')[0].p || 0;
+      this.sql('INSERT INTO announcements (t, text, head, link, link_words, pinned, pos, ends) VALUES (?, ?, ?, ?, ?, 0, ?, ?)', now, text, head, link, linkWords, top + 1, p.ends || 0);
+      this._set(k, String(now));
+      this._loadAnnouncements();
+      this._bump();
+    }
+    if (!waiting) this.postsSeen = true;
+  }
+
   _news() {
+    this._postReleases();
     if (this.announcements.some((a) => a.ends && a.ends <= this.now())) { this._loadAnnouncements(); this._bump(); }
     return this.announcements;
   }

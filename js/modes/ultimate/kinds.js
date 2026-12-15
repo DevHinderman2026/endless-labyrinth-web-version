@@ -24,7 +24,9 @@ export const OLD_KINDS = ['labyrinth', 'island', 'tower', 'battle', 'event'];
 export const NEW_KINDS = ['road', 'cave', 'abyss', 'edge', 'museum', 'park', 'cursed', 'toys', 'voice'];
 export const KINDS = [...OLD_KINDS, ...NEW_KINDS];
 export const FIGHTING = ['battle', 'island', 'tower', 'cursed'];
-export const WALLED = ['labyrinth', 'cursed', 'abyss', 'museum', 'voice', 'toys'];
+// (9.1.12: the Edge too, so that its doorways, in the middle of their sides, are the only ways in: see
+// ultimate/world.js carveEdge.)
+export const WALLED = ['labyrinth', 'cursed', 'abyss', 'museum', 'voice', 'toys', 'edge'];
 export const NEVER_NEIGHBOURS = [['toys', 'battle'], ['cursed', 'abyss']];
 export const AREAS_ULTIMATE = [8, 12];
 export const AREAS_CHAOS = [3, 4];

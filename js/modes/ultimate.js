@@ -3436,7 +3436,8 @@ const mixin = {
     // cell beside its first stone, in the middle of one side, as in The Edge itself.
     if (!u.lowWarned && u.area && u.area.kind === 'edge' && u.place === 'world' && !u.sub && u.area.pathDoor && AREAS.edge.finished && !AREAS.edge.finished(this, u.area)) {
       const [cx, cy] = cellOf(this.playerPos);
-      if (!u.area.gravel.has(`${cx},${cy}`)) return { name: 'the start of the path', isGoal: null, goalCell: [...u.area.pathDoor] };
+      // (9.1.12: the nearest of its four paths, one from the middle of each side.)
+      if (!u.area.gravel.has(`${cx},${cy}`)) return { name: 'the start of the path', isGoal: null, goalCell: [...AREAS.edge.startDoor(u.area, this.playerPos)] };
     }
     if (!u.lowWarned) {
       const n = this._uaNearestUnfinished();

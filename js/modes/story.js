@@ -33,6 +33,7 @@ import { makeSounds as makeUltimateSounds, compassName, COMPASS_BEEP_EVERY, COMP
 import { TM_AMBIENCE, TM_BEACON, TM_OPEN, TM_WRONG, TM_VANISH, TM_AIM_DEG, TM_ENEMY_DIST, TM_TURN_GAP, TM_ROUND_PAUSE, TM_BOX_REACH, TM_ENEMY_SOUNDS, slotPos } from './toymemory.js';
 import { VC_AIR, VC_LAVA, VC_TICK, VC_TOCK, VC_ROCK, VC_POP, VC_LAND, VC_ACCEL, VC_COAST, VC_ENGINE_BANDS, VC_ENGINE_BLEND, VC_ENGINE_LEVEL, VC_TICK_EVERY, VC_LAND_AT, VC_AIR_LEVEL, lavaLevel } from './volcanic.js';
 import { ED_STEPS, ED_GLASS_STONE, ED_GLASS_WHOOSH, ED_GLASS_BELOW, ED_KICK, ED_DROP_DELAY, ED_DROP_LEVEL, ED_THROW_GAP, ED_BACKGROUND, ED_BUZZ_GAIN, ED_BUZZ_RANGE, ED_BUZZ_FLOOR, mainOf } from './edge.js';
+import { glassSpots, kickSpot } from './edge-rules.js';
 import { MU_BUZZER, MU_BUZZ_GAP, MU_BUZZ_LEN } from './museum.js';
 import { CP_CRACKLE, CP_AIM, makeCursedSounds } from './cursedpark.js';
 import { COMPASS_DIRS, wrapAngle } from '../turning.js';
@@ -803,8 +804,7 @@ const mixin = {
     room.throwT = ED_THROW_GAP;
     const d = COMPASS_DIRS[mainOf(this.tn ? this.tn.face : 0)];
     const cell = [this.playerPos[0] + d[0] * SM_STEP, this.playerPos[1] + d[1] * SM_STEP];
-    const f = this._forward();
-    const pos = [this.playerPos[0] + f[0] * SM_STEP, this.playerPos[1] + f[1] * SM_STEP];
+    const { at: pos, below } = glassSpots(this.playerPos, this._forward(), SM_STEP);     // (9.1.12: the Edge's one rule, edge-rules.js)
     room.throws = (room.throws || 0) + 1;
     if (room.ok(cell)) {
       const n = this._edName(ED_GLASS_STONE);
@@ -813,7 +813,7 @@ const mixin = {
     }
     const w = this._edName(ED_GLASS_WHOOSH);
     if (w) this.audio.play(w, { at: pos, volume: 0.9, keep: true });
-    room.drops.push({ t: uniform(...ED_DROP_DELAY), pos: [pos[0] + f[0] * SM_STEP * 2, pos[1] + f[1] * SM_STEP * 2] });
+    room.drops.push({ t: uniform(...ED_DROP_DELAY), pos: below });
   },
 
   // ---------------------------------------------------------------- the frame
@@ -878,8 +878,9 @@ const mixin = {
         const d = g === 'up' ? m : [-m[0], -m[1]];
         const to = [from[0] + d[0] * SM_STEP, from[1] + d[1] * SM_STEP];
         if (!room.ok(to)) {
+          // (9.1.12) Heard straight ahead of the way you walked, as in The Edge (edge-rules.js kickSpot).
           const k = this._edName(ED_KICK);
-          if (k) this.audio.play(k, { at: to, volume: 0.9, keep: true });
+          if (k) this.audio.play(k, { at: kickSpot(from, f, SM_STEP, g !== 'up'), volume: 0.9, keep: true });
           room.kicks = (room.kicks || 0) + 1;
           return;
         }

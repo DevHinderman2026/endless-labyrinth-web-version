@@ -24,8 +24,25 @@
 // one or two steps, then bends a quarter turn (ultimate/world.js carveEdge).
 // The abyss below is The Abyss's own floor (areas/creatures.js); its cases score as an
 // abyss area's do.
+//
+// (9.1.12, Russell, 15 December 2026: "The same logic, and I mean the exact same logic used when you're
+// walking on the edge, needs to apply to ultimate mode", in Chaos's worlds too.) Everything here that The
+// Edge has a rule for now uses that rule itself (js/modes/edge-rules.js), not a copy of it:
+// - each crossing is laid out by The Edge's own layCrossing (ultimate/world.js carveEdge), one from the
+//   middle of every side of the rim to the buzzer; the area is walled, and its doorways are in the middle
+//   of their sides, so the ledge begins straight ahead of the doorway you come in by, as in The Edge "the
+//   ledge leaves from the middle of the side ahead of you";
+// - you always stand on the middle of your stone, as in The Edge (until now you stood wherever you had
+//   walked in, anywhere in your square, and everything was heard that much to one side);
+// - coming in through a doorway you stand on its middle line, as The Edge begins you in the middle of its
+//   starting square: straight on is the ledge;
+// - the kicked stone is heard straight ahead of the way you walked (kickSpot), the glass straight ahead of
+//   you and its breaking below further out, straight ahead (glassSpots);
+// - a step back to an edge behind you kicks a stone too, behind you, as in The Edge (until now only a step
+//   forward warned).
 
-import { CELL, key, cellOf, posOf, EDGE_RIM, AREA_CELLS } from '../world.js';
+import { CELL, key, cellOf, posOf, EDGE_RIM, AREA_CELLS, EDGE_DOOR_CELLS } from '../world.js';
+import { mainDir, glassSpots, kickSpot, ED_THROW_GAP, ED_DROP_DELAY, ED_DROP_LEVEL, ED_BUZZ_GAIN, ED_BUZZ_RANGE, ED_BUZZ_FLOOR } from '../../edge-rules.js';
 import { aliasRecording } from '../../events/sounds.js';
 import { walkStep } from '../../../turning.js';
 import { PAY, ARRIVE_SAFE, uniform, choice, dist2, byClimb, plural, firstHad, had } from './common.js';
@@ -42,13 +59,14 @@ export const ED_LAND = 'ed_land';
 export const MU_BUZZER = 'mu_buzzer';
 export const MU_DOOR_OPEN = 'mu_door_open';
 export const MU_DOOR_CLOSE = 'mu_door_close';
-export const EDGE_THROW_GAP = 0.3;
-export const EDGE_DROP_DELAY = [1.8, 2.4];      // seconds before glass that went over the edge breaks far below
-export const EDGE_DROP_LEVEL = 0.18;
-export const EDGE_BUZZ_EVERY = 3.4;             // the Museum's buzzer: two seconds of it, then 1.4 of quiet
-export const EDGE_BUZZ_GAIN = 1.0;
-export const EDGE_BUZZ_RANGE = 90.0;
-export const EDGE_BUZZ_FLOOR = 0.3;
+// (9.1.12: The Edge's own numbers, edge-rules.js, no longer copies of them.)
+export const EDGE_THROW_GAP = ED_THROW_GAP;
+export const EDGE_DROP_DELAY = ED_DROP_DELAY;   // seconds before glass that went over the edge breaks far below
+export const EDGE_DROP_LEVEL = ED_DROP_LEVEL;
+export const EDGE_BUZZ_EVERY = 3.4;             // the Museum's buzzer: two seconds of it, then 1.4 of quiet (as The Edge: MU_BUZZ_GAP + MU_BUZZ_LEN)
+export const EDGE_BUZZ_GAIN = ED_BUZZ_GAIN;
+export const EDGE_BUZZ_RANGE = ED_BUZZ_RANGE;
+export const EDGE_BUZZ_FLOOR = ED_BUZZ_FLOOR;
 export const EDGE_FALL_SECONDS = 5.0;           // tune: the fall, before you land below (Chaos's Edge levels fall for 8.3)
 export const EDGE_BELOW_CASES = 2;
 export const EDGE_BELOW_CREATURES = [1, 4];     // early in a run, and at its peak
@@ -65,8 +83,8 @@ export const EDGE_DOORS_SHUT = 0.34;             // the ride's stages, as fracti
 export const EDGE_DOORS_OPEN = 0.67;
 export const EDGE_CHIME_LEAD = 0.5;              // the arrival chime, this long before the doors open
 export const EDGE_WIND_BELOW = 0.6;
-const MAIN = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // north, east, south, west
-const mainOf = (face) => MAIN[((Math.round(face / (Math.PI / 2)) % 4) + 4) % 4];
+const OUT = [[0, -1], [1, 0], [0, 1], [-1, 0]];    // north, east, south, west: from a crossing's first stone out to the rim, by its side
+const mainOf = (face) => mainDir(face);            // the main direction nearest a facing, as a step (The Edge's own: edge-rules.js)
 
 export default {
   kind: 'edge',
@@ -92,13 +110,31 @@ export default {
   // (9.1.4) Off the edge: no footstep, only the fall (ultimate.js _utStep).
   silentStep(g, a) { const [cx, cy] = cellOf(g.playerPos); return a.chasm.has(key(cx, cy)); },
 
-  stepped(g, a, from) {
+  // (9.1.12) Coming in on foot through a doorway (they are in the middle of their sides, three cells wide):
+  // you stand on the doorway's middle line, as The Edge begins you in the middle of its starting square, so
+  // the ledge, which leaves the rim from the middle of that side, is straight on. (At most one step to the
+  // side, in the doorway itself.)
+  entered(g, a, was) {
+    if (!was || !a.crossings) return;
+    const [cx, cy] = cellOf(g.playerPos);
+    const mx = a.x0 + (AREA_CELLS - 1) / 2; const my = a.y0 + (AREA_CELLS - 1) / 2;
+    const half = Math.floor(EDGE_DOOR_CELLS / 2);
+    if ((cy === a.y0 || cy === a.y1 + 1) && Math.abs(cx - mx) <= half) g.playerPos = posOf(mx, cy);
+    else if ((cx === a.x0 || cx === a.x1 + 1) && Math.abs(cy - my) <= half) g.playerPos = posOf(cx, my);
+  },
+
+  stepped(g, a, from, to, way) {
     const [cx, cy] = cellOf(g.playerPos); const k = key(cx, cy);
+    // (9.1.12) On the middle of your stone, as in The Edge: a step here is stone to stone.
+    g.playerPos = posOf(cx, cy);
     if (a.chasm.has(k)) { this._fall(g, a, from); return; }
     if (cx === a.buzzer[0] && cy === a.buzzer[1]) { this._door(g, a); return; }
-    // Brought to the edge, with the edge straight ahead: a loose stone goes over it.
-    const d = mainOf(g.ut.face);
-    if (a.chasm.has(key(cx + d[0], cy + d[1]))) g._uaShot(ED_KICK, posOf(cx + d[0], cy + d[1]), 0.9, { height: -2 });
+    // Brought to the edge, with the edge straight ahead the way you walked: a loose stone goes over it,
+    // heard straight ahead of the way you walked (9.1.12: The Edge's own rule, edge-rules.js kickSpot; until
+    // now in the middle of the next square, two units down, and only for a step forward).
+    const back = way === 'down';
+    const m = mainOf(g.ut.face); const d = back ? [-m[0], -m[1]] : m;
+    if (a.chasm.has(key(cx + d[0], cy + d[1]))) g._uaShot(ED_KICK, kickSpot(g.playerPos, g._utForward(), CELL, back), 0.9, { keep: true });
   },
 
   // The attack throws a piece of glass one step ahead.
@@ -115,8 +151,8 @@ export default {
     // right. Until now it was played in the middle of the next square in the nearest main direction, so being
     // turned a little off that direction, or standing off the middle of your square (you walk in freely from
     // other areas), put it to the side. Where it lands, safe or not, is still that square. In Chaos's worlds too.
-    const f = g._utForward();
-    const at = [g.playerPos[0] + f[0] * CELL, g.playerPos[1] + f[1] * CELL];
+    // (9.1.12) By The Edge's own rule (edge-rules.js glassSpots), no longer a copy of it.
+    const { at, below } = glassSpots(g.playerPos, g._utForward(), CELL);
     if (a.chasm.has(key(cx + d[0], cy + d[1]))) {
       g._uaShot(ED_GLASS_WHOOSH, at, 1.0, { keep: true });
       // (9.1.9, Russell, 14 December 2026: "when you throw glass and it goes over the edge, it always needs to
@@ -124,7 +160,6 @@ export default {
       // itself, Chaos's Edge levels and Story Mode's Edge chapter: the glass breaks far below two steps further
       // out, straight ahead, faint. Until now it broke six units straight under the step ahead (height -6), so
       // steeply below you that it could be heard to the side or behind.
-      const below = [at[0] + f[0] * CELL * 2, at[1] + f[1] * CELL * 2];
       if (g.audio.has(ED_GLASS_BELOW)) g._utLater(uniform(EDGE_DROP_DELAY[0], EDGE_DROP_DELAY[1]), ED_GLASS_BELOW, below, { volume: EDGE_DROP_LEVEL });
     } else g._uaShot(ED_GLASS_STONE, at, 1.0, { keep: true });
     return true;
@@ -143,17 +178,34 @@ export default {
   // Off the edge, and down you go. (9.0.1: the fall costs nothing; the landing does.)
   _fall(g, a, from) {
     g._uaQuiet(a.x, 'buzz', 150);
-    const sub = { mod: this, place: 'fall', area: a, stage: 'fall', t: 0, walks: false, turns: false, from: this._rimSpot(a), voices: [] };
+    const sub = { mod: this, place: 'fall', area: a, stage: 'fall', t: 0, walks: false, turns: false, from: this._rimSpot(a, from), voices: [] };
     g._uaEnterSub(sub);
     for (const list of [ED_FALLS, ED_SCREAMS]) { const n = firstHad(g.audio, list); if (n) { const v = g._utPlay(n, null, { keep: true, send: 0 }); if (v) sub.voices.push(v); } }
     if (!sub.voices.length) g.audio.play('boundary');
   },
 
-  // Where the elevator sets you back down: on the rim, beside where the path leaves it.
-  _rimSpot(a) {
-    const [sx, sy] = a.pathStart;
-    const u = [[0, -1], [1, 0], [0, 1], [-1, 0]][a.pathSide];     // from the path's first cell out to the rim
-    return { pos: posOf(sx + u[0] * 2, sy + u[1] * 2), face: a.pathSide * Math.PI / 2 + Math.PI };   // two steps onto the rim, facing the path
+  // (9.1.12) The crossing nearest a place (in the world's units). On gravel: the one whose stones you are on, or
+  // nearest. On the rim: the one whose start is the shortest walk away (the rim is a ring: steps along it).
+  crossingNear(a, pos) {
+    const [cx, cy] = cellOf(pos);
+    const onGravel = a.gravel.has(key(cx, cy));
+    let best = null;
+    for (const cr of a.crossings) {
+      let d = Infinity;
+      for (const c of onGravel ? [...cr.ledge, ...cr.patch] : [cr.door]) d = Math.min(d, Math.abs(c[0] - cx) + Math.abs(c[1] - cy));
+      if (!best || d < best[0]) best = [d, cr];
+    }
+    return best[1];
+  },
+  // The rim's cell where the nearest crossing begins (the compass leads there, and the double tap names it).
+  startDoor(a, pos) { return this.crossingNear(a, pos).door; },
+
+  // Where the elevator sets you back down: on the rim, beside where the path leaves it: the path you fell from.
+  _rimSpot(a, from = null) {
+    const cr = from ? this.crossingNear(a, from) : a.crossings[0];
+    const [sx, sy] = cr.ledge[0];
+    const u = OUT[cr.side];     // from the path's first cell out to the rim
+    return { pos: posOf(sx + u[0] * 2, sy + u[1] * 2), face: cr.side * Math.PI / 2 + Math.PI };   // two steps onto the rim, facing the path
   },
 
   _belowLevel(g) { return (pos, range = EDGE_BELOW_RANGE, floor = EDGE_BELOW_FLOOR) => Math.max(floor, 1 - dist2(pos, g.playerPos) / range); },
@@ -299,12 +351,12 @@ export default {
   },
 
   // The compass names where the buzzer is, never the path to it.
-  // (9.0.5) On the rim: where the path to the buzzer begins (the middle of one side, as in The Edge itself).
-  // On the path or the platform: where the buzzer is.
+  // (9.0.5) On the rim: where the path to the buzzer begins (the middle of a side, as in The Edge itself;
+  // 9.1.12: the nearest of the four). On the path or the open stone by the buzzer: where the buzzer is.
   brief(g, a) {
     const [cx, cy] = cellOf(g.playerPos);
     const onRim = !a.gravel.has(`${cx},${cy}`);
-    const to = onRim && a.pathDoor ? a.pathDoor : a.buzzer;
+    const to = onRim && a.pathDoor ? this.startDoor(a, g.playerPos) : a.buzzer;
     const dx = to[0] - cx; const dy = to[1] - cy;
     const parts = [];
     if (dy) parts.push(`${Math.abs(dy)} ${plural(Math.abs(dy), 'step')} ${dy < 0 ? 'north' : 'south'}`);
