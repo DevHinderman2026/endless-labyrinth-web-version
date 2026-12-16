@@ -28,7 +28,7 @@ import { NAMES as MORE_NAMES } from './modes/events/more-spec.js';
 // The Windows game reads daily-rules.json when its Daily Challenge menu opens; if the website's number is higher
 // than its own, it tells its player that today's challenge there may differ and to update the game.
 // (tests/web914.mjs checks that the file and this number agree.)
-export const DAILY_RULES = 3;     // (3, 9.1.11: no twists; 2, 9.1.5: a mission's clock and medal times without the 15 percent, and The Abyss's one clock; 1: 9.1.4)
+export const DAILY_RULES = 4;     // (4, 9.1.14: Lure has its three listening creatures; 3, 9.1.11: no twists; 2, 9.1.5: a mission's clock and medal times without the 15 percent, and The Abyss's one clock; 1: 9.1.4)
 // (9.1.5) The Abyss as a day's task: one clock for the whole challenge from this day on (see challengeFor).
 export const ABYSS_ONE_CLOCK_DAY = '2026-12-14';
 export const ABYSS_DAILY_CASE = 15;
@@ -274,6 +274,12 @@ const MISSION_NEEDS = {
   sneak: { hazards: { count: 1, lives: 3 } },
   tables: { hazards: { count: 2, lives: 3 } },
   sonar: { walls: { on: true } },
+  // (9.1.14, Russell, 16 December 2026: "in today's challenge in the lure mission there are no creatures that
+  // are actually in the area with you. It's just the stones and the gems".) Lure was never given creatures, so
+  // a day's Lure had nothing to lure. Now three creatures that listen rest anywhere in the room, among the gems
+  // (he chose "anywhere among the gems"): a thrown stone wakes those within hearing and they go to the noise.
+  // A charging creature that reaches you costs a life, of three, so gold is a Lure with no life lost.
+  lure: { hazards: { count: 3, lives: 3, behavior: 'listen', home: 'anywhere' } },
 };
 // Sorting needs recordings of its own for each kind of item and its bin, which a day's mission
 // built by the game does not have: it is the one mission left out.
@@ -299,6 +305,14 @@ export const DAILY_MISSION_HELP = {
     + 'whatever is centred between your ears, straight ahead of you or straight behind you, nearest first: '
     + 'turn until the beast is centred, then shoot. A double tap tells '
     + 'you your shots, and the clock.',
+  // (9.1.14) The day's Lure, with its creatures.
+  lure: 'In today\'s Lure, three creatures that listen rest here and there in the room, among the gems, and you '
+    + 'collect the gems one at a time. Stones lie about, knocking softly on the floor: walk onto one to pick it up. '
+    + 'You start with one in hand and can carry five. A tap with two fingers, or the spacebar on a computer, throws '
+    + 'a stone five steps the way you face; a wall stops it short. Where it lands, every creature within hearing '
+    + 'wakes, growls, and goes to the noise, not to you, then rests where it stopped. Use your stones to draw the '
+    + 'creatures away from the gem you want. A creature that comes at you and reaches you costs a life, of three; '
+    + 'lose all three and the try is over. A double tap tells you how many stones you hold.',
 };
 
 // (8.9.7, Russell, 9 December 2026: "so that each player can come prepared".) How you move in the day's
@@ -377,6 +391,11 @@ export const DAY_NOTES = {
     + 'have been removed from the Daily Challenge altogether: from now on a day is its task, its clock and its medals, '
     + 'and nothing more. Every try, medal and leaderboard score from before the change has been cleared, so everyone '
     + 'has fresh tries today.',
+  // (9.1.14) Lure had no creatures; the day began again with them.
+  '2026-12-16': 'A note from the developer: today\'s challenge has been changed. The Lure mission had no creatures '
+    + 'in it, only the stones and the gems, so there was nothing to lure. Now three creatures that listen rest among '
+    + 'the gems: throw stones to draw them away, and a creature that reaches you costs a life, of three. Every try, '
+    + 'medal and leaderboard score from before the change has been cleared, so everyone has fresh tries today.',
 };
 
 const THEME_PLURALS = { pumpkin: 'pumpkins', bell: 'bells', gem: 'gems', star: 'stars', snowflake: 'snowflakes', heart: 'hearts' };
@@ -562,7 +581,10 @@ export function medalFor(ch, { done, secs = 0, mistakes = 0, halfHealth = false,
 // a fresh reset, so everybody gets three tries again".) The day began with the No Report twist, which he found
 // invalid; with twists gone the day starts afresh for everyone. Its board is cleared the same way (DAILY_VOIDS).
 export const DAY_RESETS = { '2026-12-07': Date.UTC(2026, 11, 8, 4, 40, 0), '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0),
-  '2026-12-14': Date.UTC(2026, 11, 14, 17, 0, 0), '2026-12-15': Date.UTC(2026, 11, 15, 13, 6, 0) };
+  '2026-12-14': Date.UTC(2026, 11, 14, 17, 0, 0), '2026-12-15': Date.UTC(2026, 11, 15, 13, 6, 0),
+  '2026-12-16': Date.UTC(2026, 11, 16, 10, 30, 0) };
+// (9.1.14, Russell, 16 December 2026: Lure had no creatures; asked whether the day should start afresh, he chose
+// "Yes, reset today".) Every try and medal of 16 December from before the fix is cleared (DAILY_VOIDS too).
 
 export function dailyData(settings) {
   let d = settings.daily && typeof settings.daily === 'object' ? settings.daily : {};
