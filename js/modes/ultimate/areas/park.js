@@ -46,6 +46,16 @@ export const PK_WADE = ['ut_water_step_1', 'ut_water_step_2', 'ut_water_step_3',
 export const PK_STROKES = ['ut_dive_stroke_1', 'ut_dive_stroke_2', 'ut_dive_stroke_3', 'ut_dive_stroke_4'];
 export const PK_KINDS = ['slide', 'dive', 'wave', 'bucket', 'duck'];
 export const PARK_ATTRACTIONS = [2, 3];
+// (9.1.15, Russell, 16 December 2026: "It kind of sounds like a room. It doesn't sound like a hall.") Every
+// attraction here was played with no echo at all: the Water Park sends each of its sounds into its hall
+// (park.js _pkPlay, PK_SEND), but here they were played plain, and the park's own recordings have no echo of
+// their own in the rules, so only the bells, quacks and splashes rang. Now every sound above the water is sent
+// into the hall as much as in the Water Park (under the water nothing rings, as there), and the hall is a
+// larger one, his choice: the hall's echo stretched half again as long. The Water Park itself is unchanged.
+export const PARK_ROOM = 'hall';
+export const PARK_STRETCH = 1.5;
+export const PARK_SEND = 0.4;                   // park.js PK_SEND
+const S = { send: PARK_SEND };
 export const PARK_AIR = 0.7;                    // the park's air, kept low enough to hear every attraction
 export const PARK_APART = 24.0;
 export const PARK_RANGE = 90.0;
@@ -93,7 +103,7 @@ export default {
 
   setup(g, a) {
     a.ambience = g.audio.has(PK_BACKGROUND) ? PK_BACKGROUND : null;
-    a.room = 'hall'; a.stretch = 1.0; a.airGain = PARK_AIR;
+    a.room = PARK_ROOM; a.stretch = PARK_STRETCH; a.airGain = PARK_AIR;     // (9.1.15: a larger hall)
     const x = a.x;
     x.atts = [];
     for (const kind of shuffle([...PK_KINDS]).slice(0, randint(PARK_ATTRACTIONS[0], PARK_ATTRACTIONS[1]))) {
@@ -127,14 +137,14 @@ export default {
   _beacon(g, a, at) { return g._utReach(a, at.pos, PARK_RANGE, PARK_FLOOR); },
   _won(g, a, at) {
     at.done = true;
-    g._uaShot(PK_TOKEN, null, 0.9, { keep: true });
+    g._uaShot(PK_TOKEN, null, 0.9, { keep: true, ...S });
     g._uaPay(`park:${a.id}:${at.kind}`, PAY.attraction);
   },
   // The slide's splash (ultimate.js _utUpdateSlide): the slide is an attraction, paying once a world.
   slid(g, a, sl) { const at = a.x.atts.find((o) => o.sl === sl); if (at && !at.done) this._won(g, a, at); },
   // A mistake: the lifeguard's whistle, and back to the edge of the attraction. No health is lost.
   _whistle(g, a, at) {
-    g._uaShot(PK_WHISTLE, null, 0.9, { keep: true });
+    g._uaShot(PK_WHISTLE, null, 0.9, { keep: true, ...S });
     g.stride = null;
     const p = g.playerPos; let dx = p[0] - at.pos[0]; let dy = p[1] - at.pos[1]; let d = Math.hypot(dx, dy);
     if (d < 0.5) { dx = a.centre[0] - at.pos[0]; dy = a.centre[1] - at.pos[1]; d = Math.hypot(dx, dy) || 1; }
@@ -153,10 +163,10 @@ export default {
         const under = here && dist2(at.pos, g.playerPos) <= PK_UNDER;
         if (at.stage === 'fill') { if (at.t >= PK_FILL) { at.stage = 'count'; at.t = 0; at.bells = 0; } }
         else if (at.stage === 'count') {
-          if (at.bells < PK_COUNT && at.t >= at.bells) { at.bells += 1; const lv = this._beacon(g, a, at); g._uaShot(PK_BUCKET_BELL, at.pos, here ? Math.max(0.4, lv) : lv, { keep: true }); }     // (never below 0.4 in the park itself; from a neighbour as it carries, and not at all from further off)
+          if (at.bells < PK_COUNT && at.t >= at.bells) { at.bells += 1; const lv = this._beacon(g, a, at); g._uaShot(PK_BUCKET_BELL, at.pos, here ? Math.max(0.4, lv) : lv, { keep: true, ...S }); }     // (never below 0.4 in the park itself; from a neighbour as it carries, and not at all from further off)
           if (at.t >= PK_COUNT) {
             at.stage = 'dump'; at.t = 0;
-            g._uaShot(PK_BUCKET_DUMP, at.pos, this._beacon(g, a, at), { keep: true });
+            g._uaShot(PK_BUCKET_DUMP, at.pos, this._beacon(g, a, at), { keep: true, ...S });
             if (here && dist2(at.pos, g.playerPos) <= PK_DRENCH) { at.under = 0; this._whistle(g, a, at); }
           }
         } else if (at.stage === 'dump') { if (at.t >= PK_DUMP + PK_SILENT_AFTER) { at.stage = 'fill'; at.t = 0; } }
@@ -169,7 +179,7 @@ export default {
           // On the deck it breaks at the pool's edge; in the pool it comes at you from the far side.
           const inPool = here && this._inWave(at, g.playerPos);
           const from = inPool ? [g.playerPos[0] + (at.far[0] - at.pos[0]) / (dist2(at.far, at.pos) || 1) * 4.5, g.playerPos[1] + (at.far[1] - at.pos[1]) / (dist2(at.far, at.pos) || 1) * 4.5] : at.pos;
-          g._uaShot(PK_WAVE, from, inPool ? 1.0 : this._beacon(g, a, at), { keep: inPool });
+          g._uaShot(PK_WAVE, from, inPool ? 1.0 : this._beacon(g, a, at), { keep: inPool, ...S });
         }
         if (at.breakIn > 0) {
           at.breakIn -= dt;
@@ -191,7 +201,7 @@ export default {
           d.d -= PK_DUCK_FROM / PK_DUCK_TIME * dt;
           d.pos = [g.playerPos[0] + Math.sin(d.ang) * d.d, g.playerPos[1] - Math.cos(d.ang) * d.d];
           d.quack -= dt;
-          if (d.quack <= 0) { d.quack = PK_DUCK_QUACK; g._uaShot(PK_QUACK, d.pos, clamp(1.1 - d.d / PK_DUCK_FROM, 0.3, 1.0)); }
+          if (d.quack <= 0) { d.quack = PK_DUCK_QUACK; g._uaShot(PK_QUACK, d.pos, clamp(1.1 - d.d / PK_DUCK_FROM, 0.3, 1.0), S); }
           if (d.d <= PK_DUCK_CATCH) { at.round = null; this._whistle(g, a, at); break; }
         }
       }
@@ -203,7 +213,7 @@ export default {
     const d = dist2(g.playerPos, at.pos); const go = Math.min(d, PK_WAVE_BACK * STEP);
     if (d > 1e-6) g.playerPos = [g.playerPos[0] + (at.pos[0] - g.playerPos[0]) / d * go, g.playerPos[1] + (at.pos[1] - g.playerPos[1]) / d * go];
     g.stride = null;
-    g._uaShot(PK_SPLASH, null, 0.8);
+    g._uaShot(PK_SPLASH, null, 0.8, S);
     g._utListenerMix();
   },
 
@@ -213,10 +223,10 @@ export default {
     for (const at of x.atts) {
       if (at.hidden || at.kind === 'slide') continue;
       const lv = at.done ? 0 : this._beacon(g, a, at);
-      if (at.kind === 'bucket') g._uaLoop(at, 'voice', PK_BUCKET_FILL, at.pos, at.stage === 'fill' ? lv * (0.35 + 0.65 * Math.min(1, at.t / PK_FILL)) : 0);
-      else if (at.kind === 'duck') g._uaLoop(at, 'voice', PK_ORGAN, at.pos, at.round ? lv * 0.35 : lv);
-      else if (at.kind === 'wave') g._uaLoop(at, 'ping', PK_PING, at.far, here && this._inWave(at, g.playerPos) ? Math.max(0.25, 1 - dist2(at.far, g.playerPos) / 60) * 0.8 : 0);
-      else if (at.kind === 'dive' && lv > 0.01 && !(u.sub && u.sub.at === at)) { at.bounce -= dt; if (at.bounce <= 0) { at.bounce = PK_BOARD_EVERY; g._uaShot(PK_BOARD, at.pos, lv * 0.8); } }
+      if (at.kind === 'bucket') g._uaLoop(at, 'voice', PK_BUCKET_FILL, at.pos, at.stage === 'fill' ? lv * (0.35 + 0.65 * Math.min(1, at.t / PK_FILL)) : 0, S);
+      else if (at.kind === 'duck') g._uaLoop(at, 'voice', PK_ORGAN, at.pos, at.round ? lv * 0.35 : lv, S);
+      else if (at.kind === 'wave') g._uaLoop(at, 'ping', PK_PING, at.far, here && this._inWave(at, g.playerPos) ? Math.max(0.25, 1 - dist2(at.far, g.playerPos) / 60) * 0.8 : 0, S);
+      else if (at.kind === 'dive' && lv > 0.01 && !(u.sub && u.sub.at === at)) { at.bounce -= dt; if (at.bounce <= 0) { at.bounce = PK_BOARD_EVERY; g._uaShot(PK_BOARD, at.pos, lv * 0.8, S); } }
     }
     const sub = u.sub && u.sub.mod === this && u.sub.area === a ? u.sub : null;
     if (sub) {
@@ -249,11 +259,11 @@ export default {
         if (at.stepAt - at.broke <= PK_WAVE_HIT[1]) this._carried(g, a, at);
       } else if (at.kind === 'duck' && !at.round && dist2(at.pos, p) <= PARK_ENTER) {
         g.stride = null;
-        g._uaShot(PK_DING, at.pos, 1.0, { keep: true });
+        g._uaShot(PK_DING, at.pos, 1.0, { keep: true, ...S });
         at.round = { t: 0, nextAt: PK_DUCK_START, sent: 0, down: 0, ducks: [], reload: 0 };
       } else if (at.kind === 'dive' && dist2(at.pos, p) <= PARK_ENTER) {
         // Off the board: under the water, the token's ping, and your breath.
-        g._uaShot(PK_SPLASH, null, 1.0, { keep: true });
+        g._uaShot(PK_SPLASH, null, 1.0, { keep: true, ...S });
         const b = boundsOf(a, 3.0); let token = null;
         for (let i = 0; i < 60 && !token; i++) { const ang = uniform(0, Math.PI * 2); const d = uniform(PK_DIVE_TOKEN[0], PK_DIVE_TOKEN[1]); const q = [p[0] + Math.sin(ang) * d, p[1] - Math.cos(ang) * d]; if (q[0] >= b.x0 && q[0] <= b.x1 && q[1] >= b.y0 && q[1] <= b.y1) token = q; }
         g._uaEnterSub({ mod: this, place: 'dive', area: a, at, walks: true, turns: true, breath: PK_BREATH, warned: false, token: token || [...a.centre], from: [...p], b });
@@ -274,7 +284,7 @@ export default {
     g.playerPos = [...sub.from];
     g.ut.area = a;
     g._uaLeaveSub();
-    g._uaShot(PK_SPLASH, null, 0.8);
+    g._uaShot(PK_SPLASH, null, 0.8, S);
     if (won) this._won(g, a, at); else this._whistle(g, a, at);
     if (won) { const b = boundsOf(a, 1.5); const d = dist2(a.centre, at.pos) || 1; g.playerPos = [clamp(at.pos[0] + (a.centre[0] - at.pos[0]) / d * PARK_BACK, b.x0, b.x1), clamp(at.pos[1] + (a.centre[1] - at.pos[1]) / d * PARK_BACK, b.y0, b.y1)]; g._utListenerMix(); }
   },
@@ -302,7 +312,7 @@ export default {
     const r = at.round;
     if (r.reload > 0) return true;
     r.reload = PK_RELOAD;
-    g.audio.play(g.audio.has(PK_RIFLE) ? PK_RIFLE : 'laser');
+    g.audio.play(g.audio.has(PK_RIFLE) ? PK_RIFLE : 'laser', S);
     const f = g._utForward(); let best = null;
     for (const d of r.ducks) {
       if (!d.pos) continue;
@@ -313,7 +323,7 @@ export default {
     if (!best) return true;
     r.ducks.splice(r.ducks.indexOf(best), 1);
     r.down += 1;
-    g._uaShot(PK_DUCK_DOWN, best.pos, 1.0, { keep: true });
+    g._uaShot(PK_DUCK_DOWN, best.pos, 1.0, { keep: true, ...S });
     if (r.down >= PK_DUCKS) { at.round = null; this._won(g, a, at); }
     return true;
   },

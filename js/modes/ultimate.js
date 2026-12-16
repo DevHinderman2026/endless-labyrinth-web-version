@@ -67,6 +67,7 @@ import {
 } from './ultimate/world.js';
 import { KIND_NAMES, FIGHTING, AREAS_CHAOS, OLD_KINDS } from './ultimate/kinds.js';
 import { AREAS, areaMixin, makeAreaSounds } from './ultimate/areas.js';
+import { PARK_SEND } from './ultimate/areas/park.js';
 
 import {
   DEG, TWO_PI, QUARTER, TURN_SLOW, TURN_FAST, TURN_EASE, TURN_STEP, TURN_STEPS, TURN_QUICK, TURN_LIMIT, TURN_BRIEF,
@@ -384,6 +385,11 @@ export const SLIDE_CLIMB = 2.6;                 // seconds up the stairs
 export const SLIDE_DOWN = 3.0;                  // seconds down the slide
 export const SLIDE_LAND_AWAY = 15.0;            // you come up at least this far from the slide
 export const SLIDE_BEACON_GAIN = 0.8;
+// (9.1.15, Russell, 16 December 2026: a water park must sound like a hall.) A slide stands in a water park
+// area, so its beacon, the climb, the rush and the splash ring in the park's hall as much as every other
+// sound of the park (ultimate/areas/park.js PARK_SEND), as in the Water Park. Until now the rush and the
+// splash were dry.
+function slideEcho(sl) { return sl && sl.area && sl.area.kind === 'park' ? { send: PARK_SEND } : {}; }
 // The buses (Russell, 8 Nov): when a safe zone is a long walk away, a bus may be
 // standing near you, engine idling, with a chime to say it has come, and the
 // compass points to it while it waits. Reach it and the doors open, you climb in
@@ -1538,7 +1544,9 @@ const mixin = {
     // (Bug sweep, 6 December 2026: on the bus too, as _utMixAt has it. Arriving, you are set down in the
     // safe zone while still aboard, and no later refresh came when you stepped off, so the safe zone had
     // no echo until you crossed a border.)
-    if (u.place !== 'world' && u.place !== 'bus') { this.audio.setAreaRooms([]); return; }
+    // (9.1.15: and on a water slide, which is above the water in a water park's hall: the climb, the rush
+    // and the splash ring in it, as in the Water Park.)
+    if (u.place !== 'world' && u.place !== 'bus' && u.place !== 'slide') { this.audio.setAreaRooms([]); return; }
     const near = this._utNearAreas();
     this.audio.setAreaRooms(near.map((a) => ({ id: a.id, room: a.room, stretch: a.stretch })));
   },
@@ -2413,7 +2421,7 @@ const mixin = {
     u.slide = { sl, t: 0, stage: 'climb' };
     if (sl.voice) { sl.voice.stop(); u.voices.delete(sl.voice); sl.voice = null; }
     this.stride = null;
-    this._utPlay('stairs_climb', null, { keep: true });
+    this._utPlay('stairs_climb', null, { keep: true, ...slideEcho(sl) });
   },
 
   _utUpdateSlide(dt) {
@@ -2424,10 +2432,10 @@ const mixin = {
     if (r.stage === 'climb' && r.t >= SLIDE_CLIMB) {
       r.stage = 'down';
       r.t = 0;
-      if (this.audio.has('ut_slide')) this._utPlay('ut_slide', null, { volume: 0.9, keep: true });
+      if (this.audio.has('ut_slide')) this._utPlay('ut_slide', null, { volume: 0.9, keep: true, ...slideEcho(r.sl) });
     } else if (r.stage === 'down' && r.t >= SLIDE_DOWN) {
       // The splash, the points, and up somewhere else in the park.
-      if (this.audio.has('evt_water_splash')) this._utPlay('evt_water_splash', null, { keep: true });
+      if (this.audio.has('evt_water_splash')) this._utPlay('evt_water_splash', null, { keep: true, ...slideEcho(r.sl) });
       // (Since web 4.1.0 you come up in the middle of the park's pool, and have to
       // wade or swim out of it; until then, on dry floor somewhere at random.)
       const a = r.sl.area;
@@ -2887,7 +2895,7 @@ const mixin = {
       if (u.slide && u.slide.sl === sl) continue;     // riding it: no beacon
       const d = dist2(sl.pos, this.playerPos);
       const level = reach(sl.area, sl.pos) * SLIDE_BEACON_GAIN * (onWorld ? 1 : 0);
-      if (!sl.voice && level > 0.01) sl.voice = this._utPlay('stairs_beacon', sl.pos, { loops: -1, volume: 0.0 });
+      if (!sl.voice && level > 0.01) sl.voice = this._utPlay('stairs_beacon', sl.pos, { loops: -1, volume: 0.0, ...slideEcho(sl) });
       else if (sl.voice && level <= 0.001 && d > HEAR_RANGE + 10) { sl.voice.stop(); u.voices.delete(sl.voice); sl.voice = null; }
       if (sl.voice) this._utFollow(sl.voice, sl.pos, level, aboveHeight, dullOf(sl.area));
     }
@@ -3144,7 +3152,9 @@ const mixin = {
       // (9.1.4, Russell, 14 December 2026: at the Edge "you hear the player take a step and then fall in ...
       // the player just falls in if they step off the edge".) A step that carries you off the Edge makes no
       // footstep: only the fall, as in The Edge itself (js/modes/edge.js _edStep). In Chaos's worlds too.
-      if (!(sm && sm.silentStep && sm.silentStep(this, a))) this.audio.play(this._utStepSound(a));
+      // (9.1.15) A wading step in a water park's pool rings in its hall, as in the Water Park (park.js _pkStep);
+      // a swimming stroke stays dry.
+      if (!(sm && sm.silentStep && sm.silentStep(this, a))) { const step = this._utStepSound(a); this.audio.play(step, a.kind === 'park' && STEPS_WATER.includes(step) ? { send: PARK_SEND } : {}); }
       if (sm && sm.stepped && this.ut === u && u.place === 'world') sm.stepped(this, a, from, w.pos, g);
     }
     // (Until web 5.0.0 the seabed made no sound underfoot, as in Island Mode. Now

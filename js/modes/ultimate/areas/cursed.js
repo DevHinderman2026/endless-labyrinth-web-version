@@ -45,7 +45,12 @@ export const CURSED_SPEED = [3.0, 4.75];        // units a second (a walk is abo
 export const CURSED_WAKE_FROM = 40.0;           // a ride wakes at least this far from you
 export const CURSED_RESPAWN = [8, 15];          // seconds after one is destroyed before another wakes
 export const CURSED_AIM = 0.77;                 // a shot takes what is within about fifty degrees of straight ahead
-export const CURSED_RANGE = 80.0;
+export const CURSED_RANGE = 80.0;               // how far a ride is heard
+// (9.1.15, Russell, 16 December 2026: shooting the diving pool from far off missed, "that same bug that we
+// found a long time ago" in The Cursed Park, fixed there in 8.4.1.) A shot took nothing beyond CURSED_RANGE,
+// and the diving pool cannot move, so from the far side of the park it was out of reach. Now a shot reaches
+// any distance in the park, as in The Cursed Park (cursedpark.js CP_RANGE).
+export const CURSED_SHOT_RANGE = 200.0;
 export const CURSED_TOUCH = 1.6;
 export const SLIDE_RUSH_FROM = 15.0;
 export const SLIDE_RUSH_SPEED = 15.0;
@@ -71,6 +76,11 @@ export const DIVE_LAP_EVERY = 0.7;              // (9.1.3) seconds between the l
 export const DIVE_LAP_GAIN = 0.9;               // (9.1.3) a lap's level, as The Cursed Park's
 export const CURSED_ROOM = 'hall';             // (9.0.1) The Cursed Park's room (park.js PK_ROOM) ...
 export const CURSED_SEND = 0.4;                // ... and how much of each sound goes into its echo (PK_SEND)
+// (9.1.15, Russell, 16 December 2026: "It kind of sounds like a room. It doesn't sound like a hall.") The
+// echo measured the same as The Cursed Park's, so it needed a bigger one: he chose a larger hall than the
+// regular parks', the hall's echo stretched half again as long (as a safe zone's cathedral is stretched).
+// The Cursed Park and Water Park themselves are unchanged.
+export const CURSED_STRETCH = 1.5;
 const S = { send: CURSED_SEND };
 
 const now = () => performance.now() / 1000;
@@ -83,7 +93,7 @@ export default {
 
   setup(g, a) {
     a.ambience = null;      // no park air at all: only silence
-    a.room = CURSED_ROOM; a.stretch = 1.0;     // (9.0.1: it had no room, so no echo)
+    a.room = CURSED_ROOM; a.stretch = CURSED_STRETCH;     // (9.0.1: it had no room, so no echo; 9.1.15: a larger hall)
     const x = a.x;
     x.rides = []; x.wakeIn = [0.5]; x.deck = []; x.stepAt = -9; x.lastThunder = null;
   },
@@ -188,7 +198,7 @@ export default {
     const f = g._utForward(); let best = null; let bestD = Infinity;
     for (const r of x.rides) {
       const dx = r.pos[0] - g.playerPos[0]; const dy = r.pos[1] - g.playerPos[1]; const d = Math.hypot(dx, dy);
-      if (d <= 0 || d > CURSED_RANGE) continue;
+      if (d <= 0 || d > CURSED_SHOT_RANGE) continue;     // (9.1.15: any distance in the park)
       const ahead = (dx * f[0] + dy * f[1]) / d; const side = Math.abs(dx * f[1] - dy * f[0]) / d;
       if (((ahead > 0 && side < CURSED_AIM) || d <= 2 * STEP) && d < bestD) { best = r; bestD = d; }
     }
