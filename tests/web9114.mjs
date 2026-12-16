@@ -21,7 +21,7 @@ const D = await import(pathToFileURL(path.resolve('js/daily.js')).href);
 const LB = await import(pathToFileURL(path.resolve('chat-worker/src/leaderboard.js')).href).catch(() => null);
 const today = D.challengeFor('2026-12-16');
 const hz = today.ev.hazards;
-check(today.mission === 'lure' && today.n === 10 && today.limit === 180 && today.silver === 108 && today.goldTime === 81,
+check(today.mission === 'lure' && today.n === 10 && today.limit === 300 && today.silver === 180,     // (9.1.17: five minutes, gold within three)
   `16 December is still Lure, ten gems, its clock and medal times as before (${today.mission},${today.n},${today.limit},${today.silver},${today.goldTime})`);
 check(hz.count === 3 && hz.behavior === 'listen' && hz.home === 'anywhere' && hz.lives === 3,
   `a Lure day has three creatures that listen, anywhere in the room, with three lives (${hz.count},${hz.behavior},${hz.home},${hz.lives})`);

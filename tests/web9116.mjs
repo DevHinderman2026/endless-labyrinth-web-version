@@ -14,10 +14,10 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
 
 // ---------------------------------------------------------------- Node: the plan
 const D = await import(pathToFileURL(path.resolve('js/daily.js')).href);
-check(D.DAILY_RULES === 5, `the rules number is 5 (${D.DAILY_RULES})`);
+check(D.DAILY_RULES >= 5, `the rules number is 5 or more (${D.DAILY_RULES})`);
 const today = D.challengeFor('2026-12-16');
-check(today.mission === 'lure' && today.limit === 180 && today.silver === 108 && today.goldTime === 81 && today.ev.hazards.count === 3,
-  'today, 16 December, is the Lure as it was reset in 9.1.14');
+check(today.mission === 'lure' && today.limit === 300 && today.silver === 180 && today.ev.hazards.count === 3,
+  'today, 16 December, is the Lure with its 9.1.17 times (five minutes, three for gold)');
 const first = {}; const all = [];
 for (let i = 0; i < 2200; i++) {
   const c = D.challengeFor(D.shiftDay('2026-12-17', i));

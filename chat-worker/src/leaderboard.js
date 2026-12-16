@@ -84,7 +84,7 @@ const BOARDS = ['chaos', 'daily', 'event'];
 // began with the No Report twist, which he found invalid; twists are gone from the Daily Challenge, and the day's
 // board starts afresh.
 export const DAILY_VOIDS = { '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0), '2026-12-14': Date.UTC(2026, 11, 14, 17, 0, 0),
-  '2026-12-15': Date.UTC(2026, 11, 15, 13, 6, 0), '2026-12-16': Date.UTC(2026, 11, 16, 10, 30, 0) };
+  '2026-12-15': Date.UTC(2026, 11, 15, 13, 6, 0), '2026-12-16': Date.UTC(2026, 11, 16, 13, 21, 0) };
 // (9.0.0, Russell, 9 December 2026: "Clear this week's board".) A week's Chaos board whose scoring changed
 // during the week, named by its Sunday: every score sent for it before the moment given is taken off the
 // board, and the score of a run begun before that moment is refused, so the week's winner is decided under

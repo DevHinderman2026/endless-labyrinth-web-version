@@ -28,7 +28,8 @@ import { NAMES as MORE_NAMES } from './modes/events/more-spec.js';
 // The Windows game reads daily-rules.json when its Daily Challenge menu opens; if the website's number is higher
 // than its own, it tells its player that today's challenge there may differ and to update the game.
 // (tests/web914.mjs checks that the file and this number agree.)
-export const DAILY_RULES = 5;     // (5, 9.1.15: the audit's fixes (creatures that do what the task says, Herding's
+export const DAILY_RULES = 6;     // (6, 9.1.17: a Lure day's clock thirty seconds a gem, its target eighteen)
+                                  // 5, 9.1.16: the audit's fixes (creatures that do what the task says, Herding's
                                   // three to five animals, no treasures in Rising tide, the day's own words);
                                   // 4, 9.1.14: Lure has its three listening creatures; 3, 9.1.11: no twists; 2, 9.1.5: a mission's clock and medal times without the 15 percent, and The Abyss's one clock; 1: 9.1.4)
 // (9.1.5) The Abyss as a day's task: one clock for the whole challenge from this day on (see challengeFor).
@@ -505,13 +506,25 @@ export const DAY_NOTES = {
   '2026-12-16': 'A note from the developer: today\'s challenge has been changed. The Lure mission had no creatures '
     + 'in it, only the stones and the gems, so there was nothing to lure. Now three creatures that listen rest among '
     + 'the gems: throw stones to draw them away, and a creature that reaches you costs a life, of three. Every try, '
-    + 'medal and leaderboard score from before the change has been cleared, so everyone has fresh tries today.',
+    + 'medal and leaderboard score from before the change has been cleared, so everyone has fresh tries today. '
+    + 'Later in the morning the developer found the day\'s times invalid, and changed them: you now have five minutes '
+    + 'to collect all ten gems, and gold is all ten within three minutes without losing a life; silver, within three '
+    + 'minutes with a life lost. The tries, medals and leaderboard were cleared again, so everyone has fresh tries.',
 };
 
 // (9.1.15) A target's seconds at a good pace, by mission (the clock is two and a half times the day's total).
 // Missions where you carry something back (Defuse, Rescue, Carry and Deliver) have the most; Cover the ground
 // counts each square.
 const CLOCK_DAY = '2026-12-17';
+// (9.1.17, Russell, 16 December 2026: "Today's daily challenge time limits are invalid ... the gold medal should be
+// adjusted to three minutes, and then the time you get to collect all 10 gems is five minutes. If you could do it in
+// three minutes, you get gold, but you can't lose a life".) A Lure day, scaled to its gems (he chose "every Lure
+// day, scaled"): thirty seconds a gem on the clock, and the target eighteen seconds a gem. Gold: every gem within
+// the target with no life lost; silver: within the target with a life lost (his choice); bronze: before the clock
+// runs out. From 16 December, which started afresh.
+const LURE_CLOCK_EACH = 30;
+const LURE_TARGET_EACH = 18;
+const LURE_TIMES = (mission, day) => mission === 'lure' && day >= '2026-12-16';
 const NO_HEART = ['relay', 'memory', 'odd', 'memories', 'lamps', 'order', 'decoys'];
 const TARGET_SECONDS_ANY = 8;
 const TARGET_SECONDS = {
@@ -556,6 +569,7 @@ export function missionEvent(day, mission, rnd) {
   // old draw is still made above, so no other day changes. Tag and Hold the Spot grow with their number too.
   // (From 17 December 2026, so the day being played, and every day already played, keeps its clock.)
   if (goal === 'total' && day >= CLOCK_DAY) limit = clockFor((mission === 'cover' ? n * COVER_SQUARES_EACH : n) * (TARGET_SECONDS[mission] || TARGET_SECONDS_ANY));
+  if (LURE_TIMES(mission, day)) limit = n * LURE_CLOCK_EACH;
   if (goal === 'own' && OWN_SECONDS[mission] && day >= CLOCK_DAY) limit = Math.max(own[2], clockFor(n * OWN_SECONDS[mission]));
   const data = {
     id: `daily-${day}`, name: `Daily Challenge, ${missionTitle(mission)}`, mission,
@@ -653,7 +667,8 @@ function baseChallenge(day, attempt = 0) {
       day, kind: 'mission', key: 'mission', mission, name: `Mission: ${title}`, title, level: 'Mission',
       theme: built.theme, n: built.n, limit: built.limit, finishing: built.finishing, goal: built.goal, ev: built.ev,
       own: built.goal === 'own' ? OWN_GOALS[mission][3] : null,       // 'held' (seconds in the spot) or 'points',
-      silver: built.finishing ? Math.round(built.limit * 0.6) : null, goldTime: built.finishing ? Math.round(built.limit * 0.45) : null,
+      silver: built.finishing ? (LURE_TIMES(mission, day) ? built.n * LURE_TARGET_EACH : Math.round(built.limit * 0.6)) : null,
+      goldTime: built.finishing ? (LURE_TIMES(mission, day) ? built.n * LURE_TARGET_EACH : Math.round(built.limit * 0.45)) : null,
       bonus: null,       // a mission's bonus is chosen as it starts: a life if it has lives, else time
       seed: `endless-labyrinth-daily-run|${day}`,
     };
@@ -784,9 +799,9 @@ export function medalFor(ch, { done, secs = 0, mistakes = 0, halfHealth = false,
 // invalid; with twists gone the day starts afresh for everyone. Its board is cleared the same way (DAILY_VOIDS).
 export const DAY_RESETS = { '2026-12-07': Date.UTC(2026, 11, 8, 4, 40, 0), '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0),
   '2026-12-14': Date.UTC(2026, 11, 14, 17, 0, 0), '2026-12-15': Date.UTC(2026, 11, 15, 13, 6, 0),
-  '2026-12-16': Date.UTC(2026, 11, 16, 10, 30, 0) };
+  '2026-12-16': Date.UTC(2026, 11, 16, 13, 21, 0) };
 // (9.1.14, Russell, 16 December 2026: Lure had no creatures; asked whether the day should start afresh, he chose
-// "Yes, reset today".) Every try and medal of 16 December from before the fix is cleared (DAILY_VOIDS too).
+// "Yes, reset today". 9.1.17: the day's times were invalid, and it starts afresh again.) Every try and medal of 16 December from before the fix is cleared (DAILY_VOIDS too).
 
 export function dailyData(settings) {
   let d = settings.daily && typeof settings.daily === 'object' ? settings.daily : {};

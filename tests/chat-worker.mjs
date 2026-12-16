@@ -186,7 +186,7 @@ check(checkMessage('I saw a zebra', ['zebra']).why === 'word' && checkMessage('I
   throws = 1; calls = 0;
   const p = await c.post('/say', { d: A, text: 'hello' });
   check(p.status === 503 && calls === 1, 'a message is never sent twice: a write is not asked again');
-  check((await c.get('/')).body.version === '9.1.14', 'the front door gives the version this program was last changed in');
+  check((await c.get('/')).body.version === '9.1.17', 'the front door gives the version this program was last changed in');
 }
 
 // ------------------------------------------------------------------ (9.1.12) an announcement posted with a release
