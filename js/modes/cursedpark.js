@@ -303,7 +303,7 @@ export const WIZARD_DUEL_LINES = {
 // (9.1.18, Russell, 16 December 2026) Spell Dodge: the wizard's lightning and nothing else; three lives, endless,
 // the score bolts dodged. Every SD_MILESTONE dodged he grows angrier (a line) and harder: his incantation
 // shorter (3 s down to 1.5), his bolts closer together (one every 6 s down to 3), and he circles faster
-// (3 up to 5.25 units a second), reaching the hardest at the tenth milestone. Every third milestone an extra
+// (3 up to 5.25 units a second), reaching his peak at the fifth milestone (9.1.21; the tenth in 9.1.18 to 9.1.20). Every third milestone an extra
 // life, never more than five (at five none is given; lose one and the reward comes back).
 // Its Chaos stage: 5 dodges the first time, one more each time, at most 10; a hit costs 25 health; each dodge
 // ten seconds on the clock; then the exit opens.
@@ -316,11 +316,13 @@ export const SD_LIFE_EVERY = 3;                   // milestones
 export const SD_RISE = [3.0, 1.5];                // his incantation, from, to
 export const SD_EVERY = [6.0, 3.0];               // one bolt to the next, from, to
 export const SD_SPEED = [3.0, 5.25];              // his circling, from, to
-export const SD_HARDEST = 10;                     // milestones to the hardest
+// (9.1.21, Russell, 16 December 2026: "the first scaling speed is too slow, so double") Each milestone is twice
+// the step: his peak at the fifth milestone, fifty dodged (the tenth until then); then tightening without end.
+export const SD_HARDEST = 5;                      // milestones to the peak
 export const SD_CHAOS = [5, 1, 10];               // the Chaos stage: first, more each time, most
 export const SD_CHAOS_TIME = 10;                  // seconds on the chaos clock for each dodge
 // (9.1.20, Russell, 16 December 2026: he reached the wizard's top speed and could keep surviving.) After the
-// tenth milestone it keeps tightening, without end: each milestone takes SD_BEYOND of what is left above
+// peak milestone (SD_HARDEST) it keeps tightening, without end: each milestone takes SD_BEYOND of what is left above
 // SD_LAST off his incantation and the time between bolts (toward 0.8 and 1.5 seconds), so every run ends.
 export const SD_LAST = { rise: 0.8, every: 1.5 };
 export const SD_BEYOND = 0.15;

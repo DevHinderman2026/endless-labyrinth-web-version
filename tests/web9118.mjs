@@ -14,12 +14,12 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
 
 // ---------------------------------------------------------------- Node: the rules and the recordings
 const CP = await import(pathToFileURL(path.resolve('js/modes/cursedpark.js')).href);
-const a0 = CP.sdAt(0); const a10 = CP.sdAt(10); const a20 = CP.sdAt(20);
+const a0 = CP.sdAt(0); const a10 = CP.sdAt(5); const a20 = CP.sdAt(15);     // (9.1.21: the peak at the fifth milestone)
 check(a0.rise === 3 && a0.every === 6 && a0.speed === 3 && a10.rise === 1.5 && a10.every === 3 && a10.speed === 5.25,
-  'Spell Dodge grows harder by milestone: incantation 3 to 1.5 s, bolts 6 to 3 s apart, circling 3 to 5.25, by the tenth');
+  'Spell Dodge grows harder by milestone: incantation 3 to 1.5 s, bolts 6 to 3 s apart, circling 3 to 5.25, by the fifth (9.1.21)');
 // (9.1.20) ... and keeps tightening without end, toward a 0.8 s incantation and a bolt every 1.5 s.
 const a50 = CP.sdAt(50);
-check(a20.rise < a10.rise && a20.every < a10.every && CP.sdAt(21).rise <= a20.rise && a50.rise >= 0.8 && a50.rise < 0.85 && a50.every >= 1.5 && a50.every < 1.6,
+check(a20.rise < a10.rise && a20.every < a10.every && CP.sdAt(16).rise <= a20.rise && a50.rise >= 0.8 && a50.rise < 0.85 && a50.every >= 1.5 && a50.every < 1.6,
   `(9.1.20) after the tenth milestone it keeps tightening, toward 0.8 and 1.5 seconds (${a20.rise}, ${a20.every}; ${a50.rise}, ${a50.every})`);
 const ST = await import(pathToFileURL(path.resolve('js/storage.js')).href);
 check(ST.BOARD_RESETS.spelldodge > Date.UTC(2026, 11, 16, 14, 0, 0) && ST.BOARD_RESETS_SCORE_ONLY.has('spelldodge'), '(9.1.20) Spell Dodge\'s board is reset for every player, the score only');
@@ -79,7 +79,7 @@ const r = await page.evaluate(async () => {
   for (let i = 0; i < 4000 && g.cp.sd.dodged < target; i++) { dodge(); await step(); }
   out.milestone = { m: g.cp.sd.m - mBefore, line: g.cp.speaker && g.cp.speaker.ln.id, rise: g._cpRise() };
   // (9.1.20) A shorter chant is the end of his Battle chant: it starts that far into the recording, at that loudness.
-  g.cp.sd.m = 10;
+  g.cp.sd.m = 5;     // (9.1.21: the peak, a 1.5-second chant)
   for (let i = 0; i < 2000 && !(g.cp.fight && g.cp.fight.cast); i++) await step();
   const inc = g.cp.incant;
   out.chant = inc ? { t: Math.round(inc.t * 100) / 100, len: Math.round(inc.len * 100) / 100, rise: g._cpRise() } : null;
