@@ -15,8 +15,14 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
 // ---------------------------------------------------------------- Node: the rules and the recordings
 const CP = await import(pathToFileURL(path.resolve('js/modes/cursedpark.js')).href);
 const a0 = CP.sdAt(0); const a10 = CP.sdAt(10); const a20 = CP.sdAt(20);
-check(a0.rise === 3 && a0.every === 6 && a0.speed === 3 && a10.rise === 1.5 && a10.every === 3 && a10.speed === 5.25 && a20.rise === 1.5,
-  'Spell Dodge grows harder by milestone: incantation 3 to 1.5 s, bolts 6 to 3 s apart, circling 3 to 5.25, hardest at the tenth');
+check(a0.rise === 3 && a0.every === 6 && a0.speed === 3 && a10.rise === 1.5 && a10.every === 3 && a10.speed === 5.25,
+  'Spell Dodge grows harder by milestone: incantation 3 to 1.5 s, bolts 6 to 3 s apart, circling 3 to 5.25, by the tenth');
+// (9.1.20) ... and keeps tightening without end, toward a 0.8 s incantation and a bolt every 1.5 s.
+const a50 = CP.sdAt(50);
+check(a20.rise < a10.rise && a20.every < a10.every && CP.sdAt(21).rise <= a20.rise && a50.rise >= 0.8 && a50.rise < 0.85 && a50.every >= 1.5 && a50.every < 1.6,
+  `(9.1.20) after the tenth milestone it keeps tightening, toward 0.8 and 1.5 seconds (${a20.rise}, ${a20.every}; ${a50.rise}, ${a50.every})`);
+const ST = await import(pathToFileURL(path.resolve('js/storage.js')).href);
+check(ST.BOARD_RESETS.spelldodge > Date.UTC(2026, 11, 16, 14, 0, 0) && ST.BOARD_RESETS_SCORE_ONLY.has('spelldodge'), '(9.1.20) Spell Dodge\'s board is reset for every player, the score only');
 const L = CP.WIZARD_DUEL_LINES;
 check(L.dodge_open.length === 2 && L.dodge_milestone.length === 3 && L.dodge_hit.length === 2 && L.dodge_final.length === 4, 'his eleven new lines, as Russell chose them');
 const man = JSON.parse(fs.readFileSync('packs/manifest.json', 'utf8'));
@@ -72,6 +78,13 @@ const r = await page.evaluate(async () => {
   const mBefore = g.cp.sd.m; const target = g.cp.sd.dodged + (10 - (g.cp.sd.dodged % 10));
   for (let i = 0; i < 4000 && g.cp.sd.dodged < target; i++) { dodge(); await step(); }
   out.milestone = { m: g.cp.sd.m - mBefore, line: g.cp.speaker && g.cp.speaker.ln.id, rise: g._cpRise() };
+  // (9.1.20) A shorter chant is the end of his Battle chant: it starts that far into the recording, at that loudness.
+  g.cp.sd.m = 10;
+  for (let i = 0; i < 2000 && !(g.cp.fight && g.cp.fight.cast); i++) await step();
+  const inc = g.cp.incant;
+  out.chant = inc ? { t: Math.round(inc.t * 100) / 100, len: Math.round(inc.len * 100) / 100, rise: g._cpRise() } : null;
+  for (let i = 0; i < 200 && g.cp.fight && g.cp.fight.cast; i++) { dodge(); await step(); }
+  g.cp.sd.m = 1;
   // The third milestone: an extra life; at five lives none.
   g.cp.sd.m = 2; g.cp.sd.dodged = 29; g.cp.lives = 3;
   for (let i = 0; i < 4000 && g.cp.sd.dodged < 30; i++) { dodge(); await step(); }
@@ -120,6 +133,7 @@ check(r.pistol[0] === 0 && r.pistol[1] === 0, 'no pistol: a two-finger tap does 
 check(r.minute.dodged >= 8 && r.minute.lives === 3 && r.minute.rides === 0 && r.minute.carts === 0 && r.minute.score === r.minute.dodged,
   `a minute of dodging: bolts counted, no life lost, no rides, no cartridges (${JSON.stringify(r.minute)})`);
 check(r.milestone.m === 1 && /dodge_milestone/.test(r.milestone.line || '') && r.milestone.rise < 3, `ten dodged: a milestone, his line, a shorter incantation (${JSON.stringify(r.milestone)})`);
+check(r.chant && r.chant.len === 3 && Math.abs(r.chant.t - (3 - r.chant.rise)) < 0.15 && r.chant.rise === 1.5, `(9.1.20) a 1.5-second chant starts 1.5 seconds into his chant, so it ends where his Battle chant ends (${JSON.stringify(r.chant)})`);
 check(r.life30 === 4 && r.life60 === 5, `the third milestone gives a life; at five, none (${r.life30}, ${r.life60})`);
 check(r.hit.lives === 1 && /dodge_hit|\.taunt\./.test(r.hit.line || ''), `a bolt that hits costs a life, and he gloats (${JSON.stringify(r.hit)})`);
 check(/dodge_final/.test(r.finalLine || ''), `the last life: his final words (${r.finalLine})`);

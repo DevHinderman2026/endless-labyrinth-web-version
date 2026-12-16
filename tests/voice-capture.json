@@ -5838,5 +5838,30 @@
   "text": "The wizard is down.",
   "n": 1,
   "where": "wizard (report)"
+ },
+ {
+  "text": "Spell Dodge. 0 bolts dodged. 3 lives.",
+  "n": 1,
+  "where": "spell dodge (spell_dodge)"
+ },
+ {
+  "text": "Spell Dodge. 1 bolt dodged. 1 life.",
+  "n": 1,
+  "where": "spell dodge (spell_dodge)"
+ },
+ {
+  "text": "5 bolts to dodge.",
+  "n": 1,
+  "where": "spell dodge (spell_dodge)"
+ },
+ {
+  "text": "1 bolt to dodge.",
+  "n": 1,
+  "where": "spell dodge (spell_dodge)"
+ },
+ {
+  "text": "All dodged.",
+  "n": 1,
+  "where": "spell dodge (spell_dodge)"
  }
 ]

@@ -681,6 +681,8 @@ export const LEXICON = Object.freeze({
   "swift": "swˈɪft", "bold": "bˈOld", "merry": "mˈɛɹi", "nimble": "nˈɪmbᵊl", "daring": "dˈɛɹɪŋ", "friendly": "fɹˈɛndli", "curious": "kjˈʊɹiəs", "patient": "pˈAʃənt", "cheerful": "ʧˈɪɹfəl", "mighty": "mˈIɾi", "noble": "nˈObᵊl", "jolly": "ʤˈɑli", "keen": "kˈin", "wise": "wˈIz", "eager": "ˈiɡəɹ", "hardy": "hˈɑɹdi", "lively": "lˈIvli", "plucky": "plˈʌki", "sturdy": "stˈɜɹdi", "trusty": "tɹˈʌsti", "witty": "wˈɪɾi", "zesty": "zˈɛsti", "crimson": "kɹˈɪmzən", "amber": "ˈæmbəɹ", "misty": "mˈɪsti", "starry": "stˈɑɹi", "northern": "nˈɔɹðəɹn", "roaming": "ɹˈOmɪŋ", "otter": "ˈɑɾəɹ", "falcon": "fˈælkən", "badger": "bˈæʤəɹ", "heron": "hˈɛɹən", "lynx": "lˈɪŋks", "dolphin": "dˈɑlfɪn", "robin": "ɹˈɑbɪn", "fox": "fˈɑks", "seal": "sˈil", "stag": "stˈæɡ", "wren": "ɹˈɛn", "panda": "pˈændə", "tiger": "tˈIɡəɹ", "koala": "kOˈɑlə", "bison": "bˈIsən", "finch": "fˈɪnʧ", "gecko": "ɡˈɛkO", "moose": "mˈus", "puffin": "pˈʌfɪn", "beaver": "bˈivəɹ", "eagle": "ˈiɡᵊl", "turtle": "tˈɜɹɾᵊl", "lark": "lˈɑɹk", "pony": "pˈOni", "swan": "swˈɑn", "marten": "mˈɑɹtᵊn", "osprey": "ˈɑspɹi", "walrus": "wˈɔlɹəs", "hedgehog": "hˈɛʤhˌɔɡ", "kestrel": "kˈɛstɹəl", "lemur": "lˈiməɹ", "narwhal": "nˈɑɹwəl", "penguin": "pˈɛŋɡwɪn", "sparrow": "spˈɛɹO", "yak": "jˈæk", "winner": "wˈɪnəɹ", "signs": "sˈInz", "congratulations": "kənɡɹˌæʧəlˈAʃənz",
   // (9.1.18) The words of the wizard's Spell Dodge lines (Russell chose them, 16 December 2026).
   "annoy": "ənˈY", "dancing": "dˈænsɪŋ", "eventually": "ɪvˈɛnʧuəli", "games": "ɡˈAmz", "struck": "stɹˈʌk",
+  // (9.1.20) Spell Dodge's own name, for Bella's double tap report.
+  "bolt": "bˈOlt", "bolts": "bˈOlts", "spell": "spˈɛl",
 });
 
 // Words said differently by what comes next (see bella-words.js): "the" and "to"

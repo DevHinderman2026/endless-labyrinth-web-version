@@ -319,10 +319,21 @@ export const SD_SPEED = [3.0, 5.25];              // his circling, from, to
 export const SD_HARDEST = 10;                     // milestones to the hardest
 export const SD_CHAOS = [5, 1, 10];               // the Chaos stage: first, more each time, most
 export const SD_CHAOS_TIME = 10;                  // seconds on the chaos clock for each dodge
+// (9.1.20, Russell, 16 December 2026: he reached the wizard's top speed and could keep surviving.) After the
+// tenth milestone it keeps tightening, without end: each milestone takes SD_BEYOND of what is left above
+// SD_LAST off his incantation and the time between bolts (toward 0.8 and 1.5 seconds), so every run ends.
+export const SD_LAST = { rise: 0.8, every: 1.5 };
+export const SD_BEYOND = 0.15;
 export function sdAt(m) {
   const f = Math.min(1, Math.max(0, m / SD_HARDEST));
   const lerp = ([a, b]) => Math.round((a + (b - a) * f) * 100) / 100;
-  return { rise: lerp(SD_RISE), every: lerp(SD_EVERY), speed: lerp(SD_SPEED) };
+  const at = { rise: lerp(SD_RISE), every: lerp(SD_EVERY), speed: lerp(SD_SPEED) };
+  if (m > SD_HARDEST) {
+    const k = (1 - SD_BEYOND) ** (m - SD_HARDEST);
+    at.rise = Math.round((SD_LAST.rise + (SD_RISE[1] - SD_LAST.rise) * k) * 100) / 100;
+    at.every = Math.round((SD_LAST.every + (SD_EVERY[1] - SD_LAST.every) * k) * 100) / 100;
+  }
+  return at;
 }
 // (Ultimate's final round has health, not lives: his taunt about lives is not said there.)
 export const WIZARD_ULT_NO_TAUNT = [2];
@@ -1186,7 +1197,12 @@ const mixin = {
     const cp = this.cp;
     const name = this._cpName(CP_INCANT);
     if (cp.incant && cp.incant.voice) cp.incant.voice.fadeout(200);
-    cp.incant = { t: 0, len: seconds, pos, level, voice: name ? this.audio.play(name, { loops: -1, volume: 0.0, send: PK_SEND }) : null };
+    // (9.1.20, Russell, 16 December 2026: "trim the chant beginning up to that end instead of the other way
+    // around".) Spell Dodge's shorter chants are the end of his Battle chant: it starts that much into the
+    // recording, at the loudness his Battle chant has reached by then, so it always ends where his Battle
+    // chant ends, as the bolt strikes. (A shorter chant used to start at the beginning and be cut off.)
+    const skip = cp.sd && cp.fight && seconds < CP_CAST_RISE ? CP_CAST_RISE - seconds : 0;
+    cp.incant = { t: skip, len: seconds + skip, pos, level, voice: name ? this.audio.play(name, { loops: -1, volume: 0.0, send: PK_SEND, offset: skip }) : null };
   },
 
   _cpLevelIncantation(dt = 1 / 30) {
