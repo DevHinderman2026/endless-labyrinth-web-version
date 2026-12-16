@@ -1828,7 +1828,10 @@ const mixin = {
       // 2026: and in the moment between the wizard's fall and his exit sounding, as the level is won; as
       // Toy Memory's hold after its last box.)
       const won = cp.wz && cp.fight && cp.fight.down && !cp.exit;
-      if (!won && this._advanceTimer(dt)) return;
+      // (9.1.22, Russell, 16 December 2026: the clock stops while a character speaks) The wizard's words in a
+      // Chaos Wizard or Spell Dodge stage: he never casts while he speaks, so the chaos clock waits for him too.
+      const speaking = cp.wz && !!cp.speaker && this._cpWizardTalking();
+      if (!won && !speaking && this._advanceTimer(dt)) return;
       if (this.state !== cp.state || this.cp !== cp) return;
       if (cp.exit) { if (this._cpLevelExit() < 3.0) this._cpLeaveByExit(); return; }
     }
