@@ -11,7 +11,7 @@ import { keyWords } from './keywords.js';
 import { applyDisplay, followDisplay } from './display.js';
 import { Braille } from './braille.js';
 import { GameVoice } from './voice.js';
-import { easternDay, challengeFor, triesLeft, dayResult, streak, hasBonus, MEDALS, BONUS_WORDS, timeWords, secondsToNextDay, TRIES, triesAllowed, words, missionTitle, bestStreak, titleFor } from './daily.js';
+import { easternDay, challengeFor, triesLeft, dayResult, streak, hasBonus, MEDALS, BONUS_WORDS, missionBonusWords, timeWords, secondsToNextDay, TRIES, triesAllowed, words, missionTitle, bestStreak, titleFor } from './daily.js';
 import { eventHelp } from './modes/events/help.js';
 import { board as lbBoard, entryWords as lbWords, api as lbApi } from './leaderboard.js';     // (8.9.0) today's board
 import { prefetchResult as lbPrefetch } from './leaderboard-menu.js';     // (8.9.2) last week's result, looked for while the sounds load
@@ -406,7 +406,7 @@ function fillDaily() {
   if (lbApi()) showDailyBoard(info, day);
   if (hasBonus(settings, day)) {
     info.append(el('p', ch.kind === 'mode' && ch.bonus ? `Your gold yesterday gives you ${BONUS_WORDS[ch.bonus]} today.`
-      : 'Your gold yesterday gives you an extra life today, or thirty more seconds where nothing can cost you a life.'));
+      : `Your gold yesterday gives you ${missionBonusWords(ch)} today.`));
   }
   const btn = $('daily-start');
   btn.disabled = left <= 0;

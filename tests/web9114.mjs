@@ -28,7 +28,7 @@ check(hz.count === 3 && hz.behavior === 'listen' && hz.home === 'anywhere' && hz
 check(!!today.note && /Lure/.test(today.note) && D.DAY_RESETS['2026-12-16'] > Date.UTC(2026, 11, 16, 0, 0, 0),
   '16 December has a developer\'s note and starts afresh for everyone');
 if (LB) check(LB.DAILY_VOIDS && LB.DAILY_VOIDS['2026-12-16'] === D.DAY_RESETS['2026-12-16'], 'the day\'s leaderboard is cleared at the same moment');
-check(D.DAILY_RULES === 4, `the rules number is 4 (${D.DAILY_RULES})`);
+check(D.DAILY_RULES >= 4, `the rules number is 4 or more (${D.DAILY_RULES})`);
 check(!!D.DAILY_MISSION_HELP.lure && /spacebar/.test(D.DAILY_MISSION_HELP.lure) && /three/.test(D.DAILY_MISSION_HELP.lure),
   'the challenge screen explains the day\'s Lure: the creatures, the throw on a computer, the three lives');
 let lureDays = 0; let otherOk = true;

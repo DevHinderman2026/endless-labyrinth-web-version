@@ -75,7 +75,17 @@ const sum = (o) => KEYS.reduce((a, k) => a + o[k], 0);
 // can cost one. (The two tries of a day start alike: its layout comes from the date.)
 const wrong = [];
 let ownCount = 0; let timeCount = 0;
+// (9.1.15, Russell, 16 December 2026) On a lasting mission the bonus never adds time: a mission with a slip
+// forgives the first one, and Storm Chase, Rising tide and Musical Chairs have a fourth life (both kept by
+// js/daily-run.js itself, not in the mission's lives): the try starts with its own clock and lives.
+const OWN_BONUS = ['lamps', 'rhythm', 'thief', 'march', 'follow', 'gallery', 'storm', 'tide', 'chairs', 'memory', 'courier'];      // (9.1.16: Memory a fourth life, Courier one more customer)
+for (const m of OWN_BONUS) {
+  const t = out.own[m]; if (!t) continue;
+  const b = out.plain[m].after; const a = t.after;
+  if (!(a.hasLives && a.bonusUsed && a.clock === b.clock && sum(a) === sum(b))) wrong.push(`${m} (9.1.15 bonus: clock ${b.clock} -> ${a.clock})`);
+}
 for (const [m, t] of Object.entries(out.own)) {
+  if (OWN_BONUS.includes(m)) continue;
   const b = out.plain[m].after; const a = t.after;
   const which = ['xLives', 'mDodgeLives', 'mBombLives', 'mReflexLives', 'mTreasureLives'].find((k) => b[k] > 0) || (b.x > 0 ? 'x' : null);
   if (a.hasLives !== b.hasLives) wrong.push(`${m} (whether it has lives changed with the bonus)`);

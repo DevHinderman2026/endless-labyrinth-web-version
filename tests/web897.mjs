@@ -103,7 +103,10 @@ const out = await page.evaluate(async () => {
     if (!c.moves) r.noMoves.push(day);
     // (9.1.0: from 12 December 2026 a mission turns, with a two-finger swipe for the step to the side;
     // Reflex and Dance, and every day before, keep the side step on a swipe.)
-    if (c.kind === 'mission' && !(c.day >= '2026-12-12' && !['reflex', 'dance'].includes(c.mission)
+    // (9.1.15: Reflex, Dance and Rhythm have moves of their own from 12 December: they never walk.)
+    if (c.kind === 'mission' && c.day >= '2026-12-12' && ['reflex', 'dance', 'rhythm'].includes(c.mission)) {
+      if (!/do not walk|need not move/.test(c.moves)) r.sideStep = false;
+    } else if (c.kind === 'mission' && !(c.day >= '2026-12-12' && !['reflex', 'dance', 'count'].includes(c.mission)
       ? /To step to the side without turning, swipe left or right with two fingers\./.test(c.moves)
       : /a step sideways, not a turn/.test(c.moves))) r.sideStep = false;
     if (c.kind === 'mode' && !['drive', 'volcanic', 'chaos'].includes(c.key) && !/turns with you/.test(c.moves)) r.turnWords = false;

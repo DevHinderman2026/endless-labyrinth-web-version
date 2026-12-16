@@ -9,13 +9,22 @@
 // - a gold medal the day before gives a small bonus (_dailyTake).
 // Pausing, the help and quitting work as in any run; a try counts from the moment it starts.
 
-import { seeded, medalFor, recordMedal, countTry, triesLeft, streak, titleReached, MEDALS, DONE_REASONS, CLOCK_REASONS,
+import { SLIPS, seeded, medalFor, recordMedal, countTry, triesLeft, streak, titleReached, MEDALS, DONE_REASONS, CLOCK_REASONS,
   words, timeWords, hasBonus, BONUS_WORDS, dayResult, huntSpeed } from './daily.js';
-import { kinds } from './modes/events/schema.js';
+import { kinds, hasCreatures } from './modes/events/schema.js';
 import { S_EVENT, S_EVENTS_MENU } from './modes/events/engine.js';
 
 const BONUS_AMOUNT = { life: 1, time: 30, air: 30, health: 25 };
 const HALF_HEALTH = 50;
+const HERD_WALL_GAP = 4;                         // (9.1.15) a day's herded animals keep this far off the walls
+// (9.1.15) The lasting missions given three lives of the day's own: what ends their run, as a life lost instead.
+const DAY_LIVES = { storm: 'storm', tide: 'tide', chairs: 'no_chair' };
+// (9.1.16) Memory: a wrong pad replays the tune (js/daily.js) and costs one of three lives of the day's own;
+// the third ends the try. Courier: a customer who gives up is the day's mistake (gold), as a life is.
+const MEMORY_LIVES = 3;
+const CHAOS_WORLD = 'ultimate';                  // Chaos's world stage
+const DAY_LIVES_EACH = 3;
+const LAYOUT_DAY = '2026-12-17';                 // (9.1.16) the sounds leave the day's random numbers alone from this day
 // (8.9.7) A Hunt day's closeness beep: one beep every 0.03 s for each unit away (a step is three units),
 // between eight a second and one every 1.2 s; the pitch one step of nineteen higher every 2.5 units
 // nearer (highest within 2.5 units, lowest from about 48 away); a little quieter than the beast itself.
@@ -56,12 +65,32 @@ const FALLING = {
   findvoice: (g) => (g.fv ? g.fv.lives : null),
   abyss: (g) => (g.ab ? g.ab.lives : null),
   tower: (g) => g.towerHp,
-  chaos: (g) => g.towerHp,
+  // (9.1.15, audit 16 December 2026: during a Chaos world stage the hits come off the world's own health,
+  // ut.hp, and towerHp only takes it back when the world ends, so a hit healed by a potion in the world was
+  // never seen. Entering a world sets ut.hp = towerHp and leaving sets towerHp = ut.hp + 1, so reading
+  // whichever is live never counts a hit that did not happen.)
+  chaos: (g) => (g.state === 'ultimate' && g.ut && g.ut.chaos ? g.ut.hp : g.towerHp),
   ultimate: (g) => (g.ut ? g.ut.hp : null),
-  toymemory: (g) => (g.tm ? -g.tm.wrong : null),          // (a wrong shot counts up: watched as falling)
+  // (a wrong shot counts up: watched as falling. 9.1.16, Russell approved: a miss costs a life too, so it
+  // loses gold as well.)
+  toymemory: (g) => (g.tm ? -(g.tm.wrong + (g.tm.missed || 0)) : null),
 };
 // A mistake that is a moment: the method that makes it.
 const MISTAKE_METHODS = { drive: ['_driveCrash'], park: ['_pkWhistle'], museum: ['_muShove'] };
+
+// (9.1.15, Russell, 16 December 2026: "their own slip counts as a life") On a lasting mission where nothing
+// could cost a life, the mission's own slip is the day's mistake: how many so far (js/daily.js SLIPS).
+// Follow the Guide: each time it has been out of reach for a second (its lost tick), counted once until you
+// are with it again. Shooting gallery: a target that hid before you shot it, or a friend shot (counted by the
+// wrapped _x_gallery_fire, d.friends).
+const SLIP_COUNT = {
+  lamps: (g, d) => d.lampsTotal || 0,
+  rhythm: (g) => Number(g.mRhythmMisses) || 0,
+  thief: (g) => (g.x && g.x.treasures ? g.x.treasures.filter((t) => t.state === 'gone').length : 0),
+  march: (g) => (g.x ? Number(g.x.misses) || 0 : 0),
+  follow: (g, d) => d.guideLost || 0,
+  gallery: (g, d) => (g.x ? Number(g.x.misses) || 0 : 0) + (d.friends || 0),
+};
 
 // The lives an event run keeps, of every kind, added up.
 function eventLives(g) {
@@ -87,8 +116,86 @@ export const DailyRun = {
     };
     // The run's random numbers, from the date: the same starting layout for everyone today.
     Math.random = seeded(ch.seed);
+    // (9.1.15, audit 16 December 2026: every sound played took numbers from the day's sequence too, for
+    // its echo's small variations (js/audio.js Voice), so how many sounds had played moved everything laid
+    // out after the first one: Herding's pen could be in another corner on the next try. The sounds now use
+    // the game's own random numbers, and the day's sequence is left to the layout.)
+    const audio = this.audio;
+    // (The event engine keeps a play of its own on the audio object: it is wrapped, and put back after.)
+    // (From 17 December 2026: the day being played, 16 December, keeps the room its players have already met.)
+    if (audio && typeof audio.play === 'function' && !d.audioWrapped && ch.day >= LAYOUT_DAY) {
+      const play = audio.play;
+      d.audioOwn = Object.prototype.hasOwnProperty.call(audio, 'play') ? play : null;
+      audio.play = function dailyPlay(...args) {
+        const day = Math.random;
+        Math.random = d.random || day;
+        try { return play.apply(this, args); } finally { Math.random = day; }
+      };
+      d.audioWrapped = true;
+    }
     this.menuGroup = null;
     if (ch.kind === 'mission') {
+      // (9.1.15, audit 16 December 2026) March in time: the engine always lays out at least one item for
+      // March (each one taken quickens the drum), but the day's March has nothing to collect (Russell, 9
+      // December: no gems unless collecting is part of the task). No item is laid out during the try, and
+      // the double tap reports only the steps out of time.
+      if (ch.mission === 'march') {
+        this._eventSpawnItem = function noItem() {};
+        const status = this._x_march_status;
+        this._x_march_status = function marchStatus(c, ...rest) {
+          return this.x ? `Out of step ${this.x.misses} of ${c.misses_allowed} times.` : status.call(this, c, ...rest);
+        };
+        d.wrapped.push('_eventSpawnItem', '_x_march_status');
+      }
+      // (9.1.15, Russell, 16 December 2026: Storm Chase, Rising tide and Musical Chairs had no slip short of
+      // the end, so he chose "three lives each".) Caught by the storm, reached by the water or left without a
+      // chair costs a life, with the hit sound, and that round starts again: a new shelter and storm, the tide
+      // from the bottom again, the music again. The third ends the try. (A gold bonus adds a fourth.)
+      const loss = DAY_LIVES[ch.mission];
+      if (loss) {
+        d.dayLives = DAY_LIVES_EACH;
+        const finish = this._eventFinish;
+        this._eventFinish = function dayLife(reason, ...rest) {
+          if (reason === loss && d.dayLives > 1 && !d.over) {
+            d.dayLives -= 1;
+            d.mistakes += 1;
+            this.audio.play(this.audio.has('player_hit') ? 'player_hit' : 'event_wrong');
+            if (ch.mission === 'storm') this._bStormNext();
+            else if (ch.mission === 'tide') this._x_tide_level(this.ev.tide);
+            else if (ch.mission === 'chairs') this._mChairsMusic();
+            return undefined;
+          }
+          return finish.call(this, reason, ...rest);
+        };
+        d.wrapped.push('_eventFinish');
+      }
+      if (ch.mission === 'memory') {
+        d.dayLives = MEMORY_LIVES;
+        const play = this._mMemoryPlay;
+        this._mMemoryPlay = function memoryPlay(...args) {
+          // Played again with no round done since the last time: a wrong pad.
+          if (d.memStarted && this.mRoundsDone === d.memRounds && !d.over) {
+            d.mistakes += 1;
+            d.dayLives -= 1;
+            if (d.dayLives <= 0) { this._eventFinish('wrong_pad'); return undefined; }
+          }
+          d.memStarted = true;
+          d.memRounds = this.mRoundsDone;
+          return play.apply(this, args);
+        };
+        d.wrapped.push('_mMemoryPlay');
+      }
+      // (9.1.15) Shooting gallery: a friend shot is a slip (it only cost points, which a day does not have).
+      if (ch.mission === 'gallery') {
+        const fire = this._x_gallery_fire;
+        this._x_gallery_fire = function galleryFire(...args) {
+          const th = this.x ? this.x.target : null;
+          const r = fire.apply(this, args);
+          if (th && th.role === 'friend' && this.x && this.x.target !== th) d.friends = (d.friends || 0) + 1;
+          return r;
+        };
+        d.wrapped.push('_x_gallery_fire');
+      }
       // An event room, unpacked as the Events menu does (it starts once its sounds are ready).
       this.state = S_EVENTS_MENU;
       this._eventLoadThenStart(ch.ev);
@@ -118,6 +225,16 @@ export const DailyRun = {
           return r;
         };
         d.wrapped.push('fireLaser');
+      }
+      // (9.1.16) A Chaos day has no world stages: a world can't be hurried, and took silver away by luck.
+      if (ch.key === 'chaos' && typeof this._chaosPickNext === 'function') {
+        const pick = this._chaosPickNext;
+        this._chaosPickNext = function noWorld(without = null) {
+          let st = pick.call(this, without || CHAOS_WORLD);
+          for (let i = 0; i < 20 && st === CHAOS_WORLD; i++) st = pick.call(this, without);
+          return st;
+        };
+        d.wrapped.push('_chaosPickNext');
       }
       DAILY_START[ch.key](this);
     }
@@ -158,18 +275,31 @@ export const DailyRun = {
       if (this.state !== S_EVENT || !this.ev) return;
       if (d.startLives === null) {
         // The room has begun: the bonus, and what counts as a life lost.
-        d.hasLives = kinds(this.ev).some((k) => k.count > 0) || eventLives(this) > (Number(this.evLives) || 0);
+        // (9.1.15, audit 16 December 2026) Creatures that come with the mission itself (Escape's rooms,
+        // Silent Escape's) count too: their count is 0, so these days judged gold by time and gave thirty
+        // seconds for a bonus. And Snake's three lives are never used, since a bite ends the try: they
+        // made gold "no life lost", always true, and the bonus a life that could not be spent.
+        const ownLives = eventLives(this) > (Number(this.evLives) || 0)
+          && !(ch.mission === 'snake' && this.ev.snake && this.ev.snake.on_bite === 'end_run');
+        d.hasLives = kinds(this.ev).some((k) => k.count > 0) || hasCreatures(this.ev) || ownLives || !!d.dayLives || !!SLIPS[ch.mission]
+          || ch.mission === 'courier';
         if (d.bonus && !d.bonusUsed) {
           d.bonusUsed = true;
           // (8.9.3) The extra life goes to the lives the mission itself counts. It always went to the
           // lives a creature's touch costs, which a mission with lives of its own (Dodge, Defuse,
           // Reflex, Red Light, a minefield...) never reads: the promised life was not there.
-          if (d.hasLives) {
+          // (9.1.15, Russell, 16 December 2026: "one slip forgiven") On a lasting mission the bonus was thirty
+          // more seconds of the clock you must outlast: harder, not easier. Now a mission with a slip forgives
+          // the first one, one with the day's three lives has a fourth, and no lasting mission gets time.
+          if (d.dayLives) d.dayLives += 1;
+          else if (SLIPS[ch.mission]) d.forgive = 1;
+          else if (ch.mission === 'courier' && this.ev.courier) { this.ev.courier.misses_allowed += 1; d.courierBonus = this.ev.courier; }     // (9.1.16) one more customer may give up (taken back after the try)
+          else if (d.hasLives) {
             const own = ['xLives', 'mDodgeLives', 'mBombLives', 'mReflexLives', 'mTreasureLives'].find((k) => (Number(this[k]) || 0) > 0);
             if (own) this[own] += 1;
             else if (this.x && typeof this.x.lives === 'number' && this.x.lives > 0) this.x.lives += 1;
             else this.evLives = (Number(this.evLives) || 1) + 1;
-          } else if (this.evClock) this.timeLeft += 30;
+          } else if (this.evClock && ch.finishing) this.timeLeft += 30;
         }
         d.startLives = eventLives(this);
         d.last = d.startLives;
@@ -178,7 +308,43 @@ export const DailyRun = {
       const lives = eventLives(this);
       if (lives < d.last) d.mistakes += d.last - lives;
       d.last = lives;
+      if (ch.mission === 'courier' && this.x) {
+        const lost = Number(this.x.misses) || 0;
+        if (lost > (d.lost || 0)) d.mistakes += lost - (d.lost || 0);
+        d.lost = lost;
+      }
+      const slips = SLIP_COUNT[ch.mission];
+      if (slips) {
+        if (ch.mission === 'lamps') {
+          // A lamp relit takes one off the engine's count of lamps out; every lamp that goes out is a slip.
+          const out = Number(this.mLampsOut) || 0;
+          if (out > (d.lampsOut || 0)) d.lampsTotal = (d.lampsTotal || 0) + out - (d.lampsOut || 0);
+          d.lampsOut = out;
+        }
+        if (ch.mission === 'follow') {
+          const lost = Number(this.mLost) || 0;
+          if (lost >= 1.0 && !d.guideAway) { d.guideAway = true; d.guideLost = (d.guideLost || 0) + 1; }
+          if (lost === 0) d.guideAway = false;
+        }
+        const n = slips(this, d);
+        if (n > (d.slips || 0)) {
+          let more = n - (d.slips || 0);
+          if (d.forgive) { const f = Math.min(d.forgive, more); d.forgive -= f; more -= f; }
+          d.mistakes += more;
+        }
+        d.slips = n;
+      }
       if (ch.mission === 'hunt') this._dailyHunt(d, dt);
+      // (9.1.15, audit 16 December 2026) Herding: an animal pushed onto one of the two walls away from the pen
+      // could never be moved off it again (you can't stand beyond it to drive it back), and the try was lost.
+      // The day's animals keep four units off the walls, so you can always get behind one.
+      if (ch.mission === 'herd') {
+        const lim = (Number(this.arenaLimit) || 50) - HERD_WALL_GAP;
+        for (const th of this.evItems || []) {
+          th.x = Math.max(-lim, Math.min(lim, th.x));
+          th.y = Math.max(-lim, Math.min(lim, th.y));
+        }
+      }
       // (8.6.3) A mission whose goal is its own count: seconds stood in the spot (Hold the Spot), or
       // points (Tag). Reached, the try is done at once.
       if (ch.own === 'held' && (Number(this.mHeld) || 0) >= ch.n) this._dailyEnd(true);
@@ -186,7 +352,12 @@ export const DailyRun = {
       return;
     }
     if (!this.playing || this.isPaused) return;
-    d.secs += dt;
+    // (9.1.16, Russell approved the audit's recommendations) The medal time stops where the mode makes you wait
+    // and you can do nothing about it: Battle's wave breaks (about fifty seconds each, which put silver out of
+    // reach on every Battle day), The Cursed Park's breaks between levels, and The Abyss while its own clock
+    // stands still (the report being read, the grace after a catch). And Ultimate counts only the time you
+    // spend outside the safe zones (standing in the first one won gold).
+    if (!this._dailyWaiting(ch)) d.secs += dt;
     // The day's mistake, where it shows in a number.
     const fall = FALLING[ch.key];
     if (fall) {
@@ -207,6 +378,15 @@ export const DailyRun = {
     }
     const at = PROGRESS[ch.key];
     if (at && at(this) >= ch.n) this._dailyEnd(true);
+  },
+
+  // (9.1.16) Whether the day's mode is making the player wait, so the medal time stands still.
+  _dailyWaiting(ch) {
+    if (ch.key === 'battle') return !!this.inWaveBreak;
+    if (ch.key === 'cursed') return !!(this.cp && this.cp.brk);
+    if (ch.key === 'abyss') { const ab = this.ab; return !!(ab && (ab.hold || (!ab.chaos && !ab.below && ab.grace > 0))); }
+    if (ch.key === 'ultimate') { try { return this.state === 'ultimate' && !!this._utInSafeZone(); } catch (e) { return false; } }
+    return false;
   },
 
   // (8.9.7, Russell, 9 December 2026) A Hunt day: one beast at a time (js/daily.js MISSION_NEEDS),
@@ -262,6 +442,9 @@ export const DailyRun = {
     const settings = this.scores.settings;
     const halfHealth = !!(this.ut && this.ut.hp >= HALF_HEALTH);
     d.downs = Number(this.evDowns) || 0;            // (8.9.7) a Hunt day's beasts, said at the end
+    // (9.1.15, 9.1.16) Read before the run's sounds and things are let go of below.
+    const why = done ? '' : this._dailyWhyFailed(ch);
+    const rivalScore = ch.mission === 'rival' ? this._dailyRivalScore() : '';
     this._dailyRestore();
     this.scores.flushStats();
     this._stopRunSounds();
@@ -279,12 +462,15 @@ export const DailyRun = {
       this.audio.play('event_toll_end');
       msg = ch.kind === 'mission' && !ch.finishing ? 'Challenge complete: you lasted until the clock ended. '
         : `Challenge complete, in ${timeWords(d.secs)}. `;
+      if (ch.mission === 'rival') msg += rivalScore;
       if (ch.mission === 'hunt') msg += `You brought down ${words(d.downs)} ${d.downs === 1 ? 'beast' : 'beasts'}. `;
       msg += medal ? `${MEDALS[medal].charAt(0).toUpperCase() + MEDALS[medal].slice(1)} medal! ` : '';
       if (medal < 3) msg += this._dailyWhyNot(ch, d, medal);
       if (medal === 3) msg += 'Gold gives you a small bonus in tomorrow\'s challenge. ';
     } else {
-      msg = 'Challenge failed: no medal this try. ';
+      // (9.1.15, audit 16 December 2026) A failed try now says why, as the event would have.
+      const told = why + rivalScore;
+      msg = told ? `Challenge failed. ${told}No medal this try. ` : 'Challenge failed: no medal this try. ';
     }
     if (before && medal <= before) msg += `Your best today is still ${MEDALS[before]}. `;
     else if (before && medal > before) msg += `That beats your ${MEDALS[before]} from earlier today. `;
@@ -301,6 +487,10 @@ export const DailyRun = {
 
   // What kept a finished try from a better medal, in a few words.
   _dailyWhyNot(ch, d, medal) {
+    if (ch.kind === 'mission' && !ch.finishing && SLIPS[ch.mission]) {
+      const sl = SLIPS[ch.mission];
+      return `You had ${words(d.mistakes)} ${d.mistakes === 1 ? sl.one : sl.many}. `;
+    }
     if (ch.kind === 'mission' && !ch.finishing) return `You lost ${words(d.mistakes)} ${d.mistakes === 1 ? 'life' : 'lives'}. `;
     if (ch.survive) return d.mistakes ? 'You took a hit. ' : '';
     if (medal === 1) return `Silver needs ${timeWords(ch.silver)} or less. `;
@@ -309,11 +499,42 @@ export const DailyRun = {
     return `Gold was lost by ${ch.mistake}. `;
   },
 
+  // (9.1.16) Race a rival: the score, said at the end of the try.
+  _dailyRivalScore() {
+    const mine = Number(this.evCollected) || 0; const theirs = this.x ? Number(this.x.got) || 0 : 0;
+    return `You took ${words(mine)}, the rival took ${words(theirs)}${mine === theirs ? ': a draw' : ''}. `;
+  },
+
+  // (9.1.15) Why a failed mission try ended, in the event's own words ("You stepped on your own tail."),
+  // or nothing for a mode, whose own end is not said in a Daily Challenge.
+  _dailyWhyFailed(ch) {
+    if (ch.kind !== 'mission' || !this.ev) return '';
+    const reason = this._evReason;
+    const it = this.ev.item || {};
+    let why = '';
+    try {
+      if (reason === 'time') why = 'The clock ran out.';
+      else if (reason === 'fake') why = `That was a false ${it.name}.`;
+      else if (reason === 'caught') why = `The ${this.evCaughtBy || this.ev.hazards.name} got you.`;
+      else why = (this._bReason && this._bReason(reason)) || (this._xReason && this._xReason(reason))
+        || (this._mReason && this._mReason(reason)) || '';
+    } catch (e) { why = ''; }
+    why = String(why || '').trim();
+    if (!why) return '';
+    if (!/[.!?]$/.test(why)) why += '.';
+    return why.charAt(0).toUpperCase() + why.slice(1) + ' ';
+  },
+
   // The game's own random numbers and methods back as they were.
   _dailyRestore() {
     const d = this.daily;
     if (!d) return;
     if (d.random) { Math.random = d.random; d.random = null; }
+    if (d.courierBonus) { d.courierBonus.misses_allowed -= 1; d.courierBonus = null; }
+    if (d.audioWrapped && this.audio) {
+      if (d.audioOwn) this.audio.play = d.audioOwn; else delete this.audio.play;
+      d.audioWrapped = false; d.audioOwn = null;
+    }
     for (const name of d.wrapped) delete this[name];
     d.wrapped = [];
   },
