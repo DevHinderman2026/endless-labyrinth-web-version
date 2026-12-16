@@ -89,7 +89,7 @@
    "type": "greeting",
    "hint": false,
    "text": "Psst. Here. By the bubbling pot.",
-   "phonemes": "pˈst. hˈɪɹ. bI ðə bˈʌblɪŋ pˈɑt."
+   "phonemes": "pssst. hˈɪɹ. bI ðə bˈʌblɪŋ pˈɑt."
   },
   {
    "id": "witch.greet.012",
@@ -10009,7 +10009,7 @@
    "type": "greeting",
    "hint": false,
    "text": "Psst. Over here, by the reading desk.",
-   "phonemes": "pˈst. ˈQvə hˈɪə, bI ðə ɹˈiːdɪŋ dˈɛsk."
+   "phonemes": "pssst. ˈQvə hˈɪə, bI ðə ɹˈiːdɪŋ dˈɛsk."
   },
   {
    "id": "librarian.greet.004",

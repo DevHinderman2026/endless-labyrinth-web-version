@@ -420,7 +420,7 @@ export const LEXICON = Object.freeze({
   "pressed": "pɹˈɛst", "presses": "pɹˈɛsᵻz", "pressing": "pɹˈɛsɪŋ", "previous": "pɹˈiviəs",
   "privacy": "pɹˈIvəsi", "problems": "pɹˈɑbləmz", "process": "pɹˈɑsˌɛs", "progress": "pɹˈɑɡɹˌɛs",
   "promise": "pɹˈɑməs", "properly": "pɹˈɑpəɹli", "property": "pɹˈɑpəɹɾi",
-  "protected": "pɹətˈɛktᵻd", "prowling": "pɹˈWlɪŋ", "proximity": "pɹɑksˈɪməɾi", "psst": "pˈst",
+  "protected": "pɹətˈɛktᵻd", "prowling": "pɹˈWlɪŋ", "proximity": "pɹɑksˈɪməɾi", "psst": "pssst",
   "pub": "pˈʌb", "publish": "pˈʌblɪʃ", "published": "pˈʌblɪʃt", "pull": "pˈʊl", "pulled": "pˈʊld",
   "pulling": "pˈʊlɪŋ", "pulls": "pˈʊlz", "pulse": "pˈʌls", "pumpkin": "pˈʌmpkɪn",
   "pumpkins": "pˈʌmpkɪnz", "purely": "pjˈʊɹli", "purrs": "pˈɜɹz", "push": "pˈʊʃ",
