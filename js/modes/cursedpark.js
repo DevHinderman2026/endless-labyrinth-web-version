@@ -291,7 +291,39 @@ export const WIZARD_DUEL_LINES = {
   // (9.0.7, Russell, 10 December 2026: the run is fifteen minutes now, 9.0.0.)
   ultimate: ['Fifteen minutes in my worlds, and still you stand. Now you face me.', 'You have walked every world I built. This one is mine.',
     'So, the survivor arrives. Let us end this properly.', 'Every world you crossed was a test. I am the last one.'],
+  // (9.1.18, Russell chose these in the selector, 16 December 2026) Spell Dodge (js/modes/spelldodge.js): his
+  // opening challenge, his milestones (every ten bolts dodged), his gloats when a bolt hits you (with his
+  // taunts above: "Too slow." and "You should have moved." are his already), and his final words.
+  dodge_open: ['No pistol this time. Just you, and my lightning.', 'Dance for me. Let us see how long your feet last.'],
+  dodge_milestone: ['Faster, then. Let us see you keep up.', 'You are beginning to annoy me.', 'Enough games. The storm grows.'],
+  dodge_hit: ['Did that sting?', 'One less. How many are left?'],
+  dodge_final: ['Everyone stops dancing eventually.', 'The storm always wins.', 'Struck down at last. Come back when your feet are quicker.',
+    'You lasted longer than most. Not long enough.'],
 };
+// (9.1.18, Russell, 16 December 2026) Spell Dodge: the wizard's lightning and nothing else; three lives, endless,
+// the score bolts dodged. Every SD_MILESTONE dodged he grows angrier (a line) and harder: his incantation
+// shorter (3 s down to 1.5), his bolts closer together (one every 6 s down to 3), and he circles faster
+// (3 up to 5.25 units a second), reaching the hardest at the tenth milestone. Every third milestone an extra
+// life, never more than five (at five none is given; lose one and the reward comes back).
+// Its Chaos stage: 5 dodges the first time, one more each time, at most 10; a hit costs 25 health; each dodge
+// ten seconds on the clock; then the exit opens.
+export const SD_STATE = 'spell_dodge';
+export const SD_BOARD = 'spelldodge';
+export const SD_LIVES = 3;
+export const SD_MOST_LIVES = 5;
+export const SD_MILESTONE = 10;
+export const SD_LIFE_EVERY = 3;                   // milestones
+export const SD_RISE = [3.0, 1.5];                // his incantation, from, to
+export const SD_EVERY = [6.0, 3.0];               // one bolt to the next, from, to
+export const SD_SPEED = [3.0, 5.25];              // his circling, from, to
+export const SD_HARDEST = 10;                     // milestones to the hardest
+export const SD_CHAOS = [5, 1, 10];               // the Chaos stage: first, more each time, most
+export const SD_CHAOS_TIME = 10;                  // seconds on the chaos clock for each dodge
+export function sdAt(m) {
+  const f = Math.min(1, Math.max(0, m / SD_HARDEST));
+  const lerp = ([a, b]) => Math.round((a + (b - a) * f) * 100) / 100;
+  return { rise: lerp(SD_RISE), every: lerp(SD_EVERY), speed: lerp(SD_SPEED) };
+}
 // (Ultimate's final round has health, not lives: his taunt about lives is not said there.)
 export const WIZARD_ULT_NO_TAUNT = [2];
 // (8.4.41, Russell) Ultimate's final round: one more ride at once for every this many seconds in his arena.
@@ -447,7 +479,7 @@ const mixin = {
   // A run (or, with chaos, a Chaos stage: cpChaos says how many rides).
   // (8.4.38: `ult`, Ultimate Mode's final round against the wizard: { need, speed, range }, set by
   // ultimate.js _utFinalStart; his fight with the run's own health, laser and ammo.)
-  _cpBegin({ chaos, rides = 1, wz = false, ult = null }) {
+  _cpBegin({ chaos, rides = 1, wz = false, ult = null, sd = false }) {
     try { makeCursedSounds(this.audio); } catch (e) { /* made when the sounds are there */ }
     this.cpNames = new Map(this._cpNames());
     for (const [stem, name] of this.cpNames) if (name) this.audio.prepare(name, `cursed:${stem}`);
@@ -458,15 +490,29 @@ const mixin = {
     const prev = this.cp;
     if (prev) this._cpSilence(prev);
     this.cp = {
-      run: this.runId, chaos, level: 0, lives: (wz ? WZ_LIVES : CP_LIVES) + (chaos ? 0 : this._dailyTake('life')),
-      shots: ult ? (this.ut ? this.ut.ammo : 0) : chaos ? (this.cpChaosShots ?? CP_CHAOS_SHOTS) : this._lbAmmo(wz ? WZ_START_SHOTS : CP_START_SHOTS), ult,     /* (8.9.0: _lbAmmo, the weekly winner's reward; unchanged for everyone else) */
-      state: wz ? WZ_STATE : STATE,
+      run: this.runId, chaos, level: 0, lives: (sd ? SD_LIVES : wz ? WZ_LIVES : CP_LIVES) + (chaos ? 0 : this._dailyTake('life')),
+      shots: ult ? (this.ut ? this.ut.ammo : 0) : chaos ? (this.cpChaosShots ?? CP_CHAOS_SHOTS) : sd ? 0 : this._lbAmmo(wz ? WZ_START_SHOTS : CP_START_SHOTS), ult,     /* (8.9.0: _lbAmmo, the weekly winner's reward; unchanged for everyone else) */
+      state: sd ? SD_STATE : wz ? WZ_STATE : STATE,
+      // (9.1.18) Spell Dodge: milestones reached, bolts dodged, and in Chaos the dodges the stage asks for.
+      sd: sd ? { m: 0, dodged: 0, need: chaos ? Math.min(SD_CHAOS[2], SD_CHAOS[0] + SD_CHAOS[1] * Math.max(0, (this.chaosDodgeCount || 1) - 1)) : 0 } : null,
       score: 0, destroyed: 0, rides: [], carts: [], brk: null, fight: null, fights: 0, defeats: 0,
       wizard: chaos && !wz ? 'none' : 'free', wz,
       grace: 0, clock: 0, lastStepAt: -1e9, lastKill: -1e9, under: null, wait: null, inPark: false, park: null,
       lvl: null, mark: '', incant: null, speaker: null, done: false, chaosRides: rides,
     };
     this._cpLevel();
+  },
+
+  // (9.1.18) Spell Dodge, Wizard's second mode (js/modes/spelldodge.js): his lightning, nothing else.
+  startSpellDodge() {
+    this.state = SD_STATE;
+    this.resetGameState();
+    this.state = SD_STATE;
+    this._syncRoom();
+    this._wake(true);
+    if (this.ambienceChannel) { this.ambienceChannel.stop(); this.ambienceChannel = null; }
+    if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
+    this._cpBegin({ chaos: false, wz: true, sd: true });
   },
 
   // Wizard (8.4.0), Battle's sub mode: rounds against the wizard (js/modes/wizard.js).
@@ -958,8 +1004,15 @@ const mixin = {
     if (cp.ult) { this._utFinalHurt(r ? 'ride' : 'bolt'); return; }     // (8.4.38: the run's health)
     if (cp.chaos) { this._chaosHurt(CP_CHAOS_HURT, 'cursed'); return; }
     cp.lives -= 1;
+    // (9.1.18) Spell Dodge: his final words, then the end; a gloat with every life lost.
+    if (cp.lives <= 0 && cp.sd) { cp.lives = 0; this._sdFinal(); return; }
     if (cp.lives <= 0) { cp.lives = 0; this._cpEnd(); return; }
     this.tts.speak(`${cp.lives} ${plural(cp.lives, 'life', 'lives')} left.`, { interrupt: true });
+    if (cp.sd) {
+      const own = WIZARD_DUEL_LINES.dodge_hit.length; const old = WIZARD_DUEL_LINES.taunt.length;
+      this._cpWizardSay(rand() < own / (own + old) ? 'dodge_hit' : 'taunt', { delay: 1.2 });
+      return;
+    }
     // (9.0.6, Russell, 10 December 2026: "the wizard uses ride lines like keep your arms inside the ride at all
     // times. That should only be if a ride hits you ... if you fail to dodge the wizard, then the wizard should
     // use its own lines. For example, you can't dodge forever".) A ride's hit: his park taunts, the ride lines
@@ -973,9 +1026,21 @@ const mixin = {
     this.triggerGameOver();
   },
 
+  // (9.1.18) Spell Dodge's last life: his spell and his aura stop, he says his final words, and the run ends
+  // when he has finished (at most a few seconds: _cpUpdateSpeaker never waits on a stuck voice).
+  _sdFinal() {
+    const cp = this.cp; const f = cp.fight;
+    cp.sd.ending = true;
+    if (f) { f.cast = null; f.down = true; if (f.aura) { f.aura.fadeout(300); f.aura = null; } }
+    if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(150); cp.incant = null; }
+    this._cpWizardSay('dodge_final', { delay: 1.0 });
+    cp.speaker.after = () => { if (this.cp === cp && !cp.done) this._cpEnd(); };
+  },
+
   // ---------------------------------------------------------------- the pistol
   _cpFire() {
     const cp = this.cp;
+    if (cp.sd) return;     // (9.1.18) Spell Dodge has no pistol
     if (cp.under || cp.inPark || (cp.fight && cp.fight.starting)) { this.audio.play('empty_click'); return; }     // (8.4.2: not while he speaks before his fight)
     if (cp.shots <= 0) {
       this.audio.play('empty_click');
@@ -1200,7 +1265,7 @@ const mixin = {
     // so the room is never left silent.
     if (cp.brk && !cp.carts.length && (cp.brk.cartsLeft > 0 || (cp.wz && !cp.chaos))) { cp.brk.cartsLeft -= 1; this._cpPlaceCart(CP_CART_NEAR); }
     // During a level or a fight: never stuck, one cartridge at a time while you hold two shots or fewer.
-    if (!cp.brk && !cp.confess && cp.shots <= CP_LOW && !cp.carts.length && !cp.under) {
+    if (!cp.brk && !cp.confess && !cp.sd && cp.shots <= CP_LOW && !cp.carts.length && !cp.under) {     // (9.1.18: Spell Dodge has no pistol)
       const avoid = cp.fight && cp.fight.cast ? [cp.fight.cast.target] : [];
       this._cpPlaceCart(cp.shots <= 0 ? CP_EMPTY_CART : [12.0, 25.0], avoid);
     }
@@ -1312,15 +1377,17 @@ const mixin = {
       range = [1e9, 1e9];
     } else if (cp.ult) { need = cp.ult.need; speed = cp.ult.speed; range = cp.ult.range; }
     else if (cp.wz) { need = wzHits(k); speed = wzSpeed(k); range = wzDistract(k); }
+    // (9.1.18) Spell Dodge: he cannot be beaten, never throws a ride, and circles at the speed of the milestone.
+    if (cp.sd) { need = Infinity; speed = sdAt(cp.sd.m).speed; range = [1e9, 1e9]; }
     cp.fight = {
       k, hits: 0, need, speed, angle: uniform(0, TAU), pos: null, hidden: 0,
-      castIn: CP_CAST_EVERY - CP_CAST_RISE, cast: null, distractRange: range, distractIn: uniform(...range), ride: null,
+      castIn: this._cpGap(), cast: null, distractRange: range, distractIn: uniform(...range), ride: null,
       aura: null, stepIn: 0.5, down: false, starting: true,
     };
     cp.fight.angle = this._cpRingNearest(cp.fight.angle, CP_FIGHT_RADIUS);
     cp.fight.pos = this._cpInside(at(this.playerPos, cp.fight.angle, CP_FIGHT_RADIUS));
     // (8.3.4: no level said; his line alone. Wizard: his return lines from the second round.)
-    this._cpWizardSay(cp.ult ? 'ultimate' : cp.wz && !cp.chaos && k > 0 ? 'return' : 'fight', { delay: 0.6 });     // (8.4.39: his own lines for Ultimate's final round)
+    this._cpWizardSay(cp.sd ? 'dodge_open' : cp.ult ? 'ultimate' : cp.wz && !cp.chaos && k > 0 ? 'return' : 'fight', { delay: 0.6 });     // (8.4.39: his own lines for Ultimate's final round)
   },
 
   _cpUpdateFight(dt) {
@@ -1365,8 +1432,9 @@ const mixin = {
       if (!f.cast && !talking) {
         f.castIn -= dt;
         if (f.castIn <= 0) {
-          f.cast = { t: CP_CAST_RISE, target: [...this.playerPos] };
-          this._cpIncantation(CP_CAST_RISE, f.pos);
+          const rise = this._cpRise();
+          f.cast = { t: rise, target: [...this.playerPos] };
+          this._cpIncantation(rise, f.pos);
         }
       }
       if (f.cast) {
@@ -1408,8 +1476,9 @@ const mixin = {
       if (!f.cast) {
         if (!talking) f.castIn -= dt;
         if (f.castIn <= 0 && !talking) {
-          f.cast = { t: CP_CAST_RISE, target: [...this.playerPos] };
-          this._cpIncantation(CP_CAST_RISE, f.pos);
+          const rise = this._cpRise();
+          f.cast = { t: rise, target: [...this.playerPos] };
+          this._cpIncantation(rise, f.pos);
         }
       } else {
         if (this.cp.incant) this.cp.incant.pos = f.pos;
@@ -1484,12 +1553,45 @@ const mixin = {
     if (f.cast.t > 0) return false;
     const target = f.cast.target;
     f.cast = null;
-    f.castIn = CP_CAST_EVERY - CP_CAST_RISE;
+    f.castIn = this._cpGap();
     if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(150); cp.incant = null; }
     this._cpShot(this._cpName(CP_CRACK), target, 1.0, true);
     const thunder = AB_THUNDERS.filter((s) => this.audio.has(s));
     if (thunder.length) this._cpShot(thunder[0], target, 0.8, true);
-    if (dist2(target, this.playerPos) < CP_BOLT_SAFE) { this._cpHurt(null); if (!this.cp || this.cp.done) return true; }
+    if (dist2(target, this.playerPos) < CP_BOLT_SAFE) { this._cpHurt(null); if (!this.cp || this.cp.done || (this.cp.sd && this.cp.sd.ending)) return true; }
+    else if (cp.sd) return this._sdDodged();
+    return false;
+  },
+
+  // (9.1.18) His incantation, and the quiet before the next: Spell Dodge's grow shorter with each milestone.
+  _cpRise() { const cp = this.cp; return cp && cp.sd ? sdAt(cp.sd.m).rise : CP_CAST_RISE; },
+  _cpGap() { const cp = this.cp; if (!cp || !cp.sd) return CP_CAST_EVERY - CP_CAST_RISE; const a = sdAt(cp.sd.m); return Math.max(0.5, a.every - a.rise); },
+
+  // (9.1.18) Spell Dodge: a bolt dodged. True when it ended the stage (Chaos).
+  _sdDodged() {
+    const cp = this.cp; const sd = cp.sd; const f = cp.fight;
+    sd.dodged += 1;
+    cp.score = sd.dodged;
+    if (cp.chaos) {
+      this._chaosAddTime(SD_CHAOS_TIME);
+      if (sd.dodged >= sd.need) {
+        f.down = true;
+        if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(150); cp.incant = null; }
+        if (f.aura) { f.aura.fadeout(400); f.aura = null; }
+        this._cpShot(this._cpName(CP_CRACK), f.pos, 0.9, true);
+        cp.wait = { t: 1.5, then: () => { cp.fight = null; this._cpChaosCleared(); } };
+        return true;
+      }
+      return false;
+    }
+    if (sd.dodged % SD_MILESTONE === 0) {
+      sd.m += 1;
+      f.speed = sdAt(sd.m).speed;
+      f.castIn = this._cpGap();
+      const life = sd.m % SD_LIFE_EVERY === 0 && cp.lives < SD_MOST_LIVES;
+      if (life) this._cpExtraLife();
+      this._cpWizardSay('dodge_milestone', { delay: life ? 2.0 : 0.4 });
+    }
     return false;
   },
 
@@ -1759,6 +1861,16 @@ const mixin = {
       // (8.4.38) Ultimate's final round.
       const u = this.ut || { hp: 0, points: 0 };
       this._report(!f || f.down ? 'The wizard is defeated.' : `The wizard. ${toGo} ${plural(toGo, 'hit')} to go. ${u.hp} health. ${cp.shots} ${plural(cp.shots, 'shot')}. ${u.points} ${plural(u.points, 'point')}.`);
+      return;
+    }
+    // (9.1.18) Spell Dodge: bolts dodged, lives; in Chaos, the dodges still to go.
+    if (cp.sd && cp.chaos) {
+      const left = Math.max(0, cp.sd.need - cp.sd.dodged);
+      this._report(cp.exit || left <= 0 ? 'All dodged.' : `${left} ${plural(left, 'bolt')} to dodge.`, true);
+      return;
+    }
+    if (cp.sd) {
+      this._report(`Spell Dodge. ${cp.sd.dodged} ${plural(cp.sd.dodged, 'bolt')} dodged. ${cp.lives} ${plural(cp.lives, 'life', 'lives')}.`);
       return;
     }
     if (cp.wz && cp.chaos) {

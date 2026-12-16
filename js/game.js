@@ -1742,7 +1742,7 @@ export class Game {
     };
     // In the desktop's _score_lines order; a board it does not list goes after.
     // (8.2.0: Toy Memory, Battle's sub mode, right after Battle's board.)
-    const order = ['toymemory', 'wizard', 'chaos', 'tower', 'drive', 'drive_distance', 'volcanic', 'island', 'findvoice', 'abyss', 'edge', 'park_attractions', 'cursed', 'museum', 'ultimate'];
+    const order = ['toymemory', 'wizard', 'spelldodge', 'chaos', 'tower', 'drive', 'drive_distance', 'volcanic', 'island', 'findvoice', 'abyss', 'edge', 'park_attractions', 'cursed', 'museum', 'ultimate'];
     const rank = (b) => (order.includes(b.key) ? order.indexOf(b.key) : order.length);
     const boards = MODES.flatMap((md) => md.boards || []).map((b, i) => [b, i])
       .sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([b]) => b);
