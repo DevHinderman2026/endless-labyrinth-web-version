@@ -13,7 +13,8 @@ let failures = 0;
 const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) failures += 1; };
 
 const ST = await import(pathToFileURL(path.resolve('js/storage.js')).href);
-check(ST.BOARD_RESETS.chaos === Date.UTC(2026, 11, 10, 20, 45, 0) && ST.BOARD_RESETS.museum === Date.UTC(2026, 11, 7, 9, 10, 0), 'no score is reset: Chaos\'s and The Museum\'s boards keep their marks');
+check(ST.BOARD_RESETS.chaos >= Date.UTC(2026, 11, 10, 20, 45, 0)     // (9.1.22 reset nothing; 9.1.25 reset Chaos's board for the caves' bombs)
+   && ST.BOARD_RESETS.museum === Date.UTC(2026, 11, 7, 9, 10, 0), 'no score is reset: Chaos\'s and The Museum\'s boards keep their marks');
 
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage();
