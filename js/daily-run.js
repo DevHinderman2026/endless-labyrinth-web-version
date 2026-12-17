@@ -204,16 +204,25 @@ export const DailyRun = {
       // and the next three once you stand on the third, from where they lie. He chose, for every Stepping Stones
       // day: a wrong step puts you back where the three began (the bank, or the stone before them), not on the
       // bank, and only those three play again; each three has its own two replays. The notes, the clock and the
-      // lives are the mission's own. (Events' own Stepping Stones is not changed.)
+      // lives are the mission's own. (Events' own Stepping Stones is not changed.) (9.1.24: each note from one step away,
+      // the way to step.)
       if (ch.mission === 'stones') {
         const group = (at) => Math.floor(at / STONES_GROUP) * STONES_GROUP;
         this._x_stones_play = function stonesThree(c) {
           this.xPending = this.xPending.filter((e) => e[4] !== 'stone');
           const path = this.x.path; const g = group(this.x.at); const end = Math.min(path.length, g + STONES_GROUP);
+          // (9.1.24, Russell, 17 December 2026: "if you hear a note in front of you that's one step in front of you,
+          // if you hear a note on the left that's one step to the left, if you hear a note on the right that's one
+          // step to the right".) Each stone's note is heard one step from where you stand, the way to step onto it
+          // from the stone before: ahead (north), left (west) or right (east). Until 9.1.23 it came from where the
+          // stone lies, so a stone three ahead and one across sounded almost straight ahead.
+          const stand = g > 0 ? path[g - 1] : [Math.round(this.x.home[0] / STONE_STEP), Math.round(this.x.home[1] / STONE_STEP)];
+          const here = [stand[0] * STONE_STEP, stand[1] * STONE_STEP];
           for (let k = g; k < end; k++) {
-            const [i, j] = path[k];
+            const prev = k > 0 ? path[k - 1] : stand;
+            const di = path[k][0] - prev[0]; const dj = path[k][1] - prev[1];
             this._xSoon(0.8 + (k - g) * c.note_seconds, this._xNote(STONE_SCALE[k % STONE_SCALE.length] - 5),
-              [i * STONE_STEP, j * STONE_STEP], 1.0, 'stone');
+              [here[0] + di * STONE_STEP, here[1] + dj * STONE_STEP], 1.0, 'stone');
           }
           this.x.until = this.evElapsed + 0.8 + (end - g) * c.note_seconds;
         };

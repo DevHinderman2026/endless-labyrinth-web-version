@@ -312,6 +312,7 @@ export const SD_BOARD = 'spelldodge';
 export const SD_LIVES = 3;
 export const SD_MOST_LIVES = 5;
 export const SD_MILESTONE = 10;
+export const SD_MILESTONE_QUIET = 2.0;            // (9.1.24) seconds of quiet at a milestone, he gone, before his line
 export const SD_LIFE_EVERY = 3;                   // milestones
 export const SD_RISE = [3.0, 1.5];                // his incantation, from, to
 export const SD_EVERY = [6.0, 3.0];               // one bolt to the next, from, to
@@ -1501,6 +1502,7 @@ const mixin = {
       } else {
         if (this.cp.incant) this.cp.incant.pos = f.pos;
         if (this._cpCastTick(f, dt)) return;
+        if (f.starting) return;      // (9.1.24) a Spell Dodge milestone: he has vanished until his line is done
         // (8.9.9, Russell) Hit before the height of this chant: his bolt has struck, so now he goes, his
         // aura stopping with a crack, and he reappears elsewhere CP_AFTER_BOLT later.
         if (!f.cast && f.goAtBolt) {
@@ -1608,7 +1610,18 @@ const mixin = {
       f.castIn = this._cpGap();
       const life = sd.m % SD_LIFE_EVERY === 0 && cp.lives < SD_MOST_LIVES;
       if (life) this._cpExtraLife();
-      this._cpWizardSay('dodge_milestone', { delay: life ? 2.0 : 0.4 });
+      // (9.1.24, Russell, 17 December 2026: "when you reach a milestone, everything should pause for about two
+      // seconds. The wizard should speak his line and then reappear somewhere else".) He vanishes with his crack
+      // and his aura stops; SD_MILESTONE_QUIET seconds of quiet (no chant, no footsteps); his milestone line;
+      // and when it ends he reappears elsewhere with his shimmer, his first chant CP_OPEN_QUIET later, as after
+      // his opening line (f.starting, _cpUpdateFight).
+      this._cpShot(this._cpName(CP_CRACK), f.pos, 0.9, true);
+      if (f.aura) { f.aura.fadeout(100); f.aura = null; }
+      const rad = CP_FIGHT_RADIUS + uniform(-3, 5);
+      f.angle = this._cpRingNearest(uniform(0, TAU), rad);
+      f.pos = this._cpInside(at(this.playerPos, f.angle, rad));
+      f.starting = true;
+      this._cpWizardSay('dodge_milestone', { delay: SD_MILESTONE_QUIET });
     }
     return false;
   },
