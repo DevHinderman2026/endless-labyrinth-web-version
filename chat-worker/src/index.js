@@ -27,7 +27,7 @@ import { Room } from './room.js';
 // The website's own address, and a computer's own for the tests.
 const SITE = 'https://devhinderman2026.github.io';
 const BODY_MAX = 4000;       // bytes of a request's body
-const VERSION = '9.1.17';      // the website version this program was last changed in
+const VERSION = '9.1.23';      // the website version this program was last changed in
 
 export class ChatRoom extends DurableObject {
   constructor(ctx, env) {

@@ -13,6 +13,7 @@ import { SLIPS, seeded, medalFor, recordMedal, countTry, triesLeft, streak, titl
   words, timeWords, hasBonus, BONUS_WORDS, dayResult, huntSpeed } from './daily.js';
 import { kinds, hasCreatures } from './modes/events/schema.js';
 import { S_EVENT, S_EVENTS_MENU } from './modes/events/engine.js';
+import { STONE_SCALE, STONE_STEP } from './modes/events/more.js';
 
 const BONUS_AMOUNT = { life: 1, time: 30, air: 30, health: 25 };
 const HALF_HEALTH = 50;
@@ -24,6 +25,7 @@ const DAY_LIVES = { storm: 'storm', tide: 'tide', chairs: 'no_chair' };
 const MEMORY_LIVES = 3;
 const CHAOS_WORLD = 'ultimate';                  // Chaos's world stage
 const DAY_LIVES_EACH = 3;
+const STONES_GROUP = 3;                          // (9.1.23) a day's Stepping Stones path plays this many stones at a time
 const LAYOUT_DAY = '2026-12-17';                 // (9.1.16) the sounds leave the day's random numbers alone from this day
 // (8.9.7) A Hunt day's closeness beep: one beep every 0.03 s for each unit away (a step is three units),
 // between eight a second and one every 1.2 s; the pitch one step of nineteen higher every 2.5 units
@@ -195,6 +197,44 @@ export const DailyRun = {
           return r;
         };
         d.wrapped.push('_x_gallery_fire');
+      }
+      // (9.1.23, Russell, 17 December 2026: "First three stones should only be given at one time, and you have to
+      // match those three stones, and then it gives you another three because right now six is way too many".)
+      // A day's Stepping Stones plays its path three stones at a time: the first three as the crossing begins,
+      // and the next three once you stand on the third, from where they lie. He chose, for every Stepping Stones
+      // day: a wrong step puts you back where the three began (the bank, or the stone before them), not on the
+      // bank, and only those three play again; each three has its own two replays. The notes, the clock and the
+      // lives are the mission's own. (Events' own Stepping Stones is not changed.)
+      if (ch.mission === 'stones') {
+        const group = (at) => Math.floor(at / STONES_GROUP) * STONES_GROUP;
+        this._x_stones_play = function stonesThree(c) {
+          this.xPending = this.xPending.filter((e) => e[4] !== 'stone');
+          const path = this.x.path; const g = group(this.x.at); const end = Math.min(path.length, g + STONES_GROUP);
+          for (let k = g; k < end; k++) {
+            const [i, j] = path[k];
+            this._xSoon(0.8 + (k - g) * c.note_seconds, this._xNote(STONE_SCALE[k % STONE_SCALE.length] - 5),
+              [i * STONE_STEP, j * STONE_STEP], 1.0, 'stone');
+          }
+          this.x.until = this.evElapsed + 0.8 + (end - g) * c.note_seconds;
+        };
+        const step = this._x_stones_step;
+        this._x_stones_step = function stonesStep(c, ...rest) {
+          const path = this.x.path; const before = this.x.at;
+          const r = step.call(this, c, ...rest);
+          if (d.over || !this.x || this.x.path !== path) return r;      // the try is over, or a new crossing began
+          const at = this.x.at;
+          if (at === before + 1 && at < path.length && at % STONES_GROUP === 0) {
+            this.x.replays = c.replays;                                  // the next three, with their own replays
+            this._x_stones_play(c);
+          } else if (at === 0 && group(before) > 0 && this.xLives > 0) {
+            const [i, j] = path[group(before) - 1];                      // a splash: back where these three began
+            this.playerPos = [i * STONE_STEP, j * STONE_STEP];
+            this.x.at = group(before);
+            this._x_stones_play(c);
+          }
+          return r;
+        };
+        d.wrapped.push('_x_stones_play', '_x_stones_step');
       }
       // An event room, unpacked as the Events menu does (it starts once its sounds are ready).
       this.state = S_EVENTS_MENU;

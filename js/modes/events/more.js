@@ -44,6 +44,9 @@ const s = (n) => (n === 1 ? '' : 's');
 const lifeWord = (n) => `${n} li${n === 1 ? 'fe' : 'ves'}`;
 const clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
 
+// (9.1.23) The stones' notes and the square's size, read by the Daily Challenge, which plays a path three stones
+// at a time (js/daily-run.js); nothing here changes.
+export { SCALE as STONE_SCALE, STEP as STONE_STEP };
 export const MORE_IDS = Object.keys(MORE);
 export const X_OWN = MORE_IDS.filter((m) => !MORE[m].items);
 
