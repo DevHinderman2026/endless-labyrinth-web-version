@@ -91,11 +91,16 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 // and Chaos are not touched.
 // (9.1.4, Russell, the same day: The Cursed Park's rides, bucket and waves now grow to level 10, not 8; asked, he chose
 // to reset its board too. Its board, cursed, is cleared for every player, score only; its mark is the same moment.)
+// (9.1.25, Russell, 17 December 2026: no bomb within fifteen units of a cave's hole, in Volcanic Caves, Chaos's caves,
+// Ultimate's caves and Chaos's worlds; "reset the scores for all of those things".) The boards volcanic, chaos and
+// ultimate are cleared again for every player, at the moment of the release: Volcanic Caves with its play time and
+// runs, as at its earlier resets; Chaos and Ultimate the score only. (9.0.9's marks were 3:45 PM Eastern, 10 December.)
+const CAVES_RESET = Date.UTC(2026, 11, 17, 14, 7, 0);
 const SPELL_DODGE_RESET = Date.UTC(2026, 11, 16, 15, 18, 0);     // (9.1.20, 9.1.21: the moment of the release; 9.1.20's was 14:27 UTC)
-export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 14, 16, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: Date.UTC(2026, 11, 10, 20, 45, 0),
-  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: Date.UTC(2026, 11, 10, 20, 45, 0), tower: Date.UTC(2026, 10, 29, 23, 0, 0),
+export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 14, 16, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: CAVES_RESET,
+  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: CAVES_RESET, tower: Date.UTC(2026, 10, 29, 23, 0, 0),
   park_attractions: Date.UTC(2026, 11, 6, 10, 0, 0), wizard: Date.UTC(2026, 11, 9, 18, 45, 0),
-  ultimate: Date.UTC(2026, 11, 10, 20, 45, 0), museum: Date.UTC(2026, 11, 7, 9, 10, 0),
+  ultimate: CAVES_RESET, museum: Date.UTC(2026, 11, 7, 9, 10, 0),
   cursed: Date.UTC(2026, 11, 14, 16, 0, 0), spelldodge: SPELL_DODGE_RESET };   // (8.4.48, Russell: "we need to reset the score" for The Cursed Park, with more rides at once without end, the wizard twice as strong and feat lives at most every two levels; score only, 9:45 AM Eastern 7 December)   // (8.4.44, Russell: a much tighter clock in every museum; reset again, score only, 4:10 AM Eastern 7 December; 8.4.43: 3:45 AM)
   //   // (8.4.41, Russell: three times harder by ten minutes, tougher throwers; reset again, score only, 2:30 AM Eastern 7 December; 8.4.40: 2 AM)   // edge: 26 November 2026, 8 PM Eastern
 // (9.1.20, Russell, 16 December 2026: "I was actually able to hit the wizard's maximum speed in dodge mode, and I

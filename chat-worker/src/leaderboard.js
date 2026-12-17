@@ -93,7 +93,9 @@ export const DAILY_VOIDS = { '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0), '20
 // made a Chaos world level a small world of three or four areas of any kind, with no multiplier.
 // (9.0.9, Russell, 10 December 2026: the same week cleared again, as a Chaos cave's car now turns toward the hole once
 // you face within 15 degrees of it.) The later moment takes in the earlier one.
-export const WEEKLY_VOIDS = { '2026-12-06': Date.UTC(2026, 11, 10, 20, 45, 0) };    // 3:45 PM Eastern, 10 December (9.0.0: 7:45 PM Eastern, 9 December)
+// (9.1.25, Russell, 17 December 2026: no bomb within fifteen units of a cave's hole, Chaos's caves and worlds
+// included; "reset the scores".) This week's board, the week of Sunday 13 December, is cleared from the release.
+export const WEEKLY_VOIDS = { '2026-12-06': Date.UTC(2026, 11, 10, 20, 45, 0), '2026-12-13': Date.UTC(2026, 11, 17, 14, 7, 0) };    // 3:45 PM Eastern, 10 December (9.0.0: 7:45 PM Eastern, 9 December)
 const MEDALS = ['', 'bronze', 'silver', 'gold'];
 
 const SCHEMA = [

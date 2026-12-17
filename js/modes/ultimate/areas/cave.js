@@ -3,7 +3,7 @@
 // Russell's decisions (9 December 2026): its own car stands at the cave mouth; get in,
 // and you drive one cave. Find the hole: dropping through it scores, once a world, and
 // lands you in another area. Bombs: a head-on hit sends you back to where you entered
-// the cave and costs health, as any hit (one or two bombs early in a run, ten at its
+// the cave and costs health, as any hit (one or two bombs early in a run, four at its
 // peak; the hole at a random distance).
 //
 // As in Volcanic Caves (js/modes/volcanic.js, whose sounds these are): the cave is a
@@ -33,12 +33,15 @@ export const CAVE_COAST = 2.5;
 export const CAVE_BRAKE = 5.0;
 export const CAVE_HOLE = [40.0, 80.0];          // units from where you enter: a random distance
 export const CAVE_EDGE_PAST = 24.0;             // units of cavern beyond the hole, and round you
-export const CAVE_BOMBS = [[1, 2], 10];         // one or two early in a run, ten at its peak
+// (9.1.25) One or two early in a run, four at its peak. It said ten, but the bombs on the way that could not fit
+// took every try and none went elsewhere, so a cave had about three at most; Russell chose to keep about that many,
+// now that the rest go elsewhere in the cavern (as in Volcanic Caves).
+export const CAVE_BOMBS = [[1, 2], 4];
 export const CAVE_ON_THE_WAY = 0.6;
 export const CAVE_WAY_WIDE = 5.0;
 export const CAVE_BOMB_APART = 14.0;
 export const CAVE_BOMB_CLEAR = 12.0;
-export const CAVE_HOLE_CLEAR = 6.0;
+export const CAVE_HOLE_CLEAR = 15.0;          // (9.1.25, Russell: no bomb blocks the hole; a clear ring, as Volcanic Caves' VC_HOLE_CLEAR; 6 until now)
 export const CAVE_REACH = 3.0;
 export const CAVE_BOMB_HIT = 2.0;
 export const CAVE_BOMB_MIN_SPEED = 0.5;
@@ -92,9 +95,10 @@ export default {
     const want = byClimb(g, early, CAVE_BOMBS[1]);
     const bombs = [];
     const ok = (p) => dist2(p, start) >= CAVE_BOMB_CLEAR && dist2(p, hole) >= CAVE_HOLE_CLEAR && bombs.every((o) => dist2(p, o.pos) >= CAVE_BOMB_APART);
-    for (let i = 0; bombs.length < want && i < 600; i++) {
+    let wayTries = 0;
+    for (let i = 0; bombs.length < want && i < 2000; i++) {
       let p;
-      if (bombs.length < Math.round(want * CAVE_ON_THE_WAY)) { const t = uniform(0.15, 0.9); const off = uniform(-CAVE_WAY_WIDE, CAVE_WAY_WIDE); p = [start[0] + (hole[0] - start[0]) * t + Math.cos(ang) * off, start[1] + (hole[1] - start[1]) * t + Math.sin(ang) * off]; }
+      if (bombs.length < Math.round(want * CAVE_ON_THE_WAY) && wayTries++ < 600) { const t = uniform(0.15, 0.9); const off = uniform(-CAVE_WAY_WIDE, CAVE_WAY_WIDE); p = [start[0] + (hole[0] - start[0]) * t + Math.cos(ang) * off, start[1] + (hole[1] - start[1]) * t + Math.sin(ang) * off]; }
       else p = [uniform(b.x0 + 3, b.x1 - 3), uniform(b.y0 + 3, b.y1 - 3)];
       if (ok(p)) bombs.push({ pos: p, tick: uniform(0, 0.5), tock: false });
     }
