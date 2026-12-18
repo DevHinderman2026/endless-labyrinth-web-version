@@ -13,6 +13,7 @@ import { Braille } from './braille.js';
 import { GameVoice } from './voice.js';
 import { easternDay, challengeFor, triesLeft, dayResult, streak, hasBonus, MEDALS, BONUS_WORDS, missionBonusWords, timeWords, secondsToNextDay, TRIES, triesAllowed, words, missionTitle, bestStreak, titleFor } from './daily.js';
 import { eventHelp } from './modes/events/help.js';
+import { localTestId } from './modes/events/feed.js';
 import { board as lbBoard, entryWords as lbWords, api as lbApi } from './leaderboard.js';     // (8.9.0) today's board
 import { prefetchResult as lbPrefetch } from './leaderboard-menu.js';     // (8.9.2) last week's result, looked for while the sounds load
 
@@ -54,6 +55,9 @@ let dailyStarting = false;              // the line is being said: no gesture re
 let dailyOpen = false;
 
 function setText(id, text) { $(id).textContent = text; }
+
+// (9.1.26) The Event Maker's Test on the website (js/modes/events/feed.js localTestId): the page says so.
+if (localTestId()) setText('lead', `Local test of the event ${localTestId()}, from the Event Maker. Nothing you do here reaches players. ${$('lead').textContent}`);
 
 if (windowsOnly()) {
   // Web 5.0.0: a Windows computer plays every mode and the events here, as every
@@ -196,6 +200,7 @@ function begin() {
   game.onDailyDone = dailyDone;
   audio.wake();
   if (dailyChosen) startDailyRun();
+  else if (localTestId()) game.openEventsMenu();      // (9.1.26) the Event Maker's Test on the website: straight to its event
   else game.welcome();
   let last = performance.now();
   const loop = (now) => {

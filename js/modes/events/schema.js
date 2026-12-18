@@ -10,7 +10,7 @@ const INSTRUMENT_NAMES = Object.keys(INSTRUMENTS);
 
 // 2 since web 5.0.0 and Windows 3.0.0: the building blocks and the seven new missions
 // (see the desktop's event_schema.py). Anything added later must raise it again.
-export const FORMAT = 3;     // web 6.0.0 / Windows 4.0.0
+export const FORMAT = 4;     // 4: web 9.1.26 (Stepping stones a few stones at a time; Windows 4.0.0 knows 3 and lists such an event as website only)
 
 // The missions the game knows how to run.
 export const MISSIONS = ['collect', 'survive', 'decoys', 'deliver', 'catch', 'relay', 'follow', 'hunt', 'seek',

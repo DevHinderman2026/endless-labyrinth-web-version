@@ -28,6 +28,20 @@ const SCORES_KEY = EVENT_SCORES_KEY;
 
 const monotonic = () => performance.now() / 1000;
 
+// (9.1.26, Russell, 18 December 2026: with the Windows game retired, its local test mode, the one place an event
+// could be played before it was published, went with it.) The Event Maker's Test on the website button serves a copy
+// of this website from the developer's own computer and opens play.html?testevent=<id>: the Events menu then holds that
+// one event, from the Event Maker (LOCAL_TEST_URL), live whatever its dates, and a run of it is not kept. Only ever
+// at localhost: on the website itself the address says nothing to the game. Its signature and settings are checked as
+// a published event's are, so what plays here is what players would get.
+export const LOCAL_TEST_URL = 'local-test/event.json';
+export function localTestId() {
+  try {
+    if (!['localhost', '127.0.0.1'].includes(location.hostname)) return null;
+    return new URLSearchParams(location.search).get('testevent') || null;
+  } catch (e) { return null; }
+}
+
 // [event, problems] like checkEvent, but only for an event the developer signed.
 // The file is read from its own text, so the signature is checked against exactly
 // what was published.
@@ -132,7 +146,29 @@ export class EventFeed {
   // limit, a fault), in which case only events from an earlier check are known.
   reachedGitHub() { return this.online && !this.problems.some(([name]) => name === 'GitHub'); }
 
+  // (9.1.26) The Event Maker's event, on the developer's own computer (see localTestId). True when this is such a page.
+  async _runLocalTest() {
+    const id = localTestId();
+    if (!id) return false;
+    const events = {}; const problems = [];
+    const now = Date.now() / 1000;
+    try {
+      const raw = await get(LOCAL_TEST_URL);
+      const [ev, errs] = await trusted(raw);
+      if (errs.length || !ev || ev._website_only) problems.push([id, errs.length ? errs : ['This copy of the website is older than the event: it has a setting this copy does not know.']]);
+      else {
+        Object.assign(ev, { _source: 'test', _file: raw, _name: `${id}.json`, enabled: true, _start: now - 3600, _end: now + 30 * 86400 });
+        events[ev.id] = ev;
+      }
+    } catch (e) { problems.push([id, [`The Event Maker could not be reached (${e.message}). Keep its window open while you test.`]]); }
+    this.events = events; this.problems = problems; this.online = true;
+    this.clock = [now, monotonic()]; this.clockFrom = 'device';
+    this.busy = false; this.fetchedAt = monotonic(); this.fetchedWall = now; this.changed = true;
+    return true;
+  }
+
   async _run() {
+    if (await this._runLocalTest()) return;
     let events = {}; const problems = [];
     let online = false; let serverTime = null; let serverMono = 0.0; let from = null;
     let keepPrevious = false;
@@ -257,7 +293,7 @@ export class EventFeed {
     return serverTime + (monotonic() - serverMono);
   }
 
-  // The time an event is judged by (there are no local test events on the web).
+  // The time an event is judged by.
   nowFor(ev) { return this.internetNow(); }
 
   // [live, upcoming]: lists of [event, now] pairs, soonest ending first.
@@ -275,7 +311,7 @@ export class EventFeed {
     return [live, upcoming];
   }
 
-  // The developer's local test events: none on the web.
+  // The developer's local test events that have ended or are stopped: none on the web (a test event is always live).
   testOthers() { return []; }
 }
 

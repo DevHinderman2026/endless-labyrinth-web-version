@@ -1,8 +1,8 @@
 // What web 5.2.0 added, end to end in Chromium (through the Playwright stand-in):
 // Shattered Heaven (Smash and grab with an exit, chasers of their own, weighted and
 // ranged rewards), the pause after a climb, the mono copies of looping event sounds,
-// old chasers unchanged, the lives in The Jewel Heist's report, and the home page
-// Alert for Windows 3.1.0 (since web 6.0.0, for Windows 4.0.0).
+// old chasers unchanged, and the lives in The Jewel Heist's report. (The home page's
+// Alert is tested in tests/alert.mjs.)
 //   node web52.mjs http://localhost:8774 <the Windows repository, or its Developer Tools/templates folder>
 // It reads only templates (shattered-heaven.json, jewel-heist.json), never a published
 // event, whose file name changes whenever the developer restarts it.
@@ -198,34 +198,6 @@ check(!sl.heaven && sl.own, `Shattered Heaven's ghosts cost time, not lives, so 
 
 check(errors.length === 0, `no page errors: ${errors.slice(0, 5)}`);
 await browser.close();
-
-// ------------------------------------------------------------ the home page Alert
-const b2 = await chromium.launch();
-async function home(release) {
-  const p = await b2.newPage();
-  await p.route('https://api.github.com/**', (route) => route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(release) }));
-  const errs = [];
-  p.on('pageerror', (e) => errs.push(String(e)));
-  await p.goto(base + '/index.html');
-  await p.waitForTimeout(1500);
-  const a = await p.evaluate(() => { const e = document.getElementById('windows-update-alert'); return e && e.textContent.trim(); });
-  await p.close();
-  return { a, errs };
-}
-const day = 86400000;
-// (Web 6.0.0: the alert is now Windows 4.0.0's, by GitHub's own date for it; Windows
-// 3.1.0 was never released. The alert's own rules are tested in tests/alert.mjs.)
-const rOld = { tag_name: 'v3.0.1', published_at: new Date(Date.UTC(2026, 10, 12, 1)).toISOString(), html_url: 'https://github.com/x/releases/tag/v3.0.1' };
-const rNew = { tag_name: 'v4.0.0', published_at: new Date(Date.now() - day).toISOString(), html_url: 'https://github.com/x/releases/tag/v4.0.0' };
-for (const [r, label] of [[rOld, 'GitHub still on 3.0.1'], [rNew, 'GitHub on 4.0.0']]) {
-  const { a, errs } = await home(r);
-  if (r === rNew) {
-    check(a && /^Windows players, please update: Endless Labyrinth 4\.0\.0 for Windows is out now/.test(a) && /version 2\.0\.0 or newer, the game updates itself/.test(a) && /Check for Updates/.test(a),
-      `${label}: the Alert asks for 4.0.0 and mentions Check for Updates: ${a}`);
-  } else check(!a, `${label}: no alert announces a version not yet out: ${a}`);
-  check(errs.length === 0, `${label}: no page errors ${errs}`);
-}
-await b2.close();
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

@@ -269,7 +269,7 @@ const runOwner = (game) => MODES.find((m) => m.ownsRun && m.ownsRun(game)) || nu
 export const HELP_ORDER = [
   ['General', ['General']],
   ['Story Mode', ['Story Mode']],
-  ['Classic Modes', ['Standard Mode', 'Battle Mode', 'Toy Memory', 'Wizard', 'Driving Mode', 'Volcanic Caves', 'Tower Mode', 'Island Mode', 'Water Park']],
+  ['Classic Modes', ['Standard Mode', 'Battle Mode', 'Toy Memory', 'Wizard', 'Spell Dodge', 'Driving Mode', 'Volcanic Caves', 'Tower Mode', 'Island Mode', 'Water Park']],
   ['Dark Modes', ['Find the Voice', 'The Abyss', 'The Edge', 'The Cursed Park', 'The Museum']],
   ['Ultimate Mode', ['Ultimate Mode']],
   ['Chaos Mode', ['Chaos Mode']],

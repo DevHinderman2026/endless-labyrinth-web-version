@@ -282,10 +282,10 @@ check(r.start && r.clicks === 2 && r.lives === 2 && r.left === 0 && r.done === 1
 await start(await X('stones', { 'stones.first_length': 4 }));
 r = await inGame(put + `const path = G.x.path.map((c) => [...c]); const out = { len: path.length, notes: G.xPending.filter((e) => e[4] === 'stone').length };
   press('up'); out.held = G.playerPos[1] === n * 3; G.x.until = 0;
-  const go = (c) => { const pi = Math.round(G.playerPos[0] / 3), pj = Math.round(G.playerPos[1] / 3); press({ '0,-1': 'up', '1,0': 'right', '-1,0': 'left' }[(c[0] - pi) + ',' + (c[1] - pj)]); };
-  for (const c of path) go(c);
+  const go = (c) => { const pi = Math.round(G.playerPos[0] / 3), pj = Math.round(G.playerPos[1] / 3); press({ '0,-1': 'up', '1,0': 'side_right', '-1,0': 'side_left' }[(c[0] - pi) + ',' + (c[1] - pj)]); };
+  for (const c of path) { G.x.until = 0; go(c); }      // (9.1.26: after every third stone the next ones play, and no step is taken until they end)
   out.done = G.xDone; out.points = G.evPoints; out.next = G.x.path.length; return out;`);
-check(r.len === 4 && r.notes === 4 && r.held && r.done === 1 && r.points === 15 && r.next === 5, 'stepping stones: the path is played, then walked from memory; the next is longer');
+check(r.len === 4 && r.notes === 3 && r.held && r.done === 1 && r.points === 15 && r.next === 5, 'stepping stones: its first three stones are played, then walked from memory, then the next; the next path is longer');
 await start(await X('pong'));
 r = await inGame(put + `H.run(1.2); const b = G.x.ball; const out = { served: Boolean(b) && G.x.vy > 0 };
   put(0, 1); b.x = 0; b.y = 2; Object.assign(G.x, { vx: 0, vy: 9 }); H.run(0.3); out.hit = G.xDone; out.back = G.x.vy < 0;
@@ -323,7 +323,7 @@ r = await inGame(`const th = G.x.silent; const out = { k: th.length, notes: new 
   out.done = G.xDone; out.next = G.x.silent.length; return out;`);
 check(r.k === 3 && r.notes === 2 && r.lives === 2 && r.done === 1 && r.next === 4, 'odd one out: one of three is pitched apart; the wrong one costs a life, the odd one scores');
 await start(await X('cover', { 'cover.streak': 2, 'cover.streak_bonus': 5, 'cover.squares_to_cover': 3 }));
-r = await inGame(put + `put(0, 0); G.x.seen = new Set(['0,0']); press('up'); const out = { one: G.evPoints }; press('down'); out.same = G.evPoints; press('left'); press('left');
+r = await inGame(put + `put(0, 0); G.x.seen = new Set(['0,0']); press('up'); const out = { one: G.evPoints }; press('down'); out.same = G.evPoints; press('side_left'); press('side_left');     // (9.1.0: an event turns, so a step to the side is its own gesture)
   out.state = G.state; out.said = H.said(); return out;`);
 check(r.one === 1 && r.same === 1 && r.state === 'game_over' && /You covered them all! You covered 3 squares for 8 points\./.test(r.said), 'cover the ground: new squares score, old ones do not, a streak earns its bonus');
 await start(await X('sonar', { 'walls.on': true, 'sonar.pings': 2 }));
@@ -353,7 +353,7 @@ r = await inGame(put + `const cars = G.x.cars; const out = { lanes: G.x.lanes, r
   c.x = -30; G.playerPos = [6, (G.x.goalRow + 1) * 3]; press('up'); out.done = G.xDone; out.next = G.x.lanes; return out;`);
 check(r.lanes === 3 && r.rows && r.lives === 2 && r.back && r.done === 1 && r.next === 4, 'crossing the road: a car in your square costs a life; the far side brings a wider road');
 await start(await X('mirror'));
-r = await inGame(put + `const tw = G.x.twin; put(0, 0); tw.x = 9; tw.y = 9; G.x.target.x = -27; G.x.target.y = -27; press('up'); const out = { south: tw.y === 12 }; press('left'); out.east = tw.x === 12;
+r = await inGame(put + `const tw = G.x.twin; put(0, 0); tw.x = 9; tw.y = 9; G.x.target.x = -27; G.x.target.y = -27; press('up'); const out = { south: tw.y === 12 }; press('side_left'); out.east = tw.x === 12;
   tw.x = 9; tw.y = 9; const old = G.x.target; old.x = 9; old.y = 12; press('up'); out.done = G.xDone; out.moved = G.x.target !== old; return out;`);
 check(r.south && r.east && r.done === 1 && r.moved, 'mirror twin: it steps the opposite way; on the spot it scores');
 await start(await X('march', { 'march.misses_allowed': 3 }));

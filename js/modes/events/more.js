@@ -44,8 +44,7 @@ const s = (n) => (n === 1 ? '' : 's');
 const lifeWord = (n) => `${n} li${n === 1 ? 'fe' : 'ves'}`;
 const clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
 
-// (9.1.23) The stones' notes and the square's size, read by the Daily Challenge, which plays a path three stones
-// at a time (js/daily-run.js); nothing here changes.
+// (9.1.23) The stones' notes and the square's size, read by the tests.
 export { SCALE as STONE_SCALE, STEP as STONE_STEP };
 export const MORE_IDS = Object.keys(MORE);
 export const X_OWN = MORE_IDS.filter((m) => !MORE[m].items);
@@ -451,13 +450,28 @@ export const MoreMixin = {
     this._x_stones_play(c);
   },
 
-  // The path is played, each stone's note from where it lies; no step is taken until it has finished.
+  // (9.1.26, Russell, 18 December 2026: "I know we modified how stepping stones work. So in the event maker and
+  // event template, modify how that works ... if you hear 1 stone in front, 1 stone on the right, 1 stone on the
+  // left, it's 1 step forward, 1 step right, 1 step left".) The Daily Challenge's Stepping Stones (9.1.23 and 9.1.24,
+  // until now laid over this in js/daily-run.js) is every event's: the path is given `at_a_time` stones at a time
+  // (three unless the event says otherwise); each note is heard one step from where you stand as the group begins, the
+  // way to step onto that stone from the one before, ahead (north), left (west) or right (east), not from where the
+  // stone lies; standing on the last of them, the next ones play, with replays of their own; and a wrong step puts you
+  // back only where the current stones began. No step is taken until they have finished.
+  _xStonesGroup(at, c) { const n = Math.max(1, c.at_a_time); return Math.floor(at / n) * n; },
+
   _x_stones_play(c) {
     this.xPending = this.xPending.filter((e) => e[4] !== 'stone');
-    this.x.path.forEach(([i, j], k) => {
-      this._xSoon(0.8 + k * c.note_seconds, this._xNote(SCALE[k % SCALE.length] - 5), [i * STEP, j * STEP], 1.0, 'stone');
-    });
-    this.x.until = this.evElapsed + 0.8 + this.x.path.length * c.note_seconds;
+    const path = this.x.path; const g = this._xStonesGroup(this.x.at, c);
+    const end = Math.min(path.length, g + Math.max(1, c.at_a_time));
+    const stand = g > 0 ? path[g - 1] : sq(...this.x.home);
+    for (let k = g; k < end; k++) {
+      const prev = k > 0 ? path[k - 1] : stand;
+      const di = path[k][0] - prev[0]; const dj = path[k][1] - prev[1];
+      this._xSoon(0.8 + (k - g) * c.note_seconds, this._xNote(SCALE[k % SCALE.length] - 5),
+        [(stand[0] + di) * STEP, (stand[1] + dj) * STEP], 1.0, 'stone');
+    }
+    this.x.until = this.evElapsed + 0.8 + (end - g) * c.note_seconds;
   },
 
   _x_stones_refused(nx, ny, c) { return this.evElapsed < (this.x.until ?? 0.0); },
@@ -470,14 +484,18 @@ export const MoreMixin = {
       this.x.at += 1;
       if (this.x.at >= path.length) {
         if (!this._xRoundDone(c.points_per_crossing)) this._x_stones_path(c);
+      } else if (this._xStonesGroup(this.x.at, c) === this.x.at) {
+        this.x.replays = c.replays;            // the next stones, with replays of their own
+        this._x_stones_play(c);
       }
       return;
     }
     this.audio.play(this.x.splash);
     if (c.on_wrong === 'end_run') { this._eventFinish('splash'); return; }
     if (this._xLoseLife('splash')) return;
-    this.playerPos = [...this.x.home];
-    this.x.at = 0;
+    // A splash: back to where these stones began, the stone before them or the bank.
+    this.x.at = this._xStonesGroup(this.x.at, c);
+    this.playerPos = this.x.at > 0 ? [path[this.x.at - 1][0] * STEP, path[this.x.at - 1][1] * STEP] : [...this.x.home];
     this._x_stones_play(c);
   },
 

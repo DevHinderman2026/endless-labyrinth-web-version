@@ -4,7 +4,7 @@
 // (start_event is startEvent, self.ev_items is this.evItems) so the two can be read
 // side by side. Inside these methods `this` is the game.
 
-import { EventFeed, EventScores, EVENT_START_CHECK } from './feed.js';
+import { EventFeed, EventScores, EVENT_START_CHECK, localTestId } from './feed.js';
 import { saysLives, status as eventStatus, describeDuration, hasClock, ITEMS_NEEDED, canEndWithoutClock, TOTAL_UNUSED,
   soundFiles, pyRound, BEHAVIORS_3, MISSIONS_3, kinds } from './schema.js';
 import { aliasRecording, addMade, fromBuffer, ringPeriodCopy, warpCopy, padded, ensureCopies } from './sounds.js';
@@ -352,6 +352,7 @@ export const EngineMixin = {
     if (st === 'ended') return `${ev.name} has ended.`;
     if (st === 'stopped') return `${ev.name} has been stopped for now.`;
     if (st === 'upcoming') return `${ev.name}, coming soon: starts in ${describeDuration(ev._start - now)}.${desc}`;
+    if (ev._source === 'test') return `${ev.name}. Local test event.${desc}`;     // (9.1.26: the Event Maker's, see feed.js localTestId)
     return `${ev.name}.${desc} Ends in ${describeDuration(ev._end - now)}.`;
   },
 
@@ -359,7 +360,10 @@ export const EngineMixin = {
     const feed = this.eventFeed;
     const [live, upcoming] = feed.listing();
     let pre = '';
-    if (intro) {
+    if (intro && localTestId()) {
+      // (9.1.26) The Event Maker's Test on the website: its event, or why it cannot be played.
+      pre = live.length ? 'Events, local test. ' : `Events, local test. The event cannot be played. ${(feed.problems[0] || ['', []])[1].join(' ')} `;
+    } else if (intro) {
       if (!feed.online && !live.length && !upcoming.length) pre = 'Events. The internet could not be reached, so no events can be shown. ';
       else if (!feed.online) pre = `Events. The internet could not be reached, so only the built-in events are shown. ${live.length} live. `;
       else if (!live.length && !upcoming.length && !feed.testOthers().length) pre = 'Events. No events are on right now. ';
@@ -1878,7 +1882,8 @@ export const EngineMixin = {
     const alive = Math.trunc(this.evAlivePoints);
     this.evPoints += alive;
     this.evPoints = pyRound(this.evPoints);
-    const [isBest, prev] = this.eventScores.record(ev, this.evPoints, n);
+    const test = ev._source === 'test';        // (9.1.26) a local test run is never kept
+    const [isBest, prev] = test ? [false, 0] : this.eventScores.record(ev, this.evPoints, n);
     this._refreshMenu();        // the Event High Scores entry counts the events played
     let msg = ev.messages.end.trim() ? ev.messages.end.trim() + ' ' : '';
     if (reason === 'all' && ['deliver', 'catch', 'relay', 'bomb'].includes(ev.mission)) {
@@ -1962,7 +1967,8 @@ export const EngineMixin = {
     const where = unsaved ? 'Event High Scores could not be read this session, so it is not saved. '
       : failed ? 'Event High Scores could not be written just now. This run is kept until the game closes, and saved with the next run that can be written. '
         : 'It is saved in Event High Scores. ';
-    if (unsaved) msg += where;
+    if (test) msg += 'This was a local test run, so it is not saved to Event High Scores. ';
+    else if (unsaved) msg += where;
     else if (isBest && prev) msg += `A new best run in ${ev.name}, beating ${pts(prev)}! ${where}`;
     else if (isBest || !prev) msg += failed ? `Your best run in ${ev.name}. ${where}` : `Your best run in ${ev.name} is saved in Event High Scores. `;
     else msg += `Your best run in ${ev.name} is still ${pts(prev)}. ` + (failed ? where : '');

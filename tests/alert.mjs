@@ -1,6 +1,8 @@
-// The Windows update alert on the home page (web 1.4.0; a region named Alert since the evening of 6 November 2026, never a live alert),
-// for 30 days after the latest release, by internet time; on the home page only;
-// never when GitHub or the time cannot be reached; and with no way to dismiss it.
+// The alerts on the home page, each a region named Alert (web 1.4.0; never a live alert since the evening of
+// 6 November 2026), with no way to dismiss it, on the home page only, judged by the site's own internet time:
+// the Windows version retired (web 9.1.26), for 30 days from 18 December 2026, whether or not GitHub answers;
+// the ordinary alert for a Windows release newer than 4.0.0, the final version, for 30 days after it, should
+// there ever be one; and the high scores' and the Daily Challenge's, long over.
 //   node tests/alert.mjs http://localhost:8765
 import { chromium } from 'playwright';
 
@@ -9,160 +11,86 @@ let failures = 0;
 const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) failures += 1; };
 
 const browser = await chromium.launch();
-const RELEASES = 'https://api.github.com/repos/DevHinderman2026/Endless-Labyrinth/releases/latest';
-
-async function open(path, release, { github = true } = {}) {
-  const page = await browser.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  await page.route('https://api.github.com/**', (route) => {
-    if (!github) return route.abort();
-    if (route.request().url().startsWith(RELEASES) && release) {
-      return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(release) });
-    }
-    return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: '[]' });
-  });
-  await page.goto(base + path);
-  await page.waitForTimeout(1200);
-  const alert = await page.evaluate(() => {
-    const a = document.getElementById('windows-update-alert') || document.getElementById('windows-coming-alert');
-    if (!a) return null;
-    return {
-      role: a.getAttribute('role'), label: a.getAttribute('aria-label'), live: a.getAttribute('aria-live'),
-      liveAlerts: document.querySelectorAll('[role="alert"]').length, tag: a.tagName,
-      id: a.id, text: a.textContent.trim(),
-      // The first thing a screen reader meets (the empty live region before it is never reached).
-      first: [...document.body.children].find((c) => c.id !== 'site-announcer' && c.id !== 'scores-reset-alert' && c.id !== 'daily-twists-alert') === a,
-      link: a.querySelector('a') ? a.querySelector('a').getAttribute('href') : null,
-      buttons: a.querySelectorAll('button').length,
-    };
-  });
-  await page.close();
-  return { alert, errors };
-}
-
 const day = 86400 * 1000;
-const fresh = { tag_name: 'v9.0.0', published_at: new Date(Date.now() - 2 * day).toISOString(), html_url: 'https://github.com/DevHinderman2026/Endless-Labyrinth/releases/tag/v9.0.0' };
-const old = { ...fresh, published_at: new Date(Date.now() - 31 * day).toISOString() };
-const edge = { ...fresh, published_at: new Date(Date.now() - 29 * day).toISOString() };
+const FROM = Date.UTC(2026, 11, 18, 16, 0, 0);          // when the Windows version's retirement is first told
+const AFTER = FROM + 60 * day;                          // a day long after its alert
+const rel = (version, published) => ({ tag_name: 'v' + version, published_at: new Date(published).toISOString(), html_url: `https://github.com/DevHinderman2026/Endless-Labyrinth/releases/tag/v${version}` });
 
-{
-  const { alert, errors } = await open('/index.html', fresh);
-  check(alert && alert.id === 'windows-update-alert', 'a release two days old shows the alert on the home page');
-  check(alert && alert.first, 'the alert is the first thing on the page');
-  check(alert && alert.role === 'region' && alert.label === 'Alert' && alert.tag === 'SECTION', `it is a region named Alert: ${alert && [alert.tag, alert.role, alert.label]}`);
-  check(alert && !alert.live && alert.liveAlerts === 0, 'it is not a live alert, so it never interrupts the screen reader');
-  check(alert && /^Update available for Windows: Endless Labyrinth 9\.0\.0 includes important bug fixes and stability improvements that make gameplay considerably easier\. For the best experience, we strongly recommend downloading the update\. Download Endless Labyrinth 9\.0\.0 for Windows\.$/.test(alert.text), `the wording, with the version number: ${alert && alert.text}`);
-  check(alert && alert.link === fresh.html_url, 'the link goes to the release');
-  check(alert && alert.buttons === 0, 'there is nothing to dismiss it with');
-  check(errors.length === 0, `no page errors: ${errors}`);
-}
-{
-  const { alert } = await open('/index.html', edge);
-  check(alert !== null, 'a release 29 days old still shows it');
-}
-{
-  const { alert } = await open('/index.html', old);
-  check(alert === null, 'a release 31 days old does not');
-}
-{
-  const { alert } = await open('/index.html', null);
-  check(alert === null, 'no release from GitHub: no alert at all');
-}
-// Windows 4.0.0's own alert: 15 days from the day GitHub says 4.0.0 was published, by
-// internet time (web 5.2.0; never by a date written in the site, so this test does not
-// depend on today's date); it interrupts the screen reader through the empty assertive
-// live region, which it fills a moment after the page loads and empties later.
-const inWindow = true;
-const r301 = { tag_name: 'v4.0.0', published_at: new Date(Date.now() - 2 * day).toISOString(), html_url: 'https://github.com/DevHinderman2026/Endless-Labyrinth/releases/tag/v4.0.0' };
-const r310old = Object.assign({}, r301, { published_at: new Date(Date.now() - 16 * day).toISOString() });
-const r301real = { tag_name: 'v3.0.1', published_at: new Date(Date.now() - 6 * day).toISOString(), html_url: 'https://github.com/DevHinderman2026/Endless-Labyrinth/releases/tag/v3.0.1' };
-const WORDS = 'Windows players, please update: Endless Labyrinth 4.0.0 for Windows is out now, with every mode the website had up to version 8.2.30, Bella\'s voice during play, true 3D sound for headphones, turning in the walking modes, and every fix. We strongly urge every Windows player to install it. Every mode\'s high score board starts fresh in 4.0.0; your Event High Scores and settings are kept. If you have version 2.0.0 or newer, the game updates itself when you ask it to: choose Check for Updates on the main menu, then press Y. Since then, the website has gained new modes again: The Cursed Park, and Wizard inside Battle Mode, as well as the Water Park\'s token machine. They are on the website only for now and will come to Windows in a later update; you can play them here today. Download Endless Labyrinth 4.0.0 for Windows.';
-async function openLive(release, { github = true } = {}) {
+// A page opened at the site's time `at` (the Date header of packs/manifest.json; null: no time to be had),
+// with `release` as GitHub's latest ('down': GitHub cannot be reached; 'hangs': it never answers).
+async function open(path, release, at, { init } = {}) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
+  if (init) await page.addInitScript(init);
   await page.route('https://api.github.com/**', (route) => {
-    if (!github) return route.abort();
-    return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(release) });
+    if (release === 'hangs') return undefined;
+    if (release === 'down') return route.abort();
+    return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(release || []) });
   });
-  await page.goto(base + '/index.html');
-  const box = await page.evaluate(() => {
-    const b = document.getElementById('site-announcer');
-    return b && { live: b.getAttribute('aria-live'), atomic: b.getAttribute('aria-atomic'), text: b.textContent, inHtml: true };
-  });
-  await page.waitForTimeout(2500);
-  const later = await page.evaluate(() => {
-    const a = document.getElementById('windows-update-alert') || document.getElementById('windows-coming-alert');
-    return {
-      spoken: document.getElementById('site-announcer').textContent,
-      alert: a && { id: a.id, role: a.getAttribute('role'), label: a.getAttribute('aria-label'), text: a.textContent.trim(), link: a.querySelector('a').getAttribute('href'), buttons: a.querySelectorAll('button').length },
-    };
-  });
-  await page.close();
-  return { box, later, errors };
-}
-{
-  const { box, later, errors } = await openLive(r301);
-  check(box && box.live === 'assertive' && box.atomic === 'true' && box.text === '', 'the home page has an empty assertive live region from the start');
-  if (inWindow) {
-    check(later.alert && later.alert.role === 'region' && later.alert.label === 'Alert', 'within 15 days of 12 November, 3.0.1 has its own region named Alert');
-    check(later.alert && later.alert.text === WORDS, `its wording: ${later.alert && later.alert.text}`);
-    check(later.alert && later.alert.link === r301.html_url && later.alert.buttons === 0, 'it links to the release and cannot be dismissed');
-    check(later.spoken === WORDS, `it is spoken by the live region after the page loads: ${later.spoken}`);
-  } else {
-    check(!later.alert && later.spoken === '', 'after its 15 days, 3.0.1 shows no alert at all (not even the ordinary one)');
-  }
-  check(errors.length === 0, `no page errors: ${errors}`);
-}
-{
-  const { later, errors } = await openLive(r301, { github: false });
-  check(!later.alert && later.spoken === '', 'GitHub unreachable: no alert (it never announces a version it cannot see)');
-  check(errors.length === 0, `GitHub unreachable: no page error: ${errors}`);
-}
-{
-  const { later } = await openLive(r301real);
-  const COMING = 'Windows players: version 6.0.0 of the game is here on the website now, with the new Find the Voice mode. The Windows version, 4.0.0, is coming later. Until then, you can play the latest version right here in your browser. Play Endless Labyrinth on the website.';
-  check(later.alert && later.alert.id === 'windows-coming-alert' && later.alert.role === 'region' && later.alert.label === 'Alert', 'while GitHub still says 3.0.1, nothing announces 4.0.0 as out: the alert says it is coming');
-  check(later.alert && later.alert.text === COMING && later.spoken === COMING, `it says the latest version can be played on the website, and is spoken once: ${later.alert && later.alert.text}`);
-  check(later.alert && later.alert.link === 'play.html' && later.alert.buttons === 0, 'it links to the game on the website');
-}
-{
-  const { later } = await openLive(r310old);
-  check(!later.alert && later.spoken === '', '16 days after 4.0.0 came out: no alert at all (its 15 days are over)');
-}
-{
-  // Once it has been spoken, the live region is emptied, so the words are met only once.
-  const page = await browser.newPage();
-  await page.route('https://api.github.com/**', (route) => route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(r301) }));
-  await page.goto(base + '/index.html');
-  await page.waitForTimeout(10500);
-  const spoken = await page.evaluate(() => document.getElementById('site-announcer').textContent);
-  check(spoken === '', 'the live region is empty again a few seconds later');
-  await page.close();
-}
-{
-  // The ordinary alert never interrupts: a newer release than 3.0.1 shows it, and the live region stays empty.
-  const { later } = await openLive(fresh);
-  check(later.alert && /^Update available for Windows: Endless Labyrinth 9\.0\.0/.test(later.alert.text) && later.spoken === '', 'another release brings back the ordinary alert, which does not interrupt');
-}
-for (const path of ['/about.html', '/play.html', '/help.html', '/events.html']) {
-  const { alert } = await open(path, fresh);
-  check(alert === null, `${path}: no alert, the home page only`);
-}
-{
-  // The time is the site's, not the device's: a device clock a year ahead changes nothing.
-  const page = await browser.newPage();
-  await page.route('https://api.github.com/**', (route) => route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(fresh) }));
-  await page.addInitScript(() => {
-    const realNow = Date.now;
-    Date.now = () => realNow() + 400 * 86400 * 1000;
-  });
-  await page.goto(base + '/index.html');
+  await page.route('**/packs/manifest.json', (route) => (at === null ? route.abort()
+    : route.fulfill({ status: 200, headers: { Date: new Date(at).toUTCString() }, contentType: 'application/json', body: '{}' })));
+  await page.goto(base + path, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(1200);
-  const shown = await page.evaluate(() => !!document.getElementById('windows-update-alert'));
-  check(shown, 'a device clock a year ahead does not hide a fresh release (internet time decides)');
+  const alerts = await page.evaluate(() => [...document.querySelectorAll('.site-alert')].map((a) => ({
+    id: a.id, tag: a.tagName, role: a.getAttribute('role'), label: a.getAttribute('aria-label'), live: a.getAttribute('aria-live'),
+    text: a.textContent.trim(), first: document.body.firstElementChild === a, strong: a.querySelector('strong') ? a.querySelector('strong').textContent : null,
+    link: a.querySelector('a') ? a.querySelector('a').getAttribute('href') : null, buttons: a.querySelectorAll('button').length,
+  })));
+  const live = await page.evaluate(() => document.querySelectorAll('[role="alert"], body > [aria-live], .site-alert [aria-live]').length);
   await page.close();
+  return { alerts, live, errors };
+}
+const only = (r, id) => r.alerts.length === 1 && r.alerts[0].id === id;
+const none = (r) => r.alerts.length === 0;
+
+// ------------------------------------------------------------------ the Windows version retired (web 9.1.26)
+const WORDS = 'The Windows version of Endless Labyrinth has been retired. Version 4.0.0 is the final version and will receive no more updates or fixes. You can keep playing it, and it can still be downloaded, but new events may need the website. The website has every mode and all new updates, and it plays on Windows computers in your browser, with nothing to install.';
+const w400 = rel('4.0.0', Date.UTC(2026, 11, 3, 16, 0, 0));
+{
+  const r = await open('/index.html', w400, FROM + 60000);
+  const a = r.alerts[0];
+  check(only(r, 'windows-retired-alert'), `from 18 December 2026, 16:00 UTC, the home page has one alert, the Windows version retired: ${r.alerts.map((x) => x.id)}`);
+  check(a && a.text === WORDS, `its words, exactly as approved: ${a && a.text}`);
+  check(a && a.role === 'region' && a.label === 'Alert' && a.tag === 'SECTION' && a.first, `it is a region named Alert, the first thing on the page: ${a && [a.tag, a.role, a.label, a.first]}`);
+  check(a && !a.live && r.live === 0, 'it is not a live alert, and the page has no live region to speak through, so it never interrupts the screen reader');
+  check(a && a.strong === 'The Windows version of Endless Labyrinth has been retired.' && a.link === null && a.buttons === 0, 'its first sentence is strong, with no link and nothing to dismiss it with');
+  check(r.errors.length === 0, `no page errors: ${r.errors}`);
+}
+for (const [release, label] of [['down', 'GitHub out of reach'], ['hangs', 'GitHub never answering'], [null, 'no release from GitHub'], [rel('3.0.1', Date.UTC(2026, 10, 12)), 'GitHub on an older release, 3.0.1'], [rel('4.0.0', FROM - day), '4.0.0 published only the day before']]) {
+  const r = await open('/index.html', release, FROM + 5 * day);
+  check(only(r, 'windows-retired-alert') && r.alerts[0].text === WORDS && r.errors.length === 0, `${label}: the same alert, and no other: ${r.alerts.map((x) => x.id)} ${r.errors}`);
+}
+{
+  const early = await open('/index.html', w400, FROM - 60000);
+  const last = await open('/index.html', w400, FROM + 30 * day - 60000);
+  const over = await open('/index.html', w400, FROM + 30 * day + 60000);
+  check(none(early), 'a minute before it begins there is no Windows alert at all (4.0.0\'s own alert never shows again)');
+  check(only(last, 'windows-retired-alert') && none(over), 'it is there to the last minute of its thirty days, and gone by itself after them');
+  check(none(await open('/index.html', w400, null)), 'the internet time out of reach: no alert');
+  const clock = await open('/index.html', w400, FROM + day, { init: () => { const real = Date.now; Date.now = () => real() + 400 * 86400 * 1000; } });
+  check(only(clock, 'windows-retired-alert'), 'a device clock a year ahead does not hide it (internet time decides)');
+}
+for (const path of ['/about.html', '/play.html', '/help.html', '/events.html', '/history.html']) {
+  check(none(await open(path, w400, FROM + day)), `${path}: no alert, the home page only`);
+}
+
+// ------------------------------------------------------------------ a Windows release, should there ever be one after 4.0.0
+for (const [release, label] of [[rel('4.0.0', AFTER - 2 * day), '4.0.0'], [rel('3.0.1', AFTER - 2 * day), '3.0.1']]) {
+  check(none(await open('/index.html', release, AFTER)), `a release no newer than 4.0.0 (${label}) never shows an alert, however fresh`);
+}
+{
+  const fresh = rel('9.0.0', AFTER - 2 * day);
+  const r = await open('/index.html', fresh, AFTER);
+  const a = r.alerts[0];
+  check(only(r, 'windows-update-alert') && a.first && a.role === 'region' && a.label === 'Alert' && a.tag === 'SECTION' && !a.live && r.live === 0, 'a newer release two days old shows its alert: a region named Alert, first on the page, never interrupting');
+  check(a && a.text === 'Update available for Windows: Endless Labyrinth 9.0.0 includes important bug fixes and stability improvements that make gameplay considerably easier. For the best experience, we strongly recommend downloading the update. Download Endless Labyrinth 9.0.0 for Windows.', `its wording, with the version number: ${a && a.text}`);
+  check(a && a.link === fresh.html_url && a.buttons === 0, 'it links to the release and cannot be dismissed');
+  check(r.errors.length === 0, `no page errors: ${r.errors}`);
+  check(only(await open('/index.html', rel('9.0.0', AFTER - 29 * day), AFTER), 'windows-update-alert'), 'a newer release 29 days old still shows it');
+  check(none(await open('/index.html', rel('9.0.0', AFTER - 31 * day), AFTER)), 'a newer release 31 days old does not');
+  check(none(await open('/about.html', fresh, AFTER)), 'on the home page only');
+  check(only(await open('/index.html', rel('9.0.0', FROM + day), FROM + 2 * day), 'windows-update-alert'), 'a newer release inside the thirty days takes the place of the words that Windows is retired');
 }
 
 // ------------------------------------------------------------------ the high scores reset alert (web 6.3.5)
@@ -170,7 +98,7 @@ for (const path of ['/about.html', '/play.html', '/help.html', '/events.html']) 
   const RESET = Date.UTC(2026, 10, 21, 19, 0, 0);
   // (A release fresh at the time of the reset: dated from the run's own day, it would
   // lie in the future of the page's clock once the test is a few days old.)
-  const freshThen = { ...fresh, published_at: new Date(RESET - 1 * day).toISOString() };
+  const freshThen = rel('9.0.0', RESET - 1 * day);
   const at = async (ms) => {
     const page = await browser.newPage();
     await page.route('https://api.github.com/**', (route) => route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(freshThen) }));
@@ -181,7 +109,7 @@ for (const path of ['/about.html', '/play.html', '/help.html', '/events.html']) 
     await page.goto(base + '/index.html');
     await page.waitForTimeout(1200);
     const r = await page.evaluate(() => {
-      const kids = [...document.body.children].filter((c) => c.id !== 'site-announcer');
+      const kids = [...document.body.children];
       const s = document.getElementById('scores-reset-alert');
       return { shown: !!s, first: kids[0] === s, windowsNext: !!s && !!s.nextElementSibling && /windows/.test(s.nextElementSibling.id),
         role: s && s.getAttribute('role'), label: s && s.getAttribute('aria-label'), text: s ? s.textContent : '' };
@@ -200,7 +128,7 @@ for (const path of ['/about.html', '/play.html', '/help.html', '/events.html']) 
 // ------------------------------------------------------------------ the Daily Challenge's twists removed (web 9.1.12)
 {
   const FROM = Date.UTC(2026, 11, 15, 13, 6, 0); const UNTIL = Date.UTC(2026, 11, 17, 5, 0, 0);
-  const freshThen = { ...fresh, published_at: new Date(FROM - 1 * day).toISOString() };
+  const freshThen = rel('9.0.0', FROM - 1 * day);
   const at = async (ms) => {
     const page = await browser.newPage();
     await page.route('https://api.github.com/**', (route) => route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(freshThen) }));
@@ -211,7 +139,7 @@ for (const path of ['/about.html', '/play.html', '/help.html', '/events.html']) 
     await page.goto(base + '/index.html');
     await page.waitForTimeout(1200);
     const r = await page.evaluate(() => {
-      const kids = [...document.body.children].filter((c) => c.id !== 'site-announcer');
+      const kids = [...document.body.children];
       const s = document.getElementById('daily-twists-alert');
       const link = s && s.querySelector('a');
       return { shown: !!s, first: kids[0] === s, windowsNext: !!s && !!s.nextElementSibling && /windows/.test(s.nextElementSibling.id),

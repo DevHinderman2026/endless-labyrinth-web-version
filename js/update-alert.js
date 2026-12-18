@@ -1,28 +1,24 @@
-// The Windows update alert on the home page (web 1.4.0, Russell's design; a region named Alert since the evening of 6 November 2026).
+// The alerts on the home page (web 1.4.0, Russell's design; a region named Alert since the evening of
+// 6 November 2026), and the Update History's own (at the end of the file).
 //
-// When a new release of the Windows game is published on GitHub, the home page
-// opens with an alert, for everyone, saying that an update is available and that
-// downloading it is strongly recommended, with a link to the release. It cannot be
-// dismissed.
-//
-// It is a REGION NAMED "Alert" (role="region", aria-label="Alert"), the way Google's
+// Each is a REGION NAMED "Alert" (role="region", aria-label="Alert"), the way Google's
 // sites do it: a screen reader says "Alert, region" on entering it and "end of
 // region" on leaving, and lists it among the page's landmarks. It is deliberately
 // not role="alert": a live alert speaks over whatever the screen reader is already
-// reading, which cut the player off (Russell, testing with VoiceOver).
+// reading, which cut the player off (Russell, testing with VoiceOver). None of them
+// can be dismissed.
 //
-// It appears by itself and goes away by itself, like an event: it shows for
-// ALERT_DAYS (30) after the latest release was published, judged by internet time
-// from this site's own Date header, never by the device's clock, and if the
-// internet time or GitHub cannot be reached it is not shown at all. So a new
-// release turns the alert on the moment it is published, and nothing on the site
-// needs changing for it. On the home page (index.html); the Update History page
-// loads this file too, for an alert of its own (see the end of the file).
+// Each appears by itself and goes away by itself, like an event, judged by internet
+// time from this site's own Date header, never by the device's clock; if the internet
+// time cannot be read, none is shown. The region is added by script at the very top of
+// the page, so it is the first thing a screen reader reaches; being a plain region, not
+// a live one, it never interrupts.
 //
-// The region is added by script, after the checks, at the very top of the page, so
-// it is the first thing a screen reader reaches; being a plain region, not a live
-// one, it never interrupts. (A release can have its own alert that does interrupt:
-// RELEASE_ALERT, below, for Windows 3.0.1.)
+// The Windows version was retired on 18 December 2026 (web 9.1.26): the home page says so
+// for ALERT_DAYS (30), whether or not GitHub answers. The ordinary alert for a new Windows
+// release stays, only for a release newer than 4.0.0, the final version, in case Windows
+// returns one day. (Until then there were also an alert of 4.0.0's own, spoken over the
+// screen reader, and one saying that 4.0.0 was coming: web 5.2.0 to 9.1.25.)
 
 import { el } from './site.js';
 import { SCORES_RESET_AT } from './storage.js';
@@ -30,6 +26,7 @@ import { SCORES_RESET_AT } from './storage.js';
 export const RELEASE_API = 'https://api.github.com/repos/DevHinderman2026/Endless-Labyrinth/releases/latest';
 export const RELEASE_PAGE = 'https://github.com/DevHinderman2026/Endless-Labyrinth/releases/latest';
 export const ALERT_DAYS = 30;
+export const FINAL_WINDOWS_VERSION = '4.0.0';
 const TIME_URL = 'packs/manifest.json';   // the game's own site, for the time
 
 // The time now from this site (seconds since 1970), or null.
@@ -59,7 +56,7 @@ async function latestRelease() {
   }
 }
 
-// Whether the alert is shown for a release published at `published`, now being `now`.
+// Whether an alert that began at `published` is shown, now being `now`.
 export function alertDue(published, now, days = ALERT_DAYS) {
   if (published === null || now === null) return false;
   return now >= published && now < published + days * 86400;
@@ -83,44 +80,27 @@ export function buildAlert(release) {
   ]);
 }
 
-// ------------------------------------------------------------------ a release's own alert (12 November 2026)
-// For a release that every Windows player should install, the home page says so
-// in Russell's own words and, unlike the ordinary alert, INTERRUPTS the screen
-// reader as the page loads, so it is heard straight away (Russell, 12 November
-// 2026, for Windows 3.0.1). It is still a region named Alert at the top of the
-// page, so a player can find it again among the landmarks.
-//
-// Screen readers often stay silent about text that is already on a page when it
-// loads, so the words are spoken through a separate, empty live region
-// (#site-announcer, aria-live="assertive", written into the home page itself)
-// that the text is put into a moment after the page has finished loading; it is
-// emptied again a few seconds later, so a player moving through the page meets
-// the message once, in the region, and not a second time.
-//
-// It shows for its own number of days from the day that very release was published
-// on GitHub, judged by internet time, and then goes away by itself. (Web 5.2.0, Russell,
-// 18 November 2026: until then it went by a date written here, so it could announce a
-// version before it was out, and could end before it had had its days.) While it shows it takes the place of the ordinary
-// alert for that release, and the ordinary alert is not shown for that release
-// afterwards either. A newer release brings the ordinary alert back.
-// (Web 6.0.0: now for Windows 4.0.0. Windows 3.1.0 was never released; its fixes went
-// into 4.0.0. Version 2.0.0 and newer update themselves from the game's main menu.)
-// (Web 8.2.31, Russell, 3 December 2026: its words say that 4.0.0 is out and that the
-// Windows game is now completely up to date with the website. Web 8.4.15, Russell, 6 December 2026: the
-// website has new modes again, so it says 4.0.0 has every mode up to web 8.2.30 and names the new web-only
-// ones: The Cursed Park, Wizard and the Water Park's token machine.)
-export const RELEASE_ALERT = {
-  version: '4.0.0',
-  days: 15,                                   // from the day GitHub says 4.0.0 was published
-  heading: 'Windows players, please update: ',
-  text: 'Endless Labyrinth 4.0.0 for Windows is out now, with every mode the website had up to version 8.2.30, '
-    + 'Bella\'s voice during play, true 3D sound for headphones, turning in the walking modes, and every fix. We strongly '
-    + 'urge every Windows player to install it. Every mode\'s high score board starts fresh in 4.0.0; your Event High '
-    + 'Scores and settings are kept. If you have version 2.0.0 or newer, the game updates itself when you ask it to: '
-    + 'choose Check for Updates on the main menu, then press Y. Since then, the website has gained new modes again: The '
-    + 'Cursed Park, and Wizard inside Battle Mode, as well as the Water Park\'s token machine. They are on the website '
-    + 'only for now and will come to Windows in a later update; you can play them here today. ',
+// ------------------------------------------------------------------ the Windows version retired (web 9.1.26)
+// Russell, 18 December 2026: the Windows version is retired, and 4.0.0 is its final version. The
+// home page says so, in words he approved, for thirty days from that day, judged by internet time,
+// and then it goes by itself. A plain region, not spoken over the screen reader. It does not wait
+// for GitHub. It takes the place of every older Windows alert.
+export const RETIRED_ALERT = {
+  from: Date.UTC(2026, 11, 18, 16, 0, 0) / 1000,
+  days: ALERT_DAYS,
+  heading: 'The Windows version of Endless Labyrinth has been retired.',
+  text: ' Version 4.0.0 is the final version and will receive no more updates or fixes. You can keep playing it, '
+    + 'and it can still be downloaded, but new events may need the website. The website has every mode and all new '
+    + 'updates, and it plays on Windows computers in your browser, with nothing to install.',
 };
+
+export function retiredAlertDue(now, a = RETIRED_ALERT) { return alertDue(a.from, now, a.days); }
+
+export function buildRetiredAlert(a = RETIRED_ALERT) {
+  return el('section', { role: 'region', 'aria-label': 'Alert', class: 'site-alert', id: 'windows-retired-alert' }, [
+    el('p', {}, [el('strong', { text: a.heading }), a.text]),
+  ]);
+}
 
 // [major, minor, patch] of a version such as '4.0.0', for comparing.
 function versionParts(v) { return String(v).split('.').map((x) => parseInt(x, 10) || 0).concat([0, 0, 0]).slice(0, 3); }
@@ -128,60 +108,6 @@ export function isNewerVersion(a, b) {
   const x = versionParts(a); const y = versionParts(b);
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
   return false;
-}
-export const ANNOUNCE_DELAY = 700;             // milliseconds after the page has loaded
-export const ANNOUNCE_CLEAR = 8000;            // milliseconds later, the live region is emptied
-
-export function releaseAlertText(a = RELEASE_ALERT) {
-  return `${a.heading}${a.text}Download Endless Labyrinth ${a.version} for Windows.`;
-}
-
-export function buildReleaseAlert(a = RELEASE_ALERT, url = RELEASE_PAGE) {
-  return el('section', { role: 'region', 'aria-label': 'Alert', class: 'site-alert', id: 'windows-update-alert' }, [
-    el('p', {}, [
-      el('strong', { text: a.heading }),
-      a.text,
-      el('a', { href: url, text: `Download Endless Labyrinth ${a.version} for Windows` }),
-      '.',
-    ]),
-  ]);
-}
-
-// Speaks `text` through the page's assertive live region, once the page has
-// loaded and a moment has passed, then empties the region again.
-export function announce(text) {
-  const box = document.getElementById('site-announcer');
-  if (!box) return false;
-  const speak = () => {
-    setTimeout(() => {
-      box.textContent = text;
-      setTimeout(() => { box.textContent = ''; }, ANNOUNCE_CLEAR);
-    }, ANNOUNCE_DELAY);
-  };
-  if (document.readyState === 'complete') speak();
-  else window.addEventListener('load', speak, { once: true });
-  return true;
-}
-
-// Until that Windows release is out (web 6.0.0, Russell, 19 November 2026: the website
-// is released first, Windows later): Windows players are told that the latest version
-// can be played here meanwhile. Shown, and spoken once as the page loads, only while
-// GitHub says the latest Windows release is an older one; it goes by itself the moment
-// GitHub shows the new release, when that release's own alert takes over. If GitHub
-// cannot be reached it is not shown.
-export const COMING_ALERT = {
-  heading: 'Windows players: ',
-  text: 'version 6.0.0 of the game is here on the website now, with the new Find the Voice mode. The Windows '
-    + 'version, 4.0.0, is coming later. Until then, you can play the latest version right here in your browser. ',
-  link: ['play.html', 'Play Endless Labyrinth on the website'],
-};
-
-export function comingAlertText(a = COMING_ALERT) { return `${a.heading}${a.text}${a.link[1]}.`; }
-
-export function buildComingAlert(a = COMING_ALERT) {
-  return el('section', { role: 'region', 'aria-label': 'Alert', class: 'site-alert', id: 'windows-coming-alert' }, [
-    el('p', {}, [el('strong', { text: a.heading }), a.text, el('a', { href: a.link[0], text: a.link[1] }), '.']),
-  ]);
 }
 
 // ------------------------------------------------------------------ the high scores reset (web 6.3.5)
@@ -246,7 +172,8 @@ function placeAlert(alert) {
 }
 
 export async function showUpdateAlert() {
-  const [now, release] = await Promise.all([siteTime(), latestRelease()]);
+  const github = latestRelease();                // asked at once, but nothing below the time waits for it
+  const now = await siteTime();
   if (scoresAlertDue(now)) {
     const header = document.querySelector('header.site');
     if (header) header.before(buildScoresAlert()); else document.body.prepend(buildScoresAlert());
@@ -256,30 +183,16 @@ export async function showUpdateAlert() {
     const header = document.querySelector('header.site');
     if (header) header.before(buildDailyAlert()); else document.body.prepend(buildDailyAlert());
   }
-  const special = RELEASE_ALERT;
-  // The release's own alert: only once GitHub says that very release is out, for its
-  // days from the day it was published there (web 5.2.0). So it never announces a
-  // version players cannot download yet, and it lasts its full days whatever day the
-  // release comes out. If GitHub cannot be reached it is not shown.
-  if (release && release.version === special.version) {
-    if (!alertDue(release.published, now, special.days)) return false;   // its days are over
-    const alert = buildReleaseAlert(special, release.url);
-    placeAlert(alert);
-    announce(releaseAlertText(special));
-    return true;
-  }
-  // An older release than the alert's own is still the latest: the new one is not out
-  // yet, and the latest version can be played here meanwhile.
-  if (release && isNewerVersion(special.version, release.version)) {
-    const alert = buildComingAlert();
-    placeAlert(alert);
-    announce(comingAlertText());
-    return true;
-  }
-  if (!release || !alertDue(release.published, now)) return false;
-  if (!isNewerVersion(release.version, special.version)) return false;
-  const alert = buildAlert(release);
-  placeAlert(alert);
+  // (9.1.26) The Windows version retired: by the time alone.
+  const retired = retiredAlertDue(now) ? buildRetiredAlert() : null;
+  if (retired) placeAlert(retired);
+  // A Windows release newer than the final one, should there ever be one: its own alert, and the
+  // words that Windows is retired would no longer be true.
+  const release = await github;
+  if (!release || !isNewerVersion(release.version, FINAL_WINDOWS_VERSION)) return !!retired;
+  if (retired) retired.remove();
+  if (!alertDue(release.published, now)) return false;
+  placeAlert(buildAlert(release));
   return true;
 }
 

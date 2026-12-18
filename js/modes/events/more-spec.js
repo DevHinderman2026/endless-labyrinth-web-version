@@ -179,7 +179,7 @@ export const MORE = {
  },
  "stones": {
   "label": "Stepping stones (3.0.0): hear a path, then walk it from memory",
-  "about": "Stepping stones: a path of stones crosses the water. The game plays the path once, each stone's note from where it lies. Then walk it from memory: every step must land on the next stone, ahead, left or right. Space plays the path again, a few times. Each crossing is worth points and the next path is longer.",
+  "about": "Stepping stones: a path of stones crosses the water, and the game gives it to you a few stones at a time, three unless the event says otherwise. Each note tells you one step from where you stand, facing north: a note in front of you is a step forward, a note on your left a step left, a note on your right a step right. So three notes, in front, then left, then right, mean step forward, then left, then right. Walk those steps from memory, and the next stones play. A wrong step is a splash, and puts you back where the current stones began. Space plays the current stones again, a few times for each group. Each crossing is worth points and the next path is longer.",
   "word": "Crossing",
   "counts": true,
   "items": false,
@@ -211,11 +211,19 @@ export const MORE = {
     "the most stones a path ever has"
    ],
    [
+    "at_a_time",
+    3,
+    "int",
+    1,
+    30,
+    "how many stones play at a time. The next ones play once the player stands on the last of these, and a wrong step goes back only to where these began. 3 is easiest to remember; the length of the longest path, or more, plays every path whole"
+   ],
+   [
     "on_wrong",
     "lose_life",
     "choice",
     {
-     "lose_life": "You lose a life and start the path again.",
+     "lose_life": "You lose a life and go back to where the current stones began.",
      "end_run": "The run ends at once."
     },
     null,
@@ -243,7 +251,7 @@ export const MORE = {
     "int",
     0,
     20,
-    "how many times Space plays the path again, in each crossing"
+    "how many times Space plays the current stones again, for each group of stones"
    ],
    [
     "note_seconds",
@@ -251,7 +259,7 @@ export const MORE = {
     "float",
     0.25,
     2.0,
-    "seconds between the notes when the path is played"
+    "seconds between the notes when the stones are played"
    ]
   ]
  },
@@ -1858,7 +1866,7 @@ export const HELP = [
  },
  {
   "title": "Events Stepping Stones",
-  "desc": "A path of stones crosses the water. The game plays the path once, each stone's note from where it lies. Then walk it from memory: every step must land on the next stone, ahead, left or right. Space plays the path again, a few times. Each crossing is worth points and the next path is longer. Enter tells you the crossing, how many stones you have passed, your lives and your replays.",
+  "desc": "A path of stones crosses the water, and the game gives it to you a few stones at a time, three unless the event says otherwise. Each note tells you one step from where you stand, facing north: a note in front of you is a step forward, a note on your left a step left, a note on your right a step right. So three notes, in front, then left, then right, mean step forward, then left, then right. Walk those steps from memory, and the next stones play. A wrong step is a splash, and puts you back where the current stones began. Space plays the current stones again, a few times for each group. Each crossing is worth points and the next path is longer. Enter tells you the crossing, how many stones you have passed, your lives and your replays.",
   "sound": null
  },
  {
