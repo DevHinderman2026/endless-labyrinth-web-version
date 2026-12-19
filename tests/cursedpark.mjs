@@ -185,6 +185,7 @@ const feats = await page.evaluate(async () => {
   // A feat (a clean level, here): by chance, a life, and his word for it.
   let got = false; let tries = 0; const l0 = cp.lives; t.said.length = 0; t.played.length = 0;
   if (cp.lvl) cp.lvl.lifeGiven = false;
+  cp.featLevel = 0;     // (a feat won by chance in the checks above would rightly refuse one now)
   for (; tries < 200 && !got; tries++) got = g._cpFeat('clean');
   out.feat = got && cp.lives === l0 + 1 && /^cursed\.wizard\.impressed\./.test(cp.speaker ? cp.speaker.ln.id : '') && tries > 0;
   // (8.3.2) As in The Abyss: the heart, and the voice says it with your lives; (8.3.4) only once he
@@ -268,9 +269,10 @@ const fight = await page.evaluate(async () => {
   const at = g.pk.attractions[0]; const s0 = cp.shots; g._pkToken(at); out.freeReward = cp.shots === s0 + 2;
   // (9.1.29) A hundred and fifty-five seconds (85 from 8.4.16); his incantation in its last fifteen, twice as loud as in a break.
   out.freeLong = Math.abs(tl - 155) < 4;
+  out.freeSix = g.pk.count === 6 && [...g.pk.attractions.map((a) => a.kind)].sort().join() === 'bucket,coaster,dive,duck,slide,wave';
   await t.frames(145);
   out.freeIncant = !!cp.incant && cp.incant.level === 0.64 && cp.inPark;
-  await t.frames(11);
+  for (let i = 0; i < 400 && g.state === 'park'; i++) await t.frames(1 / 30);     // (to the moment it ends: the page's own frames run between ours)
   out.back = g.state === 'cursed' && !cp.inPark && /^cursed\.wizard\.return\./.test(cp.speaker ? cp.speaker.ln.id : 'x');
   // (8.3.4) The next level begins the moment his line ends.
   for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 20)); }
@@ -285,6 +287,7 @@ check(fight.appearSpell, '(8.4.13) when his line ends, he appears with the shimm
 check(fight.fight && fight.line && fight.aura, 'level 10: the wizard himself, ten hits (8.4.48), half a walk; he says so; his aura marks him');
 check(fight.dodged && fight.struck, 'his bolt strikes where you stood: three steps away, safe; still there, a life');
 check(fight.down && fight.prize, 'his hits: his scream; five shots (8.4.16), two lives (9.1.27)');
+check(fight.freeSix, '(9.1.30) the free park has six attractions, every kind once, the roller coaster among them');
 check(fight.freeLong, '(9.1.29) the free park lasts 155 seconds');
 check(fight.freeIncant, '(8.4.16) the free park\'s incantation rises to twice a break\'s level');
 check(fight.free && fight.freeWhistle && fight.freeReward, 'the free park: the regular Water Park, its air; a mistake only the whistle; an attraction, two shots');
