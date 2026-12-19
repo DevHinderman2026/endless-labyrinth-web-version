@@ -43,7 +43,8 @@
 //
 // (8.4.0, Russell, 6 December 2026) There is no confession any more: he cannot be spared, there is no
 // wild curse and no finale. He returns every fifth level (8.4.10) for as long as you last, growing over his
-// first six fights (10 to 28 hits since 8.4.48, 5 to 14 before; 3 to 5.25 units a second) and the same from then on.
+// first six fights (10 to 28 hits since 8.4.48, 5 to 14 before; 3 to 5.25 units a second); since 9.1.27 his hits and his rides grow on
+// after that, without end.
 //
 // Wizard (8.4.0), Battle's sub mode (js/modes/wizard.js), is played here too (cp.wz): every level is a
 // round against him, with a break of twenty-five seconds between rounds; and so is its Chaos stage.
@@ -203,7 +204,7 @@ export const CP_RESUME_QUIET = 3.0;             // (8.4.30, Russell) after a pau
 export const CP_OPEN_QUIET = 1.0;
 export const CP_AFTER_BOLT = 1.0;                // (8.9.9, Russell; 0.75 from 8.4.26) seconds after his bolt before he reappears, when he was hit mid-spell
 export const CP_DISTRACT = [[20, 40], [15, 35], [10, 30]];
-export const CP_PRIZE_LIVES = 0;               // (8.9.12, Russell: a really good player hoarded too many lives; his other extra lives stay) (8.4.20: 2; 1 in 8.4.11 to 8.4.19, 2 before)
+export const CP_PRIZE_LIVES = 2;               // (9.1.27, Russell, 19 December 2026: "bring back the two extra lives", with a wizard who never stops growing.) (0 from 8.9.12, Russell: a really good player hoarded too many lives; his other extra lives stay) (8.4.20: 2; 1 in 8.4.11 to 8.4.19, 2 before)
 export const CP_PRIZE_SHOTS = 5;              // (8.4.16, Russell; 10 until then)
 export const CP_FREE_SECONDS = 85.0;           // (8.4.16, Russell: time to go back to an attraction you missed; 60 until then)
 export const CP_FREE_SHOTS = 2;
@@ -221,6 +222,11 @@ export const CP_GROW_FIGHTS = 6;
 // his chants and his distractions are unchanged. Wizard, Chaos's Wizard stages and Ultimate's final round have
 // their own hits and are unchanged.
 export const CP_GROW_HITS = [10, 14, 18, 20, 24, 28];
+// (9.1.27, Russell, 19 December 2026: "the wizard can get infinitely stronger past level 30"; he chose hits and rides,
+// his chant's timing unchanged, so every bolt can still be dodged.) 32 hits at level 35, 36 at 40, 56 at 65.
+export const CP_GROW_MORE = 4;
+export const CP_DISTRACT_LESS = [0.5, 1];        // seconds sooner each fight past level 30
+export const CP_DISTRACT_LEAST = [5, 10];        // ... never closer together than this
 // Wizard (8.4.0, Battle's sub mode): rounds against him.
 export const WZ_STATE = 'wizard';
 export const WZ_BOARD = 'wizard';
@@ -291,53 +297,7 @@ export const WIZARD_DUEL_LINES = {
   // (9.0.7, Russell, 10 December 2026: the run is fifteen minutes now, 9.0.0.)
   ultimate: ['Fifteen minutes in my worlds, and still you stand. Now you face me.', 'You have walked every world I built. This one is mine.',
     'So, the survivor arrives. Let us end this properly.', 'Every world you crossed was a test. I am the last one.'],
-  // (9.1.18, Russell chose these in the selector, 16 December 2026) Spell Dodge (js/modes/spelldodge.js): his
-  // opening challenge, his milestones (every ten bolts dodged), his gloats when a bolt hits you (with his
-  // taunts above: "Too slow." and "You should have moved." are his already), and his final words.
-  dodge_open: ['No pistol this time. Just you, and my lightning.', 'Dance for me. Let us see how long your feet last.'],
-  dodge_milestone: ['Faster, then. Let us see you keep up.', 'You are beginning to annoy me.', 'Enough games. The storm grows.'],
-  dodge_hit: ['Did that sting?', 'One less. How many are left?'],
-  dodge_final: ['Everyone stops dancing eventually.', 'The storm always wins.', 'Struck down at last. Come back when your feet are quicker.',
-    'You lasted longer than most. Not long enough.'],
 };
-// (9.1.18, Russell, 16 December 2026) Spell Dodge: the wizard's lightning and nothing else; three lives, endless,
-// the score bolts dodged. Every SD_MILESTONE dodged he grows angrier (a line) and harder: his incantation
-// shorter (3 s down to 1.5), his bolts closer together (one every 6 s down to 3), and he circles faster
-// (3 up to 5.25 units a second), reaching his peak at the fifth milestone (9.1.21; the tenth in 9.1.18 to 9.1.20). Every third milestone an extra
-// life, never more than five (at five none is given; lose one and the reward comes back).
-// Its Chaos stage: 5 dodges the first time, one more each time, at most 10; a hit costs 25 health; each dodge
-// ten seconds on the clock; then the exit opens.
-export const SD_STATE = 'spell_dodge';
-export const SD_BOARD = 'spelldodge';
-export const SD_LIVES = 3;
-export const SD_MOST_LIVES = 5;
-export const SD_MILESTONE = 10;
-export const SD_MILESTONE_QUIET = 2.0;            // (9.1.24) seconds of quiet at a milestone, he gone, before his line
-export const SD_LIFE_EVERY = 3;                   // milestones
-export const SD_RISE = [3.0, 1.5];                // his incantation, from, to
-export const SD_EVERY = [6.0, 3.0];               // one bolt to the next, from, to
-export const SD_SPEED = [3.0, 5.25];              // his circling, from, to
-// (9.1.21, Russell, 16 December 2026: "the first scaling speed is too slow, so double") Each milestone is twice
-// the step: his peak at the fifth milestone, fifty dodged (the tenth until then); then tightening without end.
-export const SD_HARDEST = 5;                      // milestones to the peak
-export const SD_CHAOS = [5, 1, 10];               // the Chaos stage: first, more each time, most
-export const SD_CHAOS_TIME = 10;                  // seconds on the chaos clock for each dodge
-// (9.1.20, Russell, 16 December 2026: he reached the wizard's top speed and could keep surviving.) After the
-// peak milestone (SD_HARDEST) it keeps tightening, without end: each milestone takes SD_BEYOND of what is left above
-// SD_LAST off his incantation and the time between bolts (toward 0.8 and 1.5 seconds), so every run ends.
-export const SD_LAST = { rise: 0.8, every: 1.5 };
-export const SD_BEYOND = 0.15;
-export function sdAt(m) {
-  const f = Math.min(1, Math.max(0, m / SD_HARDEST));
-  const lerp = ([a, b]) => Math.round((a + (b - a) * f) * 100) / 100;
-  const at = { rise: lerp(SD_RISE), every: lerp(SD_EVERY), speed: lerp(SD_SPEED) };
-  if (m > SD_HARDEST) {
-    const k = (1 - SD_BEYOND) ** (m - SD_HARDEST);
-    at.rise = Math.round((SD_LAST.rise + (SD_RISE[1] - SD_LAST.rise) * k) * 100) / 100;
-    at.every = Math.round((SD_LAST.every + (SD_EVERY[1] - SD_LAST.every) * k) * 100) / 100;
-  }
-  return at;
-}
 // (Ultimate's final round has health, not lives: his taunt about lives is not said there.)
 export const WIZARD_ULT_NO_TAUNT = [2];
 // (8.4.41, Russell) Ultimate's final round: one more ride at once for every this many seconds in his arena.
@@ -372,9 +332,14 @@ export function fightHits(k) { return CP_FIGHT_HITS[0] + CP_FIGHT_HITS[1] * Math
 export function fightSpeed(k) { return CP_FIGHT_SPEED[0] + CP_FIGHT_SPEED[1] * Math.min(k, CP_FIGHT_GROW); }
 // Wizard's rounds (k from 0): rounds 1 to 3 as his Cursed Park fights; then one more hit a round, a
 // quarter faster a round up to 5.25, and his distractions sooner, down to every 6 to 15 seconds.
-export function cpFightHits(k) { return CP_GROW_HITS[Math.min(k, CP_GROW_FIGHTS - 1)]; }
+// (9.1.27) Past his sixth fight: CP_GROW_MORE hits more each fight, without end, and his rides sooner, CP_DISTRACT_LESS
+// off the shortest and longest wait each fight, down to CP_DISTRACT_LEAST (from level 80).
+export function cpFightHits(k) { const top = CP_GROW_FIGHTS - 1; return CP_GROW_HITS[Math.min(k, top)] + CP_GROW_MORE * Math.max(0, k - top); }
 export function cpFightSpeed(k) { return Math.round((3.0 + 0.45 * Math.min(k, CP_GROW_FIGHTS - 1)) * 100) / 100; }   // (8.4.20: 3 to 5.25 over six fights)
-export function cpFightDistract(k) { const f = Math.min(k, CP_GROW_FIGHTS - 1) / (CP_GROW_FIGHTS - 1); return [20 - 10 * f, 40 - 20 * f]; }
+export function cpFightDistract(k) {
+  const top = CP_GROW_FIGHTS - 1; const f = Math.min(k, top) / top; const past = Math.max(0, k - top);
+  return [20 - 10 * f, 40 - 20 * f].map((s, i) => Math.max(CP_DISTRACT_LEAST[i], s - CP_DISTRACT_LESS[i] * past));
+}
 // (8.4.24, Russell: a very fast player stopped at round 9; he should reach about round 15, and
 // others further than now.) Rounds 1 to 3 as before (5, 7, 9 hits; 3, 3.5, 4; every 20-40, 15-35,
 // 10-30 seconds). Then a longer, gentler climb to his peak at round 15 (WZ_PEAK, k = 14): his speed
@@ -493,7 +458,7 @@ const mixin = {
   // A run (or, with chaos, a Chaos stage: cpChaos says how many rides).
   // (8.4.38: `ult`, Ultimate Mode's final round against the wizard: { need, speed, range }, set by
   // ultimate.js _utFinalStart; his fight with the run's own health, laser and ammo.)
-  _cpBegin({ chaos, rides = 1, wz = false, ult = null, sd = false }) {
+  _cpBegin({ chaos, rides = 1, wz = false, ult = null }) {
     try { makeCursedSounds(this.audio); } catch (e) { /* made when the sounds are there */ }
     this.cpNames = new Map(this._cpNames());
     for (const [stem, name] of this.cpNames) if (name) this.audio.prepare(name, `cursed:${stem}`);
@@ -504,29 +469,15 @@ const mixin = {
     const prev = this.cp;
     if (prev) this._cpSilence(prev);
     this.cp = {
-      run: this.runId, chaos, level: 0, lives: (sd ? SD_LIVES : wz ? WZ_LIVES : CP_LIVES) + (chaos ? 0 : this._dailyTake('life')),
-      shots: ult ? (this.ut ? this.ut.ammo : 0) : chaos ? (this.cpChaosShots ?? CP_CHAOS_SHOTS) : sd ? 0 : this._lbAmmo(wz ? WZ_START_SHOTS : CP_START_SHOTS), ult,     /* (8.9.0: _lbAmmo, the weekly winner's reward; unchanged for everyone else) */
-      state: sd ? SD_STATE : wz ? WZ_STATE : STATE,
-      // (9.1.18) Spell Dodge: milestones reached, bolts dodged, and in Chaos the dodges the stage asks for.
-      sd: sd ? { m: 0, dodged: 0, need: chaos ? Math.min(SD_CHAOS[2], SD_CHAOS[0] + SD_CHAOS[1] * Math.max(0, (this.chaosDodgeCount || 1) - 1)) : 0 } : null,
+      run: this.runId, chaos, level: 0, lives: (wz ? WZ_LIVES : CP_LIVES) + (chaos ? 0 : this._dailyTake('life')),
+      shots: ult ? (this.ut ? this.ut.ammo : 0) : chaos ? (this.cpChaosShots ?? CP_CHAOS_SHOTS) : this._lbAmmo(wz ? WZ_START_SHOTS : CP_START_SHOTS), ult,     /* (8.9.0: _lbAmmo, the weekly winner's reward; unchanged for everyone else) */
+      state: wz ? WZ_STATE : STATE,
       score: 0, destroyed: 0, rides: [], carts: [], brk: null, fight: null, fights: 0, defeats: 0,
       wizard: chaos && !wz ? 'none' : 'free', wz,
       grace: 0, clock: 0, lastStepAt: -1e9, lastKill: -1e9, under: null, wait: null, inPark: false, park: null,
       lvl: null, mark: '', incant: null, speaker: null, done: false, chaosRides: rides,
     };
     this._cpLevel();
-  },
-
-  // (9.1.18) Spell Dodge, Wizard's second mode (js/modes/spelldodge.js): his lightning, nothing else.
-  startSpellDodge() {
-    this.state = SD_STATE;
-    this.resetGameState();
-    this.state = SD_STATE;
-    this._syncRoom();
-    this._wake(true);
-    if (this.ambienceChannel) { this.ambienceChannel.stop(); this.ambienceChannel = null; }
-    if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
-    this._cpBegin({ chaos: false, wz: true, sd: true });
   },
 
   // Wizard (8.4.0), Battle's sub mode: rounds against the wizard (js/modes/wizard.js).
@@ -1018,15 +969,8 @@ const mixin = {
     if (cp.ult) { this._utFinalHurt(r ? 'ride' : 'bolt'); return; }     // (8.4.38: the run's health)
     if (cp.chaos) { this._chaosHurt(CP_CHAOS_HURT, 'cursed'); return; }
     cp.lives -= 1;
-    // (9.1.18) Spell Dodge: his final words, then the end; a gloat with every life lost.
-    if (cp.lives <= 0 && cp.sd) { cp.lives = 0; this._sdFinal(); return; }
     if (cp.lives <= 0) { cp.lives = 0; this._cpEnd(); return; }
     this.tts.speak(`${cp.lives} ${plural(cp.lives, 'life', 'lives')} left.`, { interrupt: true });
-    if (cp.sd) {
-      const own = WIZARD_DUEL_LINES.dodge_hit.length; const old = WIZARD_DUEL_LINES.taunt.length;
-      this._cpWizardSay(rand() < own / (own + old) ? 'dodge_hit' : 'taunt', { delay: 1.2 });
-      return;
-    }
     // (9.0.6, Russell, 10 December 2026: "the wizard uses ride lines like keep your arms inside the ride at all
     // times. That should only be if a ride hits you ... if you fail to dodge the wizard, then the wizard should
     // use its own lines. For example, you can't dodge forever".) A ride's hit: his park taunts, the ride lines
@@ -1040,21 +984,9 @@ const mixin = {
     this.triggerGameOver();
   },
 
-  // (9.1.18) Spell Dodge's last life: his spell and his aura stop, he says his final words, and the run ends
-  // when he has finished (at most a few seconds: _cpUpdateSpeaker never waits on a stuck voice).
-  _sdFinal() {
-    const cp = this.cp; const f = cp.fight;
-    cp.sd.ending = true;
-    if (f) { f.cast = null; f.down = true; if (f.aura) { f.aura.fadeout(300); f.aura = null; } }
-    if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(150); cp.incant = null; }
-    this._cpWizardSay('dodge_final', { delay: 1.0 });
-    cp.speaker.after = () => { if (this.cp === cp && !cp.done) this._cpEnd(); };
-  },
-
   // ---------------------------------------------------------------- the pistol
   _cpFire() {
     const cp = this.cp;
-    if (cp.sd) return;     // (9.1.18) Spell Dodge has no pistol
     if (cp.under || cp.inPark || (cp.fight && cp.fight.starting)) { this.audio.play('empty_click'); return; }     // (8.4.2: not while he speaks before his fight)
     if (cp.shots <= 0) {
       this.audio.play('empty_click');
@@ -1200,12 +1132,7 @@ const mixin = {
     const cp = this.cp;
     const name = this._cpName(CP_INCANT);
     if (cp.incant && cp.incant.voice) cp.incant.voice.fadeout(200);
-    // (9.1.20, Russell, 16 December 2026: "trim the chant beginning up to that end instead of the other way
-    // around".) Spell Dodge's shorter chants are the end of his Battle chant: it starts that much into the
-    // recording, at the loudness his Battle chant has reached by then, so it always ends where his Battle
-    // chant ends, as the bolt strikes. (A shorter chant used to start at the beginning and be cut off.)
-    const skip = cp.sd && cp.fight && seconds < CP_CAST_RISE ? CP_CAST_RISE - seconds : 0;
-    cp.incant = { t: skip, len: seconds + skip, pos, level, voice: name ? this.audio.play(name, { loops: -1, volume: 0.0, send: PK_SEND, offset: skip }) : null };
+    cp.incant = { t: 0, len: seconds, pos, level, voice: name ? this.audio.play(name, { loops: -1, volume: 0.0, send: PK_SEND }) : null };
   },
 
   _cpLevelIncantation(dt = 1 / 30) {
@@ -1284,7 +1211,7 @@ const mixin = {
     // so the room is never left silent.
     if (cp.brk && !cp.carts.length && (cp.brk.cartsLeft > 0 || (cp.wz && !cp.chaos))) { cp.brk.cartsLeft -= 1; this._cpPlaceCart(CP_CART_NEAR); }
     // During a level or a fight: never stuck, one cartridge at a time while you hold two shots or fewer.
-    if (!cp.brk && !cp.confess && !cp.sd && cp.shots <= CP_LOW && !cp.carts.length && !cp.under) {     // (9.1.18: Spell Dodge has no pistol)
+    if (!cp.brk && !cp.confess && cp.shots <= CP_LOW && !cp.carts.length && !cp.under) {
       const avoid = cp.fight && cp.fight.cast ? [cp.fight.cast.target] : [];
       this._cpPlaceCart(cp.shots <= 0 ? CP_EMPTY_CART : [12.0, 25.0], avoid);
     }
@@ -1396,17 +1323,15 @@ const mixin = {
       range = [1e9, 1e9];
     } else if (cp.ult) { need = cp.ult.need; speed = cp.ult.speed; range = cp.ult.range; }
     else if (cp.wz) { need = wzHits(k); speed = wzSpeed(k); range = wzDistract(k); }
-    // (9.1.18) Spell Dodge: he cannot be beaten, never throws a ride, and circles at the speed of the milestone.
-    if (cp.sd) { need = Infinity; speed = sdAt(cp.sd.m).speed; range = [1e9, 1e9]; }
     cp.fight = {
       k, hits: 0, need, speed, angle: uniform(0, TAU), pos: null, hidden: 0,
-      castIn: this._cpGap(), cast: null, distractRange: range, distractIn: uniform(...range), ride: null,
+      castIn: CP_CAST_EVERY - CP_CAST_RISE, cast: null, distractRange: range, distractIn: uniform(...range), ride: null,
       aura: null, stepIn: 0.5, down: false, starting: true,
     };
     cp.fight.angle = this._cpRingNearest(cp.fight.angle, CP_FIGHT_RADIUS);
     cp.fight.pos = this._cpInside(at(this.playerPos, cp.fight.angle, CP_FIGHT_RADIUS));
     // (8.3.4: no level said; his line alone. Wizard: his return lines from the second round.)
-    this._cpWizardSay(cp.sd ? 'dodge_open' : cp.ult ? 'ultimate' : cp.wz && !cp.chaos && k > 0 ? 'return' : 'fight', { delay: 0.6 });     // (8.4.39: his own lines for Ultimate's final round)
+    this._cpWizardSay(cp.ult ? 'ultimate' : cp.wz && !cp.chaos && k > 0 ? 'return' : 'fight', { delay: 0.6 });     // (8.4.39: his own lines for Ultimate's final round)
   },
 
   _cpUpdateFight(dt) {
@@ -1451,7 +1376,7 @@ const mixin = {
       if (!f.cast && !talking) {
         f.castIn -= dt;
         if (f.castIn <= 0) {
-          const rise = this._cpRise();
+          const rise = CP_CAST_RISE;
           f.cast = { t: rise, target: [...this.playerPos] };
           this._cpIncantation(rise, f.pos);
         }
@@ -1495,14 +1420,13 @@ const mixin = {
       if (!f.cast) {
         if (!talking) f.castIn -= dt;
         if (f.castIn <= 0 && !talking) {
-          const rise = this._cpRise();
+          const rise = CP_CAST_RISE;
           f.cast = { t: rise, target: [...this.playerPos] };
           this._cpIncantation(rise, f.pos);
         }
       } else {
         if (this.cp.incant) this.cp.incant.pos = f.pos;
         if (this._cpCastTick(f, dt)) return;
-        if (f.starting) return;      // (9.1.24) a Spell Dodge milestone: he has vanished until his line is done
         // (8.9.9, Russell) Hit before the height of this chant: his bolt has struck, so now he goes, his
         // aura stopping with a crack, and he reappears elsewhere CP_AFTER_BOLT later.
         if (!f.cast && f.goAtBolt) {
@@ -1573,56 +1497,12 @@ const mixin = {
     if (f.cast.t > 0) return false;
     const target = f.cast.target;
     f.cast = null;
-    f.castIn = this._cpGap();
+    f.castIn = CP_CAST_EVERY - CP_CAST_RISE;
     if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(150); cp.incant = null; }
     this._cpShot(this._cpName(CP_CRACK), target, 1.0, true);
     const thunder = AB_THUNDERS.filter((s) => this.audio.has(s));
     if (thunder.length) this._cpShot(thunder[0], target, 0.8, true);
-    if (dist2(target, this.playerPos) < CP_BOLT_SAFE) { this._cpHurt(null); if (!this.cp || this.cp.done || (this.cp.sd && this.cp.sd.ending)) return true; }
-    else if (cp.sd) return this._sdDodged();
-    return false;
-  },
-
-  // (9.1.18) His incantation, and the quiet before the next: Spell Dodge's grow shorter with each milestone.
-  _cpRise() { const cp = this.cp; return cp && cp.sd ? sdAt(cp.sd.m).rise : CP_CAST_RISE; },
-  _cpGap() { const cp = this.cp; if (!cp || !cp.sd) return CP_CAST_EVERY - CP_CAST_RISE; const a = sdAt(cp.sd.m); return Math.max(0.5, a.every - a.rise); },
-
-  // (9.1.18) Spell Dodge: a bolt dodged. True when it ended the stage (Chaos).
-  _sdDodged() {
-    const cp = this.cp; const sd = cp.sd; const f = cp.fight;
-    sd.dodged += 1;
-    cp.score = sd.dodged;
-    if (cp.chaos) {
-      this._chaosAddTime(SD_CHAOS_TIME);
-      if (sd.dodged >= sd.need) {
-        f.down = true;
-        if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(150); cp.incant = null; }
-        if (f.aura) { f.aura.fadeout(400); f.aura = null; }
-        this._cpShot(this._cpName(CP_CRACK), f.pos, 0.9, true);
-        cp.wait = { t: 1.5, then: () => { cp.fight = null; this._cpChaosCleared(); } };
-        return true;
-      }
-      return false;
-    }
-    if (sd.dodged % SD_MILESTONE === 0) {
-      sd.m += 1;
-      f.speed = sdAt(sd.m).speed;
-      f.castIn = this._cpGap();
-      const life = sd.m % SD_LIFE_EVERY === 0 && cp.lives < SD_MOST_LIVES;
-      if (life) this._cpExtraLife();
-      // (9.1.24, Russell, 17 December 2026: "when you reach a milestone, everything should pause for about two
-      // seconds. The wizard should speak his line and then reappear somewhere else".) He vanishes with his crack
-      // and his aura stops; SD_MILESTONE_QUIET seconds of quiet (no chant, no footsteps); his milestone line;
-      // and when it ends he reappears elsewhere with his shimmer, his first chant CP_OPEN_QUIET later, as after
-      // his opening line (f.starting, _cpUpdateFight).
-      this._cpShot(this._cpName(CP_CRACK), f.pos, 0.9, true);
-      if (f.aura) { f.aura.fadeout(100); f.aura = null; }
-      const rad = CP_FIGHT_RADIUS + uniform(-3, 5);
-      f.angle = this._cpRingNearest(uniform(0, TAU), rad);
-      f.pos = this._cpInside(at(this.playerPos, f.angle, rad));
-      f.starting = true;
-      this._cpWizardSay('dodge_milestone', { delay: SD_MILESTONE_QUIET });
-    }
+    if (dist2(target, this.playerPos) < CP_BOLT_SAFE) { this._cpHurt(null); if (!this.cp || this.cp.done) return true; }
     return false;
   },
 
@@ -1842,7 +1722,7 @@ const mixin = {
       // Toy Memory's hold after its last box.)
       const won = cp.wz && cp.fight && cp.fight.down && !cp.exit;
       // (9.1.22, Russell, 16 December 2026: the clock stops while a character speaks) The wizard's words in a
-      // Chaos Wizard or Spell Dodge stage: he never casts while he speaks, so the chaos clock waits for him too.
+      // Chaos Wizard stage: he never casts while he speaks, so the chaos clock waits for him too.
       const speaking = cp.wz && !!cp.speaker && this._cpWizardTalking();
       if (!won && !speaking && this._advanceTimer(dt)) return;
       if (this.state !== cp.state || this.cp !== cp) return;
@@ -1895,16 +1775,6 @@ const mixin = {
       // (8.4.38) Ultimate's final round.
       const u = this.ut || { hp: 0, points: 0 };
       this._report(!f || f.down ? 'The wizard is defeated.' : `The wizard. ${toGo} ${plural(toGo, 'hit')} to go. ${u.hp} health. ${cp.shots} ${plural(cp.shots, 'shot')}. ${u.points} ${plural(u.points, 'point')}.`);
-      return;
-    }
-    // (9.1.18) Spell Dodge: bolts dodged, lives; in Chaos, the dodges still to go.
-    if (cp.sd && cp.chaos) {
-      const left = Math.max(0, cp.sd.need - cp.sd.dodged);
-      this._report(cp.exit || left <= 0 ? 'All dodged.' : `${left} ${plural(left, 'bolt')} to dodge.`, true);
-      return;
-    }
-    if (cp.sd) {
-      this._report(`Spell Dodge. ${cp.sd.dodged} ${plural(cp.sd.dodged, 'bolt')} dodged. ${cp.lives} ${plural(cp.lives, 'life', 'lives')}.`);
       return;
     }
     if (cp.wz && cp.chaos) {
@@ -1960,7 +1830,7 @@ const HELP_SECTIONS = [
     { title: 'The Cursed Park The Lightning Pistol', sound: null, desc: 'Turn until a ride is centred, and fire with a two-finger tap or Space. A shot takes the nearest ride within about 50 degrees either side of straight ahead, however far away it is. A hit is the pistol\'s crackle, then a thunderclap close by, on the side of the ride, however far away it is: it is destroyed and never comes back. A miss is the crackle alone, and the shot is gone. You begin with five shots, and there is no limit to how many you can hold. Shots come in lightning cartridges, found by the game\'s usual cartridge beacon, each holding one or two shots: walk onto one to take it, and an electric charge-up tells you the shots are yours; the voice does not say how many you have, so double tap when you want to know. A destroyed ride sometimes leaves shots behind too. With no shots, the pistol clicks.' },
     { title: 'The Cursed Park The Rides', sound: null, desc: 'The water slide is heard by its staircase beacon. It closes in, then rushes at you down its chute, straight at the spot where you stood when its rush began, and it gets there just as its sound reaches the bottom and splashes, about three seconds later. Step aside before the splash: one step to either side is enough. Step aside, one step to either side is enough, or shoot it first. The tipping bucket drifts toward you as it fills, louder as it fills. When it is nearly full it stops, and its bell counts down, three bells one second apart, and then it dumps: be well clear of it by then. On the first levels it fills slowly, about half as fast as in the Water Park. The wave pool rolls toward you and sends its waves: you hear each one rise, and then break. Stand still as it breaks, and it washes past; take a step just as it breaks, and it knocks you down. A duck circles you a moment, quacking, then flies straight at you: shoot it before it arrives. The diving pool cannot move, so its water spreads out toward you instead: you hear someone bouncing on its diving board at its centre, and the water lapping at its edge, the edge drawing closer. If it reaches you, you are pulled under. Hold your breath, listen for the bell, and swim up to it before your breath runs out, or lose a life. Shoot the pool\'s centre, its diving board, to destroy it.' },
     { title: 'The Cursed Park Levels and Breaks', sound: null, desc: 'Level one has four rides to destroy, and every third level brings one more, with no limit. They do not all come at once: they wake one after another, the next a moment after you destroy one, each somewhere around you, about ten steps away. Which ride comes next is down to chance, but every kind comes once before any comes again, and never the same kind twice in a row. There are five kinds, so once more than five hunt you at once, two of a kind can hunt you together. On levels one to three one ride hunts you at a time, on levels four to six two at a time, seven to nine three, ten to twelve four, thirteen and fourteen five, and from then on one more every fifth level, after each of the wizard\'s fights, with no limit: six from level fifteen, seven from level twenty, ten from level thirty five. From level fifteen, so that so many at once never grow too loud, the whole park plays a little quieter, and each ride\'s own sound is quieter the more of them hunt you; their warnings, the slide\'s rush, the bucket\'s bells and a wave breaking, are as loud as ever. The voice does not say when a new level begins, so that nothing breaks the silence: a double tap tells you the level, how many rides are hunting and how many are still to come. The rides grow faster every level until level ten, when they are still a little slower than a walk, and keep that speed from then on. The bucket\'s filling and the waves stop tightening at level ten too. When every ride of a level is down, a break of twenty-five seconds follows (forty before the wizard\'s fight), with two or three cartridges, one at a time: a cartridge appears within about ten steps of you, on the open side of you, never against the fence, and when you take it, the next appears, until the break has given all it holds. Collect what you can. There is no war horn. During a level, a cartridge appears only when you hold two shots or fewer, one at a time, somewhere you can reach away from the rides, so you are never left with nothing. And when you have no shots at all, the rides hold back: they stay where they are, and you still hear them, but none of them comes nearer or attacks until you take a cartridge, which is then never more than five steps away. The moment you reload, the hunt goes on.' },
-    { title: 'The Cursed Park The Wizard', sound: null, desc: 'The wizard who cast the curse is always watching, and he is impressed by good play, despite himself. When something you do catches his eye, he may give you an extra life: he has a word or two of his own, and when he has finished you hear the heart and the voice says it with your lives, such as Extra life, 4 lives. It is rare, and never more than one in two levels: a level with no life lost, a level with no shot wasted, a close call such as striking the slide in mid rush or the bucket during its countdown, or two rides destroyed within a few seconds of each other. Whether he gives it is down to chance. In every break he casts the curse again: you hear his incantation, quiet at first, rising across the break, and when the crack of magic comes, the next rides wake. Every fifth level he deals with you himself. First he has his say, and while he speaks the pistol only clicks; when he has finished, he appears with a shimmer of magic and his magical aura begins, and one second later his first chant begins; and from then on it marks where he is at all times: aim at it. He circles you, and every five seconds, on a steady beat that hitting him does not delay, his incantation rises for three seconds after two quiet seconds, and a bolt strikes the spot where you stood when it began: be at least three steps away by then. If a chant falls due while he has vanished after a hit, it begins from where he vanished. The height of his incantation is the moment to strike. A hit in the last second of his incantation, when it is at its loudest, breaks the spell: you hear it shatter, and no bolt comes that time. If it is your first hit of that chant, it counts as three hits. A hit earlier in his chant is a mistake: it counts as one, but it does not stop his spell, so you must still get clear. He does not vanish then, but stays where he is, his aura still playing, so you can hit him again; after a mistake every hit counts as one, and one at the height still breaks the spell. When his bolt strikes, his aura stops and he vanishes with a crack, and he appears somewhere else a second later. A hit between his chants counts as one. So the best way to fight him is to hear the incantation begin, walk your three steps away, turn to his aura, and fire as the chant peaks. He never chants while he speaks: a chant under way when he starts a line is dropped, with no bolt, and the next begins the moment his line is done, so he cannot be chased away before it starts. Hit him while he is speaking and the blow cuts his line short. Each hit is a thunderclap close by, and makes him cry out. A hit between his chants, or one that breaks his spell, also makes him vanish with a crack and appear somewhere else, so find him again. Now and then a ride hunts you too, to distract you. The break before his fight is forty seconds long, and has six to eight cartridges, one at a time as in every break. Beat him and he gives you five shots, and the curse lifts for eighty-five seconds: the Water Park comes alive around you, and its attractions are as they always are, though nothing can hurt you: a mistake, such as being caught under the tipping bucket, only brings the whistle, and no time is lost. For its last fifteen seconds you hear his incantation rising over the attractions, louder than in a break. Each attraction you complete gives two shots, with the charge-up, and now and then a life. Then the curse returns, and so does he, every fifth level for as long as you last: stronger each time until his sixth fight, at level thirty, and from then on as strong as he gets: ten hits at level five, then fourteen, eighteen, twenty, twenty four, and twenty eight from level thirty on.' },
+    { title: 'The Cursed Park The Wizard', sound: null, desc: 'The wizard who cast the curse is always watching, and he is impressed by good play, despite himself. When something you do catches his eye, he may give you an extra life: he has a word or two of his own, and when he has finished you hear the heart and the voice says it with your lives, such as Extra life, 4 lives. It is rare, and never more than one in two levels: a level with no life lost, a level with no shot wasted, a close call such as striking the slide in mid rush or the bucket during its countdown, or two rides destroyed within a few seconds of each other. Whether he gives it is down to chance. In every break he casts the curse again: you hear his incantation, quiet at first, rising across the break, and when the crack of magic comes, the next rides wake. Every fifth level he deals with you himself. First he has his say, and while he speaks the pistol only clicks; when he has finished, he appears with a shimmer of magic and his magical aura begins, and one second later his first chant begins; and from then on it marks where he is at all times: aim at it. He circles you, and every five seconds, on a steady beat that hitting him does not delay, his incantation rises for three seconds after two quiet seconds, and a bolt strikes the spot where you stood when it began: be at least three steps away by then. If a chant falls due while he has vanished after a hit, it begins from where he vanished. The height of his incantation is the moment to strike. A hit in the last second of his incantation, when it is at its loudest, breaks the spell: you hear it shatter, and no bolt comes that time. If it is your first hit of that chant, it counts as three hits. A hit earlier in his chant is a mistake: it counts as one, but it does not stop his spell, so you must still get clear. He does not vanish then, but stays where he is, his aura still playing, so you can hit him again; after a mistake every hit counts as one, and one at the height still breaks the spell. When his bolt strikes, his aura stops and he vanishes with a crack, and he appears somewhere else a second later. A hit between his chants counts as one. So the best way to fight him is to hear the incantation begin, walk your three steps away, turn to his aura, and fire as the chant peaks. He never chants while he speaks: a chant under way when he starts a line is dropped, with no bolt, and the next begins the moment his line is done, so he cannot be chased away before it starts. Hit him while he is speaking and the blow cuts his line short. Each hit is a thunderclap close by, and makes him cry out. A hit between his chants, or one that breaks his spell, also makes him vanish with a crack and appear somewhere else, so find him again. Now and then a ride hunts you too, to distract you. The break before his fight is forty seconds long, and has six to eight cartridges, one at a time as in every break. Beat him and he gives you two extra lives and five shots, and the curse lifts for eighty-five seconds: the Water Park comes alive around you, and its attractions are as they always are, though nothing can hurt you: a mistake, such as being caught under the tipping bucket, only brings the whistle, and no time is lost. For its last fifteen seconds you hear his incantation rising over the attractions, louder than in a break. Each attraction you complete gives two shots, with the charge-up, and now and then a life. Then the curse returns, and so does he, every fifth level for as long as you last: stronger each time, without end: ten hits at level five, then fourteen, eighteen, twenty, twenty four, and twenty eight at level thirty, and from then on four more every time, thirty two at level thirty five, thirty six at level forty. He circles you faster each time until level thirty, and throws his rides sooner each time until level eighty. His chant keeps the same timing however strong he grows, so a bolt can always be dodged.' },
     { title: 'The Cursed Park Score', sound: null, desc: 'Your score is the rides you destroy, and The Cursed Park has its own high score board. When your last life is gone, the run is over.' },
     { title: 'The Cursed Park in Chaos Mode', sound: null, desc: 'Chaos Mode has Cursed Park stages too, which you know by the silence and the rides coming at you. There is no wizard there. One ride hunts you the first time in a run, and one more each time the stage comes up, up to five. Each hit costs 25 health. The chaos clock runs, and only a destroyed ride adds time: five seconds each. Your lightning shots are kept for the whole Chaos run, five to start, separate from every other kind of ammo, and cartridges work as in the mode: with no shots at all, the rides hold back until you take one, though the chaos clock keeps running. When the last ride is down, the bell rings, the exit sounds, and the chaos clock waits until you reach it. Double tap for the rides still hunting and your shots, then your health, the clock and the points.' },
   ]],

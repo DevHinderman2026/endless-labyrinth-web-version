@@ -530,7 +530,7 @@ function battleMenuInput(game, g) {
     game.audio.play('menu_move');
     if (k === 'back') toMain();
     else if (k === 'toymemory') game.startToyMemory();
-    else if (k === 'wizard') game.openWizardMenu();     // (9.1.18: Wizard offers Battle and Spell Dodge)
+    else if (k === 'wizard') game.startWizard();
     else game.startGame('battle');
   }
 }

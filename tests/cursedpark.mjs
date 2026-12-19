@@ -260,7 +260,7 @@ const fight = await page.evaluate(async () => {
     t.face(f.pos); t.played.length = 0; lives = cp.lives; shots = cp.shots - 1; g.input('space');
   }
   out.down = f.down && t.played.some((n) => /ed_scream|cp_scream/.test(n));
-  out.prize = cp.lives === lives && cp.shots === shots + 5;      // (8.9.12: no lives; 8.4.20: two, one from 8.4.11; 8.4.16: five shots, was ten)
+  out.prize = cp.lives === lives + 2 && cp.shots === shots + 5;      // (9.1.27: two lives again; none from 8.9.12; 8.4.20: two, one from 8.4.11; 8.4.16: five shots, was ten)
   await t.frames(3.5);
   out.free = g.state === 'park' && cp.inPark && !!g.pk && !!g.pk.free && t.played.includes('wp_park');
   // In the free park nothing can hurt you: a mistake is the whistle, nothing lost.
@@ -284,7 +284,7 @@ check(fight.speaking, '(8.4.2) while he speaks before his fight, no aura, and th
 check(fight.appearSpell, '(8.4.13) when his line ends, he appears with the shimmering spell');
 check(fight.fight && fight.line && fight.aura, 'level 10: the wizard himself, ten hits (8.4.48), half a walk; he says so; his aura marks him');
 check(fight.dodged && fight.struck, 'his bolt strikes where you stood: three steps away, safe; still there, a life');
-check(fight.down && fight.prize, 'his hits: his scream; five shots (8.4.16), no lives (8.9.12)');
+check(fight.down && fight.prize, 'his hits: his scream; five shots (8.4.16), two lives (9.1.27)');
 check(fight.freeLong, '(8.4.16) the free park lasts eighty-five seconds');
 check(fight.freeIncant, '(8.4.16) the free park\'s incantation rises to twice a break\'s level');
 check(fight.free && fight.freeWhistle && fight.freeReward, 'the free park: the regular Water Park, its air; a mistake only the whistle; an attraction, two shots');
@@ -307,10 +307,10 @@ const late = await page.evaluate(async () => {
   cp.level = 23; t.clear(); await t.frames(25.5);
   out.ordinary = cp.level === 24 && !cp.fight && cp.rides.length >= 4 && !cp.confess;
   await t.frames(12); out.stillOrdinary = cp.wizard === 'free' && !cp.confess;
-  // (8.4.10) His twelfth fight (level 60): as strong as at his tenth, and no stronger.
+  // (8.4.10) His twelfth fight (level 60): stronger than at any fight before it (9.1.27).
   if (cp.under) g._cpSurface(true);     // (not pulled under by the level before)
   cp.fights = 11; cp.level = 59; t.clear(); await t.frames(40.5);     // (8.4.50)
-  out.fifth = cp.level === 60 && !!cp.fight && cp.fight.need === 28 && cp.fight.speed === 5.25;     // (8.4.48: 28; 14 before)
+  out.fifth = cp.level === 60 && !!cp.fight && cp.fight.need === 52 && cp.fight.speed === 5.25;     // (9.1.27: 52, four more a fight past level 30; 28 from 8.4.48)
   out.fifthWhy = JSON.stringify([cp.level, !!cp.fight, cp.fight && cp.fight.need, cp.fight && cp.fight.speed, g.state, cp.lives, cp.done]);
   // (8.4.1, Russell) The lightning reaches across the whole park: the diving pool in the far corner,
   // faced from the opposite one, is destroyed.
@@ -337,7 +337,7 @@ const late = await page.evaluate(async () => {
 check(late.noLines && late.noConfess, '(8.4.0) no confession: no sparing, no wild curse, no finale');
 check(late.corner, '(8.4.14) a ride wakes 26 to 34 steps away again, not in a far corner: ' + late.cornerWhy);
 check(late.ordinary && late.stillOrdinary, '(8.4.0) the levels between his fights are ordinary levels, whatever their number');
-check(late.grow === '10/3,14/3.45,18/3.9,20/4.35,24/4.8,28/5.25,28/5.25 20-40,10-20,10-20 every 5' && late.fifth, `(8.4.20, 8.4.48) every fifth level he fights; he grows over six fights, strongest at level 30 (8.4.48: 10, 14, 18, 20, 24, 28 hits, twice 8.4.20's; 3 to 5.25, distractions 20-40 down to 10-20), then stays: ${late.grow} ${late.fifth ? '' : late.fifthWhy}`);
+check(late.grow === '10/3,14/3.45,18/3.9,20/4.35,24/4.8,28/5.25,44/5.25 20-40,10-20,8-16 every 5' && late.fifth, `(8.4.20, 8.4.48) every fifth level he fights; he grows over six fights, strongest at level 30 (8.4.48: 10, 14, 18, 20, 24, 28 hits, twice 8.4.20's; 3 to 5.25, distractions 20-40 down to 10-20), then four more hits a fight and his rides sooner, without end (9.1.27): ${late.grow} ${late.fifth ? '' : late.fifthWhy}`);
 check(late.farShot, '(8.4.1) faced, a ride is hit however far away it is: the diving pool from the opposite corner');
 check(late.endQuiet, `(8.4.0) a ride takes the last life: the run ends, and no other ride starts its sound again (${late.endState})`);
 

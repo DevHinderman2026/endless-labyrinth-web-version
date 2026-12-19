@@ -40,8 +40,7 @@ const start = await page.evaluate(async () => {
   out.noMain = !g._menuAllKeys().includes('wizard');
   g.menuIndex = g._menuGoto('battle'); g.input('enter');
   g.input('down'); g.input('down'); out.item = t.said[t.said.length - 1];
-  // (9.1.18: Wizard opens its own menu, Battle first, then Spell Dodge.)
-  g.input('enter'); t.said.length = 0; g.input('enter'); g.frame(1 / 30);
+  t.said.length = 0; g.input('enter'); g.frame(1 / 30);
   const cp = g.cp;
   out.state = g.state; out.lives = cp.lives; out.shots = cp.shots; out.wz = cp.wz;
   out.fight = !!cp.fight && cp.level === 1 && cp.fight.need === 8 && cp.fight.speed === 3;     // (8.4.28: half again more hits)
@@ -152,7 +151,7 @@ const lines = await page.evaluate(async () => {
   const all = Object.values(WIZARD_DUEL_LINES).flat();
   return { n: ids.length, missing: ids.filter((id) => !lib.has('vc_' + id)), park: all.filter((l) => /park|ride|curse/i.test(l)) };
 });
-check(lines.n === 31 && /* (9.1.18: 20 until then, with Spell Dodge's eleven; 8.4.39: 9 before that, with his four Ultimate lines) */ lines.missing.length === 0 && lines.park.length === 0, `his ${lines.n} lines in Wizard and Ultimate's final round are recordings, none about the park: ${lines.missing.join(', ') || 'none missing'} ${lines.park.join(' | ')}`);
+check(lines.n === 20 && /* (9.1.27: as before 9.1.18, Spell Dodge's eleven gone) */ lines.missing.length === 0 && lines.park.length === 0, `his ${lines.n} lines in Wizard and Ultimate's final round are recordings, none about the park: ${lines.missing.join(', ') || 'none missing'} ${lines.park.join(' | ')}`);
 
 // ------------------------------------------------------------------ Chaos
 const chaos = await page.evaluate(async () => {

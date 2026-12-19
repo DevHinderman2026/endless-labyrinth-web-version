@@ -78,7 +78,7 @@ const r = await page.evaluate(async () => {
   await frames(0.3);
   out.bucketFills = b.phase === 'fill' && !!(b.voice && b.voice.busy);
   for (const x of cp.rides) { x.alive = false; if (x.voice) x.voice.stop(); } cp.rides = [];
-  // The wizard's prize: five shots, no lives.
+  // The wizard's prize: five shots and two lives (9.1.27; no lives from 8.9.12 to 9.1.26).
   start('cursed'); await frames(0.2);
   const c2 = g.cp; c2.lives = 40; c2.shots = 20; c2.level = 9; clear();
   await frames(40.5);
@@ -105,7 +105,7 @@ const r = await page.evaluate(async () => {
   }
   const lives = c2.lives; const shots = c2.shots;
   if (f) { f.hits = f.need - 1; f.hidden = 0; g._cpWizardHit(); }
-  out.prize = !!f && f.down && c2.lives === lives && c2.shots === shots + 5;
+  out.prize = !!f && f.down && c2.lives === lives + 2 && c2.shots === shots + 5;
   // (9.0.6) In the park, his own bolt brings his duel taunts ("You cannot dodge forever."), a ride's hit his park
   // taunts ("Please keep your arms inside the ride at all times.").
   {
@@ -134,8 +134,8 @@ check(r.hush && r.hush[0] && r.hush[1] && r.hushQuiet, `(9.0.7) hit while he spe
 check(Math.abs(r.bucketGap - 1.2) < 0.1, `after its dump the bucket waits 1.2 seconds before filling again: ${r.bucketGap.toFixed(2)} s`);
 check(r.bucketQuiet, 'its filling is silent in that time');
 check(r.bucketFills, 'then it is heard filling again');
-check(r.prize, 'beating the wizard: five more shots, no more lives');
-check(/^5 more shots\. /.test(r.said), 'the voice says only the shots: ' + r.said);
+check(r.prize, 'beating the wizard: five more shots and, again since 9.1.27, two more lives');
+check(/^2 more lives\. 5 more shots\. /.test(r.said), 'the voice says the lives and the shots: ' + r.said);
 check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
 process.exit(failures ? 1 : 0);

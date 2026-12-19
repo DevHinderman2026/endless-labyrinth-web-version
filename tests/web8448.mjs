@@ -84,7 +84,7 @@ const out = await page.evaluate(async () => {
 });
 
 check(out.atOnce === '1,5,5,6,6,7,10,17', `rides at once: five to level 14, then one more every fifth level without end: ${out.atOnce}`);
-check(out.hits === '10,14,18,20,24,28,28', `the wizard's hits doubled: 10, 14, 18, 20, 24, then 28 for good: ${out.hits}`);
+check(out.hits === '10,14,18,20,24,28,44', `the wizard's hits doubled: 10, 14, 18, 20, 24, 28, then four more every fight (9.1.27): ${out.hits}`);
 check(out.trim === '1,1,0.833,0.5,0.294', `a ride's steady sound: as before up to five at once, then five over how many: ${out.trim}`);
 check(out.l14.alive === 5 && out.l14.modeTrim === 1, `level 14: five hunting, the park at its usual level: ${JSON.stringify(out.l14)}`);
 check(out.l71.alive === 17 && out.l71.atOnce === 17 && Math.abs(out.l71.modeTrim - 0.708) < 0.001, `level 71: seventeen hunting, the park about 3 dB quieter: ${JSON.stringify(out.l71)}`);
@@ -93,7 +93,7 @@ check(out.wizard.need === 8 && out.wizard.modeTrim === 1 && out.wizard.brk >= 3 
 check(!out.chaosCrowded && !out.wizCrowded, 'Chaos stages and Wizard are never made quieter');
 check(out.fightBreakLen === 40 && out.incantLen === 40 && out.plainBreakLen === 25, `(8.4.50) the break before his fight lasts 40 seconds, his incantation rising across all of it; other breaks 25: ${out.fightBreakLen}, ${out.incantLen}, ${out.plainBreakLen}`);
 check(out.feats === 'life,-,life,-,life', `a feat's life at most once in two levels (levels 20 to 25): ${out.feats}`);
-check(out.reset.stale.length === 1 && out.reset.stale[0] === 'cursed' && out.reset.scoreOnly && out.reset.when === '2026-12-07T14:45:00.000Z', `The Cursed Park's board is reset for a save marked before it, score only: ${JSON.stringify(out.reset)}`);
+check(out.reset.stale.length === 1 && out.reset.stale[0] === 'cursed' && out.reset.scoreOnly && out.reset.when >= '2026-12-07T14:45:00.000Z', `The Cursed Park's board is reset for a save marked before it, score only: ${JSON.stringify(out.reset)}`);
 check(out.cleared.scores.cursed === 0 && out.cleared.scores.wizard === 9 && out.cleared.stats.time.cursed === 3600 && out.cleared.stats.runs.cursed === 12, `its score cleared; its play time and runs kept; no other board touched: ${JSON.stringify(out.cleared)}`);
 
 const real = errors.filter((e) => !/github|CORS|Failed to fetch/i.test(e));

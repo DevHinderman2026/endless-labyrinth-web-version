@@ -1,6 +1,6 @@
 // Web 9.1.22 (Russell, 16 December 2026): "apply the same rule to chaos mode that when a character is speaking,
 // the clock stops". The chaos clock waits while a Chaos museum's character introduces themselves or tells a
-// memory's story, and while the wizard speaks in a Chaos Wizard or Spell Dodge stage. No score is reset.
+// memory's story, and while the wizard speaks in a Chaos Wizard stage. No score is reset.
 // Run: serve the site folder, then
 //   node --import ./tests/github-stub.mjs tests/web9122.mjs http://localhost:8790
 
@@ -43,8 +43,8 @@ const r = await page.evaluate(async () => {
   t0 = g.timeLeft;
   for (let i = 0; i < 20; i++) g.frame(0.05);
   out.museumRuns = Math.round((t0 - g.timeLeft) * 100) / 100;
-  // A Chaos Spell Dodge stage: the wizard's opening words.
-  g._stopRunSounds(); g.chaosDodgeCount = 0; g.state = 'spell_dodge'; g._chaosSetupDodge();
+  // A Chaos Wizard stage: the wizard's opening words.
+  g._stopRunSounds(); g.chaosWizardCount = 0; g.state = 'wizard'; g._chaosSetupWizard();
   g.frame(0.05);
   out.wizardTalking = g._cpWizardTalking();
   t0 = g.timeLeft;
@@ -60,7 +60,7 @@ const r = await page.evaluate(async () => {
 console.log(JSON.stringify(r));
 check(r.museumTalking && r.museumHeld === 0, `a Chaos museum: the chaos clock waits while the character introduces themselves (${r.museumHeld} s gone)`);
 check(r.museumRuns > 0.9, `... and runs again once the story is done (${r.museumRuns} s in a second)`);
-check(r.wizardTalking && r.wizardHeld === 0, `a Chaos Spell Dodge stage: the chaos clock waits while the wizard speaks (${r.wizardHeld} s gone)`);
+check(r.wizardTalking && r.wizardHeld === 0, `a Chaos Wizard stage: the chaos clock waits while the wizard speaks (${r.wizardHeld} s gone)`);
 check(r.wizardRuns > 0.9, `... and runs again once he has finished (${r.wizardRuns} s in a second)`);
 check(errors.length === 0, `no page errors ${errors.slice(0, 2).join(' | ')}`);
 await browser.close();

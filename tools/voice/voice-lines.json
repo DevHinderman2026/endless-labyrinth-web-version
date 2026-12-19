@@ -20957,60 +20957,6 @@
 "from": [
 "words on their own"
 ]
-},
-{
-"name": "vb_sd1",
-"kind": "line",
-"end": 1,
-"text": "Spell Dodge.",
-"from": [
-"js/modes/cursedpark.js (Spell Dodge report, 9.1.20)"
-]
-},
-{
-"name": "vb_sd2",
-"kind": "line",
-"end": 1,
-"text": "bolts dodged.",
-"from": [
-"js/modes/cursedpark.js (Spell Dodge report, 9.1.20)"
-]
-},
-{
-"name": "vb_sd3",
-"kind": "line",
-"end": 1,
-"text": "bolt dodged.",
-"from": [
-"js/modes/cursedpark.js (Spell Dodge report, 9.1.20)"
-]
-},
-{
-"name": "vb_sd4",
-"kind": "line",
-"end": 1,
-"text": "bolts to dodge.",
-"from": [
-"js/modes/cursedpark.js (Spell Dodge report, 9.1.20)"
-]
-},
-{
-"name": "vb_sd5",
-"kind": "line",
-"end": 1,
-"text": "bolt to dodge.",
-"from": [
-"js/modes/cursedpark.js (Spell Dodge report, 9.1.20)"
-]
-},
-{
-"name": "vb_sd6",
-"kind": "line",
-"end": 1,
-"text": "All dodged.",
-"from": [
-"js/modes/cursedpark.js (Spell Dodge report, 9.1.20)"
-]
 }
 ],
 "guide": [

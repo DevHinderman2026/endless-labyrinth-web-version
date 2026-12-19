@@ -57,8 +57,7 @@ export function achievements(play, settings) {
     [180000, 'Time Played, Fifty Hours', 'fifty hours of play']].forEach(([secs, name, goal]) => out.push({
     group: 'Across the game', name, goal, earned: total >= secs, progress: `so far: ${playTime(total)}`,
   }));
-  // (9.1.26: not Spell Dodge, which has no achievements yet, so nobody loses one already earned.)
-  const modes = STAT_MODES.filter((k) => k !== 'event' && k !== 'spelldodge');
+  const modes = STAT_MODES.filter((k) => k !== 'event');
   const missing = modes.filter((k) => !(play.stats.runs[k] > 0));
   out.push({ group: 'Across the game', name: 'Explorer', goal: 'play every mode at least once', earned: !missing.length,
     progress: `still to play: ${missing.map((k) => MODE_NAMES[k]).join(', ')}` });

@@ -163,7 +163,7 @@ r = await page.evaluate(async () => {
   const old = { boardResets: { abyss: Date.UTC(2026, 11, 8, 6, 15, 0), cursed: Date.UTC(2026, 11, 9, 18, 45, 0), edge: st.BOARD_RESETS.edge, chaos: st.BOARD_RESETS.chaos, volcanic: st.BOARD_RESETS.volcanic, standard: st.BOARD_RESETS.standard, tower: st.BOARD_RESETS.tower, park_attractions: st.BOARD_RESETS.park_attractions, wizard: st.BOARD_RESETS.wizard, ultimate: st.BOARD_RESETS.ultimate, museum: st.BOARD_RESETS.museum } };
   const ev = (mission, secs) => ({ mission, time_limit_seconds: secs, clock: { on: true } });
   return {
-    marks: st.BOARD_RESETS.abyss === mark && st.BOARD_RESETS.cursed === mark,
+    marks: st.BOARD_RESETS.abyss === mark && st.BOARD_RESETS.cursed >= mark,     // (9.1.27 reset The Cursed Park's again)
     stale: st.staleBoards(old).sort().join(','),
     scoreOnly: st.BOARD_RESETS_SCORE_ONLY.has('cursed') && !st.BOARD_RESETS_SCORE_ONLY.has('abyss'),
     line: [ck.clockLine(ev('smash', 180)), ck.clockLine(ev('collect', 120)), ck.clockLine(ev('survive', 120))].join('|'),

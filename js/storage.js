@@ -96,18 +96,16 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 // ultimate are cleared again for every player, at the moment of the release: Volcanic Caves with its play time and
 // runs, as at its earlier resets; Chaos and Ultimate the score only. (9.0.9's marks were 3:45 PM Eastern, 10 December.)
 const CAVES_RESET = Date.UTC(2026, 11, 17, 14, 7, 0);
-const SPELL_DODGE_RESET = Date.UTC(2026, 11, 16, 15, 18, 0);     // (9.1.20, 9.1.21: the moment of the release; 9.1.20's was 14:27 UTC)
+// (9.1.27, Russell, 19 December 2026: two lives back for beating the wizard, who now grows without end; asked, he chose
+// "Reset them".) The Cursed Park's board is cleared again for every player, score only, at the moment of the release.
+const CURSED_RESET = Date.UTC(2026, 11, 19, 18, 10, 0);
 export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 14, 16, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: CAVES_RESET,
   standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: CAVES_RESET, tower: Date.UTC(2026, 10, 29, 23, 0, 0),
   park_attractions: Date.UTC(2026, 11, 6, 10, 0, 0), wizard: Date.UTC(2026, 11, 9, 18, 45, 0),
   ultimate: CAVES_RESET, museum: Date.UTC(2026, 11, 7, 9, 10, 0),
-  cursed: Date.UTC(2026, 11, 14, 16, 0, 0), spelldodge: SPELL_DODGE_RESET };   // (8.4.48, Russell: "we need to reset the score" for The Cursed Park, with more rides at once without end, the wizard twice as strong and feat lives at most every two levels; score only, 9:45 AM Eastern 7 December)   // (8.4.44, Russell: a much tighter clock in every museum; reset again, score only, 4:10 AM Eastern 7 December; 8.4.43: 3:45 AM)
+  cursed: CURSED_RESET };   // (8.4.48, Russell: "we need to reset the score" for The Cursed Park, with more rides at once without end, the wizard twice as strong and feat lives at most every two levels; score only, 9:45 AM Eastern 7 December)   // (8.4.44, Russell: a much tighter clock in every museum; reset again, score only, 4:10 AM Eastern 7 December; 8.4.43: 3:45 AM)
   //   // (8.4.41, Russell: three times harder by ten minutes, tougher throwers; reset again, score only, 2:30 AM Eastern 7 December; 8.4.40: 2 AM)   // edge: 26 November 2026, 8 PM Eastern
-// (9.1.20, Russell, 16 December 2026: "I was actually able to hit the wizard's maximum speed in dodge mode, and I
-// could still survive ... can you reset every player scores".) Spell Dodge now tightens without end and its chant
-// is the end of his Battle chant; its board is cleared for every player, the score only.
-// (9.1.21, Russell: the climb twice as fast; "Yes, reset again".) Cleared again, the score only.
-export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos', 'tower', 'park_attractions', 'wizard', 'ultimate', 'museum', 'cursed', 'spelldodge']);
+export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos', 'tower', 'park_attractions', 'wizard', 'ultimate', 'museum', 'cursed']);
 
 // The boards that a save's own marks say are from before their reset.
 export function staleBoards(data) {
@@ -135,7 +133,7 @@ export function newerMarks(...sets) {
 }
 // The modes stats are kept for, by the key the Game Stats page shows them under.
 // (8.2.0: Toy Memory, Battle's sub mode, right after Battle.)
-export const STAT_MODES = ['standard', 'battle', 'toymemory', 'wizard', 'spelldodge', 'drive', 'volcanic', 'tower', 'island', 'chaos', 'findvoice', 'abyss', 'edge', 'park', 'cursed', 'museum', 'ultimate', 'event'];     // (9.1.26: Spell Dodge, missing since 9.1.18, so its play time and runs were lost each time the game closed)
+export const STAT_MODES = ['standard', 'battle', 'toymemory', 'wizard', 'drive', 'volcanic', 'tower', 'island', 'chaos', 'findvoice', 'abyss', 'edge', 'park', 'cursed', 'museum', 'ultimate', 'event'];
 const STATS_FLUSH_SECONDS = 15;   // play time is written this often, and at the end of a run
 
 export function emptyStats() {

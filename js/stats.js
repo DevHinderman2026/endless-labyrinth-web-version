@@ -25,7 +25,7 @@ function el(tag, attrs = {}, children = []) {
   return e;
 }
 
-export const MODE_NAMES = { standard: 'Standard Mode', battle: 'Battle Mode', toymemory: 'Toy Memory', wizard: 'Wizard', spelldodge: 'Spell Dodge', drive: 'Driving Mode', volcanic: 'Volcanic Caves', tower: 'Tower Mode', island: 'Island Mode', chaos: 'Chaos Mode', findvoice: 'Find the Voice', abyss: 'The Abyss', edge: 'The Edge', park: 'Water Park', cursed: 'The Cursed Park', museum: 'The Museum', ultimate: 'Ultimate Mode', event: 'Events' };
+export const MODE_NAMES = { standard: 'Standard Mode', battle: 'Battle Mode', toymemory: 'Toy Memory', wizard: 'Wizard', drive: 'Driving Mode', volcanic: 'Volcanic Caves', tower: 'Tower Mode', island: 'Island Mode', chaos: 'Chaos Mode', findvoice: 'Find the Voice', abyss: 'The Abyss', edge: 'The Edge', park: 'Water Park', cursed: 'The Cursed Park', museum: 'The Museum', ultimate: 'Ultimate Mode', event: 'Events' };
 
 // The high score boards, in the game's own High Scores order and words.
 export const BOARDS = [
@@ -46,7 +46,6 @@ export const BOARDS = [
   ['battle', 'Battle Mode', (v) => count(v, 'enemy')],
   ['toymemory', 'Toy Memory', (v) => `${v} ${v === 1 ? 'box' : 'boxes'}`],   // (8.2.0: right after Battle's)
   ['wizard', 'Wizard', (v) => count(v, 'round')],   // (8.4.0: Battle's other sub mode)
-  ['spelldodge', 'Spell Dodge', (v) => count(v, 'bolt')],   // (9.1.26: Wizard's second mode, new in 9.1.18)
 ];
 
 // Seconds as words: "2 hours 5 minutes", "45 seconds", "none yet".

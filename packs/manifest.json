@@ -81,8 +81,8 @@
    "bytes": 753553
   },
   "cursed-voice": {
-   "file": "cursed-voice-c758b0401b.elpack",
-   "bytes": 790505
+   "file": "cursed-voice-ab062f1e7e.elpack",
+   "bytes": 621427
   },
   "cursed": {
    "file": "cursed-6cd39184c9.elpack",
@@ -135,10 +135,6 @@
   "events4": {
    "file": "events4-6b3498328f.elpack",
    "bytes": 37564
-  },
-  "voice-bella7": {
-   "file": "voice-bella7-71d5569543.elpack",
-   "bytes": 44655
   }
  }
 }
