@@ -30,6 +30,9 @@
 //                     at a time, quacking; turn until one is straight ahead and shoot it
 //                     down. A duck that reaches you: the whistle, ten seconds off, and
 //                     another duck in its place. Shoot every duck and the token is yours.
+//   the roller coaster  (9.1.28, Russell) its chain clacking up the lift. Walk up to it and you ride: up, the drop,
+//                     then curves, each heard coming on your left or right; flick that way before its rush is
+//                     at its loudest. A curve missed: the whistle, and the ride goes on (js/modes/coaster.js).
 // The park rings like a large hall (7.0.1), and its own air is kept low enough to hear
 // every attraction from anywhere in it.
 // A first park has three attractions, each new park one more, drawn from these kinds.
@@ -55,6 +58,7 @@
 
 import { BACKGROUND_SEND, makeSounds as makeUltimateSounds } from './ultimate.js';
 import { aliasRecording } from './events/sounds.js';
+import { newRide, rideTick, rideLean, curvesFor, curveGapFor, COASTER_CHAIN, COASTER_RUN, COASTER_DROP, COASTER_CURVES } from './coaster.js';
 
 export const STATE = 'park';
 // (8.3.0) At the token machine: the park's own state while its menu is open (the clock stops).
@@ -150,7 +154,9 @@ export const PK_WAVES_LOOP = 'island_09_waves_breaking';
 export const PK_PING = 'event_beacon_bell';   // a token under water, or across the wave pool
 export const PK_WADE = ['ut_water_step_1', 'ut_water_step_2', 'ut_water_step_3', 'ut_water_step_4'];
 export const PK_STROKES = ['ut_dive_stroke_1', 'ut_dive_stroke_2', 'ut_dive_stroke_3', 'ut_dive_stroke_4'];
-export const PK_KINDS = ['slide', 'dive', 'wave', 'bucket', 'duck'];
+export const PK_KINDS = ['slide', 'dive', 'wave', 'bucket', 'duck', 'coaster'];     // (9.1.28: the roller coaster)
+export const PK_COASTER_BESIDE = 8.0;         // units from its station where you step off
+export const PK_COASTER_RUN = 0.45;           // the train's rolling between the curves, under their rush
 // (7.0.1, Russell, 23 November 2026: "a water park would have a lot of reverberation
 // since it's big".) The park rings like a large hall, a big indoor water park: the
 // game's own hall echo, and every sound of the park sent into it (PK_SEND), above the
@@ -181,7 +187,7 @@ export const PK_SEND = 0.4;                   // how much of a park sound goes i
 // the park's clock stops while you choose.
 // (8.4.4, Russell: one token per attraction; 8.3.0 to 8.4.3 gave the diving pool, the wave pool and the duck
 // stand two, three from the fifth park on.)
-export const PK_TOKENS = { slide: 1, bucket: 1, dive: 1, wave: 1, duck: 1 };
+export const PK_TOKENS = { slide: 1, bucket: 1, dive: 1, wave: 1, duck: 1, coaster: 1 };
 export const PK_TOKENS_MORE_FROM = Infinity;
 export const PK_TOKEN_CLICK_GAP = 0.18;       // seconds between the clicks of several tokens
 export const PK_MACHINE_CHANCE = 1 / 3;
@@ -193,7 +199,7 @@ export const PK_MACHINE_REWARDS = [
   { key: 'reset', label: 'Full time reset', cost: 30 },
 ];
 // Next attraction easier: the duck stand with half its ducks, the wave pool's waves half as often, 25
-// seconds of breath under the diving pool, the bucket filling half as fast.
+// seconds of breath under the diving pool, the bucket filling half as fast, the roller coaster with half its curves.
 export const PK_EASY_BREATH = 25.0;
 export const PK_EASY_NEAR = 10.0;             // units: a bucket is eased when you first come this near
 // The machine's own sounds (Pixabay, in the cursed pack: tools/cursed/make_sounds.py); without them, the nearest the game has.
@@ -226,6 +232,13 @@ export function fillFor(park) { return Math.max(PK_FILL[1], PK_FILL[0] - 0.2 * M
 export function ducksFor(park) { return Math.min(PK_DUCKS[1], PK_DUCKS[0] + Math.max(0, park - 1)); }
 export function duckTimeFor(park) { return PK_DUCK_TIME; }
 export function tokensFor(kind, park) { void kind; void park; return 1; }
+
+// What a ride is sounding: the rush down the slide; the roller coaster's chain, drop, rolling and curve.
+function rideVoices(pk) {
+  const r = pk && pk.ride;
+  if (!r) return [];
+  return [r.rush, ...Object.values(r.voices || {})].filter((v) => v && v.busy);
+}
 
 // The kinds of a park's attractions: every kind once before any comes twice, in no
 // fixed order.
@@ -263,6 +276,7 @@ const mixin = {
     this.audio.prepare(PK_BUCKET_FILL, 'park:fill');
     if (this.audio.has(PK_BUCKET_BELL)) this.audio.prepare(PK_BUCKET_BELL, 'park:bell');
     this.audio.prepare(PK_ORGAN, 'park:organ');
+    for (const n of [COASTER_CHAIN, COASTER_RUN]) if (this.audio.has(n)) this.audio.prepare(n, `park:${n}`);
     if (this.audio.has(PK_QUACK)) this.audio.prepare(PK_QUACK, 'park:duck');
     const prev = this.pk;
     const tokens = prev && !chaos ? prev.tokens : 0;
@@ -421,6 +435,7 @@ const mixin = {
         }
       } else if (at.kind === 'bucket') this._pkBucket(at, dt);
       else if (at.kind === 'duck') this._pkLoop(at, PK_ORGAN, at.pos, 1.0);
+      else if (at.kind === 'coaster') this._pkLoop(at, COASTER_CHAIN, at.pos, 1.0);
     }
     if (pk.machine) this._pkMachineDeck();
     // Walking up to one starts it.
@@ -473,6 +488,19 @@ const mixin = {
       this._pkQuiet(at);
       pk.ride = { at, stage: 'climb', t: 0, rush: null };
       this._pkPlay(PK_CLIMB_SOUND, { keep: true });
+      return;
+    }
+    if (at.kind === 'coaster') {
+      // Aboard: north is ahead while you ride, so left and right are yours (turns, keepFacing), and you step
+      // off facing as you did.
+      this._turnStop();
+      this._pkQuiet(at);
+      const easy = this._pkTakeEasier(at);
+      const n = curvesFor(pk.park);
+      this._pkDuckAir(true);
+      pk.ride = { at, kind: 'coaster', face: this.tn.face, easy, voices: {}, rush: null,
+        c: newRide(easy ? Math.ceil(n / 2) : n, curveGapFor(pk.park), rand) };
+      pk.ride.voices.chain = this.audio.has(COASTER_CHAIN) ? this._pkPlay(COASTER_CHAIN, { loops: -1, volume: 0.9, fadeMs: 200 }) : null;
       return;
     }
     if (at.kind === 'dive') {
@@ -545,6 +573,53 @@ const mixin = {
     const a = uniform(0, Math.PI * 2);
     this.playerPos = this._pkInside([r.at.pos[0] + Math.sin(a) * 8.0, r.at.pos[1] - Math.cos(a) * 8.0]);
     pk.ride = null;
+    this._pkDuckAir(false);
+    this._pkToken(r.at);
+  },
+
+  // ---------------------------------------------------------------- the roller coaster (9.1.28)
+  // The ride itself is js/modes/coaster.js; here are its sounds, the whistle and the token.
+  _pkCoasterOn() {
+    const pk = this.pk; const r = pk.ride; const game = this;
+    return {
+      drop() {
+        if (r.voices.chain) { r.voices.chain.fadeout(60); r.voices.chain = null; }
+        if (game.audio.has(COASTER_DROP)) r.voices.drop = game._pkPlay(COASTER_DROP, { keep: true });
+        if (game.audio.has(COASTER_RUN)) r.voices.run = game._pkPlay(COASTER_RUN, { loops: -1, volume: PK_COASTER_RUN, fadeMs: 1500 });
+      },
+      curve(side, i) {
+        const name = COASTER_CURVES[i % COASTER_CURVES.length];
+        const v = game.audio.has(name) ? game._pkPlay(name, { volume: 0.0, keep: true }) : null;
+        if (v) v.setVolume(side < 0 ? 1.0 : 0.0, side < 0 ? 0.0 : 1.0, 0);
+        r.voices.curve = v;
+        return v;
+      },
+      sweep(c, k) { if (c.voice && c.voice.busy) c.voice.setVolume(c.side < 0 ? 1.0 : k, c.side < 0 ? k : 1.0, 0); },
+      miss() { game._pkWhistle(); if (game.pk !== pk || pk.ride !== r) r.c.over = true; },
+      done() { game._pkCoasterEnd(); },
+    };
+  },
+  _pkUpdateCoaster(dt) {
+    const r = this.pk.ride;
+    // (The chain stops at the top, before the drop.)
+    if (r.c.stage === 'climb' && r.voices.chain === null && this.audio.has(COASTER_CHAIN)) r.voices.chain = this._pkPlay(COASTER_CHAIN, { loops: -1, volume: 0.9, fadeMs: 100 });
+    const was = r.c.stage;
+    rideTick(r.c, dt, this._pkCoasterOn());
+    if (was === 'climb' && r.c.stage === 'top' && r.voices.chain) { r.voices.chain.fadeout(60); r.voices.chain = null; }
+  },
+  _pkLean(side) {
+    const r = this.pk.ride;
+    rideLean(r.c, side, this._pkCoasterOn());
+  },
+  _pkCoasterEnd() {
+    const pk = this.pk; const r = pk.ride;
+    for (const v of Object.values(r.voices)) if (v && v.busy) v.fadeout(300);
+    r.voices = {};
+    // Off the train, beside its station, facing as you did.
+    const a = uniform(0, Math.PI * 2);
+    this.playerPos = this._pkInside([r.at.pos[0] + Math.sin(a) * PK_COASTER_BESIDE, r.at.pos[1] - Math.cos(a) * PK_COASTER_BESIDE]);
+    pk.ride = null;
+    this._face(r.face, true);
     this._pkDuckAir(false);
     this._pkToken(r.at);
   },
@@ -1018,9 +1093,10 @@ const mixin = {
     // (8.2.12) The rush down the slide is held with the ride (the page hidden mid-slide pauses
     // the game) and carries on with it. It used to play on to its end while the ride stood
     // still, so the rest of the ride, once resumed, was silent until the splash.
-    const rush = pk.ride ? pk.ride.rush : null;
-    if (this.isPaused) { if (rush) rush.pause(); return; }
-    if (rush) rush.resume();
+    // (9.1.28: the roller coaster's sounds too.)
+    const held = rideVoices(pk);
+    if (this.isPaused) { for (const v of held) v.pause(); return; }
+    for (const v of held) v.resume();
     pk.clock += dt;
     // The clock: a park's own, which stops once the gate is open, or the chaos clock
     // (which waits while the exit is open: chaos.js _chaosExitOpen).
@@ -1036,7 +1112,7 @@ const mixin = {
       if (this._pkLevelExit() < PK_EXIT_REACH) this._pkLeaveByExit();
       return;
     }
-    if (pk.ride) { this._pkUpdateSlide(dt); return; }
+    if (pk.ride) { if (pk.ride.kind === 'coaster') this._pkUpdateCoaster(dt); else this._pkUpdateSlide(dt); return; }
     if (pk.at && pk.at.kind === 'dive') { this._pkUpdateDive(dt); return; }
     if (pk.at && pk.at.kind === 'duck') { this._pkUpdateDuck(dt); return; }
     if (pk.at && pk.at.kind === 'wave') this._pkUpdateWave(dt);
@@ -1113,7 +1189,8 @@ const mixin = {
     for (const at of pk.attractions) if (at.voice) { at.voice.stop(); at.voice = null; }
     // (8.3.5) A wave on its way is stopped too: it does not play on over the end of the visit.
     if (pk.at && pk.at.wave && pk.at.wave.voice) { if (pk.at.wave.voice.busy) pk.at.wave.voice.stop(); pk.at.wave.voice = null; }
-    if (pk.ride && pk.ride.rush) { pk.ride.rush.stop(); pk.ride.rush = null; }
+    for (const v of rideVoices(pk)) v.stop();
+    if (pk.ride) { pk.ride.rush = null; if (pk.ride.voices) pk.ride.voices = {}; }
     if (pk.at) { for (const k of ['under', 'ping']) if (pk.at[k]) { pk.at[k].stop(); pk.at[k] = null; } }
     if (pk.exit && pk.exit.voice) pk.exit.voice.stop();
     if (pk.machine && pk.machine.voice) { pk.machine.voice.stop(); pk.machine.voice = null; }
@@ -1129,7 +1206,7 @@ const mixin = {
     this._pkSilence(pk, true);
     pk.exit = null;
     pk.stopped = true;
-    for (const k of ['park:waves', 'park:fill', 'park:bell', 'park:organ', 'park:duck']) this.audio.pins.delete(k);
+    for (const k of ['park:waves', 'park:fill', 'park:bell', 'park:organ', 'park:duck', `park:${COASTER_CHAIN}`, `park:${COASTER_RUN}`]) this.audio.pins.delete(k);
   },
 };
 
@@ -1142,9 +1219,10 @@ const HELP_SECTIONS = [
     { title: 'Water Park Wave Pool', sound: null, desc: 'The wave pool is found by its waves: you hear them rolling, and a wave breaking at its edge every few seconds. Walk into it at its edge, and the token\'s bell rings from its far side. Wade toward it, one step at a time. Every few seconds a wave comes: you hear it rise ahead of you, and then break over you. Stand still as it breaks and you hold your ground. Take a step just as it breaks, and it carries you three steps back, and if that takes you out of the pool, you are back at its edge. Reach the far side and the token is yours. The waves come a little more often in every park, and the pool is a little longer.' },
     { title: 'Water Park Tipping Bucket', sound: null, desc: 'The tipping bucket is found by the water filling it, louder and louder as it fills, until it tips and dumps its water with a crash. As the last of the water falls, a bell rings: that is your moment to run under it, before it fills again. The token is right under it. Dash in at the bell, and stay under it for a moment, a second, to take the token. Before the next dump the bell counts down: three bells, one second apart, and a second after the third the water comes down. If the bucket dumps while you are under it, or close beside it, you are caught: the lifeguard blows the whistle, you are pushed back from the bucket, and it costs ten seconds. The bucket fills a little faster in every park.' },
     { title: 'Water Park Duck Stand', sound: null, desc: 'The duck stand, new in 7.1.0, is found by its carnival organ music. Walk up to its counter and you take the air rifle: a ding says start shooting. Ducks fly in toward you from all around, two in the air at once, each quacking as it comes, louder as it nears. Turn until a duck is centred straight ahead of you and shoot, with a two-finger tap or Space: a hit knocks it down with a clang. A shot takes only a duck in front of you, but you need not be exact: a duck up to about 50 degrees either side of straight ahead is hit, the nearest first. There is no ammo to collect, but the rifle takes half a second to cock again between shots. You stay at the counter while you shoot, turning only. If a duck reaches you, it hits you: the lifeguard blows the whistle, it costs ten seconds, and another duck comes in its place. Shoot down every duck and the token is yours. The first park has four ducks, each taking seven seconds to reach you; every new park has one more duck, up to ten, and they always fly at that same speed.' },
+    { title: 'Water Park Roller Coaster', sound: null, desc: 'The roller coaster, new in 9.1.28, is found by its chain, clacking steadily up the lift. Walk up to it and you are aboard. The train climbs for four seconds, the chain clacking; the clacking stops at the top; and then it drops. After the drop come the curves, one at a time. You hear each one coming: the rush of the rails swells on your left or on your right, for a second and a half. Lean into it: flick left or right, to the side you hear it on, or press the left or right arrow, before the rush is at its loudest. Lean in time and the rush sweeps through the middle as you take the curve. Lean the wrong way, or not at all, and the lifeguard blows the whistle and it costs ten seconds, but you stay aboard and the ride goes on. You can lean once for each curve. When the train is back at its station the token is yours, and you step off beside it, facing the way you did when you got on. The first park has four curves; every new park has one more, up to eight, and they come a little closer together. While you ride you cannot walk, turn or pause.' },
     { title: 'Water Park Closing Time and Score', sound: null, desc: 'Each park has its own clock: forty seconds, and thirty more for each attraction, with one second less for each attraction in every new park, never less than eighteen. The first park has three attractions, two minutes and ten seconds. Every attraction you complete is announced with how many are left to go. When the last one is done, you go straight on to the next park, which has one more attraction: there is no gate to find. Time left over is not carried on. Every mistake costs ten seconds. When closing time comes, the bell rings and your visit is over. Your score is the number of attractions you complete, across every park of the visit, and Water Park has its own high score board. (Since 8.3.0; until then the score was the tokens you won, and the board started afresh.)' },
     { title: 'Water Park Tokens', sound: null, desc: 'Each attraction you complete wins you one token, and you hear its click. (From 8.3.0 to 8.4.3 the diving pool, the wave pool and the duck stand gave two, or three from the fifth park on.) The tokens you hold go with you from park to park for the whole visit, until you spend them.' },
-    { title: 'Water Park Token Machine', sound: null, desc: 'About one park in three, from the second park on, has a token machine, found by its own sound. Walk up to it and its menu opens: the voice says how many tokens you hold, then the rewards, each with its price. Swipe up and down to choose, double tap to buy, and triple tap to leave; the park\'s clock stops while you are at the machine. You hear a token go in for each one you spend. Next attraction easier, 5 tokens: the next attraction you start is easier, the duck stand with half its ducks, the wave pool\'s waves coming half as often, twenty-five seconds of breath under the diving pool, or a bucket filling half as fast. It stays easier until you win it, however many tries that takes. Mistake forgiven, 7 tokens: your next mistake costs no time; the lifeguard still blows the whistle, and the voice says Forgiven. Extra time, 10 tokens: sixty more seconds on the clock. Full time reset, 30 tokens: the clock goes back to the full time the park started with. Buy as often as your tokens allow, the same reward more than once included. Rewards you have bought wait until they are used, even into later parks, and they add up: a double tap tells you how many are waiting. If you have too few tokens, the voice says how many the reward needs and how many you have.' },
+    { title: 'Water Park Token Machine', sound: null, desc: 'About one park in three, from the second park on, has a token machine, found by its own sound. Walk up to it and its menu opens: the voice says how many tokens you hold, then the rewards, each with its price. Swipe up and down to choose, double tap to buy, and triple tap to leave; the park\'s clock stops while you are at the machine. You hear a token go in for each one you spend. Next attraction easier, 5 tokens: the next attraction you start is easier, the duck stand with half its ducks, the wave pool\'s waves coming half as often, twenty-five seconds of breath under the diving pool, a bucket filling half as fast, or a roller coaster with half its curves. It stays easier until you win it, however many tries that takes. Mistake forgiven, 7 tokens: your next mistake costs no time; the lifeguard still blows the whistle, and the voice says Forgiven. Extra time, 10 tokens: sixty more seconds on the clock. Full time reset, 30 tokens: the clock goes back to the full time the park started with. Buy as often as your tokens allow, the same reward more than once included. Rewards you have bought wait until they are used, even into later parks, and they add up: a double tap tells you how many are waiting. If you have too few tokens, the voice says how many the reward needs and how many you have.' },
     { title: 'Water Park in Chaos Mode', sound: null, desc: 'Chaos Mode has water parks too, one park to a level, which you know by the busy pool and its children. A water park in chaos has three attractions the first time in a run, and one more each time after, at most six. There is no park clock there: each attraction you complete adds five seconds to the chaos clock, and a mistake takes ten seconds off it. There is no token machine in Chaos. When the last token is won, the bell rings: that is your sign the exit is open, and nothing is said. The exit is heard over the park, which plays on, and the chaos clock waits until you walk through it. There, double tap for the tokens found, then your health, the clock and the points.' },
   ]],
 ];
@@ -1166,6 +1244,9 @@ const HELP_DEMOS = [
     { title: 'A Duck', sound: PK_QUACK, desc: 'A duck flying in toward you. Turn until it is centred, and shoot.' },
     { title: 'Air Rifle', sound: PK_RIFLE, desc: 'The air rifle\'s shot.' },
     { title: 'Duck Knocked Down', sound: PK_DUCK_DOWN, desc: 'A duck hit and knocked down.' },
+    { title: 'Roller Coaster Chain', sound: COASTER_CHAIN, desc: 'The chain of the lift: the roller coaster is there, or is climbing with you aboard.' },
+    { title: 'Roller Coaster Drop', sound: COASTER_DROP, desc: 'The train dropping from the top.' },
+    { title: 'Roller Coaster Curve', sound: COASTER_CURVES[0], desc: 'A curve coming, heard here in the middle. On the ride it is on your left or your right: lean that way before it is at its loudest.' },
     { title: 'Lifeguard\'s Whistle', sound: PK_WHISTLE, desc: 'A mistake at an attraction: back to its edge, and ten seconds off the clock.' },
     { title: 'Token Won', sound: PK_TOKEN, desc: 'A token won: one click for each token.' },
     { title: 'Token Machine', sound: PK_MACHINE, desc: 'The token machine\'s sound: walk up to it to spend your tokens.' },
@@ -1190,7 +1271,13 @@ function input(game, g) {
     return;
   }
   if (g === 'enter') { game._pkReport(); return; }
-  if (pk.ride) return;          // on the slide: nothing to do but ride
+  if (pk.ride) {                // on the slide: nothing to do but ride; on the roller coaster, lean
+    if (pk.ride.kind === 'coaster' && !game.isPaused) {
+      if (g === 'left' || g === 'side_left') game._pkLean(-1);
+      else if (g === 'right' || g === 'side_right') game._pkLean(1);
+    }
+    return;
+  }
   if (g === 'space') {
     if (pk.at && pk.at.kind === 'duck') game._pkFire();
     else game.audio.play('empty_click');
@@ -1228,7 +1315,7 @@ export default {
   room() { return PK_ROOM; },
   // On the slide the world does not turn; everywhere else it does.
   turns(game) { return game.state === STATE && !(game.pk && game.pk.ride); },
-  keepFacing(game) { return !!(game.pk && game.pk.ride); },
+  keepFacing(game) { return !!(game.pk && game.pk.ride && game.pk.ride.kind !== 'coaster'); },     // (9.1.28: aboard the roller coaster, ahead is north)
   // (8.2.12) Only while the run is not paused already: a ride the page itself paused (the phone
   // locked or another app opened during the climb or the slide) could never be resumed, since
   // the three-finger tap that resumes it was refused too, with the buzz (as island.js).
@@ -1236,9 +1323,7 @@ export default {
   // (8.2.12) And the quit question, which a keyboard's Escape opens even on the slide, holds
   // the rush too, and lets it go again on No (as island.js holds its elevator ride).
   hold(game, on) {
-    const rush = game.pk && game.pk.ride ? game.pk.ride.rush : null;
-    if (!rush) return;
-    if (on) rush.pause(); else if (!game.isPaused) rush.resume();
+    for (const v of rideVoices(game.pk)) { if (on) v.pause(); else if (!game.isPaused) v.resume(); }
   },
   blockStride(game) { return !!(game.pk && (game.pk.ride || (game.pk.at && (game.pk.at.splashIn > 0 || game.pk.at.kind === 'duck')))); },
   // The hall's echo grows near the fence, as Battle's does near its edge.

@@ -8,6 +8,10 @@
 // The laser has no use in a park: the attack fires nothing and wastes no ammo; the
 // duck stand's shots are free.
 //
+// (9.1.28, Russell, 19 December 2026) And the roller coaster, the same ride as in the Water Park (js/modes/coaster.js):
+// walk up to its chain and you are aboard; flick toward each curve in time. A curve missed is the whistle, and the ride
+// goes on.
+//
 // As in the Water Park (js/modes/park.js, whose sounds these are), each attraction is
 // found by its own sound:
 //   the water slide     its staircase beacon. Reach it: you climb by yourself, ride down, and splash into its pool.
@@ -25,6 +29,7 @@
 
 import { CELL, cellOf, posOf } from '../world.js';
 import { walkStep } from '../../../turning.js';
+import { newRide, rideTick, rideLean, COASTER_CHAIN, COASTER_RUN, COASTER_DROP, COASTER_CURVES } from '../../coaster.js';
 import { PAY, STEP, uniform, randint, choice, shuffle, dist2, clamp, pointToSegment, clearSpot, insideOf, boundsOf, had } from './common.js';
 
 export const PK_BACKGROUND = 'wp_park';
@@ -44,7 +49,9 @@ export const PK_SPLASH = 'evt_water_splash';
 export const PK_PING = 'event_beacon_bell';
 export const PK_WADE = ['ut_water_step_1', 'ut_water_step_2', 'ut_water_step_3', 'ut_water_step_4'];
 export const PK_STROKES = ['ut_dive_stroke_1', 'ut_dive_stroke_2', 'ut_dive_stroke_3', 'ut_dive_stroke_4'];
-export const PK_KINDS = ['slide', 'dive', 'wave', 'bucket', 'duck'];
+export const PK_KINDS = ['slide', 'dive', 'wave', 'bucket', 'duck', 'coaster'];
+export const PARK_CURVES = [4, 1.7];            // (9.1.28) the roller coaster's curves, and the seconds between them: as in the Water Park's first park
+export const PARK_CURVE_SIDE = 8.0;             // units to your side that a curve's rush is heard
 export const PARK_ATTRACTIONS = [2, 3];
 // (9.1.15, Russell, 16 December 2026: "It kind of sounds like a room. It doesn't sound like a hall.") Every
 // attraction here was played with no echo at all: the Water Park sends each of its sounds into its hall
@@ -224,12 +231,18 @@ export default {
       if (at.hidden || at.kind === 'slide') continue;
       const lv = at.done ? 0 : this._beacon(g, a, at);
       if (at.kind === 'bucket') g._uaLoop(at, 'voice', PK_BUCKET_FILL, at.pos, at.stage === 'fill' ? lv * (0.35 + 0.65 * Math.min(1, at.t / PK_FILL)) : 0, S);
+      else if (at.kind === 'coaster') g._uaLoop(at, 'voice', COASTER_CHAIN, at.pos, u.sub && u.sub.at === at ? 0 : lv, S);
       else if (at.kind === 'duck') g._uaLoop(at, 'voice', PK_ORGAN, at.pos, at.round ? lv * 0.35 : lv, S);
       else if (at.kind === 'wave') g._uaLoop(at, 'ping', PK_PING, at.far, here && this._inWave(at, g.playerPos) ? Math.max(0.25, 1 - dist2(at.far, g.playerPos) / 60) * 0.8 : 0, S);
       else if (at.kind === 'dive' && lv > 0.01 && !(u.sub && u.sub.at === at)) { at.bounce -= dt; if (at.bounce <= 0) { at.bounce = PK_BOARD_EVERY; g._uaShot(PK_BOARD, at.pos, lv * 0.8, S); } }
     }
     const sub = u.sub && u.sub.mod === this && u.sub.area === a ? u.sub : null;
-    if (sub) {
+    if (sub && sub.c) {
+      // Aboard the roller coaster: its chain as it climbs, then its rolling under the curves.
+      const st = sub.c.stage;
+      g._uaLoop(sub, 'chain', COASTER_CHAIN, g.playerPos, st === 'climb' ? 0.9 : 0, S);
+      g._uaLoop(sub, 'run', COASTER_RUN, g.playerPos, st === 'fall' || st === 'curves' || st === 'out' ? 0.45 : 0, S);
+    } else if (sub) {
       g._uaLoopFlat(sub, 'water', 'underwater', 0.45);
       g._uaLoop(sub, 'ping', PK_PING, sub.token, Math.max(0.2, 1 - dist2(sub.token, g.playerPos) / 45) * 0.9);
     }
@@ -261,6 +274,11 @@ export default {
         g.stride = null;
         g._uaShot(PK_DING, at.pos, 1.0, { keep: true, ...S });
         at.round = { t: 0, nextAt: PK_DUCK_START, sent: 0, down: 0, ducks: [], reload: 0 };
+      } else if (at.kind === 'coaster' && dist2(at.pos, p) <= PARK_ENTER) {
+        // Aboard: up, the drop, the curves (subUpdate, subInput).
+        g._uaQuiet(at, 'voice', 200);
+        g._uaEnterSub({ mod: this, place: 'coaster', area: a, at, walks: false, turns: false, from: [...p], c: newRide(PARK_CURVES[0], PARK_CURVES[1]) });
+        return;
       } else if (at.kind === 'dive' && dist2(at.pos, p) <= PARK_ENTER) {
         // Off the board: under the water, the token's ping, and your breath.
         g._uaShot(PK_SPLASH, null, 1.0, { keep: true, ...S });
@@ -272,8 +290,36 @@ export default {
     }
   },
 
+  // ---- aboard the roller coaster (9.1.28)
+  _rideOn(g, sub) {
+    const f = g._utForward(); const p = g.playerPos;
+    // A place to your side (-1 left, 1 right), and, as you lean, on round to straight ahead.
+    const where = (side, k) => {
+      const ang = side * (1 - k) * Math.PI / 2; const s = Math.sin(ang); const c = Math.cos(ang);
+      return [p[0] + (f[0] * c - f[1] * s) * PARK_CURVE_SIDE, p[1] + (f[1] * c + f[0] * s) * PARK_CURVE_SIDE];
+    };
+    return {
+      drop() { g._uaShot(COASTER_DROP, null, 1.0, { keep: true, ...S }); },
+      curve(side, i) { return g._uaShot(COASTER_CURVES[i % COASTER_CURVES.length], where(side, 0), 1.0, { keep: true, ...S }); },
+      sweep(c, k) { if (c.voice && c.voice.busy) g._utFollow(c.voice, where(c.side, k), 1.0); },
+      miss() { g._uaShot(PK_WHISTLE, null, 0.9, { keep: true, ...S }); },
+      done: () => {
+        const a = sub.area; const at = sub.at;
+        g._uaQuiet(sub, 'chain', 100); g._uaQuiet(sub, 'run', 400);
+        g.ut.area = a;
+        g._uaLeaveSub();
+        // Off the train, three steps from its station toward the middle of the park.
+        const b = boundsOf(a, 1.5); const d = dist2(a.centre, at.pos) || 1;
+        g.playerPos = [clamp(at.pos[0] + (a.centre[0] - at.pos[0]) / d * PARK_BACK, b.x0, b.x1), clamp(at.pos[1] + (a.centre[1] - at.pos[1]) / d * PARK_BACK, b.y0, b.y1)];
+        g._utListenerMix();
+        this._won(g, a, at);
+      },
+    };
+  },
+
   // ---- under the water of the diving pool
   subUpdate(g, sub, dt) {
+    if (sub.c) { rideTick(sub.c, dt, this._rideOn(g, sub)); return; }
     sub.breath -= dt;
     if (sub.breath <= PK_BREATH_WARN && !sub.warned) { sub.warned = true; g.audio.play('health_low', { keep: true }); }
     if (sub.breath <= 0) this._surface(g, sub, false);
@@ -289,6 +335,7 @@ export default {
     if (won) { const b = boundsOf(a, 1.5); const d = dist2(a.centre, at.pos) || 1; g.playerPos = [clamp(at.pos[0] + (a.centre[0] - at.pos[0]) / d * PARK_BACK, b.x0, b.x1), clamp(at.pos[1] + (a.centre[1] - at.pos[1]) / d * PARK_BACK, b.y0, b.y1)]; g._utListenerMix(); }
   },
   subStep(g, sub, k) {
+    if (sub.c) return;
     const f = g._utForward(); const dir = k === 'up' ? f : [-f[0], -f[1]]; const b = sub.b;
     const open = (p) => p[0] >= b.x0 && p[0] <= b.x1 && p[1] >= b.y0 && p[1] <= b.y1 && dist2(p, sub.from) <= PK_POOL_R;
     const w = walkStep([...g.playerPos], dir, CELL, open, cellOf, posOf, 1, true);
@@ -300,6 +347,7 @@ export default {
   },
   subInput(g, sub, k) {
     if (k === 'enter') g._utReport();
+    else if (sub.c) { if (k === 'left' || k === 'right') rideLean(sub.c, k === 'left' ? -1 : 1, this._rideOn(g, sub)); }
     else if (k === 'left' || k === 'right') g._utTurnQuick(k === 'right' ? 1 : -1);
     else if (k === 'space') g.audio.play('empty_click');
     else if (k === 'up' || k === 'down') this.subStep(g, sub, k);
@@ -329,7 +377,7 @@ export default {
   },
 
   nearby(g, a) {
-    const names = { bucket: 'the tipping bucket', wave: 'the wave pool', dive: 'the diving board', duck: 'the duck stand' };
+    const names = { bucket: 'the tipping bucket', wave: 'the wave pool', dive: 'the diving board', duck: 'the duck stand', coaster: 'the roller coaster' };
     return a.x.atts.filter((o) => !o.done && names[o.kind]).map((o) => ({ name: names[o.kind], pos: o.pos }));
   },
   stop(g, a) { for (const at of a.x.atts) at.round = null; },

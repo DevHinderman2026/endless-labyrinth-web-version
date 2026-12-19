@@ -135,6 +135,14 @@
   "events4": {
    "file": "events4-6b3498328f.elpack",
    "bytes": 37564
+  },
+  "coaster": {
+   "file": "coaster-059584c7f3.elpack",
+   "bytes": 272866
+  },
+  "voice-bella7": {
+   "file": "voice-bella7-d21c1cba57.elpack",
+   "bytes": 53614
   }
  }
 }

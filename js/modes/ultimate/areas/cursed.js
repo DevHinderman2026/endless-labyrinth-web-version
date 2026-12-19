@@ -17,6 +17,8 @@
 //   the ducks           a duck flies straight at you, quacking; shoot it first.
 //   the diving pool     cannot move, so its water spreads toward you, its lapping edge drawing closer; shoot
 //                       its middle, where the board bounces, before the water reaches you.
+//   the roller coaster  (9.1.28) circles you, its chain climbing; the clacking stops; a second later it rushes through the
+//                       spot where you stood and out the other side: two steps aside, or shoot it first.
 // They hunt only while you are in the park: leave it, and they sleep again. A cursed
 // park is always walled with doorways, and never stands beside an abyss.
 //
@@ -25,9 +27,10 @@
 
 import { PAY, STEP, uniform, choice, shuffle, dist2, lerp, clamp, byClimb, boundsOf, had } from './common.js';
 import { AB_THUNDERS } from './creatures.js';
+import { COASTER_CHAIN, COASTER_CURVES, straightRun } from '../../coaster.js';
 
 export const CP_CRACKLE = 'cp_crackle';
-export const CP_KINDS = ['slide', 'bucket', 'wave', 'duck', 'dive'];
+export const CP_KINDS = ['slide', 'bucket', 'wave', 'duck', 'dive', 'coaster'];
 export const CP_STAIRS = 'stairs_beacon';
 export const CP_RUSH = 'ut_slide';
 export const CP_FILL = 'wp_bucket_fill';
@@ -74,6 +77,14 @@ export const DIVE_SPREAD = 0.8;                 // of a ride's speed
 export const DIVE_BOARD_EVERY = 0.9;
 export const DIVE_LAP_EVERY = 0.7;              // (9.1.3) seconds between the laps of its edge (cursedpark.js CP_LAP_EVERY)
 export const DIVE_LAP_GAIN = 0.9;               // (9.1.3) a lap's level, as The Cursed Park's
+// (9.1.28, Russell, 19 December 2026) The roller coaster, as The Cursed Park's (cursedpark.js CP_COASTER_*).
+export const COASTER_FROM = 18.0;
+export const COASTER_CLIMBS = [5.0, 3.5];      // seconds it circles: early in a run, and at its peak
+export const COASTER_TURN = 0.25;
+export const COASTER_QUIET = 1.0;
+export const COASTER_ARRIVE = 1.5;
+export const COASTER_PAST = 18.0;
+export const COASTER_HIT = 4.0;
 export const CURSED_ROOM = 'hall';             // (9.0.1) The Cursed Park's room (park.js PK_ROOM) ...
 export const CURSED_SEND = 0.4;                // ... and how much of each sound goes into its echo (PK_SEND)
 // (9.1.15, Russell, 16 December 2026: "It kind of sounds like a room. It doesn't sound like a hall.") The
@@ -107,7 +118,7 @@ export default {
     for (let i = 0; i < 60; i++) { const p = [uniform(b.x0, b.x1), uniform(b.y0, b.y1)]; const d = dist2(p, g.playerPos); if (d >= CURSED_WAKE_FROM) { pos = p; break; } if (d > far) { pos = p; far = d; } }
     x.rides.push({ kind, pos, t: 0, stage: 'come', r: 0, bells: 0, voice: null, quack: 0, bounce: 0, lap: 0 });
   },
-  _sleep(g, a) { for (const r of a.x.rides) g._uaQuiet(r, 'voice', 200); a.x.rides = []; a.x.wakeIn = [1.0]; },
+  _sleep(g, a) { for (const r of a.x.rides) { g._uaQuiet(r, 'voice', 200); if (r.kind === 'coaster' && r.rush && r.rush.busy) r.rush.fadeout(200); } a.x.rides = []; a.x.wakeIn = [1.0]; },
 
   left(g, a) { this._sleep(g, a); },
   stop(g, a) { a.x.rides = []; },
@@ -152,6 +163,42 @@ export default {
         r.quack -= dt;
         if (r.quack <= 0) { r.quack = DUCK_QUACK; g._uaShot(CP_QUACK, r.pos, Math.max(0.3, g._utReach(a, r.pos, CURSED_RANGE)), S); }
         if (dist2(r.pos, p) <= CURSED_TOUCH) { hit = true; let q = null; for (let i = 0; i < 40; i++) { q = [uniform(b.x0, b.x1), uniform(b.y0, b.y1)]; if (dist2(q, p) >= CURSED_WAKE_FROM * 0.75) break; } r.pos = q; }
+      } else if (r.kind === 'coaster') {
+        // Comes to its distance, circles you as its chain climbs, falls quiet, and charges through where you stood.
+        const round = (ang) => [clamp(p[0] + Math.sin(ang) * COASTER_FROM, b.x0, b.x1), clamp(p[1] - Math.cos(ang) * COASTER_FROM, b.y0, b.y1)];
+        const go = (to, v) => { const d = dist2(r.pos, to); const k = d > 1e-6 ? Math.min(1, v * dt / d) : 1; r.pos = [r.pos[0] + (to[0] - r.pos[0]) * k, r.pos[1] + (to[1] - r.pos[1]) * k]; };
+        if (r.stage === 'come') {
+          const d = dist2(r.pos, p);
+          if (d > COASTER_FROM) toward(r, speed);
+          if (d <= COASTER_FROM + 0.5) {
+            r.stage = 'climb'; r.t = 0; r.climb = lerp(COASTER_CLIMBS[0], COASTER_CLIMBS[1], g._uaClimb());
+            r.angle = Math.atan2(r.pos[0] - p[0], -(r.pos[1] - p[1]));
+            // Round whichever way keeps it further from you (by the park's edge its circle is cut short).
+            const room = (s) => Math.min(...[0.5, 1].map((k) => dist2(round(r.angle + s * COASTER_TURN * r.climb * k), p)));
+            r.spin = room(1) >= room(-1) ? 1 : -1;
+          }
+        } else if (r.stage === 'climb') {
+          r.angle += COASTER_TURN * dt * r.spin;
+          go(round(r.angle), speed + 6.0);
+          if (r.t >= r.climb) { r.stage = 'quiet'; r.t = 0; r.target = [...p]; }
+        } else if (r.stage === 'quiet') {
+          if (r.t >= COASTER_QUIET) {
+            r.stage = 'charge'; r.t = 0; r.from = [...r.pos]; r.struck = false;
+            const d = dist2(r.target, r.from);
+            r.dir = d > 1e-6 ? [(r.target[0] - r.from[0]) / d, (r.target[1] - r.from[1]) / d] : [0, 1];
+            r.speed = Math.max(d, 1.0) / COASTER_ARRIVE;
+            r.most = Math.min(d + COASTER_PAST, straightRun(r.from, r.dir, b));     // (straight on, to the park's edge at most)
+            r.ends = Math.max(COASTER_ARRIVE, r.most / r.speed);
+            r.runs = ((r.runs || 0) + 1) % COASTER_CURVES.length;
+            r.rush = g._uaShot(COASTER_CURVES[r.runs], r.pos, 0.9, { keep: true, ...S });
+          }
+        } else {
+          const run = Math.min(r.speed * r.t, r.most);
+          r.pos = [r.from[0] + r.dir[0] * run, r.from[1] + r.dir[1] * run];
+          if (r.rush && r.rush.busy) g._utFollow(r.rush, r.pos, g._utReach(a, r.pos, CURSED_RANGE, 0.3));
+          if (!r.struck && dist2(r.pos, p) < COASTER_HIT) { r.struck = true; hit = true; }
+          if (r.t >= r.ends) { if (r.rush && r.rush.busy) r.rush.fadeout(400); r.rush = null; r.stage = 'come'; r.t = 0; }
+        }
       } else if (r.kind === 'dive') {
         // Its water spreads toward you; if the lapping edge reaches you, it has you, and draws back.
         r.r += speed * DIVE_SPREAD * dt;
@@ -178,6 +225,7 @@ export default {
     for (const r of x.rides) {
       const lv = here ? g._utReach(a, r.pos, CURSED_RANGE, 0.15) : 0;
       if (r.kind === 'slide') g._uaLoop(r, 'voice', CP_STAIRS, r.pos, r.stage === 'come' ? lv : 0, S);
+      else if (r.kind === 'coaster') g._uaLoop(r, 'voice', COASTER_CHAIN, r.pos, r.stage === 'come' || r.stage === 'climb' ? Math.max(here ? 0.3 : 0, lv) : 0, S);
       else if (r.kind === 'bucket') g._uaLoop(r, 'voice', CP_FILL, r.pos, r.stage === 'come' ? lv * (0.3 + 0.7 * Math.min(1, r.t / BUCKET_FILL)) : 0, S);
       // (9.1.3) The diving pool has no loop: its edge laps, and its board bounces (update).
     }

@@ -535,7 +535,7 @@ check(r.wide[0] === 0 && r.wide[1], `(9.0.9) facing 25 degrees off, the car driv
 r = await page.evaluate(() => {
   const g = window.__el.game; const T = window.__t9; const u = g.ut;
   const out = { seen: {}, bad: [], hp: 0 };
-  for (let round = 0; round < 40 && Object.keys(out.seen).length < 5; round++) {
+  for (let round = 0; round < 60 && Object.keys(out.seen).length < 6; round++) {
     const a = T.world(['event', 'battle', 'park']); const x = a.x;
     const n = x.atts.filter((o) => !o.hidden).length;
     if (n < 2 || n > 3) out.bad.push('attractions ' + n);
@@ -575,6 +575,16 @@ r = await page.evaluate(() => {
         T.stepOnto(a, at.pos);
         for (let i = 0; i < 4000 && at.round; i++) { T.frames(1); const d = at.round && at.round.ducks.find((o) => o.pos); if (d) { g._utFace(d.ang, true); at.round.reload = 0; g.input('space'); } }
         out.seen.duck = [started, whistled, at.done, u.points - pts, u.ammo - ammo];
+      } else if (at.kind === 'coaster') {
+        // (9.1.28) Aboard: the first curve missed (the whistle, and the ride goes on), the others leaned into.
+        T.stepOnto(a, at.pos);
+        const place = u.place; const turns = g._turnsNow ? g._utCanTurn() : null; T.played.length = 0; let curves = 0;
+        for (let i = 0; i < 3000 && u.sub; i++) {
+          T.frames(1);
+          const c = u.sub && u.sub.c.curve;
+          if (c && !c.lean && c.t > 0.6 && u.sub.c.i > 0) { g.input(c.side < 0 ? 'left' : 'right'); curves += 1; }
+        }
+        out.seen.coaster = [place === 'coaster', turns === false, curves, T.played.filter((n) => n === 'wp_whistle').length / 2, T.played.filter((n) => /wp_coaster_curve/.test(n)).length / 2, at.done, u.points - pts, u.place];
       } else if (at.kind === 'slide') {
         T.stepOnto(a, at.pos);
         const place = u.place;
@@ -589,8 +599,9 @@ r = await page.evaluate(() => {
   }
   return out;
 });
-check(Object.keys(r.seen).length === 5 && r.bad.length === 0 && r.hp === 0, `a water park: two or three attractions, all five kinds met; a mistake never costs health; the laser does not fire there` + (r.bad.length ? ': ' + r.bad.join('; ') : ''));
+check(Object.keys(r.seen).length === 6 && r.bad.length === 0 && r.hp === 0, `a water park: two or three attractions, all six kinds met; a mistake never costs health; the laser does not fire there` + (r.bad.length ? ': ' + r.bad.join('; ') : ''));
 check(r.seen.bucket && r.seen.bucket.join() === 'true,true,15', `the tipping bucket: under the dump is the whistle and a set-back; a second under it between dumps is 15 points (${r.seen.bucket})`);
+check(r.seen.coaster && r.seen.coaster.join() === 'true,true,3,1,4,true,15,world', `(9.1.28) the roller coaster: four curves; one missed is the whistle and the ride goes on; 15 points at the end (${r.seen.coaster})`);
 check(r.seen.wave && r.seen.wave.join() === 'true,true,15', `the wave pool: a step as the wave breaks carries you back; the far side is 15 points (${r.seen.wave})`);
 check(r.seen.dive && r.seen.dive.join() === 'true,true,true,15,world', `the diving pool: out of breath is the whistle; the token is 15 points (${r.seen.dive})`);
 check(r.seen.duck && r.seen.duck.join() === 'true,true,true,15,0', `the duck stand: a duck that reaches you is the whistle; every duck shot is 15 points, and its shots are free (${r.seen.duck})`);
@@ -644,6 +655,22 @@ r = await page.evaluate(async () => {
     g.playerPos = p0;
     return [rushAt === null ? -1 : +(hitAt === null ? -1 : hitAt - rushAt).toFixed(2)];
   };
+  // (9.1.28) The roller coaster: it circles you, falls quiet, and a second later charges through where you stood.
+  const coasterRun = (aside) => {
+    x.rides.length = 0; T.frames(1);
+    for (let k = 0; k < 600 && !x.rides.length; k++) { u.safe = 9; T.frames(1); }
+    const ro = x.rides[0]; ro.kind = 'coaster'; ro.stage = 'come'; ro.t = 0; ro.pos = [g.playerPos[0], g.playerPos[1] - 18];
+    const hp0 = u.hp; const p0 = [...g.playerPos]; let quietAt = null; let hitAt = null; let t = 0; let passed = false; T.played.length = 0;
+    for (let k = 0; k < 500; k++) {
+      u.hitCooldown = 0; u.safe = 0; x.wakeIn = []; T.frames(1); t += 1 / 30;
+      if (quietAt === null && ro.stage === 'quiet') { quietAt = t; if (aside) { const d = Math.hypot(ro.pos[0] - p0[0], ro.pos[1] - p0[1]); g.playerPos = [p0[0] - (ro.pos[1] - p0[1]) / d * aside, p0[1] + (ro.pos[0] - p0[0]) / d * aside]; } }
+      if (hitAt === null && u.hp < hp0) hitAt = t;
+      if (quietAt !== null && ro.stage === 'come') { passed = true; break; }
+    }
+    g.playerPos = p0;
+    return [quietAt !== null && quietAt > 4, +(hitAt === null ? -1 : hitAt - quietAt).toFixed(2), passed, T.played.filter((n) => /wp_coaster_curve/.test(n)).length / 2];     // (T.played has each sound twice: _utPlay and the engine)
+  };
+  out.coaster = [coasterRun(0), coasterRun(3), coasterRun(6)];
   out.slideStill = slideRun(null);
   out.slideAside = slideRun(2.0);
   return out;
@@ -652,6 +679,7 @@ check(r.air && r.doors && r.hunting === 1, `a cursed park: no air at all, walled
 check(r.echo[0] === 'hall' && r.echo[1] && r.echo[2] === 0.4, `(9.0.1) a cursed park has The Cursed Park's echo: its hall, with the sounds sent into it as there (${r.echo})`);
 check(r.kills.every((k) => k.join() === '-1,15,15,false,true'), `a ride destroyed: one of your shots, your laser (9.0.11), 15 points every time, counted as fighting (${JSON.stringify(r.kills)})`);
 check(r.hit === 5 && r.asleep, 'a ride\'s hit costs health as any hit; leave the park and the rides sleep');
+check(r.coaster[0][0] && r.coaster[0][1] > 1.8 && r.coaster[0][1] < 2.7 && r.coaster[0][2] && r.coaster[0][3] === 1 && r.coaster[1][1] > 0 && r.coaster[2][1] === -1 && r.coaster[2][2], `(9.1.28) a cursed park's roller coaster: standing still or one step aside you are caught, about two seconds after its chain stops; two steps aside is safe (${JSON.stringify(r.coaster)})`);
 check(r.slideStill[0] > 2.8 && r.slideStill[0] < 3.2 && r.slideAside[0] === -1, `(9.0.5) a cursed park's slide catches you as its sound reaches the bottom, about three seconds in; a step aside two seconds in is in time (${r.slideStill}, ${r.slideAside})`);
 
 // ---------------------------------------------------------------- a world that ends in the middle of something

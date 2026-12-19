@@ -662,6 +662,8 @@ export const LEXICON = Object.freeze({
   // Web 8.3.0: The Cursed Park (the wizard's lines and Bella's), the Water Park's token machine and the
   // reworded Story Mode lines. Written by hand, not yet checked by ear.
   "annoyingly": "ənˈYɪŋli", "attacking": "ətˈækɪŋ", "casting": "kˈæstɪŋ", "children": "ʧˈɪldɹən",
+  // (9.1.28) The roller coaster, as Ultimate's compass names it.
+  "roller": "ɹˈOləɹ", "coaster": "kˈOstəɹ",
   "clap": "klˈæp", "clever": "klˈɛvəɹ", "curse": "kˈɜɹs", "cursed": "kˈɜɹst", "enjoy": "ɛnʤˈY",
   "failed": "fˈAld", "forgiven": "fəɹɡˈɪvən", "forgotten": "fəɹɡˈɑtᵊn", "grouped": "ɡɹˈupt",
   "hmm": "hˈʌm", "hungry": "hˈʌŋɡɹi", "impressive": "ɪmpɹˈɛsɪv", "mistake": "mɪstˈAk",

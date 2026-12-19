@@ -84,7 +84,7 @@ check(sizes.c[0] === 130 && sizes.c[1] === 40 + 29 * 4 && sizes.c[3] === 40 + 18
 check(sizes.deal, 'every kind comes once before any comes twice');
 check(Math.abs(Math.asin(sizes.aim) * 180 / Math.PI - 50) < 1, `7.1.3: the air rifle takes a duck up to about 50 degrees either side of straight ahead (was 37): ${(Math.asin(sizes.aim) * 180 / Math.PI).toFixed(1)}`);
 check(sizes.far.dive[0] === 14 && sizes.far.dive[1] === 20 && sizes.far.pool === 24 && JSON.stringify(sizes.far.wave) === '[36,38,60]', `7.1.2: the tokens further out: the diving pool's 14 to 20 units from where you land (pool 24), the wave pool's 36 across, 2 more each park, at most 60: ${JSON.stringify(sizes.far)}`);
-check(sizes.kinds.includes('duck') && sizes.kinds.length === 5, '7.1.0: the duck stand is a fifth kind of attraction: ' + sizes.kinds.join(', '));
+check(sizes.kinds.includes('duck') && sizes.kinds.length === 6 && sizes.kinds.includes('coaster'), 'six kinds of attraction, the duck stand (7.1.0) and the roller coaster (9.1.28) among them: ' + sizes.kinds.join(', '));
 check(JSON.stringify(sizes.ducks) === '[4,5,10,10]' && JSON.stringify(sizes.dt) === '[7,7,7,7]', `four ducks in park 1, one more each park, at most ten; seven seconds to reach you in every park (7.2.17): ${sizes.ducks} / ${sizes.dt}`);
 
 // ------------------------------------------------------------------ each attraction

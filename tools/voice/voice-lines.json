@@ -20957,6 +20957,56 @@
 "from": [
 "words on their own"
 ]
+},
+{
+"name": "vb_rc_1",
+"kind": "line",
+"end": 0,
+"text": "the roller coaster",
+"from": [
+"js/modes/ultimate/areas/park.js",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_rc_2",
+"kind": "line",
+"end": 0,
+"text": "Nearby: the roller coaster",
+"from": [
+"js/modes/ultimate/areas/park.js",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_rc_3",
+"kind": "line",
+"end": 1,
+"text": "Nearby: the roller coaster, right here.",
+"from": [
+"js/modes/ultimate/areas/park.js",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_rc_4",
+"kind": "line",
+"end": 1,
+"text": "the roller coaster, right here.",
+"from": [
+"js/modes/ultimate/areas/park.js",
+"js/modes/ultimate.js compass"
+]
+},
+{
+"name": "vb_rc_5",
+"kind": "line",
+"end": 0,
+"text": "the roller coaster, right here",
+"from": [
+"js/modes/ultimate/areas/park.js",
+"js/modes/ultimate.js compass"
+]
 }
 ],
 "guide": [

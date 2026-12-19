@@ -1506,7 +1506,7 @@ const mixin = {
 
   _utMixAt(pos) {
     const u = this.ut;
-    if ((u.place !== 'world' && u.place !== 'slide' && u.place !== 'bus') || !u.world) return {};
+    if ((u.place !== 'world' && u.place !== 'slide' && u.place !== 'bus' && u.place !== 'coaster') || !u.world) return {};     // (9.1.28: the roller coaster rides in the park's hall)
     return echoMix(u.world, pos);
   },
 
@@ -1546,7 +1546,7 @@ const mixin = {
     // no echo until you crossed a border.)
     // (9.1.15: and on a water slide, which is above the water in a water park's hall: the climb, the rush
     // and the splash ring in it, as in the Water Park.)
-    if (u.place !== 'world' && u.place !== 'bus' && u.place !== 'slide') { this.audio.setAreaRooms([]); return; }
+    if (u.place !== 'world' && u.place !== 'bus' && u.place !== 'slide' && u.place !== 'coaster') { this.audio.setAreaRooms([]); return; }
     const near = this._utNearAreas();
     this.audio.setAreaRooms(near.map((a) => ({ id: a.id, room: a.room, stretch: a.stretch })));
   },
@@ -1633,7 +1633,7 @@ const mixin = {
   _utHurt(by, { quiet = false } = {}) {
     const u = this.ut;
     if (u.safe > 0 || u.hitCooldown > 0 || u.compass.frozen) return;
-    if (u.place === 'bus' || u.place === 'slide') return;   // aboard the bus or on the slide, nothing reaches you
+    if (u.place === 'bus' || u.place === 'slide' || u.place === 'coaster') return;   // aboard the bus, on the slide or on the roller coaster, nothing reaches you
     const dmg = this._utDamage();
     u.hp = Math.max(0, u.hp - dmg);
     u.worldDamage += dmg;

@@ -31,7 +31,7 @@ const left = [...walk('js'), ...fs.readdirSync('.').filter((f) => /\.(html|md)$/
   .filter((f) => /\.(js|json|html|md)$/.test(f) && /spell.?dodge/i.test(fs.readFileSync(f, 'utf8')));
 check(left.length === 0, `no page and no part of the game names Spell Dodge, but the Update History (${left.join(', ') || 'none'})`);
 const man = JSON.parse(fs.readFileSync('packs/manifest.json', 'utf8'));
-check(!('voice-bella7' in man.packs) && Object.values(man.packs).every((p) => fs.existsSync(path.join('packs', p.file)) && fs.statSync(path.join('packs', p.file)).size === p.bytes), 'its recordings are no longer downloaded, and every pack on the list is there, at its size');
+check(!JSON.stringify(JSON.parse(fs.readFileSync('tools/voice/recordings.json', 'utf8'))).includes('vb_sd1') && Object.values(man.packs).every((p) => fs.existsSync(path.join('packs', p.file)) && fs.statSync(path.join('packs', p.file)).size === p.bytes), 'its recordings are no longer downloaded, and every pack on the list is there, at its size');
 
 // ---------------------------------------------------------------- the game
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
