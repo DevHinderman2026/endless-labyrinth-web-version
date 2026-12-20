@@ -172,7 +172,7 @@ const chaos = await page.evaluate(async () => {
   out.exit = !!cp.exit && g._chaosExitOpen();
   for (let i = 0; i < 10 && g.cp === cp && g.state === 'wizard'; i++) { if (cp.exit) g.playerPos = [...cp.exit.pos]; await t.frames(0.1); }
   out.next = g.state !== 'wizard' || g.cp !== cp;
-  pick();
+  g.chaosPlayed = 121; pick();     // (9.1.32: a step harder after two minutes)
   out.second = g.cp.fight && g.cp.fight.need === 4;
   return out;
 });

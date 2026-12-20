@@ -281,6 +281,7 @@ const chaos = await page.evaluate(() => {
   const pts = g.chaosPoints;
   t.faceEnemy(t.match()); tm.shotT = 0; g.input('space'); t.frames(2.1);
   r.afterOne = g.state; r.box2 = tm.phase;
+  g.chaosPlayed = 121;     // (9.1.32: by the time played)
   t.open(); t.toRound(); t.faceEnemy(t.match()); tm.shotT = 0; g.input('space'); t.frames(2.2);
   r.afterTwo = g.chaosToyCount; r.pts = g.chaosPoints - pts; r.tmGone = !g.tm || g.tm.solved === 0;
   // The second Toy Memory level of the run: three boxes, and the enemies grown with the two solved.
@@ -300,7 +301,7 @@ check(chaos.hurt === 15 && chaos.stillOn && chaos.wrongSaid.includes('Wrong.'), 
 check(chaos.report.length === 1 && /^0 of 2 boxes\. \d+ health\. \d+ shots?\. \d+ items?\. Clock \d+ seconds\. \d+ points total\. Facing /.test(chaos.report[0]), 'double tap: boxes solved and wanted, health, clock, points: ' + chaos.report.join(' | '));
 check(chaos.afterOne === 'toymemory' && chaos.box2 === 'box', 'one box solved: the next box');
 check(chaos.afterTwo === 2 && chaos.pts === 20 && chaos.tmGone, `the second solves the level: on to the next (here another Toy Memory level), for twenty points (${chaos.afterTwo}, ${chaos.pts})`);
-check(chaos.state2 === 'toymemory' && chaos.quota2 === 3 && chaos.enemies2 === 2, `the next Toy Memory level asks three boxes (enemies by the run's boxes: ${chaos.enemies2})`);
+check(chaos.state2 === 'toymemory' && chaos.quota2 === 3 && chaos.enemies2 === 3, `(9.1.32) two minutes in, a Toy Memory level asks three boxes, with one more enemy ( ${chaos.enemies2})`);
 check(chaos.end === 'game_over' && chaos.endSaid.some((s) => /^Out of health\./.test(s)), 'a wrong shot with too little health ends the run: ' + chaos.endSaid.join(' | '));
 
 // ------------------------------------------------------------------ help, stats

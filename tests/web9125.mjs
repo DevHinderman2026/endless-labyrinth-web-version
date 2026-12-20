@@ -54,7 +54,7 @@ check(uShort === 0 && C.CAVE_BOMBS[1] === 4, `World Survival's caves: every cave
 
 // The resets.
 const t = S.BOARD_RESETS.volcanic;
-check(t >= Date.UTC(2026, 11, 17, 13, 0, 0) && S.BOARD_RESETS.chaos === t && S.BOARD_RESETS.ultimate === t,
+check(t >= Date.UTC(2026, 11, 17, 13, 0, 0) && S.BOARD_RESETS.chaos >= t && S.BOARD_RESETS.ultimate === t,
   'the boards volcanic, chaos and ultimate are cleared at the release');
 check(!S.BOARD_RESETS_SCORE_ONLY.has('volcanic') && S.BOARD_RESETS_SCORE_ONLY.has('chaos') && S.BOARD_RESETS_SCORE_ONLY.has('ultimate'),
   'Volcanic Caves with its play time and runs, as at its earlier resets; Chaos and World Survival the score only');

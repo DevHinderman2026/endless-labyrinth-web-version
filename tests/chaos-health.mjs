@@ -290,9 +290,9 @@ const chest = await page.evaluate(async () => {
 });
 check(chest.chance === 0.05 && chest.rolled, '(8.4.32) once a level, when the exit opens, a one in twenty chance of a chest: ' + JSON.stringify(chest.chance));
 check(JSON.stringify(chest.pos) === '[24,0]' && chest.chime, 'the chest lies two steps from the exit, on your way to it, heard by its chime: ' + JSON.stringify(chest.pos));
-{ const c = chest.full; const given = [c.time === 15, c.hp === 175, c.points === 50].filter(Boolean).length;
-  check(c.opened && given === 2 && [0, 15].includes(c.time) && [150, 175].includes(c.hp) && [0, 50].includes(c.points),
-    '(8.4.32) at 150 health it still gives two of 15 seconds, 25 health and 50 points: ' + JSON.stringify(c)); }
+{ const c = chest.full; const given = [c.time === 30, c.hp === 175, c.points === 50].filter(Boolean).length;
+  check(c.opened && given === 2 && [0, 30].includes(c.time) && [150, 175].includes(c.hp) && [0, 50].includes(c.points),
+    '(8.4.32) at 150 health it still gives two of 30 seconds, 25 health and 50 points: ' + JSON.stringify(c)); }
 check(chest.top === 165, '(8.4.32) and health has no cap: 140 + 25 = ' + chest.top);
 check(chest.cleared, 'a chest left behind is gone with the level');
 

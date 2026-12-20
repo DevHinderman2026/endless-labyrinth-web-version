@@ -127,7 +127,7 @@ const fv2 = await page.evaluate(() => {
   const fv = g.fv;
   const out = { state: g.state, quota: fv.quota, lives: fv.lives, count: g.chaosFvCount, speed: Math.round(fv.creature.speed / 3 * 60) };
   // Up to the most there will ever be.
-  g.chaosFvQuota = 8;
+  g.chaosPlayed = 20 * 60;     // (9.1.32: harder with the time played)
   for (let k = 0; k < fv.quota; k++) t.find();
   t.reachExit(); t.frames(0.3);
   out.capped = g.fv && g.fv.quota;
@@ -141,8 +141,8 @@ const fv2 = await page.evaluate(() => {
   out.end = { state: g.state, said: t.said[t.said.length - 1], loops: t.loops() };
   return out;
 });
-check(fv2.state === 'findvoice' && fv2.count === 2, 'the next Find the Voice stage');
-check(fv2.quota === [3, 4].map((q) => q + 1).find((q) => q === fv2.quota) && fv2.capped === 8 && fv2.speed === 225, 'its quota is one more each time, never over 8; its creature a little faster: ' + JSON.stringify([fv2.quota, fv2.capped, fv2.speed]));
+check(fv2.state === 'findvoice' && fv2.count === 1, 'the next Find the Voice stage');
+check([3, 4].includes(fv2.quota) && fv2.capped === 8 && fv2.speed === 220, '(9.1.32) early in a run as easy as the first; twenty minutes in, eight to find: ' + JSON.stringify([fv2.quota, fv2.capped, fv2.speed]));
 check(fv2.left === 15 && fv2.end.state === 'game_over' && /^Caught\. You scored \d+ points\. /.test(fv2.end.said) && fv2.end.loops.length === 0, 'a catch that takes the last of the run\'s health ends it: ' + JSON.stringify([fv2.left, fv2.end.said]));
 
 // ------------------------------------------------------------------ a world stage

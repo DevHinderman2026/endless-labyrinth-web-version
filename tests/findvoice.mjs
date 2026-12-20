@@ -169,7 +169,7 @@ const quick = await page.evaluate(async () => {
   const fvMod = await import('./js/modes/findvoice.js');
   const st = await import('./js/storage.js'); const ut = await import('./js/modes/ultimate/areas/voice.js');
   const out = { tail: fvMod.FV_CHARGE_TAIL, min: fvMod.FV_CHARGE_MIN, ut: [ut.VOICE_CHARGE_TAIL, ut.VOICE_CHARGE_MIN],
-    reset: st.BOARD_RESETS.findvoice >= Date.UTC(2026, 11, 20) && st.BOARD_RESETS_SCORE_ONLY.has('findvoice'), chaos: st.BOARD_RESETS.chaos < Date.UTC(2026, 11, 20) };
+    reset: st.BOARD_RESETS.findvoice >= Date.UTC(2026, 11, 20) && st.BOARD_RESETS_SCORE_ONLY.has('findvoice'), chaos: st.BOARD_RESETS_SCORE_ONLY.has('chaos') };
   const ready = (glass) => { g.playerPos = [0, 0]; g._face(0, true); g.stride = null; fv.caughtAt = null; fv.guide.pos = [-60, -60]; fv.creature.x = 0; fv.creature.y = 90; g._fvCreatureSound(false); fv.glass.clear(); for (const k of glass) fv.glass.add(k); };
   // How long it goes on from the moment you are back on concrete.
   const tailOf = () => { let t = 0; while (fv.creature.state === 'charge' && t < 8) { T.frames(1 / 30); t += 1 / 30; } return +t.toFixed(2); };
@@ -193,7 +193,7 @@ check(quick.tail === 1 && quick.min === 0 && quick.ut.join() === '1,0', "a charg
 check(quick.on === 'charge' && quick.one > 0.85 && quick.one < 1.15, 'one step on glass and straight off: it stops a second later: ' + quick.one);
 check(quick.across === 'charge' && quick.over > 0.85 && quick.over < 1.15, 'right over a patch of glass: it charges all the way across, and stops a second after you are off it: ' + JSON.stringify([quick.over, quick.ran]));
 check(quick.again === 'charge' && quick.againAfter === 'rest', 'a fresh step onto glass during a charge keeps it coming a second more: ' + JSON.stringify([quick.again, quick.againAfter]));
-check(quick.reset && quick.chaos, "Find the Voice's board is reset, score only; Chaos's is not");
+check(quick.reset && quick.chaos, "Find the Voice's board is reset, score only (Chaos's was too, in 9.1.32)");
 
 // ------------------------------------------------------------------ layouts: glass never near it, rings round her
 const layouts = await page.evaluate(() => {

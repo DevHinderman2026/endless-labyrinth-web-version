@@ -95,9 +95,9 @@ const pistol = await page.evaluate(async () => {
   // (8.3.1) Taken: the next of the break's cartridges appears, still one at a time.
   out.nextCart = cp.carts.length === 1 && cp.carts[0] !== c && Math.hypot(cp.carts[0].pos[0] - g.playerPos[0], cp.carts[0].pos[1] - g.playerPos[1]) <= 31;
   // No shots: the click.
-  const keep = cp.shots; cp.shots = 0; t.played.length = 0; t.said.length = 0; g.input('space');
+  const keep = cp.shots; const brk = cp.brk; cp.brk = null; cp.shots = 0; t.played.length = 0; t.said.length = 0; g.input('space');     // (9.1.32: in a break the pistol is off)
   out.empty = t.played.includes('empty_click') && t.said.includes('No shots.');
-  cp.shots = keep;
+  cp.shots = keep; cp.brk = brk;
   await t.frames(25.5);
   out.level2 = cp.level === 2 && cp.rides.length === 1 && cp.lvl.queue.length === 3 && !cp.brk;
   out.crack = t.played.some((n) => /magic_wand|cp_crack/.test(n));
@@ -375,7 +375,7 @@ const chaos = await page.evaluate(async () => {
   const tl2 = g.timeLeft; await t.frames(1.0); out.waits = Math.abs(g.timeLeft - tl2) < 0.01;
   for (let i = 0; i < 10 && g.cp === cp && g.state === 'cursed'; i++) { if (cp.exit) g.playerPos = [...cp.exit.pos]; await t.frames(0.1); }
   out.next = g.state !== 'cursed' || g.cp !== cp;
-  const left = g.ammo;
+  const left = g.ammo; g.chaosPlayed = 121;     // (9.1.32: a step harder after two minutes)
   pick();
   out.second = g.cp.rides.length === 2 && g.cp.shots === left;
   return out;

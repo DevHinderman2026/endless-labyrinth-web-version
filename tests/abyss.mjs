@@ -264,7 +264,7 @@ const cases = await page.evaluate(async () => {
   const n = { 5: 0, 7: 0, 10: 0, 20: 0, 30: 0, 60: 0 };
   for (let i = 0; i < 40000; i++) n[mod.rollReward()] += 1;
   out.odds = n;
-  const nc = { 5: 0, 10: 0, 20: 0, 30: 0, 60: 0 };
+  const nc = { 5: 0, 10: 0, 15: 0, 20: 0, 30: 0, 60: 0 };
   for (let i = 0; i < 40000; i++) nc[mod.rollReward(Math.random(), mod.AB_CHAOS_REWARDS)] += 1;
   out.chaosOdds = nc;
   out.creaturesFor = [0, 2, 3, 6, 9, 12, 30].map((k) => mod.creaturesFor(k));
@@ -283,7 +283,7 @@ check(cases.click, 'with nothing in reach, the attack clicks');
 const o = cases.odds; const sh = (k) => o[k] / 40000;
 check(o[10] === 40000 && o[5] === 0 && o[7] === 0 && o[20] === 0 && o[30] === 0 && o[60] === 0, 'every case starts at 10 seconds (8.2.14; 7 in 8.2.13, 5 in 8.2.11), never 20, 30 or 60: ' + JSON.stringify(o));
 { const oc = cases.chaosOdds; const sc = (k) => oc[k] / 40000;
-  check(oc[5] === 40000, '(8.4.32) in Chaos every case gives 5 seconds (halved; 10 from 8.1.5): ' + JSON.stringify(oc)); }
+  check(oc[15] === 40000, '(9.1.32) in Chaos every case gives 15 seconds: ' + JSON.stringify(oc)); }
 check(JSON.stringify(cases.creaturesFor) === JSON.stringify([10, 10, 10, 11, 11, 12, 16]), 'ten creatures at first, one more every five cases (8.4.36; 8.1.0 to 8.4.35: three, one more every three): ' + JSON.stringify(cases.creaturesFor));
 
 // ------------------------------------------------------------------ 8.1.0: harder long runs, Chaos's stages unchanged
@@ -389,6 +389,7 @@ const chaos = await page.evaluate(() => {
   const pts = g.chaosPoints;
   const ex = ab.exit; g.playerPos = [ex.pos[0], ex.pos[1] + 4.5]; g._turnStop(); g._face(0, true); g.input('up');
   out.gap = g.state; out.points = g.chaosPoints - pts;
+  g.chaosPlayed = 8 * 60 + 1;     // (9.1.32: by the time played)
   t.frames(1.0);
   const ab2 = g.ab;
   out.second = { state: g.state, quota: ab2 && ab2.quota, count: g.chaosAbyssCount };
@@ -408,8 +409,8 @@ check(chaos.thunder && chaos.cover > 4.9 && !chaos.saidLevel, 'lightning strikes
 check(chaos.ticks > 0.9 && chaos.caseTime === 30, 'the chaos clock runs, and a case adds its time to it');
 check(chaos.exitLoops.length === 2 && chaos.exitLoops.includes('exit_morse') && chaos.exitLoops.some((n) => /^event_amb_file_/.test(n)) && chaos.creatures === 0, 'the quota smashed, every creature goes and the exit is heard over the abyss\'s own air, which plays on (6.3.7): ' + chaos.exitLoops.join(', '));
 check(chaos.waits && /^All [34] glass cases\. \d+ health\. \d+ shots?\. \d+ items?\. Clock \d+ seconds\. \d+ points total\. Facing north\.$/.test(chaos.report), 'the clock waits for you to reach the exit; the report: ' + chaos.report);
-check(chaos.gap === 'chaos_gap' && chaos.points === 10, 'through the exit: ten points, and the next stage');
-check(chaos.second.state === 'abyss' && chaos.second.quota === Math.min(8, chaos.quota + 1) && chaos.second.count === 2, 'the next Abyss stage wants one case more: ' + JSON.stringify(chaos.second));
+check(chaos.gap === 'chaos_gap' && chaos.points === 20, 'through the exit: twenty points, and the next stage');
+check(chaos.second.state === 'abyss' && [7, 8].includes(chaos.second.quota) && chaos.second.count === 5, '(9.1.32) eight minutes in, an Abyss stage wants four cases more: ' + JSON.stringify(chaos.second));
 check(chaos.stageLives[1] === chaos.stageLives[0] - 25 && chaos.stageLives[2] === 3, 'in Chaos a catch costs 25 of the run\'s health, not a life: ' + JSON.stringify(chaos.stageLives));
 check(chaos.low === 'Health low. 5.', 'falling low, the voice says so: ' + chaos.low);
 check(chaos.end[0] === 'game_over' && /^Caught\. You scored \d+ points\. /.test(chaos.end[1]), 'losing all three ends the chaos run: ' + chaos.end[1]);

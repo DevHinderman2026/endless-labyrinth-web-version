@@ -163,7 +163,7 @@ const clock = await page.evaluate(async () => {
   g.tts.speak = (t, o) => { said.push(t); return origSpeak(t, o); };
   g._chaosSetupTower();
   out.chaos = { time: g.timeLeft, said: said.slice(), race: +(g.towerEnemy.speed * g.towerEnemy.lunge).toFixed(3), notice: g.towerEnemy.notice, runs: g._towerClockRuns() };
-  g.towerNumber = 9; g._setupTowerFloor();
+  g.towerNumber = 9; g.chaosPlayed = 8 * 5 * 120; g._setupTowerFloor();
   const ce = g.towerEnemy; const cs = ce.speed; for (let i = 0; i < 9; i++) ce.registerPlayerPickup();
   out.chaosDeep = { race: +(ce.speed * ce.lunge).toFixed(3), notice: ce.notice, boosted: +(ce.speed / cs).toFixed(4), time: g.timeLeft };
   g.tts.speak = origSpeak;

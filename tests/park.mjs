@@ -509,10 +509,10 @@ const chaos = await page.evaluate(async () => {
   delete g._chaosPickNext;
   out.next = g.state; out.points = g.chaosPoints - pts; out.ambFades = !!amb.fadingOut || !amb.busy;
   // The next water park in the run has one more attraction.
-  g._chaosPickNext = () => 'park';
+  g._chaosPickNext = () => 'park'; g.chaosPlayed = 121;     // (9.1.32: by the time played)
   g._chaosBeginGap(); await t.frames(0.3);
   out.count2 = g.pk && g.pk.count;
-  g.pk.chaos && (g.chaosParkSize = 6); g._chaosBeginGap(); await t.frames(0.3);
+  g.chaosPlayed = 1200; g._chaosBeginGap(); await t.frames(0.3);
   out.count3 = g.pk && g.pk.count;
   return out;
 });
@@ -524,7 +524,7 @@ check(chaos.exit && chaos.won && chaos.waits, 'every token won: the exit, and th
 check(chaos.bell && chaos.quiet, 'the bell is the sign the exit is open, and nothing is said (7.2.17)');
 check(chaos.ambAtExit, 'the park\'s air plays on when the exit opens');
 check(chaos.next !== 'park' && chaos.points === 20 && chaos.ambFades, `through the exit: the next level, twenty points, the park's air fading under it (now ${chaos.next})`);
-check(chaos.count2 === 4 && chaos.count3 === 6, `the next water park has one more attraction, at most six: ${chaos.count2}, ${chaos.count3}`);
+check(chaos.count2 === 4 && chaos.count3 === 6, `(9.1.32) after two minutes a water park has one more attraction, at most six: ${chaos.count2}, ${chaos.count3}`);
 
 check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();

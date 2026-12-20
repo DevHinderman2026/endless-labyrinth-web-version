@@ -259,7 +259,7 @@ const playRun = () => page.evaluate(async (seq) => {
   out.opening = t.said.slice();
   out.startClock = g.timeLeft;
   const counters = () => ({
-    kind: g.state, time: g.timeLeft, lab: g.labyrinthLevel, battles: g.battleLevel, grid: g.gridSize,
+    step: g._chaosStep(), kind: g.state, time: g.timeLeft, lab: g.labyrinthLevel, battles: g.battleLevel, grid: g.gridSize,
     targets: g.state === 'battle' ? g._battleTargetsNeeded() : null, maxAtOnce: g.state === 'battle' ? g._battleMaxConcurrent() : null,
     floors: g.chaosTowerFloors, floor: g.towerFloor, tower: g.towerNumber, hp: g.towerHp, items: g.towerItems,
     roads: g.chaosDriveCount, quota: g.chaosDriveQuota, elapsed: g.driveElapsed,
@@ -471,14 +471,14 @@ const seen = {};
 const scaleBad = [];
 for (const s of run.starts) {
   seen[s.kind] = (seen[s.kind] || 0) + 1;
-  const n = seen[s.kind];
+  const n = s.kind === 'tower' ? seen[s.kind] : s.step;     // (9.1.32: by the time played; a tower's floors are still counted)
   if (s.kind === 'standard' && !(s.lab === n && s.grid === (n <= 10 ? 8 + Math.floor(n * 0.4) : 12 + (n - 10)))) scaleBad.push(['labyrinth', n, s.lab, s.grid]);
   if (s.kind === 'battle' && !(s.battles === n && s.targets === 3 + Math.trunc(n * 0.6) && s.maxAtOnce === Math.min(4, 1 + Math.floor(n / 6)))) scaleBad.push(['battle', n, s.battles, s.targets]);
   if (s.kind === 'tower' && s.floors !== n) scaleBad.push(['tower', n, s.floors]);
   if (s.kind === 'drive' && !(s.roads === n && s.quota === 2 + n && s.elapsed === 30 * (n - 1))) scaleBad.push(['road', n, s.roads, s.quota, s.elapsed]);
   if (s.kind === 'island' && !(s.islands === n && s.island === n && s.islandTargets === 3 + n)) scaleBad.push(['island', n, s.islands, s.island, s.islandTargets]);
 }
-check(scaleBad.length === 0, 'each kind of level scales on its own count: '
+check(scaleBad.length === 0, '(9.1.32) every kind of level scales with the time played: '
   + Object.entries(seen).map(([k, n]) => `${n} ${k}`).join(', ') + (scaleBad.length ? ' BAD ' + JSON.stringify(scaleBad) : ''));
 const towers = run.starts.filter((s) => s.kind === 'tower');
 check(towers.length >= 2 && towers.every((s, i) => i === 0 || (s.floor === towers[i - 1].floor + 1 || (s.floor === 1 && s.tower === towers[i - 1].tower + 1))),

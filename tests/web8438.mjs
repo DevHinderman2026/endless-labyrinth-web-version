@@ -151,7 +151,7 @@ const harder = await page.evaluate(() => {
   return out;
 });
 check(JSON.stringify(harder.ult) === JSON.stringify([[3, 1, 1], [6, 1.375, 7], [9, 1.75, 12], [9, 1.75, 12]]) && harder.cap === 2.1, `(8.4.41) World Survival: chasers at once 3, 6, 9; speed 1, 1.375, 1.75; thrower hits 1, 7, 12 at one and a half, nine and fifteen minutes (9.0.0); never above 2.1: ${JSON.stringify(harder.ult)} cap ${harder.cap}`);
-check(JSON.stringify(harder.chaos) === JSON.stringify([[3, 1], [3, 1.2], [3, 1.25]]), `(8.4.40) Chaos's worlds unchanged: ${JSON.stringify(harder.chaos)}`);
+check(JSON.stringify(harder.chaos) === JSON.stringify([[3, 1], [7, 1.438], [9, 1.75]]), `(9.1.32) Chaos's worlds grow as World Survival's: ${JSON.stringify(harder.chaos)}`);
 
 // Never in Chaos: a world stage has no run clock of its own.
 const chaos = await page.evaluate(() => {
