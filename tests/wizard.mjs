@@ -80,9 +80,10 @@ const round = await page.evaluate(async () => {
   t.said.length = 0; g._cpReport(); out.report = t.said[t.said.length - 1] || '';
   // (8.4.28) Eight hits in round 1; his spells keep a steady beat, and after a hit mid-spell he stays
   // gone until its bolt, so wait for him as long as it takes.
+  let shotsBefore = -1;
   for (let k = 0; k < 20 && !f.down; k++) {
     for (let i = 0; i < 120 && f.hidden > 0; i++) await t.frames(0.1);
-    t.face(f.pos); t.played.length = 0; g.input('space');
+    t.face(f.pos); t.played.length = 0; if (f.hits + 3 >= f.need) shotsBefore = cp.shots - 1; g.input('space');
   }
   out.castOnReturn = true;     // (8.4.28: a steady beat; a chant may now be under way when he returns)
   out.down = f.down && cp.score === 1 && t.played.some((n) => /ed_scream|cp_scream/.test(n));
@@ -90,6 +91,7 @@ const round = await page.evaluate(async () => {
   out.thunderNear = t.placed.some((p) => /^ab_thunder_/.test(p[0]) && Math.hypot(p[1][0] - g.playerPos[0], p[1][1] - g.playerPos[1]) <= 5.01);
   // (9.1.35) No break: he is gone for three seconds. With no ride left the pistol only clicks.
   const air1 = g.ambienceChannel; out.air1 = [/^bat_/.test(air1 && air1.name), +(air1 ? air1.l : 0).toFixed(2)].join();
+  out.noRoundShots = cp.shots === shotsBefore;     // (9.1.43)
   t.played.length = 0; for (let i = 0; i < 25; i++) await t.frames(0.1); out.noCrack = !!cp.lull && !t.played.some((n) => /magic_wand|cp_crack/.test(n)); cp.lull.t = 2.5;     // (9.1.38)
   await t.frames(0.5); out.lull = !!cp.lull && !cp.brk && !cp.fight && !cp.wait;
   { const s0 = cp.shots; g.input('space'); out.lullClick = cp.shots === s0; }
@@ -187,6 +189,7 @@ check(round.endless, '(9.1.35) glass cases, one at a time: the bell beside it an
 check(round.knock === 'yes', '(9.1.36) the case knocks, faster and louder the nearer you are (knocks in four seconds and level, far and near): ' + round.knocks);
 check(round.magicShare === 'yes', '(9.1.35) one case in four is a magic one, never two running: ' + round.magicShare);
 check(round.wave === 'all', '(9.1.35) the wave of magic: no bolt, his ride destroyed, five hits wherever he is, and it can win the round: ' + round.wave);
+check(round.noRoundShots, '(9.1.43) winning a round gives no shots');
 check(round.noCrack, '(9.1.38) beaten, only his scream: no crack of magic after it');
 check(round.lull && round.lullClick && /^Round 1\. \d+ lives\. \d+ shots\. 1 round won\./.test(round.brkReport), '(9.1.35) a round won: no break, he is gone for a moment, and the pistol only clicks: ' + round.brkReport);
 check(round.waits && round.shotRide && round.capped, `a ride still hunting you: he waits for it, fifteen seconds at most, and comes back with it there (${[round.waits, round.shotRide, round.capped]})`);

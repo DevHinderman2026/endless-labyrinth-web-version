@@ -125,7 +125,7 @@ export const WZ_RIDE_BONUS = 5;
 // (8.4.31, Russell: as rare as an extra life) In Wizard only the first ride destroyed in a round may leave
 // its five shots, one time in four: about once every four rounds.
 export const WZ_RIDE_BONUS_CHANCE = 1 / 4;
-export const WZ_ROUND_SHOTS = 2;
+export const WZ_ROUND_SHOTS = 0;      // (9.1.43, Russell: no shots for beating him any more; two from 8.4.27)
 export const CP_CART_NEAR = [9.0, 30.0];       // a break's cartridges: within about ten steps
 export const CP_WZ_CART_NEAR = [9.0, 21.0];    // (8.4.6) Wizard's: three to seven steps
 export const CP_LOW = 2;                       // shots or fewer: a cartridge appears during a level
@@ -1785,7 +1785,7 @@ const mixin = {
     // (9.1.35, Russell) In Wizard the battle goes on: a ride hunting you is still hunting you.
     if (this._wzMode()) {
       cp.score += 1;
-      this._cpGainShots(WZ_ROUND_SHOTS);     // (8.4.27, Russell: two shots at once for every round won)
+      if (WZ_ROUND_SHOTS) this._cpGainShots(WZ_ROUND_SHOTS);     // (8.4.27: two shots for a round won; none since 9.1.43)
       cp.fight = null;
       cp.lull = { t: WZ_RETURN, max: WZ_RIDE_WAIT };
       return;
