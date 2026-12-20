@@ -632,7 +632,7 @@ r = await page.evaluate(async () => {
   u.safe = 0; u.hitCooldown = 0; const hp = u.hp;
   const ride = x.rides[0]; ride.kind = 'duck'; ride.pos = [g.playerPos[0] + 0.5, g.playerPos[1]];
   T.frames(2);
-  out.hit = hp - u.hp;
+  out.hit = hp - u.hp; out.costs = g._utDamage();     // (a hit costs 5 at first, and more as the run goes on: whatever it is now)
   C.left(g, a);
   out.asleep = x.rides.length === 0;
   // (9.0.5) The slide reaches where you stood just as its sound reaches the bottom, three seconds into its
@@ -678,7 +678,7 @@ r = await page.evaluate(async () => {
 check(r.air && r.doors && r.hunting === 1, `a cursed park: no air at all, walled with doorways, one ride hunting early in a run (${r.hunting})`);
 check(r.echo[0] === 'hall' && r.echo[1] && r.echo[2] === 0.4, `(9.0.1) a cursed park has The Cursed Park's echo: its hall, with the sounds sent into it as there (${r.echo})`);
 check(r.kills.every((k) => k.join() === '-1,15,15,false,true'), `a ride destroyed: one of your shots, your laser (9.0.11), 15 points every time, counted as fighting (${JSON.stringify(r.kills)})`);
-check(r.hit === 5 && r.asleep, 'a ride\'s hit costs health as any hit; leave the park and the rides sleep');
+check(r.hit === r.costs && r.hit >= 5 && r.asleep, `a ride's hit costs health as any hit; leave the park and the rides sleep (${r.hit} of ${r.costs}, ${r.asleep})`);
 check(r.coaster[0][0] && r.coaster[0][1] > 1.8 && r.coaster[0][1] < 2.7 && r.coaster[0][2] && r.coaster[0][3] === 1 && r.coaster[1][1] > 0 && r.coaster[2][1] === -1 && r.coaster[2][2], `(9.1.28) a cursed park's roller coaster: standing still or one step aside you are caught, about two seconds after its chain stops; two steps aside is safe (${JSON.stringify(r.coaster)})`);
 check(r.slideStill[0] > 2.8 && r.slideStill[0] < 3.2 && r.slideAside[0] === -1, `(9.0.5) a cursed park's slide catches you as its sound reaches the bottom, about three seconds in; a step aside two seconds in is in time (${r.slideStill}, ${r.slideAside})`);
 
