@@ -64,7 +64,6 @@ const out = await page.evaluate(async () => {
   // Wizard mode: its own hits and breaks, and its sound as it was.
   g.startWizard(); await frames(0.5);
   r.wizard = { need: g.cp.fight && g.cp.fight.need, modeTrim: a.modeTrim || 1 };
-  g.cp.fight = null; g._cpClearCarts(); g._cpBreak(); r.wizard.brk = g.cp.brk.cartsLeft + 1;
   await menu();
   // A feat's life: once in two levels.
   g.startCursedPark(); await frames(0.5);
@@ -89,7 +88,7 @@ check(out.trim === '1,1,0.833,0.5,0.294', `a ride's steady sound: as before up t
 check(out.l14.alive === 5 && out.l14.modeTrim === 1, `level 14: five hunting, the park at its usual level: ${JSON.stringify(out.l14)}`);
 check(out.l71.alive === 17 && out.l71.atOnce === 17 && Math.abs(out.l71.modeTrim - 0.708) < 0.001, `level 71: seventeen hunting, the park about 3 dB quieter: ${JSON.stringify(out.l71)}`);
 check(out.fightBreak >= 6 && out.fightBreak <= 8 && out.plainBreak >= 2 && out.plainBreak <= 3, `the break before his fight lays six to eight cartridges, other breaks two or three: ${out.fightBreak}, ${out.plainBreak}`);
-check(out.wizard.need === 8 && out.wizard.modeTrim === 1 && out.wizard.brk >= 3 && out.wizard.brk <= 4, `Wizard mode unchanged: 8 hits in round 1, its usual level, three or four cartridges a break: ${JSON.stringify(out.wizard)}`);
+check(out.wizard.need === 8 && out.wizard.modeTrim === 1, `Wizard mode unchanged: 8 hits in round 1, its usual level: ${JSON.stringify(out.wizard)}`);
 check(!out.chaosCrowded && !out.wizCrowded, 'Chaos stages and Wizard are never made quieter');
 check(out.fightBreakLen === 40 && out.incantLen === 40 && out.plainBreakLen === 25, `(8.4.50) the break before his fight lasts 40 seconds, his incantation rising across all of it; other breaks 25: ${out.fightBreakLen}, ${out.incantLen}, ${out.plainBreakLen}`);
 check(out.feats === 'life,-,life,-,life', `a feat's life at most once in two levels (levels 20 to 25): ${out.feats}`);

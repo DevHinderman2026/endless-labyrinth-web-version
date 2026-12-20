@@ -174,16 +174,12 @@ const one = await page.evaluate(async () => {
   await window.__menu();
   g.startWizard();
   await frames(0.3);
-  const brk = g.cp.brk;
-  g.cp.brk = { t: 0.4 }; g._cpReport(); r.wizard = last();
-  g.input('clock'); r.clock = last();
-  g.cp.brk = { t: 17.2 }; g._cpReport(); r.wizardMany = last();
-  g.cp.brk = brk;
   await window.__menu();
   g.startCursedPark();
   await frames(0.3);
   const brk2 = g.cp.brk;
-  g.cp.brk = { t: 0.4 }; g._cpReport(); r.cursed = last();
+  g.cp.brk = { t: 0.4 }; g._cpReport(); r.cursed = last(); g.input('clock'); r.clock = last();
+  g.cp.brk = { t: 17.2 }; g._cpReport(); r.many = last();
   g.cp.brk = brk2;
   await window.__menu();
   g.startIsland();
@@ -194,11 +190,11 @@ const one = await page.evaluate(async () => {
   g.islandPhase = phase; g.islandAir = air;
   g.tts.speak = speak;
   await window.__menu();
-  r.sayable = [r.wizard, r.clock, r.cursed, r.island].every((t) => window.__el.speech.bella.canSay(t));
+  r.sayable = [r.many, r.clock, r.cursed, r.island].every((t) => window.__el.speech.bella.canSay(t));
   return r;
 });
-check(/ Break, 1 second\. /.test(one.wizard) && /^Break, 1 second\.$/.test(one.clock) && / Break, 18 seconds\. /.test(one.wizardMany) && / Break, 1 second\. /.test(one.cursed),
-  `a break's last second is "1 second", in the report and on the clock key: ${one.wizard} | ${one.clock} | ${one.cursed}`);
+check(/^Break, 1 second\.$/.test(one.clock) && / Break, 18 seconds\. /.test(one.many) && / Break, 1 second\. /.test(one.cursed),
+  `a break's last second is "1 second", in the report and on the clock key: ${one.many} | ${one.clock} | ${one.cursed}`);
 check(/^1 second of air\. /.test(one.island) && /^12 seconds of air\. /.test(one.islandMany), `the seabed's last second of air is "1 second of air": ${one.island} | ${one.islandMany}`);
 check(one.sayable, 'and Bella has the recordings to say each of them');
 

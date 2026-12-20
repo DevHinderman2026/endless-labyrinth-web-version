@@ -88,9 +88,17 @@ const round = await page.evaluate(async () => {
   out.down = f.down && cp.score === 1 && t.played.some((n) => /ed_scream|cp_scream/.test(n));
   // (8.4.1) Every hit a thunderclap close to you, toward him.
   out.thunderNear = t.placed.some((p) => /^ab_thunder_/.test(p[0]) && Math.hypot(p[1][0] - g.playerPos[0], p[1][1] - g.playerPos[1]) <= 5.01);
-  await t.frames(3.0);
-  out.brk = !!cp.brk && cp.brk.t > 28 && cp.brk.t <= 30 && cp.carts.length === 1 && cp.brk.cartsLeft >= 2 && cp.brk.cartsLeft <= 3 && !cp.incant;     // (8.4.1: a quiet break, no incantation)
+  // (9.1.35) No break: he is gone for three seconds. With no ride left the pistol only clicks.
+  const air1 = g.ambienceChannel; out.air1 = [/^bat_/.test(air1 && air1.name), +(air1 ? air1.l : 0).toFixed(2)].join();
+  await t.frames(0.5); out.lull = !!cp.lull && !cp.brk && !cp.fight && !cp.wait;
+  { const s0 = cp.shots; g.input('space'); out.lullClick = cp.shots === s0; }
   t.said.length = 0; g._cpReport(); out.brkReport = t.said[t.said.length - 1] || '';
+  // A ride still hunting: he waits for it, and three seconds more; the cartridge stays.
+  const ride = g._cpWake('slide', 0, true); ride.pos = [g.playerPos[0] + 30, g.playerPos[1]]; ride.frozen = true;
+  for (let i = 0; i < 60; i++) { ride.pos = [g.playerPos[0] + 30, g.playerPos[1]]; ride.phase = 'approach'; cp.grace = 9; await t.frames(0.1); }
+  out.waits = !!cp.lull && cp.level === 1 && cp.lull.t > 2;
+  t.face(ride.pos); g.input('space'); out.shotRide = !ride.alive && !cp.brk && !!cp.lull;
+  cp.lull.t = 1e9;     // (held here for the cartridge checks below)
   // (8.4.6) Near the fence, a break's cartridge lies on the open side of you, three to seven steps
   // away, never against the fence.
   {
@@ -102,12 +110,40 @@ const round = await page.evaluate(async () => {
     }
     out.cartOpen = ok.every(Boolean); g.playerPos = [0, 0];
   }
-  // (8.4.3) The break never runs out of cartridges: take eight, and there is still one.
-  { let took = 0; for (let i = 0; i < 8 && cp.brk && cp.carts.length === 1; i++) { g.playerPos = [...cp.carts[0].pos]; await t.frames(0.05); took += 1; } out.endless = took === 8 && cp.brk && cp.carts.length === 1; g.playerPos = [0, 0]; }
-  await t.frames(30.5);
+  // (9.1.35) A glass case always stands there: not taken by walking; the bell once beside it and facing it; smashed with
+  // no shot used, for five; the next three seconds later, however many shots you hold.
+  { let took = 0; let gap = true; cp.shots = 40; for (let i = 0; i < 4; i++) { for (let k = 0; k < 50 && !cp.carts.length; k++) await t.frames(0.1); if (!cp.carts.length) break;
+    const c = cp.carts[0]; c.magic = false; g.playerPos = [c.pos[0] - 3, c.pos[1]]; t.played.length = 0;
+    t.face([c.pos[0] - 50, c.pos[1]]); await t.frames(0.1); if (cp.carts[0] !== c || t.played.some((n) => /evt_chime_clear/.test(n))) gap = false;
+    t.face(c.pos); await t.frames(0.1); if (!t.played.some((n) => /evt_chime_clear/.test(n))) gap = false;
+    const s0 = cp.shots; g.input('space'); if (cp.carts.length || cp.shots !== s0 + 5 || !t.played.some((n) => /glass_smash/.test(n))) gap = false; took += 1; await t.frames(2.5); if (cp.carts.length) gap = false; await t.frames(0.7); if (!cp.carts.length) gap = false; } out.endless = took === 4 && gap; g.playerPos = [0, 0]; }
+  // (9.1.35) The wave of magic from a magic case: with a chant rising and a ride hunting, in the next round.
+  const wave = async () => {
+    const w = {}; const f2 = cp.fight; const r3 = g._cpWake('slide', 0, true); f2.ride = r3; cp.grace = 9;
+    for (let i = 0; i < 400 && !(f2.cast && !(f2.hidden > 0)); i++) { cp.grace = 9; await t.frames(0.05); }
+    w.chant = !!f2.cast;
+    const c = cp.carts[0]; if (!c) return 'no case'; c.magic = true; if (c.voice) { c.voice.stop(); c.voice = null; }
+    t.played.length = 0; await t.frames(0.1); w.hum = t.played.some((n) => /evt_energy_hum/.test(n));
+    g.playerPos = [c.pos[0] - 3, c.pos[1]]; t.face(c.pos); const h0 = f2.hits; const s0 = cp.shots; t.played.length = 0; g.input('space');
+    w.sound = t.played.some((n) => /wz_magic_wave/.test(n)); w.noBolt = !f2.cast && !cp.incant; w.ride = !r3.alive && !f2.ride; w.hits = f2.hits === h0 + 5; w.gone = f2.hidden > 0; w.shots = cp.shots >= s0 + 5;
+    // Gone already, and struck all the same; the last hits of the round win it.
+    f2.hidden = 5; const h1 = f2.hits; g._wzWave(); w.hiddenHit = f2.hits === h1 + 5;
+    f2.hits = f2.need - 2; g._wzWave(); w.wins = f2.down && !!cp.lull && cp.score === 2;
+    return Object.entries(w).filter(([, v]) => !v).map(([k]) => k).join() || 'all';
+  };
+  // One case in four is a magic one, never two running.
+  { const keep = cp.carts; cp.carts = []; let m = 0; let two = false; let was = false; for (let i = 0; i < 4000; i++) { cp.carts = []; g._cpPlaceCart([9, 21]); const k = cp.carts[0].magic; if (k) m += 1; if (k && was) two = true; was = k; } out.magicShare = !two && Math.abs(m / 4000 - 0.25) < 0.04 ? 'yes' : `${m / 4000}, ${two}`; cp.carts = keep; }
+  // Fifteen seconds at most, and he is back with the ride still there, as the one he has.
+  cp.lull.t = 3; cp.lull.max = 0.3; const r2 = g._cpWake('slide', 0, true); cp.grace = 9; await t.frames(0.5);
+  out.capped = !cp.lull && cp.level === 2 && r2.alive && cp.fight && cp.fight.ride === r2 && cp.fight.starting === false && cp.carts.length === 1;
+  r2.alive = false; if (r2.voice) r2.voice.stop(); cp.rides = []; cp.fight.ride = null; cp.fight.distractIn = 1e9;
+  out.air2 = !!g.ambienceChannel && g.ambienceChannel !== air1 && g.ambienceChannel.name !== air1.name;
+  { const s0 = cp.shots; t.face([cp.fight.pos[0] + 200, cp.fight.pos[1]]); out.fights = !!cp.fight && !cp.fight.down; void s0; }
   out.next = cp.level === 2 && !!cp.fight && cp.fight.need === 22 && cp.fight.speed === 3.5;     // (8.4.28: half again more hits; 8.4.38: doubled from round 2)
   await t.frames(0.1);
   out.returnLine = /^wizard\.duel\.return\./.test(cp.speaker ? cp.speaker.ln.id : '');
+  for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 10)); }
+  out.wave = await wave(); cp.score = 1;
   // A life now and then for a round won (one in four).
   const { WZ_LIFE, wzHits, wzSpeed, wzDistract } = await import('./js/modes/cursedpark.js');
   out.life = WZ_LIFE === 1 / 4;
@@ -126,9 +162,13 @@ check(round.appearSpell, '(8.4.13) when his line ends, he appears with the shimm
 check(round.rideNear, '(8.4.11) a distracting ride wakes 26 to 34 steps away, not in a far corner');
 check(round.castAtOnce && round.castOnReturn, '(9.1.9) his first chant begins one second after he appears, his line done (at once in 9.0.12)');
 check(round.down && round.thunderNear, '(8.4.28) eight hits, each with a thunderclap close to you: his scream, and the round is won');
-check(round.cartOpen, '(8.4.6) near the fence, a break\'s cartridge lies on the open side, three to seven steps away');
-check(round.endless, '(8.4.3) the break gives cartridges one at a time for as long as it lasts');
-check(round.brk && /^Round 1\. Break, \d+ seconds\./.test(round.brkReport), 'then a quiet break of thirty seconds (8.4.9), three or four cartridges one at a time, no incantation: ' + round.brkReport);
+check(round.cartOpen, '(8.4.6) near the fence, a case stands on the open side, three to seven steps away');
+check(round.endless, '(9.1.35) a glass case always stands there: the bell beside it and facing it, smashed with no shot used for five shots, the next three seconds later');
+check(round.magicShare === 'yes', '(9.1.35) one case in four is a magic one, never two running: ' + round.magicShare);
+check(round.wave === 'all', '(9.1.35) the wave of magic: no bolt, his ride destroyed, five hits wherever he is, and it can win the round: ' + round.wave);
+check(round.lull && round.lullClick && /^Round 1\. \d+ lives\. \d+ shots\. 1 round won\./.test(round.brkReport), '(9.1.35) a round won: no break, he is gone for a moment, and the pistol only clicks: ' + round.brkReport);
+check(round.waits && round.shotRide && round.capped, `a ride still hunting you: he waits for it, fifteen seconds at most, and comes back with it there (${[round.waits, round.shotRide, round.capped]})`);
+check(round.air1 === 'true,0.35' && round.air2, `one of Battle's dark drones plays softly, a new one every round (${round.air1}, ${round.air2})`);
 check(round.next && round.returnLine, '(8.4.38) round 2: twenty-two hits, a little faster, and his return line');
 check(round.life && round.noFeat, 'a one in four chance of a life for each round won, and no feats');
 check(round.grow === '8/3,22/3.5,28/4,30/4.1,46/4.63,48/4.73,48/4.83,54/5.25,64/5.25,78/5.25', `(8.4.38) round 1 as before, twice the hits from round 2 (8.4.24: a hit a round to 15 at round 9, then one every two); speed evenly to 5.25 at round 15: ${round.grow}`);

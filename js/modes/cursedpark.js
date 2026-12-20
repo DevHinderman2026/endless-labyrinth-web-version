@@ -67,6 +67,7 @@ import { CastVoices } from '../voice.js';
 import { RULES } from '../sound-rules.js';
 import { AB_THUNDERS, AB_LIFE_SOUND } from './abyss.js';
 import { COASTER_CHAIN, COASTER_CURVES, straightRun } from './coaster.js';
+import { CASE_SOUND, CASE_CHIME, CASE_SMASH, CASE_REACH, CASE_REARM, CASE_LINED, CASE_UNLINED } from './ultimate.js';     // (9.1.35: Wizard's glass cases)
 import {
   PK_STAIRS, PK_RUSH, PK_BUCKET_FILL, PK_BUCKET_DUMP, PK_BUCKET_BELL, PK_WAVES_LOOP, PK_WAVE, PK_QUACK, PK_BOARD,
   PK_PING, PK_SPLASH, PK_WADE, PK_STROKES, PK_BELL, PK_DUCK_AIM, PK_WAVE_BREAK, PK_WAVE_HIT, PK_DRENCH, PK_BREATH,
@@ -117,11 +118,9 @@ export const CP_FIGHT_BREAK = 40.0;            // (8.4.50, Russell: forty; 35 in
 export const CP_FREE_INCANT = 15.0;            // the free park's last seconds, under his rising incantation
 export const CP_BREAK_CARTS = [2, 3];          // cartridges in a break (one at a time, 8.3.1; 2 to 4 until 8.3.2)
 export const CP_FIGHT_CARTS = [6, 8];          // ... in the break before the wizard's fight (8.4.48, Russell: twice as many, for his doubled hits; 3 to 4 from 8.3.2, 4 to 6 before)
-export const WZ_FIGHT_CARTS = [3, 4];          // (8.4.48) Wizard's breaks: as they were
 export const CP_CART_SHOTS = [1, 2];           // (1 to 3 until 8.3.2; Chaos too)
 // (8.4.27, Russell) Wizard's own ammo: a cartridge holds three; a destroyed ride's bonus (still 1 in 5) is
 // five shots; and every round won gives two shots at once. Not The Cursed Park, not Chaos's stages.
-export const WZ_CART_SHOTS = 3;
 export const WZ_RIDE_BONUS = 5;
 // (8.4.31, Russell: as rare as an extra life) In Wizard only the first ride destroyed in a round may leave
 // its five shots, with an extra life's chance, WZ_LIFE (1 in 4): about once every four rounds.
@@ -252,7 +251,28 @@ export const WZ_LIFE = 1 / 4;                  // a round won: this chance of an
 export const WZ_SPEED_MAX = 5.25;              // (as the rides at their fastest)
 export const WZ_DISTRACT_MIN = [6, 15];
 export const WZ_DISTRACT_SCALE = 0.8;          // (8.4.28, Russell: a few more rides, a quarter more often; 1.0 from 8.4.12, 0.75 in 8.4.9, 0.5 in 8.4.8)
-export const WZ_BREAK = 30.0;                  // (8.4.9, Russell) Wizard's break between rounds (25 until then)
+// (9.1.35, Russell, 20 December 2026: "I'm kind of not a fan of the wave break ... I'm kind of wishing the battle could
+// just keep going and going".) No break in Wizard: the last hit of a round, his scream, and he is back WZ_RETURN seconds
+// later, stronger. A ride hunting you goes on hunting, and he waits for you to destroy it, but no longer than
+// WZ_RIDE_WAIT. A glass case always stands somewhere, the next WZ_CART_NEXT seconds after one is smashed. (A break of thirty
+// seconds, its pistol off, from 8.4.9 to 9.1.34.) And Battle's dark drones play softly behind it, a new one every round.
+export const WZ_RETURN = 3.0;
+export const WZ_RIDE_WAIT = 15.0;
+export const WZ_CART_NEXT = 3.0;
+// (9.1.35, Russell, the same day: "instead of collecting ammo cartridges, you should smash the cases") In Wizard the shots
+// are in glass cases: one always hums a few steps away, a bell rings once you are beside it and facing it, and the attack
+// then smashes it, using no shot, for WZ_CASE_SHOTS shots. One in four is a magic case, with a shimmering hum of its own:
+// smashed, it also blasts a wave of magic outward, which shatters his spell with no bolt, destroys any ride hunting you
+// and hits him WZ_WAVE_HITS times, wherever he is.
+export const WZ_CASE_SHOTS = 5;
+export const WZ_MAGIC_CHANCE = 1 / 3;       // after an ordinary one; never two running, so one in four in all
+export const WZ_WAVE_HITS = 5;
+export const WZ_MAGIC_HUM = 'evt_energy_hum';
+export const WZ_MAGIC_SHIMMER = 'evt_magic_twinkle';
+export const WZ_MAGIC_EVERY = 2.4;             // seconds between a magic case's shimmers
+export const WZ_WAVE = 'wz_magic_wave';        // the wave: made by the game (waveSound)
+export const WZ_AMBIENCE = 0.35;
+export const WZ_AMBIENCE_FADE = 2.0;
 // Its Chaos stage: one quick round, 3 hits the first time and one more each time (at most 9), faster
 // by a quarter each time (at most 4), no distractions; each hit gives ten seconds.
 export const WZ_CHAOS_HITS = [3, 1, 9];
@@ -455,9 +475,37 @@ export function crackleSound() {
   return [L, Rr];
 }
 
+// (9.1.35) The wave of magic: a deep thump, and a rush of air that opens out to both sides and dies away.
+export function waveSound() {
+  const n = Math.floor(RATE * 2.2);
+  const L = new Float64Array(n); const R = new Float64Array(n);
+  let seed = 77;
+  const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
+  let l1 = 0; let l2 = 0; let r1 = 0; let r2 = 0; let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    const open = Math.min(1, t / 0.35); const cut = 180 + 2600 * open * Math.exp(-t / 0.7);     // the rush: bright, then darker as it goes away
+    const a = 1 - Math.exp(-2 * Math.PI * cut / RATE);
+    const mid = noise(); const wide = Math.min(0.9, t / 0.5);
+    l1 += a * (mid * (1 - wide) + noise() * wide - l1); l2 += a * (l1 - l2);
+    r1 += a * (mid * (1 - wide) + noise() * wide - r1); r2 += a * (r1 - r2);
+    const env = Math.min(1, t / 0.06) * Math.exp(-t / 0.55) * Math.min(1, (n - i) / (RATE * 0.2));
+    ph += 2 * Math.PI * (38 + 70 * Math.exp(-t / 0.12)) / RATE;
+    const thump = Math.sin(ph) * Math.exp(-t / 0.28) * Math.min(1, t / 0.005) * 0.75;
+    L[i] = l2 * 2.6 * env + thump; R[i] = r2 * 2.6 * env + thump;
+  }
+  let top = 0; for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(L[i]), Math.abs(R[i]));
+  const k = 0.85 * 32767 / top;
+  for (let i = 0; i < n; i++) { L[i] *= k; R[i] *= k; }
+  return [L, R];
+}
+
 export function makeCursedSounds(audio) {
   if (!audio.has(CP_CRACKLE)) addMade(audio, CP_CRACKLE, crackleSound());
+  if (!audio.has(WZ_WAVE)) addMade(audio, WZ_WAVE, waveSound());
 }
+
+const WZ_CASE_SOUNDS = [CASE_SOUND, CASE_CHIME, CASE_SMASH, WZ_MAGIC_HUM, WZ_MAGIC_SHIMMER];
 
 // ------------------------------------------------------------------ the game's methods
 const mixin = {
@@ -479,7 +527,7 @@ const mixin = {
     try { makeCursedSounds(this.audio); } catch (e) { /* made when the sounds are there */ }
     this.cpNames = new Map(this._cpNames());
     for (const [stem, name] of this.cpNames) if (name) this.audio.prepare(name, `cursed:${stem}`);
-    for (const n of [PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH, COASTER_CHAIN]) if (this.audio.has(n)) this.audio.prepare(n, `cursed:${n}`);
+    for (const n of [PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH, COASTER_CHAIN, ...(wz && !chaos && !ult ? WZ_CASE_SOUNDS : [])]) if (this.audio.has(n)) this.audio.prepare(n, `cursed:${n}`);
     this.playerPos = [0.0, 0.0];
     this.arenaLimit = CP_LIMIT;
     this.stride = null;
@@ -564,8 +612,9 @@ const mixin = {
     const cp = this.cp;
     cp.level += 1;
     cp.brk = null;
-    this._cpClearCarts();
+    if (!this._wzMode()) this._cpClearCarts();     // (9.1.35: Wizard's battle goes on, its cartridge still there)
     cp.lvl = { lost: false, missed: false, kills: 0 };
+    if (this._wzMode()) this._battleSwapAmb(cp.level > 1 ? WZ_AMBIENCE_FADE : 1.0, WZ_AMBIENCE);     // (9.1.35, Russell: ambience)
     if (cp.wz) { this._cpFightBegin(); return; }     // (Wizard: every level is a round against him)
     if (!cp.chaos && cp.wizard === 'free' && isFightLevel(cp.level)) { this._cpFightBegin(); return; }
     // (8.3.2) The level's rides wake one after another, never more hunting at once than its share.
@@ -1073,9 +1122,11 @@ const mixin = {
   // ---------------------------------------------------------------- the pistol
   _cpFire() {
     const cp = this.cp;
+    const glass = this._wzCaseInReach();     // (9.1.35) beside a glass case and facing it: smashed, and no shot used
+    if (glass) { this._wzSmash(glass); return; }
     // (9.1.32, Russell: in a break there is nothing to shoot, so the pistol is off, as Battle's laser is: a click, and
     // no shot used. So too once a Chaos level's exit is open.)
-    if (cp.under || cp.inPark || cp.brk || cp.exit || (cp.fight && cp.fight.starting)) { this.audio.play('empty_click'); return; }     // (8.4.2: not while he speaks before his fight)
+    if (cp.under || cp.inPark || cp.brk || cp.exit || (cp.lull && !this._cpAlive().length) || (cp.fight && cp.fight.starting)) { this.audio.play('empty_click'); return; }     // (8.4.2: not while he speaks before his fight)
     if (cp.shots <= 0) {
       this.audio.play('empty_click');
       const now = performance.now();
@@ -1130,6 +1181,7 @@ const mixin = {
     }
     if (r.distract && cp.fight) { cp.fight.distractIn = uniform(...cp.fight.distractRange); cp.fight.ride = null; }
     cp.rides = cp.rides.filter((x) => x.alive);
+    if (this._wzMode()) return;     // (9.1.35: between his rounds too: _wzLull)
     if (!cp.fight && !this._cpAlive().length && !this._cpToCome()) this._cpLevelCleared();
     else if (this._cpToCome() && cp.lvl.nextIn <= 0) cp.lvl.nextIn = CP_NEXT_RIDE;
   },
@@ -1193,16 +1245,16 @@ const mixin = {
   // ---------------------------------------------------------------- the break
   _cpBreak() {
     const cp = this.cp;
-    const fightNext = cp.wz || (cp.wizard === 'free' && isFightLevel(cp.level + 1));
+    const fightNext = (cp.wizard === 'free' && isFightLevel(cp.level + 1));
     // (8.3.1, Russell: several at once were too many to find by ear) One cartridge at a time:
     // the next appears once you take the one before, as many as the break holds.
-    const n = randint(...(cp.wz ? WZ_FIGHT_CARTS : fightNext ? CP_FIGHT_CARTS : CP_BREAK_CARTS));     // (8.4.48: Wizard's own)
-    const len = cp.wz ? WZ_BREAK : fightNext ? CP_FIGHT_BREAK : CP_BREAK;     // (8.4.50: 40 seconds before his fight; 35 in 8.4.49)
+    const n = randint(...(fightNext ? CP_FIGHT_CARTS : CP_BREAK_CARTS));
+    const len = fightNext ? CP_FIGHT_BREAK : CP_BREAK;     // (8.4.50: 40 seconds before his fight; 35 in 8.4.49)
     cp.brk = { t: len, cartsLeft: n - 1 };
     this._cpPlaceCart(CP_CART_NEAR);
     // He re-casts the curse: his incantation rises across the break. (8.4.1, Russell: not in Wizard,
     // where the break is quiet and he simply appears when it ends.)
-    if (cp.wizard === 'free' && !cp.wz) this._cpIncantation(len);     // (rising across the whole break, however long)
+    if (cp.wizard === 'free') this._cpIncantation(len);     // (rising across the whole break, however long)
   },
 
   _cpUpdateBreak(dt) {
@@ -1240,7 +1292,7 @@ const mixin = {
   // fence; and in Wizard's breaks a little nearer, three to seven steps away.
   _cpPlaceCart(range, avoid = []) {
     const cp = this.cp;
-    if (cp.wz && !cp.chaos && cp.brk) range = CP_WZ_CART_NEAR;
+    if (this._wzMode() && cp.shots > 0) range = CP_WZ_CART_NEAR;
     const lim = CP_LIMIT - 4.0;
     const toCentre = Math.atan2(-this.playerPos[0], this.playerPos[1]);
     const offCentre = Math.hypot(this.playerPos[0], this.playerPos[1]) > 15.0;
@@ -1269,7 +1321,14 @@ const mixin = {
     }
     // (8.4.38) Ultimate's final round: Ultimate's cartridges, three to six shots. (9.1.32, Russell: in Chaos too,
     // as in every level there, as the shots are the run's own.)
-    cp.carts.push({ pos, shots: cp.ult || cp.chaos ? randint(3, 6) : cp.wz && !cp.chaos ? WZ_CART_SHOTS : randint(...CP_CART_SHOTS), voice: null });
+    // (9.1.35) In Wizard, a glass case; one in four a magic one, never two running.
+    if (this._wzMode()) {
+      // (Nor while he says his first words, when a wave could not touch him.)
+      const magic = !cp.lastMagic && !(cp.fight && cp.fight.starting) && rand() < WZ_MAGIC_CHANCE; cp.lastMagic = magic;
+      cp.carts.push({ pos, shots: WZ_CASE_SHOTS, glass: true, magic, near: false, shimmer: 0.4, voice: null });
+      return;
+    }
+    cp.carts.push({ pos, shots: cp.ult || cp.chaos ? randint(3, 6) : randint(...CP_CART_SHOTS), voice: null });
   },
 
   // (8.4.21) No shots at all, outside a break: the rides hold back until you reload.
@@ -1282,25 +1341,30 @@ const mixin = {
     if (this._cpHoldBack() && cp.carts.length === 1 && dist2(cp.carts[0].pos, this.playerPos) > CP_EMPTY_CART[1] + 1) {
       const old = cp.carts[0]; if (old.voice) old.voice.stop(); cp.carts = [];
       this._cpPlaceCart(CP_EMPTY_CART);
-      cp.carts[0].shots = old.shots;
+      cp.carts[0].shots = old.shots; if (old.glass) { cp.carts[0].magic = old.magic; cp.lastMagic = old.magic; }
     }
     for (const c of cp.carts) {
+      if (c.glass) { this._wzCase(c); continue; }
       const beacon = cp.ult && this.audio.has('ammo_beacon') ? 'ammo_beacon' : CP_CART;     // (8.4.38: World Survival's own beacon)
       if (!c.voice || !c.voice.busy) c.voice = this.audio.has(beacon) ? this._cpPlay(beacon, { loops: -1, volume: 0.0 }) : null;
       if (c.voice) { const [l, r] = this._cpLevels(c.pos, 0.9, 60, 0.15); c.voice.setVolume(l, r, this._behind(c.pos)); }
       if (dist2(c.pos, this.playerPos) < CP_TAKE) {
         if (c.voice) c.voice.stop();
         c.taken = true;
+        cp.cartAt = cp.clock + WZ_CART_NEXT;
         this._cpGainShots(c.shots);     // (8.3.2: the voice no longer says your shots; a double tap does)
       }
     }
     cp.carts = cp.carts.filter((c) => !c.taken);
     // In a break, the next of its cartridges once the last is taken.
-    // (8.4.3, Russell) In Wizard the break never runs out of them: one at a time for the whole break,
-    // so the room is never left silent.
-    if (cp.brk && !cp.carts.length && (cp.brk.cartsLeft > 0 || (cp.wz && !cp.chaos))) { cp.brk.cartsLeft -= 1; this._cpPlaceCart(CP_CART_NEAR); }
+    if (cp.brk && !cp.carts.length && cp.brk.cartsLeft > 0) { cp.brk.cartsLeft -= 1; this._cpPlaceCart(CP_CART_NEAR); }
+    // (9.1.35, Russell) Wizard, all through the battle: one cartridge always lies there, the next a moment after it.
+    if (this._wzMode() && !cp.carts.length && !cp.under && (cp.shots <= 0 || cp.clock >= (cp.cartAt || 0))) {
+      this._cpPlaceCart(cp.shots <= 0 ? CP_EMPTY_CART : CP_WZ_CART_NEAR, cp.fight && cp.fight.cast ? [cp.fight.cast.target] : []);
+      return;
+    }
     // During a level or a fight: never stuck, one cartridge at a time while you hold two shots or fewer.
-    if (!cp.brk && !cp.confess && cp.shots <= CP_LOW && !cp.carts.length && !cp.under) {
+    if (!this._wzMode() && !cp.brk && !cp.confess && cp.shots <= CP_LOW && !cp.carts.length && !cp.under) {
       const avoid = cp.fight && cp.fight.cast ? [cp.fight.cast.target] : [];
       this._cpPlaceCart(cp.shots <= 0 ? CP_EMPTY_CART : [12.0, 25.0], avoid);
     }
@@ -1421,6 +1485,13 @@ const mixin = {
     cp.fight.pos = this._cpInside(at(this.playerPos, cp.fight.angle, CP_FIGHT_RADIUS));
     // (8.3.4: no level said; his line alone. Wizard: his return lines from the second round.)
     this._cpWizardSay(cp.ult ? 'ultimate' : cp.wz && !cp.chaos && k > 0 ? 'return' : 'fight', { delay: 0.6 });     // (8.4.39: his own lines for World Survival's final round)
+    // (9.1.35, Russell) From Wizard's second round he is back at once, speaking as he fights (he chants once his line is
+    // done), and a ride that was still hunting you is the one he has.
+    if (this._wzMode() && k > 0) {
+      cp.fight.starting = false;
+      cp.fight.ride = this._cpAlive()[0] || null;
+      this._cpShot(this._cpName(CP_CRACK), cp.fight.pos, 0.8, true);
+    }
   },
 
   _cpUpdateFight(dt) {
@@ -1677,23 +1748,24 @@ const mixin = {
     if (f.aura) { f.aura.fadeout(400); f.aura = null; }
     const scream = this._cpName(CP_SCREAM);
     const v = scream ? this._cpShot(scream, f.pos, 1.0, true) : null;
+    cp.defeats += 1;
+    // (9.1.35, Russell) In Wizard the battle goes on: a ride hunting you is still hunting you.
+    if (this._wzMode()) {
+      cp.score += 1;
+      this._cpGainShots(WZ_ROUND_SHOTS);     // (8.4.27, Russell: two shots at once for every round won)
+      cp.fight = null;
+      cp.lull = { t: WZ_RETURN, max: WZ_RIDE_WAIT, life: rand() < WZ_LIFE, crack: 1.2, pos: f.pos };
+      return;
+    }
     for (const r of cp.rides) if (r.alive) { r.alive = false; if (r.voice) { r.voice.fadeout(300); r.voice = null; } if (r.rush && r.rush.voice) r.rush.voice.fadeout(200); }
     cp.rides = [];
-    cp.defeats += 1;
     // (8.4.38) Ultimate's final round: he is beaten, and the run ends in triumph once he has screamed.
     if (cp.ult) { this._cpClearCarts(); cp.wait = { t: 2.5, then: () => { cp.fight = null; this._utFinalWon(); } }; return; }
-    // Wizard (8.4.0): a round won. In its Chaos stage the exit opens; in the mode, a break with
-    // cartridges, his incantation rising, and the next round; and now and then an extra life.
+    // Wizard's Chaos stage (8.4.0): the round won, the exit opens.
     if (cp.wz) {
       this._cpClearCarts();
       cp.score += 1;
-      if (!cp.chaos) this._cpGainShots(WZ_ROUND_SHOTS);     // (8.4.27, Russell: two shots at once for every round won)
-      cp.wait = { t: 2.5, then: () => {
-        cp.fight = null;
-        if (cp.chaos) { this._cpChaosCleared(); return; }
-        if (rand() < WZ_LIFE) this._cpExtraLife();
-        this._cpBreak();
-      } };
+      cp.wait = { t: 2.5, then: () => { cp.fight = null; this._cpChaosCleared(); } };
       return;
     }
     cp.lives += CP_PRIZE_LIVES;
@@ -1705,6 +1777,77 @@ const mixin = {
       this._cpFreePark(CP_FREE_SECONDS);
     } };
     void v;
+  },
+
+  // A glass case's sounds (9.1.35): its hum, a magic one's with a shimmer now and then, and the bell once you are beside it
+  // and facing it.
+  _wzCase(c) {
+    const cp = this.cp;
+    const hum = c.magic && this.audio.has(WZ_MAGIC_HUM) ? WZ_MAGIC_HUM : CASE_SOUND;
+    if (!c.voice || !c.voice.busy) c.voice = this.audio.has(hum) ? this._cpPlay(hum, { loops: -1, volume: 0.0 }) : null;
+    const [l, r, d] = this._cpLevels(c.pos, 0.8, 60, 0.15);
+    if (c.voice) c.voice.setVolume(l, r, this._behind(c.pos));
+    if (c.magic && cp.clock >= (c.shimmerAt || 0)) { c.shimmerAt = cp.clock + WZ_MAGIC_EVERY; if (this.audio.has(WZ_MAGIC_SHIMMER)) this._cpShot(WZ_MAGIC_SHIMMER, c.pos, 0.6, false); }
+    const off = this._wzCaseOff(c);
+    if (d < CASE_REACH && off <= CASE_LINED) {
+      if (!c.near) { c.near = true; if (this.audio.has(CASE_CHIME)) this._cpShot(CASE_CHIME, c.pos, 0.9, true); }
+    } else if (d > CASE_REARM || off > CASE_UNLINED) c.near = false;
+  },
+  _wzCaseOff(c) {
+    const [side, ahead] = this._rel(c.pos);
+    return Math.hypot(side, ahead) < 0.5 ? 0 : Math.abs(Math.atan2(side, ahead));
+  },
+  _wzCaseInReach() {
+    if (!this._wzMode() || this.cp.under) return null;
+    return this.cp.carts.find((c) => c.glass && dist2(c.pos, this.playerPos) < CASE_REACH && this._wzCaseOff(c) <= CASE_LINED) || null;
+  },
+
+  _wzSmash(c) {
+    const cp = this.cp;
+    if (c.voice) { c.voice.stop(); c.voice = null; }
+    cp.carts = cp.carts.filter((x) => x !== c);
+    cp.cartAt = cp.clock + WZ_CART_NEXT;
+    const smash = this.audio.has(CASE_SMASH) ? CASE_SMASH : aliasRecording(this.audio, 'evt_glass_smash', 'event_sfx_file_evt_glass_smash');
+    if (smash) this._cpShot(smash, c.pos, 1.0, true);
+    this._cpGainShots(c.shots);
+    if (c.magic) this._wzWave();
+  },
+
+  // The wave of magic (9.1.35, Russell): outward from where you stand.
+  _wzWave() {
+    const cp = this.cp; const f = cp.fight;
+    if (this.audio.has(WZ_WAVE)) this._cpPlay(WZ_WAVE, { volume: 0.95, keep: true });
+    if (this.audio.has(WZ_MAGIC_SHIMMER)) this._cpPlay(WZ_MAGIC_SHIMMER, { volume: 0.7, keep: true });
+    for (const r of this._cpAlive()) this._cpDestroy(r);
+    if (!f || f.down || f.starting) return;
+    this._cpWizardHush();
+    // His spell is gone, with no bolt; the beat starts again, as after a hit at its height.
+    if (f.cast) { f.cast = null; if (cp.incant && cp.incant.voice) cp.incant.voice.fadeout(80); cp.incant = null; }
+    f.goAtBolt = false;
+    f.castIn = CP_CAST_EVERY - CP_CAST_RISE;
+    f.hits += WZ_WAVE_HITS;
+    if (f.hits >= f.need) { this._cpWizardDefeated(); return; }
+    const cries = CP_CRIES.map((s) => this._cpName(s)).filter(Boolean);
+    if (cries.length) this._cpShot(choice(cries), f.pos, 1.0, true);
+    if (!(f.hidden > 0)) this._cpShot(this._cpName(CP_CRACK), f.pos, 0.9, true);
+    f.hidden = Math.max(f.hidden, CP_VANISH);
+    if (f.aura) { f.aura.fadeout(100); f.aura = null; }
+  },
+
+  // Wizard as Battle's sub mode: not its Chaos stage, nor World Survival's final round.
+  _wzMode() { const cp = this.cp; return !!cp && !!cp.wz && !cp.chaos && !cp.ult; },
+
+  // (9.1.35, Russell) Between two rounds: he is gone, for a moment. An extra life, now and then, once his scream is over;
+  // a ride still hunting you first has to be destroyed, for WZ_RIDE_WAIT at most; then he is back.
+  _wzLull(dt) {
+    const cp = this.cp; const l = cp.lull;
+    if (l.crack > 0) {
+      l.crack -= dt;
+      if (l.crack <= 0) { this._cpShot(this._cpName(CP_CRACK), l.pos, 0.8, true); if (l.life) this._cpExtraLife(); }
+    }
+    if (this._cpAlive().length) { l.max -= dt; if (l.max > 0) return; } else { l.t -= dt; if (l.t > 0) return; }
+    cp.lull = null;
+    this._cpLevel();
   },
 
   // ---------------------------------------------------------------- the free park
@@ -1825,6 +1968,7 @@ const mixin = {
     if (cp.under) { this._cpUpdateUnder(dt); return; }
     if (cp.brk) { this._cpUpdateCarts(); this._cpUpdateBreak(dt); return; }
     if (cp.fight) { this._cpUpdateFight(dt); if (this.cp !== cp || cp.done) return; }
+    if (cp.lull) this._wzLull(dt);     // (9.1.35)
     this._cpUpdateRides(dt);
     if (this.cp !== cp || cp.done || this.state !== cp.state) return;
     this._cpNextRides(dt);
@@ -1872,8 +2016,7 @@ const mixin = {
     }
     if (cp.wz) {
       let text = `Round ${cp.level}.`;
-      if (cp.brk) { const s = Math.max(0, Math.ceil(cp.brk.t)); text += ` Break, ${s} ${plural(s, 'second')}.`; }     // (8.4.47: "1 second")
-      else if (f && !f.down) text += ` ${toGo} ${plural(toGo, 'hit')} to go.`;
+      if (f && !f.down) text += ` ${toGo} ${plural(toGo, 'hit')} to go.`;
       text += ` ${cp.lives} ${plural(cp.lives, 'life', 'lives')}. ${cp.shots} ${plural(cp.shots, 'shot')}. ${cp.score} ${plural(cp.score, 'round')} won.`;
       this._report(text);
       return;
@@ -1908,7 +2051,7 @@ const mixin = {
     if (!cp) return;
     this._cpSilence(cp);
     cp.stopped = true;
-    for (const stem of [...CP_RECORDINGS, PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH, COASTER_CHAIN]) this.audio.pins.delete(`cursed:${stem}`);
+    for (const stem of [...CP_RECORDINGS, PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH, COASTER_CHAIN, ...WZ_CASE_SOUNDS]) this.audio.pins.delete(`cursed:${stem}`);
   },
 };
 

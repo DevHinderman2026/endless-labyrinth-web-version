@@ -863,7 +863,7 @@ export class Game {
     if (name) this._battleCrowdLater(HIT_REACT_AFTER, name, HIT_REACT_LEVEL);
   }
 
-  _battleSwapAmb(fade = BATTLE_SWAP_FADE) {
+  _battleSwapAmb(fade = BATTLE_SWAP_FADE, volume = 0.8) {     // (9.1.35: Wizard plays them too, softer)
     let idx = this.upcoming.battle_amb;
     if (idx === undefined || idx === this.battleAmbIdx) {
       idx = choice([...Array(BATTLE_DRONES.length).keys()].filter((i) => i !== this.battleAmbIdx));
@@ -871,7 +871,7 @@ export class Game {
     this.battleAmbIdx = idx;
     this._prepareUpcoming('battle_amb', idx);
     if (this.ambienceChannel) this.ambienceChannel.fadeout(fade * 1000);
-    this.ambienceChannel = this.audio.play(BATTLE_DRONES[idx], { loops: -1, volume: 0.8, fadeMs: fade * 1000 });
+    this.ambienceChannel = this.audio.play(BATTLE_DRONES[idx], { loops: -1, volume, fadeMs: fade * 1000 });
   }
 
   // -------------------------------------------------------------- starting
