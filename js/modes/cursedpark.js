@@ -250,7 +250,8 @@ export const WZ_START_SHOTS = 5;               // (8.4.24, Russell: five; 4 in 8
 // (9.1.37, Russell: "for the extra lives, put them in the glass cases") A glass case smashed: this chance of an extra life in
 // it, as in The Abyss, one a round at most. (Until then, a round won: one in four. About as many as before.)
 // (9.1.40: one in ten, as there are half as many cases; one in twenty until then.)
-export const WZ_LIFE = 1 / 10;
+// (9.1.41, Russell: "the chances are too few at this point": one in four; one in ten in 9.1.40.)
+export const WZ_LIFE = 1 / 4;
 export const WZ_SPEED_MAX = 5.25;              // (as the rides at their fastest)
 export const WZ_DISTRACT_MIN = [6, 15];
 export const WZ_DISTRACT_SCALE = 0.8;          // (8.4.28, Russell: a few more rides, a quarter more often; 1.0 from 8.4.12, 0.75 in 8.4.9, 0.5 in 8.4.8)
