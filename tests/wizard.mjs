@@ -120,7 +120,7 @@ const round = await page.evaluate(async () => {
     const c = cp.carts[0]; c.magic = false; g.playerPos = [c.pos[0] - 3, c.pos[1]]; t.played.length = 0;
     t.face([c.pos[0] - 50, c.pos[1]]); await t.frames(0.1); if (cp.carts[0] !== c || t.played.some((n) => /evt_chime_clear/.test(n))) gap = false;
     t.face(c.pos); await t.frames(0.1); if (!t.played.some((n) => /evt_chime_clear/.test(n))) gap = false;
-    const s0 = cp.shots; g.input('space'); if (cp.carts.length || cp.shots !== s0 + 10 || !t.played.some((n) => /glass_smash/.test(n)) || Math.abs(cp.cartAt - cp.clock - 30) > 0.01) gap = false; took += 1; cp.cartAt = cp.clock + 3; await t.frames(2.5); if (cp.carts.length) gap = false; await t.frames(0.7); if (!cp.carts.length) gap = false; } { const c = cp.carts[0]; g.playerPos = [c.pos[0] - 3, c.pos[1]]; t.face(c.pos); g.input('space'); await t.frames(1); const none = !cp.carts.length; cp.shots = 0; await t.frames(0.1); const n = cp.carts[0]; if (!none || !n || Math.hypot(n.pos[0] - g.playerPos[0], n.pos[1] - g.playerPos[1]) > 15.01) gap = false; cp.shots = 40; } out.endless = took === 4 && gap; g.playerPos = [0, 0]; }
+    const s0 = cp.shots; g.input('space'); if (cp.carts.length || cp.shots !== s0 + 5 || !t.played.some((n) => /glass_smash/.test(n)) || Math.abs(cp.cartAt - cp.clock - 30) > 0.01) gap = false; took += 1; cp.cartAt = cp.clock + 3; await t.frames(2.5); if (cp.carts.length) gap = false; await t.frames(0.7); if (!cp.carts.length) gap = false; } { const c = cp.carts[0]; g.playerPos = [c.pos[0] - 3, c.pos[1]]; t.face(c.pos); g.input('space'); await t.frames(1); const none = !cp.carts.length; cp.shots = 0; await t.frames(0.1); const n = cp.carts[0]; if (!none || !n || Math.hypot(n.pos[0] - g.playerPos[0], n.pos[1] - g.playerPos[1]) > 15.01) gap = false; cp.shots = 40; } out.endless = took === 4 && gap; g.playerPos = [0, 0]; }
   // (9.1.35) The wave of magic from a magic case: with a chant rising and a ride hunting, in the next round.
   const wave = async () => {
     const w = {}; const f2 = cp.fight; const r3 = g._cpWake('slide', 0, true); f2.ride = r3; cp.grace = 9;
@@ -129,7 +129,7 @@ const round = await page.evaluate(async () => {
     const c = cp.carts[0]; if (!c) return 'no case'; c.magic = true; if (c.voice) { c.voice.stop(); c.voice = null; }
     t.played.length = 0; await t.frames(0.1); w.hum = t.played.some((n) => /evt_energy_hum/.test(n));
     g.playerPos = [c.pos[0] - 3, c.pos[1]]; t.face(c.pos); const h0 = f2.hits; const s0 = cp.shots; t.played.length = 0; g.input('space');
-    w.sound = t.played.some((n) => /wz_magic_wave/.test(n)); w.noBolt = !f2.cast && !cp.incant; w.ride = !r3.alive && !f2.ride; w.hits = f2.hits === h0 + 5; w.gone = f2.hidden > 0; w.shots = cp.shots >= s0 + 10;
+    w.sound = t.played.some((n) => /wz_magic_wave/.test(n)); w.noBolt = !f2.cast && !cp.incant; w.ride = !r3.alive && !f2.ride; w.hits = f2.hits === h0 + 5; w.gone = f2.hidden > 0; w.shots = cp.shots >= s0 + 5;
     w.line = cp.speaker && /^wizard\.duel\.wave\./.test(cp.speaker.ln.id);     // (9.1.38)
     // His ride destroyed: a word now and then, never over his chant. A few hits to go: once a round.
     { const said = (re) => !!cp.speaker && re.test(cp.speaker.ln.id); let rides = 0; let over = 0; const R = Math.random;
@@ -188,7 +188,7 @@ check(round.rideNear, '(8.4.11) a distracting ride wakes 26 to 34 steps away, no
 check(round.castAtOnce && round.castOnReturn, '(9.1.9) his first chant begins one second after he appears, his line done (at once in 9.0.12)');
 check(round.down && round.thunderNear, '(8.4.28) eight hits, each with a thunderclap close to you: his scream, and the round is won');
 check(round.cartOpen, '(8.4.6) near the fence, a case stands on the open side, three to seven steps away');
-check(round.endless, '(9.1.35) glass cases, one at a time: the bell beside it and facing it, smashed with no shot used for ten shots (9.1.40), the next thirty seconds later, or at once with none left');
+check(round.endless, '(9.1.35) glass cases, one at a time: the bell beside it and facing it, smashed with no shot used for five shots (9.1.45), the next thirty seconds later, or at once with none left');
 check(round.knock === 'yes', '(9.1.36) the case knocks, faster and louder the nearer you are (knocks in four seconds and level, far and near): ' + round.knocks);
 check(round.magicShare === 'yes', '(9.1.35) one case in four is a magic one, never two running: ' + round.magicShare);
 check(round.wave === 'all', '(9.1.35) the wave of magic: no bolt, his ride destroyed, five hits wherever he is, and it can win the round: ' + round.wave);

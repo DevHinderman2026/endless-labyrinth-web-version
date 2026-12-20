@@ -274,7 +274,7 @@ export const WZ_CART_NEXT = 30.0;
 // then smashes it, using no shot, for WZ_CASE_SHOTS shots. One in four is a magic case, with a shimmering hum of its own:
 // smashed, it also blasts a wave of magic outward, which shatters his spell with no bolt, destroys any ride hunting you
 // and hits him WZ_WAVE_HITS times, wherever he is.
-export const WZ_CASE_SHOTS = 10;         // (9.1.40: five until then, with half as many cases now)
+export const WZ_CASE_SHOTS = 5;          // (9.1.45, Russell: ten made almost a hundred shots by round 14; ten in 9.1.40 to 9.1.44)
 export const WZ_MAGIC_CHANCE = 1 / 3;       // after an ordinary one; never two running, so one in four in all
 export const WZ_WAVE_HITS = 5;
 export const WZ_MAGIC_HUM = 'evt_energy_hum';
