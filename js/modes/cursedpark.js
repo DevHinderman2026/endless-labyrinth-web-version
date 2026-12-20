@@ -329,16 +329,28 @@ export function wizardLine(type, n) { const t = WIZARD_LINES[type]; return t && 
 // (8.4.39, Russell chose the added lines in the selector, 7 December 2026.) `ultimate`: his lines as Ultimate
 // Mode's final round begins (8.4.38's final round, js/modes/ultimate.js).
 export const WIZARD_DUEL_LINES = {
-  fight: ['Stand still, and this will be over quickly.', 'Another challenger. How tiresome.', 'You dare to face me alone?', 'Let us see what you are made of.'],
+  fight: ['Stand still, and this will be over quickly.', 'Another challenger. How tiresome.', 'You dare to face me alone?', 'Let us see what you are made of.',
+    // (9.1.38, Russell, 20 December 2026: more lines for the Wizard battle, every one chosen in the selector, here and below)
+    'No end, no mercy. Only you and me.', 'Listen closely. My voice is the last thing you will hear.', 'They all start out brave. Let us see how long it lasts.'],
   return: ['Again? Very well. This time I will not hold back.', 'You were lucky. Luck runs out.', 'I am never truly gone.', 'That was only a warm-up.',
-    'Back for more? I admire your stubbornness.', 'Round after round, and still you hope.', 'Every time you beat me, I come back stronger.'],
-  taunt: ['Is that all?', 'Careful. You only have so many.', 'Too slow.', 'You should have moved.', 'You cannot dodge forever.'],
+    'Back for more? I admire your stubbornness.', 'Round after round, and still you hope.', 'Every time you beat me, I come back stronger.',
+    'Did you think I would give you time to rest?', 'Three seconds. That is all the peace you get.', 'Catch your breath? I think not.', 'You only made me angrier.'],
+  taunt: ['Is that all?', 'Careful. You only have so many.', 'Too slow.', 'You should have moved.', 'You cannot dodge forever.',
+    'You heard it coming, and still you stood there.', 'That one was for the glass.', 'Stay down. It is easier that way.', 'Listen harder next time.'],
+  // A magic case's wave strikes him; you destroy his ride; a few hits to go.
+  wave: ['My own magic! You dare?', 'That power was never meant for you.', 'Who left that case within your reach?'],
+  ride: ['I have plenty more where that came from.', 'Do you know how long that took to conjure?'],
+  near: ['No. Not again. Not to you.', 'You think you are winning? I am only getting angry.', 'Finish it, then. I will only come back worse.'],
   // (9.0.7, Russell, 10 December 2026: the run is fifteen minutes now, 9.0.0.)
   ultimate: ['Fifteen minutes in my worlds, and still you stand. Now you face me.', 'You have walked every world I built. This one is mine.',
     'So, the survivor arrives. Let us end this properly.', 'Every world you crossed was a test. I am the last one.'],
 };
 // (Ultimate's final round has health, not lives: his taunt about lives is not said there.)
-export const WIZARD_ULT_NO_TAUNT = [2];
+export const WIZARD_ULT_NO_TAUNT = [2, 7];
+// (9.1.38) Lines true only in the Wizard battle: no end (opening 5), and the glass (taunt 7, once you have smashed a case).
+export const WIZARD_BATTLE_ONLY = { fight: 5, taunt: 7 };
+export const WZ_RIDE_LINE = 1 / 3;             // a ride of his destroyed: this chance he says something
+export const WZ_NEAR = 4;                      // this many hits to go, or fewer: once a round he says so
 // (8.4.41, Russell) Ultimate's final round: one more ride at once for every this many seconds in his arena.
 export const FINAL_MORE_RIDES_EVERY = 60;
 export function duelLine(type, n) { const t = WIZARD_DUEL_LINES[type]; return t && t[n - 1] ? { id: `wizard.duel.${type}.${n}`, text: t[n - 1] } : null; }
@@ -1184,7 +1196,12 @@ const mixin = {
     }
     if (r.distract && cp.fight) { cp.fight.distractIn = uniform(...cp.fight.distractRange); cp.fight.ride = null; }
     cp.rides = cp.rides.filter((x) => x.alive);
-    if (this._wzMode()) return;     // (9.1.35: between his rounds too: _wzLull)
+    if (this._wzMode()) {     // (9.1.35: between his rounds too: _wzLull)
+      // (9.1.38) Now and then he has a word for it; never over his own chant, which a line would stop.
+      const f = cp.fight;
+      if (f && !f.down && !f.starting && !f.cast && !cp.speaker && !cp.waving && rand() < WZ_RIDE_LINE) this._cpWizardSay('ride', { delay: 1.2 });
+      return;
+    }
     if (!cp.fight && !this._cpAlive().length && !this._cpToCome()) this._cpLevelCleared();
     else if (this._cpToCome() && cp.lvl.nextIn <= 0) cp.lvl.nextIn = CP_NEXT_RIDE;
   },
@@ -1403,7 +1420,11 @@ const mixin = {
     cp.lastLine = cp.lastLine || {};
     const seen = asDuel && !cp.wz ? `duel.${type}` : type;
     let k = n;
-    if (!k) { const pool = [...list.keys()].map((i) => i + 1).filter((i) => list.length < 2 || i !== cp.lastLine[seen]); k = choice(pool); }
+    if (!k) {
+      // (9.1.38) Not a line that would be untrue just now: WIZARD_BATTLE_ONLY, and "Three seconds" when a ride kept him away longer.
+      const untrue = (i) => asDuel && ((i === WIZARD_BATTLE_ONLY[type] && !(this._wzMode() && (type !== 'taunt' || cp.smashes))) || (type === 'return' && i === 9 && cp.waited));
+      const pool = [...list.keys()].map((i) => i + 1).filter((i) => (list.length < 2 || i !== cp.lastLine[seen]) && !untrue(i)); k = choice(pool);
+    }
     cp.lastLine[seen] = k;
     const ln = asDuel ? duelLine(type, k) : wizardLine(type, k);
     // (Bug sweep, 6 December 2026) A line still playing is cut off by the new one, never left playing under
@@ -1518,6 +1539,8 @@ const mixin = {
     // (9.0.12, Russell, 11 December 2026) His next chant begins the moment his line is done. Until now it
     // waited CP_RESUME_QUIET seconds more, and a shot in those quiet seconds sent him away, to reappear
     // somewhere else, before his chant had ever begun.
+    // (9.1.38) In the Wizard battle, once a round, with a few hits to go; never over his own chant, which a line would stop.
+    if (this._wzMode() && !f.nearSaid && f.need - f.hits <= WZ_NEAR && !f.cast && !cp.speaker) { f.nearSaid = true; this._cpWizardSay('near', { delay: 0.8 }); }
     const talking = this._cpWizardTalking();
     if (talking) {
       if (f.cast) {
@@ -1757,7 +1780,7 @@ const mixin = {
       cp.score += 1;
       this._cpGainShots(WZ_ROUND_SHOTS);     // (8.4.27, Russell: two shots at once for every round won)
       cp.fight = null;
-      cp.lull = { t: WZ_RETURN, max: WZ_RIDE_WAIT, crack: 1.2, pos: f.pos };
+      cp.lull = { t: WZ_RETURN, max: WZ_RIDE_WAIT };
       return;
     }
     for (const r of cp.rides) if (r.alive) { r.alive = false; if (r.voice) { r.voice.fadeout(300); r.voice = null; } if (r.rush && r.rush.voice) r.rush.voice.fadeout(200); }
@@ -1816,12 +1839,13 @@ const mixin = {
     if (c.voice) { c.voice.stop(); c.voice = null; }
     cp.carts = cp.carts.filter((x) => x !== c);
     cp.cartAt = cp.clock + WZ_CART_NEXT;
+    cp.smashes = (cp.smashes || 0) + 1;
     const smash = this.audio.has(CASE_SMASH) ? CASE_SMASH : aliasRecording(this.audio, 'evt_glass_smash', 'event_sfx_file_evt_glass_smash');
     if (smash) this._cpShot(smash, c.pos, 1.0, true);
     this._cpGainShots(c.shots);
     const lvl = cp.lvl;     // (the round it was smashed in)
     if (c.magic) this._wzWave();
-    if (!lvl.lifeGiven && rand() < WZ_LIFE) { lvl.lifeGiven = true; this._cpExtraLife(); }     // (9.1.37)
+    if (!lvl.lifeGiven && rand() < WZ_LIFE) { lvl.lifeGiven = true; this._cpExtraLife(); if (cp.speaker && !cp.speaker.started) cp.speaker.delay = 2.4; }     // (9.1.37)
   },
 
   // The wave of magic (9.1.35, Russell): outward from where you stand.
@@ -1829,7 +1853,7 @@ const mixin = {
     const cp = this.cp; const f = cp.fight;
     if (this.audio.has(WZ_WAVE)) this._cpPlay(WZ_WAVE, { volume: 0.95, keep: true });
     if (this.audio.has(WZ_MAGIC_SHIMMER)) this._cpPlay(WZ_MAGIC_SHIMMER, { volume: 0.7, keep: true });
-    for (const r of this._cpAlive()) this._cpDestroy(r);
+    cp.waving = true; for (const r of this._cpAlive()) this._cpDestroy(r); cp.waving = false;
     if (!f || f.down || f.starting) return;
     this._cpWizardHush();
     // His spell is gone, with no bolt; the beat starts again, as after a hit at its height.
@@ -1843,6 +1867,8 @@ const mixin = {
     if (!(f.hidden > 0)) this._cpShot(this._cpName(CP_CRACK), f.pos, 0.9, true);
     f.hidden = Math.max(f.hidden, CP_VANISH);
     if (f.aura) { f.aura.fadeout(100); f.aura = null; }
+    if (f.need - f.hits <= WZ_NEAR && !f.nearSaid) { f.nearSaid = true; this._cpWizardSay('near', { delay: 1.2 }); }
+    else this._cpWizardSay('wave', { delay: 1.2 });     // (9.1.38)
   },
 
   // Wizard as Battle's sub mode: not its Chaos stage, nor World Survival's final round.
@@ -1852,11 +1878,9 @@ const mixin = {
   // a ride still hunting you first has to be destroyed, for WZ_RIDE_WAIT at most; then he is back.
   _wzLull(dt) {
     const cp = this.cp; const l = cp.lull;
-    if (l.crack > 0) {
-      l.crack -= dt;
-      if (l.crack <= 0) { this._cpShot(this._cpName(CP_CRACK), l.pos, 0.8, true); }
-    }
-    if (this._cpAlive().length) { l.max -= dt; if (l.max > 0) return; } else { l.t -= dt; if (l.t > 0) return; }
+    // (9.1.38, Russell) Only his scream as he goes; the crack of magic a second after it is gone.
+    if (this._cpAlive().length) { l.max -= dt; l.waited = true; if (l.max > 0) return; } else { l.t -= dt; if (l.t > 0) return; }
+    cp.waited = !!l.waited;     // (a ride kept him away longer: not "Three seconds")
     cp.lull = null;
     this._cpLevel();
   },

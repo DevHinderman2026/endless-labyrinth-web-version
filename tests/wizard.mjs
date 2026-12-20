@@ -90,6 +90,7 @@ const round = await page.evaluate(async () => {
   out.thunderNear = t.placed.some((p) => /^ab_thunder_/.test(p[0]) && Math.hypot(p[1][0] - g.playerPos[0], p[1][1] - g.playerPos[1]) <= 5.01);
   // (9.1.35) No break: he is gone for three seconds. With no ride left the pistol only clicks.
   const air1 = g.ambienceChannel; out.air1 = [/^bat_/.test(air1 && air1.name), +(air1 ? air1.l : 0).toFixed(2)].join();
+  t.played.length = 0; for (let i = 0; i < 25; i++) await t.frames(0.1); out.noCrack = !!cp.lull && !t.played.some((n) => /magic_wand|cp_crack/.test(n)); cp.lull.t = 2.5;     // (9.1.38)
   await t.frames(0.5); out.lull = !!cp.lull && !cp.brk && !cp.fight && !cp.wait;
   { const s0 = cp.shots; g.input('space'); out.lullClick = cp.shots === s0; }
   t.said.length = 0; g._cpReport(); out.brkReport = t.said[t.said.length - 1] || '';
@@ -126,6 +127,12 @@ const round = await page.evaluate(async () => {
     t.played.length = 0; await t.frames(0.1); w.hum = t.played.some((n) => /evt_energy_hum/.test(n));
     g.playerPos = [c.pos[0] - 3, c.pos[1]]; t.face(c.pos); const h0 = f2.hits; const s0 = cp.shots; t.played.length = 0; g.input('space');
     w.sound = t.played.some((n) => /wz_magic_wave/.test(n)); w.noBolt = !f2.cast && !cp.incant; w.ride = !r3.alive && !f2.ride; w.hits = f2.hits === h0 + 5; w.gone = f2.hidden > 0; w.shots = cp.shots >= s0 + 5;
+    w.line = cp.speaker && /^wizard\.duel\.wave\./.test(cp.speaker.ln.id);     // (9.1.38)
+    // His ride destroyed: a word now and then, never over his chant. A few hits to go: once a round.
+    { const said = (re) => !!cp.speaker && re.test(cp.speaker.ln.id); let rides = 0; let over = 0; const R = Math.random;
+      for (const [cast, count] of [[null, 0], [{ t: 2, target: [0, 0] }, 1]]) for (let i = 0; i < 60; i++) { g._cpWizardHush(); cp.speaker = null; f2.cast = cast; const r = g._cpWake('slide', 0, true); g._cpDestroy(r); if (said(/\.ride\./)) { if (count) over += 1; else rides += 1; } }
+      f2.cast = null; w.rideLine = rides > 6 && rides < 36 && over === 0; void R;
+      g._cpWizardHush(); cp.speaker = null; f2.hits = f2.need - 4; f2.castIn = 5; await t.frames(0.1); w.nearLine = said(/\.near\./); g._cpWizardHush(); cp.speaker = null; await t.frames(0.1); w.nearOnce = !said(/\.near\./); f2.hits = 0; f2.cast = null; }
     // Gone already, and struck all the same; the last hits of the round win it.
     f2.hidden = 5; const h1 = f2.hits; g._wzWave(); w.hiddenHit = f2.hits === h1 + 5;
     f2.hits = f2.need - 2; g._wzWave(); w.wins = f2.down && !!cp.lull && cp.score === 2;
@@ -176,6 +183,7 @@ check(round.endless, '(9.1.35) a glass case always stands there: the bell beside
 check(round.knock === 'yes', '(9.1.36) the case knocks, faster and louder the nearer you are (knocks in four seconds and level, far and near): ' + round.knocks);
 check(round.magicShare === 'yes', '(9.1.35) one case in four is a magic one, never two running: ' + round.magicShare);
 check(round.wave === 'all', '(9.1.35) the wave of magic: no bolt, his ride destroyed, five hits wherever he is, and it can win the round: ' + round.wave);
+check(round.noCrack, '(9.1.38) beaten, only his scream: no crack of magic after it');
 check(round.lull && round.lullClick && /^Round 1\. \d+ lives\. \d+ shots\. 1 round won\./.test(round.brkReport), '(9.1.35) a round won: no break, he is gone for a moment, and the pistol only clicks: ' + round.brkReport);
 check(round.waits && round.shotRide && round.capped, `a ride still hunting you: he waits for it, fifteen seconds at most, and comes back with it there (${[round.waits, round.shotRide, round.capped]})`);
 check(round.air1 === 'true,0.35' && round.air2, `one of Battle's dark drones plays softly, a new one every round (${round.air1}, ${round.air2})`);
@@ -199,9 +207,14 @@ const lines = await page.evaluate(async () => {
   const lib = window.__el.game.tts.bella.library;
   const ids = Object.entries(WIZARD_DUEL_LINES).flatMap(([type, list]) => list.map((_, i) => duelLine(type, i + 1).id));
   const all = Object.values(WIZARD_DUEL_LINES).flat();
-  return { n: ids.length, missing: ids.filter((id) => !lib.has('vc_' + id)), park: all.filter((l) => /park|ride|curse/i.test(l)) };
+  // (9.1.38) The lines true only in the battle are never said elsewhere, nor the glass one before any is smashed.
+  const g0 = window.__el.game; const pick = (cp0, type, mode) => { const keep = g0.cp; const m = g0._wzMode; g0.cp = { wz: true, ...cp0 }; g0._wzMode = () => mode; const got = new Set(); for (let i = 0; i < 400; i++) { got.add(g0._cpWizardSay(type).id.split('.').pop()); g0.cp.speaker = null; } g0._wzMode = m; g0.cp = keep; return got; };
+  const only = !pick({}, 'fight', false).has('5') && pick({}, 'fight', true).has('5') && !pick({}, 'taunt', true).has('7') && pick({ smashes: 1 }, 'taunt', true).has('7') && !pick({ smashes: 1 }, 'taunt', false).has('7') && !pick({ waited: true }, 'return', true).has('9') && pick({}, 'return', true).has('9');
+  return { only, n: ids.length, missing: ids.filter((id) => !lib.has('vc_' + id)), park: all.filter((l) => /park|ride|curse/i.test(l)) };
 });
-check(lines.n === 20 && /* (9.1.27: as before 9.1.18, Spell Dodge's eleven gone) */ lines.missing.length === 0 && lines.park.length === 0, `his ${lines.n} lines in Wizard and World Survival's final round are recordings, none about the park: ${lines.missing.join(', ') || 'none missing'} ${lines.park.join(' | ')}`);
+check(lines.n === 39 && /* (9.1.38: nineteen more) */ /* (9.1.27: as before 9.1.18, Spell Dodge's eleven gone) */ lines.missing.length === 0 && lines.park.length === 0, `his ${lines.n} lines in Wizard and World Survival's final round are recordings, none about the park: ${lines.missing.join(', ') || 'none missing'} ${lines.park.join(' | ')}`);
+
+check(lines.only, '(9.1.38) the lines about no end, the glass and three seconds are said only when they are true');
 
 // ------------------------------------------------------------------ Chaos
 const chaos = await page.evaluate(async () => {
