@@ -101,7 +101,7 @@ const park = await page.evaluate(async () => {
   out.tokens = ['slide', 'bucket', 'dive', 'wave', 'duck'].map((k) => P.tokensFor(k, 1)).join() + '/' + ['slide', 'bucket', 'dive', 'wave', 'duck'].map((k) => P.tokensFor(k, 5)).join();
   t.start('park'); await t.frames(0.2);
   const pk = g.pk;
-  out.machine1 = !!pk.machine;
+  out.machine1 = !!pk.machine; out.startTokens = pk.held; pk.held = 0;
   // Tokens: a click for each.
   const dive = pk.attractions[0]; dive.kind = 'dive';     // (one token since 8.4.4)
   t.played.length = 0; g._pkToken(dive); await new Promise((r) => setTimeout(r, 600));
@@ -150,7 +150,7 @@ const park = await page.evaluate(async () => {
   return out;
 });
 check(park.tokens === '1,1,1,1,1/1,1,1,1,1', `(8.4.4) one token for every attraction, in every park (${park.tokens})`);
-check(park.machine1, '(9.1.32) a token machine in the first park too');
+check(park.machine1 && park.startTokens === 5, `(9.1.32, 9.1.33) a token machine in the first park too, and five tokens to start with (${park.startTokens})`);
 check(park.clicks === 1 && park.held === 1 && park.completed === 1, `its click (${park.clicks}); held, and the attraction counted`);
 check(park.ten === 10, `every mistake costs ten seconds: ${park.ten}`);
 check(park.machinePlaced && park.beacon, 'the machine stands apart from the attractions, heard by its own sound');
