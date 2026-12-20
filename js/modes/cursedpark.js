@@ -249,24 +249,27 @@ export const WZ_LIVES = 3;
 export const WZ_START_SHOTS = 5;               // (8.4.24, Russell: five; 4 in 8.4.22, 10 until then)
 // (9.1.37, Russell: "for the extra lives, put them in the glass cases") A glass case smashed: this chance of an extra life in
 // it, as in The Abyss, one a round at most. (Until then, a round won: one in four. About as many as before.)
-export const WZ_LIFE = 1 / 20;
+// (9.1.40: one in ten, as there are half as many cases; one in twenty until then.)
+export const WZ_LIFE = 1 / 10;
 export const WZ_SPEED_MAX = 5.25;              // (as the rides at their fastest)
 export const WZ_DISTRACT_MIN = [6, 15];
 export const WZ_DISTRACT_SCALE = 0.8;          // (8.4.28, Russell: a few more rides, a quarter more often; 1.0 from 8.4.12, 0.75 in 8.4.9, 0.5 in 8.4.8)
 // (9.1.35, Russell, 20 December 2026: "I'm kind of not a fan of the wave break ... I'm kind of wishing the battle could
 // just keep going and going".) No break in Wizard: the last hit of a round, his scream, and he is back WZ_RETURN seconds
 // later, stronger. A ride hunting you goes on hunting, and he waits for you to destroy it, but no longer than
-// WZ_RIDE_WAIT. A glass case always stands somewhere, the next WZ_CART_NEXT seconds after one is smashed. (A break of thirty
+// WZ_RIDE_WAIT. Glass cases, one at a time, the next WZ_CART_NEXT seconds after one is smashed. (A break of thirty
 // seconds, its pistol off, from 8.4.9 to 9.1.34.) And Battle's dark drones play softly behind it, a new one every round.
 export const WZ_RETURN = 3.0;
 export const WZ_RIDE_WAIT = 15.0;
-export const WZ_CART_NEXT = 3.0;
+// (9.1.40, Russell: "it's better to focus on battling the wizard than trying to smash all the cases because there's a lot of
+// different sounds going on at once": thirty seconds, the first one too; three until then. Out of shots, one comes at once.)
+export const WZ_CART_NEXT = 30.0;
 // (9.1.35, Russell, the same day: "instead of collecting ammo cartridges, you should smash the cases") In Wizard the shots
-// are in glass cases: one always hums a few steps away, a bell rings once you are beside it and facing it, and the attack
+// are in glass cases: one at a time hums a few steps away, a bell rings once you are beside it and facing it, and the attack
 // then smashes it, using no shot, for WZ_CASE_SHOTS shots. One in four is a magic case, with a shimmering hum of its own:
 // smashed, it also blasts a wave of magic outward, which shatters his spell with no bolt, destroys any ride hunting you
 // and hits him WZ_WAVE_HITS times, wherever he is.
-export const WZ_CASE_SHOTS = 5;
+export const WZ_CASE_SHOTS = 10;         // (9.1.40: five until then, with half as many cases now)
 export const WZ_MAGIC_CHANCE = 1 / 3;       // after an ordinary one; never two running, so one in four in all
 export const WZ_WAVE_HITS = 5;
 export const WZ_MAGIC_HUM = 'evt_energy_hum';
@@ -1379,7 +1382,7 @@ const mixin = {
     // In a break, the next of its cartridges once the last is taken.
     if (cp.brk && !cp.carts.length && cp.brk.cartsLeft > 0) { cp.brk.cartsLeft -= 1; this._cpPlaceCart(CP_CART_NEAR); }
     // (9.1.35, Russell) Wizard, all through the battle: one cartridge always lies there, the next a moment after it.
-    if (this._wzMode() && !cp.carts.length && !cp.under && (cp.shots <= 0 || cp.clock >= (cp.cartAt || 0))) {
+    if (this._wzMode() && !cp.carts.length && !cp.under && (cp.shots <= 0 || cp.clock >= (cp.cartAt ?? WZ_CART_NEXT))) {
       this._cpPlaceCart(cp.shots <= 0 ? CP_EMPTY_CART : CP_WZ_CART_NEAR, cp.fight && cp.fight.cast ? [cp.fight.cast.target] : []);
       return;
     }
