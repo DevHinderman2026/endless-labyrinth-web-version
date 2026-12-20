@@ -27,7 +27,7 @@ check(S.BOARD_RESETS.cursed >= Date.UTC(2026, 11, 19, 17, 0, 0) && S.BOARD_RESET
 
 // ---------------------------------------------------------------- Spell Dodge: nothing left of it
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
-const left = [...walk('js'), ...fs.readdirSync('.').filter((f) => /\.(html|md)$/.test(f) && f !== 'history.html')]
+const left = [...walk('js'), ...fs.readdirSync('.').filter((f) => /\.(html|md)$/.test(f) && !/^history(-full)?\.html$/.test(f))]
   .filter((f) => /\.(js|json|html|md)$/.test(f) && /spell.?dodge/i.test(fs.readFileSync(f, 'utf8')));
 check(left.length === 0, `no page and no part of the game names Spell Dodge, but the Update History (${left.join(', ') || 'none'})`);
 const man = JSON.parse(fs.readFileSync('packs/manifest.json', 'utf8'));

@@ -53,7 +53,7 @@ check(!(await page.locator('#computer-note').isVisible()), 'a Linux computer is 
 // Web 1.1.0: every page's site links and footer are built by script from one
 // list, and every link they carry leads to a page that exists (an http.server
 // answers 404 for a missing one).
-const SITE_PAGES = ['index.html', 'about.html', 'credits.html', 'history.html', 'story.html', 'events.html', 'stats.html', 'backups.html', 'accessibility.html', 'terms.html', 'privacy.html', 'accessibility-statement.html', 'help.html'];
+const SITE_PAGES = ['index.html', 'about.html', 'credits.html', 'history.html', 'history-full.html', 'story.html', 'events.html', 'stats.html', 'backups.html', 'accessibility.html', 'terms.html', 'privacy.html', 'accessibility-statement.html', 'help.html'];
 for (const pg of SITE_PAGES) {
   await page.goto(base + '/' + pg);
   check(await page.locator('nav.site a[href="history.html"]').count() === 1, `${pg} links to the Update History`);
@@ -63,6 +63,7 @@ for (const pg of SITE_PAGES) {
   // Web 1.1.1: the footer has no heading over its links; its headings are Contact and Share this site.
   const footHeads = await page.locator('footer.site h2').allTextContents();
   check(footHeads.join('|') === 'Contact|Share this site', `${pg}: the footer's headings are Contact and Share this site only: ${footHeads.join(', ')}`);
+  if (pg === 'history-full.html') continue;     // (9.1.39: reached from the Update History, not from the site links)
   const current = await page.locator('nav.site a[aria-current="page"], footer.site nav a[aria-current="page"]').first().getAttribute('href');
   check(current === pg, `${pg} marks itself as the current page: ${current}`);
 }
@@ -126,7 +127,7 @@ await page.waitForFunction(() => document.querySelector('#faq button.topic-toggl
   check(qs.length === 16 && /difference between the website version and the Windows version/.test(qs[0]), `the old questions page opens Help at the sixteen questions (5.0.0: six about turning; 6.0.0: the game's voice; 6.3.7: the static), the versions question first: ${qs.length}`);
   check(await page.locator('footer.site nav a[href="faq.html"]').count() === 0, 'the footer no longer links to the old questions page');
 }
-await page.goto(base + '/history.html');
+await page.goto(base + '/history-full.html');     // (9.1.39: every version; history.html is the summary)
 { // (8.5.17: the list below ends at 8.4.50 and had to be given every release; the versions since stand before it, the newest being version.json's)
   const heads = (await page.locator('main h2').allTextContents()).join(' | ');
   const newest = (await (await fetch(base + '/version.json')).json()).version;

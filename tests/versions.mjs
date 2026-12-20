@@ -27,6 +27,19 @@ check(/^\d+\.\d+\.\d+$/.test(version), `version.json holds a version: ${version}
 const history = readFileSync(join(root, 'history.html'), 'utf8');
 const newest = (history.match(/<h2>([^<]*)<\/h2>/) || [])[1] || '';
 check(newest.startsWith(version + ' ('), `the newest Update History entry is that version: ${newest}`);
+// (9.1.39) The full page holds every version, the short one the five newest word for word and a section for every group.
+const fullHistory = readFileSync(join(root, 'history-full.html'), 'utf8');
+const { shortHistory } = await import('../tools/short-history.mjs');
+check(((fullHistory.match(/<h2>([^<]*)<\/h2>/) || [])[1] || '') === newest, 'the Full Update History begins with the same version');
+check(shortHistory(history, fullHistory) === history, 'the five newest versions on the Update History are the full page\'s, word for word (run node tools/stamp-version.mjs)');
+{
+  const groups = [...new Set([...fullHistory.matchAll(/<h2>(\d+)\.(\d+)\.\d+/g)].map((m) => Number(m[1]) * 100 + Number(m[2])))];
+  const sections = [...history.matchAll(/<h2>Versions? ([\d.]+)(?: (?:to|and) ([\d.]+))?: the main changes/g)].map((m) => [m[1], m[2] || m[1]].map((v) => Number(v.split('.')[0]) * 100 + Number(v.split('.')[1])));
+  const without = groups.filter((g) => !sections.some(([a, b]) => g >= a && g <= b));
+  check(sections.length > 10 && !without.length, 'every group of versions has its section on the Update History: ' + (without.join(', ') || `${groups.length} groups, ${sections.length} sections`));
+  const words = history.slice(history.indexOf('<main'), history.indexOf('</main>')).replace(/<[^>]*>/g, ' ').split(/\s+/).length;
+  check(words < 3000, `the Update History stays short: ${words} words`);
+}
 const list = modules(join(root, 'js'));
 const pages = readdirSync(root).filter((n) => n.endsWith('.html')).sort();
 const unstamped = pages.filter((n) => { const html = readFileSync(join(root, n), 'utf8'); return stamp(html, version, list) !== html; });

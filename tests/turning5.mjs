@@ -288,7 +288,7 @@ check(!rest.drive.turns && rest.drive.facing === 0 && !rest.drive.hold, 'Driving
   check(faq.every(Boolean), 'the frequently asked questions have six questions about turning: ' + faq.join(' | '));
   // No page of the site says the Windows version is frozen.
   let frozen = [];
-  for (const pg of ['index.html', 'about.html', 'help.html', 'history.html', 'story.html', 'accessibility.html', 'accessibility-statement.html', 'terms.html', 'privacy.html', 'play.html']) {
+  for (const pg of ['index.html', 'about.html', 'help.html', 'history.html', 'history-full.html', 'story.html', 'accessibility.html', 'accessibility-statement.html', 'terms.html', 'privacy.html', 'play.html']) {
     await page.goto(base + '/' + pg);
     const t = await page.evaluate(() => document.body.textContent);
     if (/\bfr(eeze|ozen|eezing)\b[^.]*Windows|Windows[^.]*\bfr(eeze|ozen|eezing)\b/i.test(t)) frozen.push(pg);

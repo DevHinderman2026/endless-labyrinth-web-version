@@ -13,6 +13,7 @@
 
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { writeShortHistory } from './short-history.mjs';
 
 const root = process.cwd();
 const version = JSON.parse(readFileSync(join(root, 'version.json'), 'utf8')).version;
@@ -64,6 +65,7 @@ export function stamp(html, version, list) {
 }
 
 if (process.argv[1] && process.argv[1].endsWith('stamp-version.mjs')) {   // run, not imported
+  writeShortHistory(root);      // (9.1.39: the newest versions in history.html, from history-full.html)
   const list = modules(join(root, 'js'));
   let changed = 0;
   for (const name of readdirSync(root).filter((n) => n.endsWith('.html')).sort()) {
