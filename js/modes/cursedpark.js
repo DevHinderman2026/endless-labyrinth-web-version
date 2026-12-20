@@ -252,6 +252,9 @@ export const WZ_START_SHOTS = 5;               // (8.4.24, Russell: five; 4 in 8
 // (9.1.40: one in ten, as there are half as many cases; one in twenty until then.)
 // (9.1.41, Russell: "the chances are too few at this point": one in four; one in ten in 9.1.40.)
 export const WZ_LIFE = 1 / 4;
+// (9.1.42, Russell: "in my last two runs, I never got one extra life") And never more than four cases running without one:
+// the fifth always holds it.
+export const WZ_LIFE_BY = 5;
 export const WZ_SPEED_MAX = 5.25;              // (as the rides at their fastest)
 export const WZ_DISTRACT_MIN = [6, 15];
 export const WZ_DISTRACT_SCALE = 0.8;          // (8.4.28, Russell: a few more rides, a quarter more often; 1.0 from 8.4.12, 0.75 in 8.4.9, 0.5 in 8.4.8)
@@ -1849,7 +1852,8 @@ const mixin = {
     this._cpGainShots(c.shots);
     const lvl = cp.lvl;     // (the round it was smashed in)
     if (c.magic) this._wzWave();
-    if (!lvl.lifeGiven && rand() < WZ_LIFE) { lvl.lifeGiven = true; this._cpExtraLife(); if (cp.speaker && !cp.speaker.started) cp.speaker.delay = 2.4; }     // (9.1.37)
+    cp.noLife = (cp.noLife || 0) + 1;
+    if (!lvl.lifeGiven && (rand() < WZ_LIFE || cp.noLife >= WZ_LIFE_BY)) { lvl.lifeGiven = true; cp.noLife = 0; this._cpExtraLife(); if (cp.speaker && !cp.speaker.started) cp.speaker.delay = 2.4; }     // (9.1.37)
   },
 
   // The wave of magic (9.1.35, Russell): outward from where you stand.
