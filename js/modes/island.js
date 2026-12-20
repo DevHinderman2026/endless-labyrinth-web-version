@@ -160,17 +160,15 @@ const BATTLE_AMMO_CLEARANCE = 14.0;
 // (8.1.5, Russell, 26 November 2026: Chaos gave too much time; he got the clock up to eight
 // minutes.) Chaos credits are worth 20, 30 or 40 seconds (were 40, 50 or 60); each keeps
 // the beacon its place in the scale had (the lowest for 20, the highest for 40).
-const CHAOS_CREDIT_VALUES = [10, 15, 20];   // (8.4.32, Russell: Chaos still gave too much time; every Chaos time reward halved; were 20, 30, 40)
-const CHAOS_CREDIT_BEACON = { 10: 'credit_beacon_40', 15: 'credit_beacon_50', 20: 'credit_beacon_60' };
+// (9.1.32: what they are worth, their beacons and how often there is one: chaos-credits.js.)
 const CHAOS_CREDIT_FLOOR = 0.15;
-const CHAOS_CREDIT_ISLAND = 0.5;
-const CHAOS_CREDIT_SEABED = 0.33;
 
 const FPS = 30;
 const RATE = 44100;
 const ISLAND = 'island';
 
 import { apartFrom } from '../ammo-spacing.js';
+import { CHAOS_CREDIT_BEACON, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
 import { aliasRecording } from './events/sounds.js';
 
 // ------------------------------------------------------------------ helpers
@@ -659,7 +657,7 @@ const mixin = {
     if (!this.islandCreditRolled) {
       // Once an island: diving and coming back never deals a second one.
       this.islandCreditRolled = true;
-      this._islandMaybeCredit(CHAOS_CREDIT_ISLAND, 12.0, 38.0, ISLAND_ARENA,
+      this._islandMaybeCredit(this.chaosMode && this._chaosCreditHere() ? 1.0 : 0.0, 12.0, 38.0, ISLAND_ARENA,
         [[0.0, 0.0], ...this.islandItems.map((it) => it.pos)]);
     }
   },
@@ -938,7 +936,7 @@ const mixin = {
     if (this.chaosMode) {
       if (this.islandSeabedCredit === null || this.islandSeabedCredit === undefined) {
         // Decided at the first dive: a value, or 0 for none.
-        this.islandSeabedCredit = rand() < CHAOS_CREDIT_SEABED ? choice(CHAOS_CREDIT_VALUES) : 0;
+        this.islandSeabedCredit = this._chaosCreditHere() ? pickChaosCredit(rand()) : 0;
       }
       if (this.islandSeabedCredit) {
         // Still there until it is collected, at a new spot each dive.
@@ -968,7 +966,7 @@ const mixin = {
   _islandMaybeCredit(chance, lo, hi, limit, avoid, value = null, seabed = false) {
     // Chaos only: perhaps lay a chaos time credit here, on the island or the seabed.
     if (!this.chaosMode || rand() >= chance) return;
-    value = value || choice(CHAOS_CREDIT_VALUES);
+    value = value || pickChaosCredit(rand());
     const far = (limit === ISLAND_ARENA && (this.islandGuardianHp || 0) > 0) ? [[...this.islandGuardianPost]] : [];
     // On an island, a step inside the shore, for the same reason as the treasure.
     const pos = this._islandPlace(lo, hi, limit === ISLAND_ARENA ? limit - 3.0 : limit, avoid, far);
@@ -1293,6 +1291,7 @@ const mixin = {
       if (hit.channel) hit.channel.stop();
       this.obstacles.splice(this.obstacles.indexOf(hit), 1);
       this.islandPoints += ISLAND_POINTS_GUARDIAN;
+      if (this.chaosMode) this._chaosKillTime('guardian');     // (9.1.32, Russell) thirty seconds on the chaos clock; nothing until then
       this._later(d * 0.015, 'guardian_down', [hit.x, hit.y]);
       return;
     }
