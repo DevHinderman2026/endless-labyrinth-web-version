@@ -151,7 +151,7 @@ const lines = await page.evaluate(async () => {
   const all = Object.values(WIZARD_DUEL_LINES).flat();
   return { n: ids.length, missing: ids.filter((id) => !lib.has('vc_' + id)), park: all.filter((l) => /park|ride|curse/i.test(l)) };
 });
-check(lines.n === 20 && /* (9.1.27: as before 9.1.18, Spell Dodge's eleven gone) */ lines.missing.length === 0 && lines.park.length === 0, `his ${lines.n} lines in Wizard and Ultimate's final round are recordings, none about the park: ${lines.missing.join(', ') || 'none missing'} ${lines.park.join(' | ')}`);
+check(lines.n === 20 && /* (9.1.27: as before 9.1.18, Spell Dodge's eleven gone) */ lines.missing.length === 0 && lines.park.length === 0, `his ${lines.n} lines in Wizard and World Survival's final round are recordings, none about the park: ${lines.missing.join(', ') || 'none missing'} ${lines.park.join(' | ')}`);
 
 // ------------------------------------------------------------------ Chaos
 const chaos = await page.evaluate(async () => {
@@ -160,7 +160,7 @@ const chaos = await page.evaluate(async () => {
   const pick = () => { g.chaosNext = 'wizard'; g._chaosClearEverything(); g._setupChaosLevel(); g.frame(1 / 30); };
   pick();
   const cp = g.cp;
-  out.stage = g.state === 'wizard' && cp.chaos && cp.wz && !!cp.fight && cp.fight.need === 3 && cp.fight.speed === 3 && cp.shots === 5;
+  out.stage = g.state === 'wizard' && cp.chaos && cp.wz && !!cp.fight && cp.fight.need === 3 && cp.fight.speed === 3 && cp.shots === 20;
   for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 10)); }
   const f = cp.fight; out.noDistract = f.distractIn > 1e6;
   const hp = g.towerHp; cp.grace = 0; g._cpHurt(null); out.hurt = g.towerHp === hp - 25;
@@ -176,7 +176,7 @@ const chaos = await page.evaluate(async () => {
   out.second = g.cp.fight && g.cp.fight.need === 4;
   return out;
 });
-check(chaos.stage && chaos.noDistract, 'a Chaos stage: one round, three hits the first time, five lightning shots, no distractions');
+check(chaos.stage && chaos.noDistract, 'a Chaos stage: one round, three hits the first time, the run\'s own twenty shots (9.1.32), no distractions');
 check(chaos.hurt, 'his bolt costs 25 health');
 check(chaos.time, '(9.1.32) every hit on him gives ten seconds');
 check(chaos.down && chaos.exit, 'when he falls, the exit opens');

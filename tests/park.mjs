@@ -208,7 +208,7 @@ check(slide.riding && slide.pauseBlocked, 'walking up to it starts the ride, and
 check(slide.still && slide.rideTime > 5.4 && slide.rideTime < 6.0, `straight down: the climb and the ride take ${slide.rideTime} seconds, and nothing you do moves you`);
 check(slide.played.includes('stairs_climb') && slide.played.includes('ut_slide') && slide.played.includes('evt_water_splash') && slide.played.includes('wp_token') && !slide.played.includes('boundary'),
   'the climb, the rush, the splash, the token: ' + slide.played.join(', '));
-check(Math.abs(slide.lost) < 0.2, `the ride costs only its own time: ${slide.lost}`);
+check(Math.abs(slide.lost + 10) < 0.2, `the ride costs only its own time, and its token gives ten seconds (9.1.32): ${slide.lost}`);
 check(slide.done && slide.won === 1 && !slide.exit, 'the token is won at the splash, and with the park\'s only token there is no gate (7.2.17)');
 check(!slide.said.includes('The exit is open.') && slide.bells === 0, 'no bell and nothing said about an exit (7.2.17): ' + slide.said.join(' | '));
 
@@ -523,7 +523,7 @@ check(chaos.added === 45, `(9.1.32) each of the three tokens is 15 seconds on th
 check(chaos.exit && chaos.won && chaos.waits, 'every token won: the exit, and the chaos clock waits');
 check(chaos.bell && chaos.quiet, 'the bell is the sign the exit is open, and nothing is said (7.2.17)');
 check(chaos.ambAtExit, 'the park\'s air plays on when the exit opens');
-check(chaos.next !== 'park' && chaos.points === 10 && chaos.ambFades, `through the exit: the next level, ten points, the park's air fading under it (now ${chaos.next})`);
+check(chaos.next !== 'park' && chaos.points === 20 && chaos.ambFades, `through the exit: the next level, twenty points, the park's air fading under it (now ${chaos.next})`);
 check(chaos.count2 === 4 && chaos.count3 === 6, `the next water park has one more attraction, at most six: ${chaos.count2}, ${chaos.count3}`);
 
 check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

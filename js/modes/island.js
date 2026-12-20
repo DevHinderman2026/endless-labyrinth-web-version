@@ -1430,7 +1430,7 @@ const HELP_DEMOS = [
     { title: 'Island Clear', sound: 'wave_start', desc: 'Every enemy on the island is down. The same war horn battle mode blows when a wave begins.' },
     { title: 'Guardian Hit', sound: 'guardian_hit', desc: 'A hit that landed but did not bring it down.' },
     { title: 'Footstep on Sand', sound: 'step_sand_1', desc: 'A step on an island.' },
-    { title: 'Swimming Stroke', sound: 'ut_dive_stroke_1', desc: 'A step along the seabed is a swimming stroke under water, the same as on Ultimate Mode\'s seabed.' },
+    { title: 'Swimming Stroke', sound: 'ut_dive_stroke_1', desc: 'A step along the seabed is a swimming stroke under water, the same as on World Survival Mode\'s seabed.' },
     { title: 'Bubbles', sound: 'bubbles', desc: 'Heard now and then while you are underwater.' },
     { title: 'Drowning', sound: 'drown', desc: 'Your air ran out. The run is over.' },
   ]],

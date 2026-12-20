@@ -78,7 +78,7 @@ export const EDGE_LIFT_DING = 1.6;
 // closing, the climb, the doors opening), kept between these; 8 when the recording is missing.
 export const EDGE_RIDE = [4.0, 16.0];
 export const EDGE_RIDE_TIME = 8.0;
-export const EDGE_RIDE_LEVEL = 0.7;              // as Ultimate's own island elevator (RIDE_LEVEL)
+export const EDGE_RIDE_LEVEL = 0.7;              // as World Survival's own island elevator (RIDE_LEVEL)
 export const EDGE_DOORS_SHUT = 0.34;             // the ride's stages, as fractions of it (island.js)
 export const EDGE_DOORS_OPEN = 0.67;
 export const EDGE_CHIME_LEAD = 0.5;              // the arrival chime, this long before the doors open

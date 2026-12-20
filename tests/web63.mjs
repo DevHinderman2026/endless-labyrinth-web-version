@@ -125,7 +125,7 @@ check(time.chests.length > 0 && time.chests.every((d) => d >= 15), `a chest's po
 check(time.safe === 0, `in a safe zone nothing scores, and nothing goes on the clock: ${time.safe}`);
 check(time.compass === 0, `nor while the compass holds the world frozen: ${time.compass}`);
 check(time.compassMoving === 10, `but with the world moving again and the compass guiding, a chaser shot down puts its 10 seconds on (8.4.32): ${time.compassMoving}`);
-check(time.ultimate === true, 'Ultimate Mode itself has no chaos clock to add to');
+check(time.ultimate === true, 'World Survival Mode itself has no chaos clock to add to');
 
 // ------------------------------------------------------------------ 2. Footsteps in the open air
 const steps = await page.evaluate(async () => {

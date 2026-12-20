@@ -157,13 +157,13 @@ const bat = await page.evaluate(async () => {
   L.stop();
   return out;
 });
-check(bat.crowd && bat.crowd.name === 'event_amb_file_evt_amb_stadium_crowd' && bat.crowd.busy && bat.crowd.loop && Math.abs(bat.crowd.l - 0.44 * 0.8 * Math.SQRT1_2) < 1e-6, 'Battle Mode: the stadium crowd plays under the drums, at Ultimate\'s level against the drone, 20 percent quieter since 8.2.0 (two copies, each 0.44 x 0.8/sqrt 2): ' + JSON.stringify(bat.crowd));
+check(bat.crowd && bat.crowd.name === 'event_amb_file_evt_amb_stadium_crowd' && bat.crowd.busy && bat.crowd.loop && Math.abs(bat.crowd.l - 0.44 * 0.8 * Math.SQRT1_2) < 1e-6, 'Battle Mode: the stadium crowd plays under the drums, at World Survival\'s level against the drone, 20 percent quieter since 8.2.0 (two copies, each 0.44 x 0.8/sqrt 2): ' + JSON.stringify(bat.crowd));
 check(bat.twin && bat.twin.name === bat.crowd.name && bat.twin.busy && Math.abs(bat.twin.l - bat.crowd.l) < 1e-9 && bat.twin.followed && Math.abs(bat.twin.apart - 0.5) < 0.02,
   '6.1.0: its second copy plays half a loop apart, so the recording\'s quiet stretch is always filled: ' + JSON.stringify(bat.twin));
-check(bat.crowd && bat.crowd.followed && bat.crowd.sendSet && Math.abs(bat.crowd.send - 0.15) < 1e-6 && bat.crowd.wet && bat.room === 'battle', 'the crowd goes with the drums and rings lightly in the arena\'s echo, as an Ultimate background does: ' + JSON.stringify(bat.crowd));
+check(bat.crowd && bat.crowd.followed && bat.crowd.sendSet && Math.abs(bat.crowd.send - 0.15) < 1e-6 && bat.crowd.wet && bat.room === 'battle', 'the crowd goes with the drums and rings lightly in the arena\'s echo, as a World Survival background does: ' + JSON.stringify(bat.crowd));
 check(bat.drums && bat.drums.ch === 2 && bat.crowd.ch === 2, 'the drums and the crowd, not placed, keep both their channels: ' + JSON.stringify([bat.drums, bat.crowd && bat.crowd.ch]));
 check(bat.swap.same && bat.swap.busy && bat.swap.onNew && bat.swap.offOld && bat.swap.oldFading && bat.swap.newBeat, 'when the drums change the same crowd carries on with the new drums: ' + JSON.stringify(bat.swap));
-check(bat.killed && bat.roar && Math.abs(bat.roar.volume - 0.48 * 0.8) < 1e-6 && Math.abs(bat.roar.send - (/_[12]$/.test(bat.roar.name) ? 0.5 : 0.8)) < 1e-6 && bat.roar.wet && /^battle/.test(bat.roar.conv || ''), 'shooting an enemy down: the crowd roars after the bang, a little quieter than Ultimate\'s (0.48, and 20 percent quieter again since 8.2.0), in the arena\'s echo (0.8, or 0.5 for the live-recorded roars): ' + JSON.stringify(bat.roar));
+check(bat.killed && bat.roar && Math.abs(bat.roar.volume - 0.48 * 0.8) < 1e-6 && Math.abs(bat.roar.send - (/_[12]$/.test(bat.roar.name) ? 0.5 : 0.8)) < 1e-6 && bat.roar.wet && /^battle/.test(bat.roar.conv || ''), 'shooting an enemy down: the crowd roars after the bang, a little quieter than World Survival\'s (0.48, and 20 percent quieter again since 8.2.0), in the arena\'s echo (0.8, or 0.5 for the live-recorded roars): ' + JSON.stringify(bat.roar));
 check(bat.announcer === 0, 'no announcer: nothing is spoken for a kill');
 check(!bat.repeats, 'the crowd never roars the same recording twice running');
 check(bat.enemy.ch === 1 && bat.enemy.panner, `an enemy heard from its place plays one channel (its recording has ${bat.enemy.orig}): ` + JSON.stringify(bat.enemy));
@@ -368,7 +368,7 @@ const ult = await page.evaluate(async () => {
   u.safe = 999;
   return out;
 });
-check(String(ult.WORLD_SECONDS) === '180,300' && ult.lens.min >= 180 && ult.lens.max <= 300 && ult.lens.under150 > 0 && ult.lens.over270 > 0, 'Ultimate: a world lasts a random three to five minutes (9.0.4; two to four from 9.0.0; one to two from 8.4.39): ' + JSON.stringify(ult.lens));
+check(String(ult.WORLD_SECONDS) === '180,300' && ult.lens.min >= 180 && ult.lens.max <= 300 && ult.lens.under150 > 0 && ult.lens.over270 > 0, 'World Survival: a world lasts a random three to five minutes (9.0.4; two to four from 9.0.0; one to two from 8.4.39): ' + JSON.stringify(ult.lens));
 check(ult.beeps === 5 && ult.regenerated, `the five countdown beeps before a new world: ${ult.beeps}`);
 check(ult.air && ult.air.placed === 1 && (ult.air.orig === 1 || ult.air.wide === 2), 'an area\'s air: the placed copy is one channel, the wide copy inside keeps both: ' + JSON.stringify(ult.air));
 check(ult.placedCount > 0 && ult.placedStereo.length === 0, `every placed sound in the world plays one channel (${ult.placedCount} placed): ` + JSON.stringify(ult.placedStereo));

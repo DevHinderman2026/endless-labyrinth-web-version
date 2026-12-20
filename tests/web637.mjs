@@ -71,7 +71,7 @@ check(out.state === 'ultimate' && out.chaos, 'a chaos world stage to test with: 
 // area's attraction now, paying ten seconds once a world: tests/web900.mjs. A ride on a slide that is no park's adds nothing.)
 check(JSON.stringify(out.rides) === JSON.stringify([0, 0, 0, 0, 0, 0]), `(9.0.0) a slide ride adds no Chaos time of its own any more (15, 12.5, 10, 7.5, 5, 5 from 8.4.32): ${JSON.stringify(out.rides)}`);
 check(out.newWorld === 0, `(9.0.0) nor in a new world: ${out.newWorld}`);
-check(out.ultimate === 0, `Ultimate Mode itself gets no time from a ride: ${out.ultimate}`);
+check(out.ultimate === 0, `World Survival Mode itself gets no time from a ride: ${out.ultimate}`);
 check(errors.length === 0, 'no errors in the page: ' + errors.slice(0, 3).join(' | '));
 await browser.close();
 console.log(failures ? `${failures} FAILED` : 'ALL PASSED');

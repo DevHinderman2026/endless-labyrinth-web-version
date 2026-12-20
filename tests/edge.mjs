@@ -457,7 +457,7 @@ const chaos2 = await page.evaluate(async () => {
   return { east, st, pts0: pts, pts1, ed0: !!ed0, gained, said, gainedAfterFall, saidAfterFall };
 });
 check(chaos2.east, 'in chaos the crossing lies ahead of the way you face (east, here)');
-check(chaos2.st !== 'edge' && chaos2.pts1 === chaos2.pts0 + 10, `reaching the buzzer in chaos goes on to the next level, for ten points (${chaos2.st})`);
+check(chaos2.st !== 'edge' && chaos2.pts1 === chaos2.pts0 + 20, `reaching the buzzer in chaos goes on to the next level, for twenty points (${chaos2.st})`);
 check(chaos2.gained === 30 && chaos2.said.includes('30 more seconds.'), `(9.1.32) with no fall, the buzzer puts thirty seconds on the chaos clock, and says so: ${chaos2.gained} ${chaos2.said.join(' | ')}`);
 check(chaos2.gainedAfterFall === 60 && chaos2.saidAfterFall.includes('60 more seconds.'), `(9.1.32) after a fall in that crossing, sixty: ${chaos2.gainedAfterFall} ${chaos2.saidAfterFall.join(' | ')}`);
 

@@ -79,7 +79,7 @@ check(said.some((t) => /Press Y for yes/.test(t)), 'quitting asks for Y or N');
 said.length = 0;
 await page.evaluate(() => { const g = window.__el.game; g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); });
 await page.waitForTimeout(300);
-check(said.filter((t) => /New in version/.test(t)).length === 0, 'the first run of Ultimate Mode says no notice: ' + said.join(' | ').slice(0, 120));
+check(said.filter((t) => /New in version/.test(t)).length === 0, 'the first run of World Survival Mode says no notice: ' + said.join(' | ').slice(0, 120));
 // (8.2.23, Russell, 29 November 2026: "when choosing a mode on the computer for some reason it says
 // swipe up and down to choose press enter to start ... on computers it's supposed to say up and
 // down arrow".) The menus inside Battle, Driving and The Abyss.

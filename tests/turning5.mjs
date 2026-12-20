@@ -252,7 +252,7 @@ check(rest.chest.sounds.length === 0 && rest.chest.loop && rest.chest.beacon ===
 check(rest.chest.dive === null || (rest.chest.dive.place === 'seabed' && rest.chest.dive.burst === 1 && rest.chest.dive.later === 2 && rest.chest.dive.moved === 15),
   'each step along the seabed is a swimming stroke, and steps taken at once share one: ' + JSON.stringify(rest.chest.dive));
 check(rest.chest.ok && rest.chest.seen === 'health,items,points,shots,time' && !/chest/i.test(rest.chest.words) && rest.chest.cells === 24 && rest.chest.time === 90 && rest.chest.caseTime === 60,
-  `Ultimate Mode: a treasure chest gives two or three things at once (and rarely 90 seconds), the voice says only what they are, the seabed is 25 squares across, and a glass case's time is 60 seconds: "${rest.chest.words}"`);
+  `World Survival Mode: a treasure chest gives two or three things at once (and rarely 90 seconds), the voice says only what they are, the seabed is 25 squares across, and a glass case's time is 60 seconds: "${rest.chest.words}"`);
 check(rest.keep && rest.keep.ride === 90 && rest.keep.help === 90 && rest.keep.gap === 90 && rest.keep.road === 0, 'an elevator ride, the help and the gap between chaos levels keep the way you face; a road puts north ahead again: ' + JSON.stringify(rest.keep));
 check(!rest.drive.turns && rest.drive.facing === 0 && !rest.drive.hold, 'Driving does not turn: north stays ahead, and a slide is not a held turn there');
 

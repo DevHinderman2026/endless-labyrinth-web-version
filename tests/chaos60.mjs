@@ -198,12 +198,12 @@ const w1 = await page.evaluate(async () => {
   out.dead = { state: g.state, said: t.said[t.said.length - 1], spatial: a.spatial, loops: t.loops() };
   return out;
 });
-check(w1.state === 'ultimate' && w1.chaos && w1.spatial && w1.len >= 180 && w1.len <= 310 && w1.ammo === 5 && w1.items === 7, 'a world stage: a world of Ultimate Mode, as long as its own (9.1.32), begun with the run\'s shots and items: ' + JSON.stringify([Math.round(w1.len), w1.ammo, w1.items]));
+check(w1.state === 'ultimate' && w1.chaos && w1.spatial && w1.len >= 180 && w1.len <= 310 && w1.ammo === 5 && w1.items === 7, 'a world stage: a world from World Survival Mode, as long as its own (9.1.32), begun with the run\'s shots and items: ' + JSON.stringify([Math.round(w1.len), w1.ammo, w1.items]));
 check(w1.credits >= 1 && w1.credits <= 3 && w1.cases.length <= 3 && w1.cases.every((v) => [15, 25, 45].includes(v)), '(9.1.32) its credits lie in the world, and each glass case holds one: ' + JSON.stringify([w1.credits, w1.cases]));
-check(w1.consts[0] && w1.consts[1] && w1.enemies > 0, 'Ultimate\'s enemies and buses come along unchanged: ' + JSON.stringify([w1.enemies, w1.busAt]));
+check(w1.consts[0] && w1.consts[1] && w1.enemies > 0, 'World Survival\'s enemies and buses come along unchanged: ' + JSON.stringify([w1.enemies, w1.busAt]));
 check(w1.ticks > 0.9, 'the chaos clock runs in a world');
 check(w1.smash && w1.smash.added === w1.smash.value && w1.smash.said === `${w1.smash.value} more seconds.` && w1.smash.points === 0 && w1.smash.coin, 'a case gives its time to the chaos clock, never points: ' + JSON.stringify(w1.smash));
-check(w1.score.chaos === 10 && w1.score.mul === 1, 'everything else pays points as in Ultimate Mode, toward the chaos score');
+check(w1.score.chaos === 10 && w1.score.mul === 1, 'everything else pays points as in World Survival Mode, toward the chaos score');
 check(w1.slide === 0, '(9.0.0) a water slide is a water park area\'s attraction now, paying ten seconds once a world (tests/web900.mjs): a ride anywhere else adds nothing: ' + w1.slide);
 check(/^\d+ health\. \d+ shots\. \d+ items\. Clock \d+ seconds\. \d+ points total\. Facing [a-z-]+\.$/.test(w1.report), 'its report: ' + w1.report);
 check(w1.after.state === 'chaos_gap' && !w1.after.spatial && w1.after.ut === null && w1.after.face === 90 && w1.after.points === 0, 'when the world ends chaos goes straight on, facing as you did, with nothing paid for the end: ' + JSON.stringify(w1.after));

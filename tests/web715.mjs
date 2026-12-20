@@ -111,7 +111,7 @@ await startRun('ultimate', 5000);
 await page.keyboard.down('ArrowRight'); await page.waitForTimeout(1200); await page.keyboard.up('ArrowRight');
 pr = await pannerRates();
 lr = await listenerRates();
-check(pr.made > 0 && pr.bad === 0 && lr.every((r) => r === 'k-rate'), `Ultimate Mode: every panner made is k-rate (${pr.made} made, ${pr.bad} not), and the listener`);
+check(pr.made > 0 && pr.bad === 0 && lr.every((r) => r === 'k-rate'), `World Survival Mode: every panner made is k-rate (${pr.made} made, ${pr.bad} not), and the listener`);
 await toMenu();
 
 // ------------------------------------------------------------------ a fresh engine

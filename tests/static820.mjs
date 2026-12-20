@@ -65,7 +65,7 @@ check(near(lim.attack, 0.003, 1e-4) && near(lim.release, 0.25, 1e-4) && lim.thre
 // ------------------------------------------------------------------ the master level per mode
 let m = await master();
 check(near(m, MASTER), `the main menu at the usual level (${m.toFixed(3)})`);
-for (const [mode, loud] of [['battle', true], ['drive', true], ['standard', false], ['abyss', false], ['ultimate', true]]) {     // (9.0.8: Ultimate quieter too)
+for (const [mode, loud] of [['battle', true], ['drive', true], ['standard', false], ['abyss', false], ['ultimate', true]]) {     // (9.0.8: World Survival quieter too)
   const st = await start(mode);
   m = await master();
   const b = await bella();
@@ -92,7 +92,7 @@ check(near(m, MASTER), `back on the main menu, the usual level again (${m.toFixe
   await page.waitForTimeout(400);
   const fs = await page.evaluate(() => [window.__el.game.state, !!(window.__el.game.cp && window.__el.game.cp.ult)]);
   m = await master();
-  check(fs[0] === 'wizard' && fs[1] && near(m, LOUD), `(9.0.8) Ultimate's final round (${fs}) is quieter as Ultimate is: ${m.toFixed(3)}`);
+  check(fs[0] === 'wizard' && fs[1] && near(m, LOUD), `(9.0.8) World Survival's final round (${fs}) is quieter as World Survival is: ${m.toFixed(3)}`);
   await toMenu();
   await page.evaluate(() => { const g = window.__el.game; g.menuIndex = g._menuGoto('battle'); g.input('enter'); g.input('down'); g.input('down'); g.input('enter'); });
   await page.waitForTimeout(1500);

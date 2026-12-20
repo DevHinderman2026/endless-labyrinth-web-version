@@ -704,7 +704,7 @@ check(chaos.state === 'museum' && chaos.chaos && chaos.count === 3, 'Chaos has m
 check(chaos.time === 0, `a memory puts no time on the chaos clock (7.2.15): ${chaos.time}`);
 check(chaos.done === 60 && chaos.doneSaid, `(8.5.13, Russell) completing the museum puts sixty seconds on the chaos clock, and says so (fifteen from 8.4.32; thirty from 8.1.5): ${chaos.done}`);
 check(chaos.hp === 146, `(8.4.32) chaos health has no cap: 145 and a level's one make 146: ${chaos.hp}`);
-check(JSON.stringify(chaos.room) === JSON.stringify([null, null, 180, null]), `(8.4.32) a chaos world stage's health has no cap either, as Ultimate Mode's: ${JSON.stringify(chaos.room)}`);
+check(JSON.stringify(chaos.room) === JSON.stringify([null, null, 180, null]), `(8.4.32) a chaos world stage's health has no cap either, as World Survival Mode's: ${JSON.stringify(chaos.room)}`);
 check(chaos.door && chaos.clockWaits, 'every memory found: the door, and the chaos clock waits');
 check(chaos.next && chaos.points === 10, 'the door leads on to the next level, for ten points');
 check(chaos.out.state === 'museum' && chaos.out.hp === 70 && Math.abs(chaos.out.edge - 6) < 0.05 && chaos.out.away > 0.99 && chaos.out.side && chaos.out.safe,

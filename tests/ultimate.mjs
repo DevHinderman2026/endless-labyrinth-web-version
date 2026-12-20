@@ -34,8 +34,8 @@ const setup = await page.evaluate(async () => {
   const { HELP_RAW: HELP } = await import('./js/game.js');   // (8.3.0: the sections as the modes give them)
   const mod = await import('./js/modes/ultimate.js');
   const names = HELP.map(([n]) => n);
-  const section = HELP.find(([n]) => n === 'Ultimate Mode');
-  const demos = HELP.find(([n]) => n === 'Demos, Ultimate Mode');
+  const section = HELP.find(([n]) => n === 'World Survival Mode');
+  const demos = HELP.find(([n]) => n === 'Demos, World Survival Mode');
   const demoSounds = demos[1].map((i) => i.sound).filter(Boolean);
   // Before any run, from the main menu's Help, every demo must be there (the
   // made tones were once only made when a run began).
@@ -62,15 +62,15 @@ const setup = await page.evaluate(async () => {
   };
 });
 // Web 6.0.0: Find the Voice, then Ultimate Mode, then Chaos Mode, the last mode (6.2.0: The Abyss after Find the Voice).
-check(setup.menu[0] === 'Story Mode' && setup.menu.indexOf('Ultimate Mode') === setup.menu.indexOf('The Museum') + 1 && setup.menu.indexOf('Chaos Mode') === setup.menu.indexOf('Ultimate Mode') + 1, 'main menu: Story Mode first (7.5.0); Ultimate Mode between The Museum and Chaos: ' + setup.menu.join(', '));
-check(setup.names.indexOf('Story Mode') === setup.names.indexOf('General') + 1 && setup.names.indexOf('Ultimate Mode') === setup.names.indexOf('The Museum') + 1 && setup.names.indexOf('Chaos Mode') === setup.names.indexOf('Ultimate Mode') + 1
-  && setup.names.indexOf('Demos, Ultimate Mode') === setup.names.indexOf('Demos, The Museum') + 1 && setup.names.indexOf('Demos, Chaos Mode') === setup.names.indexOf('Demos, Ultimate Mode') + 1, 'help sections in order: ' + setup.names.join(' | '));
+check(setup.menu[0] === 'Story Mode' && setup.menu.indexOf('World Survival Mode') === setup.menu.indexOf('The Museum') + 1 && setup.menu.indexOf('Chaos Mode') === setup.menu.indexOf('World Survival Mode') + 1, 'main menu: Story Mode first (7.5.0); World Survival Mode between The Museum and Chaos: ' + setup.menu.join(', '));
+check(setup.names.indexOf('Story Mode') === setup.names.indexOf('General') + 1 && setup.names.indexOf('World Survival Mode') === setup.names.indexOf('The Museum') + 1 && setup.names.indexOf('Chaos Mode') === setup.names.indexOf('World Survival Mode') + 1
+  && setup.names.indexOf('Demos, World Survival Mode') === setup.names.indexOf('Demos, The Museum') + 1 && setup.names.indexOf('Demos, Chaos Mode') === setup.names.indexOf('Demos, World Survival Mode') + 1, 'help sections in order: ' + setup.names.join(' | '));
 check(setup.topics === 29 && setup.demos === 25, `help: ${setup.topics} topics, ${setup.demos} demos`);
 check(setup.silentBeforeRun.length === 0, 'every demo plays before any run' + (setup.silentBeforeRun.length ? ': silent ' + setup.silentBeforeRun.join(', ') : ''));
 check(setup.missingBeforeRun.length === 0, 'every demo sound exists before any run, for Help from the main menu' + (setup.missingBeforeRun.length ? ': missing ' + setup.missingBeforeRun.join(', ') : ''));
 check(setup.missing.length === 0, 'every demo sound exists' + (setup.missing.length ? ': missing ' + setup.missing.join(', ') : ''));
 check(setup.bgMissing.length === 0, 'every event background is in the packs' + (setup.bgMissing.length ? ': missing ' + setup.bgMissing.join(', ') : ''));
-check(setup.boards.includes('Ultimate Mode: No score yet'), 'high scores list the board: ' + setup.boards.join(' | '));
+check(setup.boards.includes('World Survival Mode: No score yet'), 'high scores list the board: ' + setup.boards.join(' | '));
 check(setup.stats.includes('ultimate'), 'stats keep an ultimate line');
 check(setup.state === 'ultimate' && setup.spatial && setup.hasWorld, 'a run starts in the 3D world (spatial on, world chain made)');
 
@@ -151,7 +151,7 @@ check(w0.pickups.filter((k) => k === 'credit').length >= 2 && w0.pickups.filter(
 check(w0.towerItems === w0.towers, 'one item lying in each tower area');
 check(w0.placed >= 1 && w0.loops >= 1 && w0.buses >= 1, `${w0.loops} loops, ${w0.placed} placed in 3D, ${w0.buses} area echo buses`);
 check(w0.echo && (w0.echo.skipped || (w0.echo.taps >= 1 && w0.echo.gain > 0.2 && w0.echo.wl > 0.02 && w0.echo.conv)), 'a placed sound sends into its area\'s echo: ' + JSON.stringify(w0.echo));
-check(w0.said === '' || !/Ultimate/.test(w0.said), 'dropped in silently (nothing said: "' + w0.said + '")');
+check(w0.said === '' || !/World Survival/.test(w0.said), 'dropped in silently (nothing said: "' + w0.said + '")');
 
 // --------------------------------------------------------------- walking, walls, the report
 const walk = await page.evaluate(async () => {
@@ -492,7 +492,7 @@ else {
   check(tower.leftTower && tower.after === 3, `the items you hold go with you when you leave the tower area (${tower.after} of 3 still held)`);
   check(/ 3 items\. (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?) left\. Facing north\.$/.test(tower.report), 'and the report says how many, wherever you are: ' + tower.report);
   check(tower.outside.ammo === 1 && tower.outside.items === 3 && tower.outside.played.includes('laser') && !tower.outside.played.includes('item_throw'), 'outside a tower area the attack is the laser, never a throw: ' + JSON.stringify(tower.outside));
-  check(/^Ultimate Mode\. World \d+\. (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?) left\. Health \d+\. \d+ points?\. 1 shot\. 3 items\. Facing north\.( Compass on\.)?$/.test(tower.line) && / 1 shot\. 1 item\. Facing north\./.test(tower.lineOne), 'the line on the screen says the items after the shots, then the way you face: ' + tower.line + ' / ' + tower.lineOne);
+  check(/^World Survival Mode\. World \d+\. (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?) left\. Health \d+\. \d+ points?\. 1 shot\. 3 items\. Facing north\.( Compass on\.)?$/.test(tower.line) && / 1 shot\. 1 item\. Facing north\./.test(tower.lineOne), 'the line on the screen says the items after the shots, then the way you face: ' + tower.line + ' / ' + tower.lineOne);
 }
 
 // --------------------------------------------------------------- regeneration

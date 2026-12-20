@@ -177,7 +177,7 @@ const sp = await page.evaluate(async (D) => {
   window.__c.restore();
   return out;
 }, D);
-sp.ahead.forEach((s, i) => check(centred(s), `Ultimate's world: beep ${i + 1} after turning to face it is in the middle from its first moment: ${show(s)}`));
+sp.ahead.forEach((s, i) => check(centred(s), `World Survival's world: beep ${i + 1} after turning to face it is in the middle from its first moment: ${show(s)}`));
 check(sp.made === 0, `and no panner was made for them (${sp.made})`);
 
 // ------------------------------------------------------------------ 3. a Standard labyrinth, and a Chaos labyrinth: turn to face the exit

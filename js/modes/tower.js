@@ -102,7 +102,7 @@ export const HEAD_START = [1.5, 0.2, 1.0];   // seconds before the rival races f
 // (/home/claude/sim, the game's own rival) that ends a careful player's climb about two floors
 // sooner, and leaves tower one as roomy as it was: a floor there takes 11 to 16 seconds.)
 export const TOWER_FLOOR_TIME = [40, 55, 5];
-export const ITEM_NEAR = [12.0, 30.0];       // a new item lies this far from you (Ultimate Mode's), and at least 12 from the rival
+export const ITEM_NEAR = [12.0, 30.0];       // a new item lies this far from you (World Survival Mode's), and at least 12 from the rival
 export const THROW_SPEED_START = 5.0;        // units a second in tower one: slower than a walk, so walking away works
 export const THROW_SPEED_GROWTH = 1.08;      // 8% faster every tower, no limit
 export const THROW_EVERY_START = 7.0;        // seconds between throws in tower one
@@ -483,7 +483,7 @@ const mixin = {
     // (In chaos the warning belongs to the run's one health bar, not to the floor.)
     if (!this.chaosMode) this.towerLowWarned = false;
 
-    const enemy = new TowerEnemy(this.playerPos, this._towerDifficulty(), randint(0, 9), this.arenaLimit, this.towerNumber, this.towerFloor);
+    const enemy = new TowerEnemy(this.playerPos, this._towerDifficulty(), randint(0, 9), this.arenaLimit, this._towerAt().n, this._towerAt().f);
     // Web 5.1.0: its speed and its throws are the rebalance's (see the top of the file).
     this._towerTune(enemy);
     enemy.channel = this._towerLoop('rival', enemy.soundName);
@@ -757,13 +757,13 @@ const mixin = {
   // ---------------------------------------------------------------- the 5.1.0 rebalance
   // The stage of the climb: towers done, plus the share of this one climbed.
   _towerStage() {
-    const h = Math.max(1, this.towerHeight || 1);
-    return Math.max(0, (this.towerNumber - 1) + (Math.max(1, this.towerFloor) - 1) / h);
+    const { n, h, f } = this._towerAt();     // (9.1.32: in Chaos by the time played)
+    return Math.max(0, (n - 1) + (Math.max(1, f) - 1) / Math.max(1, h || 1));
   },
 
   // (8.4.23) Seconds between the items the rival finds for itself: by tower, not by floor.
   _towerSupplyEvery() {
-    const n = Math.max(1, this.towerNumber || 1);
+    const n = Math.max(1, this._towerAt().n || 1);
     return Math.max(RIVAL_SUPPLY_EVERY[2], RIVAL_SUPPLY_EVERY[0] - RIVAL_SUPPLY_EVERY[1] * (n - 1));
   },
 
@@ -806,10 +806,18 @@ const mixin = {
   // Difficulty for the current floor. Each tower ends at exactly TOWER_GROWTH times
   // the difficulty the previous one ended at (10, 15, 22.5, 34, 51 ...), driven by
   // how far THROUGH the tower you are, whatever its height.
+  // (9.1.32, Russell) Where on the climb a floor counts as being, for its rival. In Chaos not by the run's own climb,
+  // which goes on for its bonus items, but by the time played, as every kind of level there (chaos.js _chaosStep): a
+  // floor for each step, five to a tower.
+  _towerAt() {
+    if (!this.chaosMode) return { n: this.towerNumber, h: Math.max(1, this.towerHeight), f: this.towerFloor };
+    const s = this._chaosStep() - 1;
+    return { n: 1 + Math.floor(s / 5), h: 5, f: 1 + (s % 5) };
+  },
+
   _towerDifficulty() {
-    const n = this.towerNumber;
-    const h = Math.max(1, this.towerHeight);
-    const progress = Math.min(1.0, this.towerFloor / h);
+    const { n, h, f } = this._towerAt();
+    const progress = Math.min(1.0, f / h);
     const prevEnd = n <= 1 ? 0 : 10 * (TOWER_GROWTH ** (n - 2));
     const thisEnd = 10 * (TOWER_GROWTH ** (n - 1));
     return Math.max(1, Math.trunc(pyRound(prevEnd + progress * (thisEnd - prevEnd))));

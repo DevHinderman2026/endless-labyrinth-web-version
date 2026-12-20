@@ -270,7 +270,7 @@ export const HELP_ORDER = [
   ['Story Mode', ['Story Mode']],
   ['Classic Modes', ['Standard Mode', 'Battle Mode', 'Toy Memory', 'Wizard', 'Driving Mode', 'Volcanic Caves', 'Tower Mode', 'Island Mode', 'Water Park']],
   ['Dark Modes', ['Find the Voice', 'The Abyss', 'The Edge', 'The Cursed Park', 'The Museum']],
-  ['Ultimate Mode', ['Ultimate Mode']],
+  ['World Survival Mode', ['World Survival Mode']],
   ['Chaos Mode', ['Chaos Mode']],
   ['Events', ['Events']],
 ];
@@ -347,7 +347,7 @@ export function gameHelp() {
 
 // The room a help section's demos ring in (the website's Help page uses it too).
 export function helpRoomFor(name) {
-  return (name.includes('Standard') || name.includes('Chaos') || name.includes('Ultimate')) ? 'lab'
+  return (name.includes('Standard') || name.includes('Chaos') || name.includes('World Survival')) ? 'lab'
     : name.includes('Tower') ? 'tower' : name.includes('Battle') ? 'battle' : null;
 }
 
@@ -2206,7 +2206,7 @@ export class Game {
   // mode says (north wherever nothing turns).
   _tickTurn(dt) {
     const a = this.audio;
-    if (a.spatial) return;                       // Ultimate Mode: its own
+    if (a.spatial) return;                       // World Survival Mode: its own
     const on = this._turnsNow();
     a.turns = on;
     if (!on) {
@@ -2354,8 +2354,8 @@ export class Game {
       enter: 'Double tap. Choose, like Enter.', help: 'Four taps. Help.', tap: 'One tap. It does nothing.',
       space: 'Two-finger tap. Fire, like Space.', pause: 'Three-finger tap. Pause and resume.',
       clock: 'T. The clock.', yes: 'Y. Yes.', no: 'N. No.',
-      hold: 'Held still for one second. In Ultimate Mode only, that turns the compass on or off.',
-      compass: 'C. The compass, in Ultimate Mode.',
+      hold: 'Held still for one second. In World Survival Mode only, that turns the compass on or off.',
+      compass: 'C. The compass, in World Survival Mode.',
       // (9.1.0) The sidestep, in events.
       side_left: 'Two-finger swipe left. In an event, a step to your left without turning.',
       side_right: 'Two-finger swipe right. In an event, a step to your right without turning.',
@@ -2624,6 +2624,7 @@ export class Game {
     if (this.state === S.STANDARD) this.updateStandardMode(dt);
     else if (this.state === S.BATTLE) this.updateBattleMode(dt);
     else if (md && md.update) md.update(this, dt);
+    if (this.chaosMode && this.playing && !this.isPaused) this.chaosPlayed = (this.chaosPlayed || 0) + dt;     // (9.1.32) how hard the next level is goes by it (chaos.js _chaosStep)
     if (this.chaosMode && this.chaosCredit) this._chaosCreditTick();     // (9.1.32) a credit on any kind of level
     for (const m of MODES) if (m.tick) m.tick(this, dt);
     if (this.daily) this._dailyTick(dt);    // (8.5.0) the Daily Challenge: done yet?

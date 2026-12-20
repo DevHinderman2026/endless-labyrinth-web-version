@@ -50,7 +50,7 @@ check(a.state === 'wizard' && a.ult && a.place === 'final', 'at fifteen minutes 
 check(a.shots === 12 && a.ammo === 12, `with the run's own ammo (${a.shots} shots)`);
 check(a.need === 100 && a.speed === 5.25 && JSON.stringify(a.range) === '[10,10]', `(8.9.10) 100 hits, his top speed, (9.0.5) a ride every ten seconds: ${a.need}, ${a.speed}, ${JSON.stringify(a.range)}`);
 check(a.started && !a.spatial && !a.clock && a.mult === 3, `(8.4.39) no clock in his fight; the multiplier as earned (×${a.mult})`);
-check(/^wizard\.duel\.ultimate\.[1-4]$/.test(a.opening), '(8.4.39) he greets you with one of his four Ultimate lines: ' + a.opening);
+check(/^wizard\.duel\.ultimate\.[1-4]$/.test(a.opening), '(8.4.39) he greets you with one of his four World Survival lines: ' + a.opening);
 
 const fight = await page.evaluate(async () => {
   const g = window.__el.game; const cp = g.cp; const u = g.ut; const f = cp.fight; const out = {};
@@ -91,16 +91,16 @@ const fight = await page.evaluate(async () => {
   out.score = u.points;
   return out;
 });
-check(fight.laser, 'the laser fires with Ultimate\'s sound and spends the run\'s ammo');
+check(fight.laser, 'the laser fires with World Survival\'s sound and spends the run\'s ammo');
 check(fight.hits === 5 && fight.points === 5 * 25 * 3, `every hit is worth 25 points times the multiplier (${fight.points} for five)`);
 check(fight.afterBolt === 75 && fight.afterRide === 60, `his bolt costs 25 health, a ride 15 (${fight.afterBolt}, ${fight.afterRide})`);
 check(fight.cart, 'running low, a cartridge of three to six shots appears');
 check(new RegExp(`^The wizard\\. ${50 - fight.total} hits to go\\. 60 health\\. 1 shot\\. \\d+ points\\. Facing`).test(fight.report), 'the report: ' + fight.report);
-check(/^Ultimate Mode\. The wizard\./.test(fight.status), 'the status line: ' + fight.status);
+check(/^World Survival Mode\. The wizard\./.test(fight.status), 'the status line: ' + fight.status);
 check(fight.stillOn && fight.saidLeft.length === 0 && fight.beeps === 0, `(8.4.39) no clock: two minutes on the fight goes on, with no time said (${fight.saidLeft.length}) and no beeps (${fight.beeps})`);
 check(fight.taunts.length >= 8 && fight.taunts.every(([t, n]) => t === 'taunt' && n !== 2), `(8.4.39) he taunts now and then (${fight.taunts.length} of 60 hits), never about lives`);
 check(fight.state === 'game_over' && new RegExp(`^The wizard has won\\. ${fight.total} of 50 hits\\. You scored \\d+ points, survived 10 minutes`).test(fight.over), 'health gone: ' + fight.over.slice(0, 120));
-check(fight.board === fight.score, `the score is on the Ultimate board (${fight.board})`);
+check(fight.board === fight.score, `the score is on the World Survival board (${fight.board})`);
 
 // (8.4.41) His rides grow with the fight: one at once at first, then one more each minute, up to five kinds.
 await toFinal();
@@ -145,12 +145,12 @@ const harder = await page.evaluate(() => {
   g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
   const u = g.ut; u.speedBonus = 1;
   const at = (t, chaos) => { u.elapsed = t; u.chaos = chaos; return chaos ? [g._utChasersAtOnce(), +g._utSpeedMul().toFixed(3)] : [g._utChasersAtOnce(), +g._utSpeedMul().toFixed(3), g._utThrowerHits()]; };
-  const out = { ult: [90, 540, 900, 1350].map((t) => at(t, false)), chaos: [60, 600, 900].map((t) => at(t, true)) };     // (9.0.0: Ultimate Mode's danger is stretched over fifteen minutes; a Chaos world reads the time as it is)
+  const out = { ult: [90, 540, 900, 1350].map((t) => at(t, false)), chaos: [60, 600, 900].map((t) => at(t, true)) };     // (9.0.0: World Survival Mode's danger is stretched over fifteen minutes; a Chaos world reads the time as it is)
   u.chaos = false; u.speedBonus = 9; out.cap = +g._utSpeedMul().toFixed(3); u.speedBonus = 1;
   g.utNoClock = false; g._stopRunSounds(); g.runId += 1; g.state = 'menu';
   return out;
 });
-check(JSON.stringify(harder.ult) === JSON.stringify([[3, 1, 1], [6, 1.375, 7], [9, 1.75, 12], [9, 1.75, 12]]) && harder.cap === 2.1, `(8.4.41) Ultimate: chasers at once 3, 6, 9; speed 1, 1.375, 1.75; thrower hits 1, 7, 12 at one and a half, nine and fifteen minutes (9.0.0); never above 2.1: ${JSON.stringify(harder.ult)} cap ${harder.cap}`);
+check(JSON.stringify(harder.ult) === JSON.stringify([[3, 1, 1], [6, 1.375, 7], [9, 1.75, 12], [9, 1.75, 12]]) && harder.cap === 2.1, `(8.4.41) World Survival: chasers at once 3, 6, 9; speed 1, 1.375, 1.75; thrower hits 1, 7, 12 at one and a half, nine and fifteen minutes (9.0.0); never above 2.1: ${JSON.stringify(harder.ult)} cap ${harder.cap}`);
 check(JSON.stringify(harder.chaos) === JSON.stringify([[3, 1], [3, 1.2], [3, 1.25]]), `(8.4.40) Chaos's worlds unchanged: ${JSON.stringify(harder.chaos)}`);
 
 // Never in Chaos: a world stage has no run clock of its own.

@@ -123,6 +123,37 @@ for (const kind of ['standard', 'battle', 'tower', 'findvoice', 'abyss', 'park',
   check(good, `${kind}: a credit, there until it is taken (${JSON.stringify(r)})`);
 }
 
+// ---------------------------------------------------------------- harder with the time played, every kind alike
+r = await page.evaluate(async () => {
+  const g = window.__el.game; const t = window.__t; const out = {};
+  t.menu(); g.startChaos(); out.start = [g.chaosPlayed, g._chaosStep()].join(); await t.frames(3); out.runs = g.chaosPlayed > 2.5;
+  g.isPaused = true; const p = g.chaosPlayed; await t.frames(1); out.pause = g.chaosPlayed === p; g.isPaused = false;
+  const go = (kind, secs) => { g.chaosPlayed = secs; g.chaosPreview = null; g._chaosClearEverything(); g.chaosNext = kind; g._setupChaosLevel(); g.timeLeft = 1000; };
+  const read = { standard: () => g.gridSize, battle: () => g._battleTargetsNeeded(), tower: () => g.towerEnemy.hitsNeeded, drive: () => g.chaosDriveQuota, island: () => g.islandTargets,
+    findvoice: () => g.fv.quota, abyss: () => g.ab.quota, edge: () => g.ed.bends, park: () => g.pk.count, museum: () => g.mu.memories.length, volcanic: () => g.vc.holes, toymemory: () => g.tm.quota,
+    cursed: () => g.cp.rides.length, wizard: () => g.cp.fight.need, ultimate: () => g._utDamage() };
+  out.kinds = {};
+  for (const k of Object.keys(read)) out.kinds[k] = [0, 119, 121, 8 * 60 + 1, 20 * 60 + 1].map((s) => { go(k, s); return read[k](); });
+  return out;
+});
+const K = r.kinds; const J = (k) => K[k].join();
+check(r.start === '0,1' && r.runs && r.pause, `the run's own time, counted only while it is played (${r.start})`);
+check(J('drive') === '3,3,4,7,13' && J('island') === '4,4,5,8,14' && J('edge') === '6,6,8,12,12' && J('park') === '3,3,4,6,6' && J('museum') === '3,3,4,7,8' && J('volcanic') === '2,2,3,5,5' && J('toymemory') === '2,2,3,5,5' && J('cursed') === '1,1,2,5,5' && J('wizard') === '3,3,4,7,9',
+  `a step harder every two minutes, whatever came before (${JSON.stringify(K)})`);
+check([0, 1].every((i) => [3, 4].includes(K.findvoice[i]) && [3, 4].includes(K.abyss[i])) && K.findvoice[4] === 8 && K.abyss[4] === 8 && K.tower[0] === 1 && K.tower[4] > K.tower[2] && K.standard[4] > K.standard[0] && K.battle[4] > K.battle[0] && K.ultimate[0] === 5 && K.ultimate[4] > 20, 'the rest as well, a world among them');
+
+// ---------------------------------------------------------------- The Cursed Park's pistol is off in a break
+r = await page.evaluate(async () => {
+  const g = window.__el.game; const t = window.__t; const out = {};
+  t.menu(); g.startCursedPark(); await t.frames(0.2); const cp = g.cp;
+  if (!cp) return { none: true };
+  cp.speaker = null; cp.wait = null; cp.shots = 5; cp.brk = cp.brk || { t: 20, cartsLeft: 0 }; t.played.length = 0; g._cpFire(); out.brk = [cp.shots, t.played.join()].join('|');
+  cp.brk = null; cp.fight = null; t.played.length = 0; g._cpFire(); out.after = cp.shots;
+  await t.level('cursed', false); g.cp.rides.forEach((x) => { x.alive = false; }); g._cpChaosCleared(); const n = g.ammo; g._cpFire(); out.exit = g.ammo === n;
+  return out;
+});
+check(r.brk === '5|empty_click' && r.after === 4 && r.exit, `in a break, or with a Chaos exit open, the pistol only clicks and no shot is used (${JSON.stringify(r)})`);
+
 // ---------------------------------------------------------------- one supply of shots, one of tower items
 r = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const out = { bad: [] };
@@ -147,7 +178,7 @@ r = await page.evaluate(async () => {
 });
 check(r.start === '20,4', `a run starts with 20 shots and 4 tower items (${r.start})`);
 check(r.bad.length === 0, `every level has the same supplies, and its report says health, shots, items, clock and points (${JSON.stringify(r.bad)})`);
-check(r.fired === 32 && r.carts && r.inWorld === '32,6' && r.after === '50,1' && r.thrown === 0, `what is fired, found or thrown on any level counts on all (${r.fired}; ${r.carts}; ${r.inWorld}; ${r.after}; ${r.thrown})`);
+check(r.fired === 31 && r.carts && r.inWorld === '31,6' && r.after === '50,1' && r.thrown === 0, `what is fired, found or thrown on any level counts on all (${r.fired}; ${r.carts}; ${r.inWorld}; ${r.after}; ${r.thrown})`);
 
 // ---------------------------------------------------------------- a Chaos world is a world of Ultimate Mode
 r = await page.evaluate(async () => {
@@ -166,7 +197,7 @@ r = await page.evaluate(async () => {
 });
 check(r.len.every((x) => x >= 179 && x <= 301) && r.areas.every((x) => x >= 8 && x <= 12) && r.start === 'event', `three to five minutes, 8 to 12 areas, begun in a safe zone (${r.len}; ${r.areas})`);
 check(!r.bad && r.credits.some((x) => x > 0) && r.took === '0,0,true', `its point credits are time credits (${r.credits}; ${r.took}; cases ${r.cases})`);
-check(r.danger === '9,true,1', `its danger rises as Ultimate Mode's, with no multiplier (${r.danger})`);
+check(r.danger === '9,true,1', `its danger rises as World Survival Mode's, with no multiplier (${r.danger})`);
 
 check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();

@@ -42,12 +42,12 @@ check(theEdge.mainOf === rules.mainOf && theEdge.turnCell === rules.turnCell && 
 {
   const world = src('../js/modes/ultimate/world.js'); const area = src('../js/modes/ultimate/areas/edge.js'); const mode = src('../js/modes/edge.js'); const story = src('../js/modes/story.js');
   check(/import \{[^}]*layCrossing[^}]*\} from '\.\.\/edge-rules\.js'/.test(world) && /layCrossing\(bends, r\)/.test(world),
-    'Ultimate Mode lays each crossing of its Edge area with that very function (ultimate/world.js carveEdge calls layCrossing)');
+    'World Survival Mode lays each crossing of its Edge area with that very function (ultimate/world.js carveEdge calls layCrossing)');
   check(/import \{[^}]*glassSpots[^}]*kickSpot[^}]*\} from '\.\.\/\.\.\/edge-rules\.js'/.test(area) && /glassSpots\(g\.playerPos, g\._utForward\(\), CELL\)/.test(area) && /kickSpot\(g\.playerPos, g\._utForward\(\), CELL, back\)/.test(area)
     && /glassSpots\(this\.playerPos, this\._forward\(\), ED_STEP\)/.test(mode) && /kickSpot\(this\.playerPos, this\._forward\(\), ED_STEP, back\)/.test(mode)
     && /glassSpots\(this\.playerPos, this\._forward\(\), SM_STEP\)/.test(story) && /kickSpot\(from, f, SM_STEP/.test(story),
-    'where the glass and the kicked stone are heard is one rule too: The Edge, Chaos\'s Edge levels, Story Mode\'s Edge chapter and Ultimate\'s Edge area all call glassSpots and kickSpot');
-  check(CELL === theEdge.ED_STEP && edge.kind === 'edge', 'a step at the Ultimate Edge is a step at The Edge');
+    'where the glass and the kicked stone are heard is one rule too: The Edge, Chaos\'s Edge levels, Story Mode\'s Edge chapter and World Survival\'s Edge area all call glassSpots and kickSpot');
+  check(CELL === theEdge.ED_STEP && edge.kind === 'edge', 'a step at the World Survival Edge is a step at The Edge');
 }
 
 // ------------------------------------------------------------------ 2. the same layout, by one checker
@@ -146,7 +146,7 @@ const inRim = (a, [x, y]) => x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1 &&
     }
     if (a.buzzer[0] !== mid[0] || a.buzzer[1] !== mid[1]) mids = false;
   }
-  check(four, `an Edge area of Ultimate Mode has four crossings, one from each side of the rim (${N} areas)`);
+  check(four, `an Edge area of World Survival Mode has four crossings, one from each side of the rim (${N} areas)`);
   check(bad === 0 && own === 0, `each one keeps every promise The Edge's own crossings keep, by the same checker: never beside itself, never back, two straight at most, within four of its line, the open stone three by three straight on (${n} crossings, ${bad} wrong${example ? ': ' + example : ''})`);
   check(mids && rims, 'each leaves the rim from the exact middle of its side, the buzzer is in the exact middle of the area, and the rim is whole all the way round');
   check(Math.min(...lens) >= 14 && Math.max(...lens) <= 24 && [...bends].every((b) => EDGE_BENDS.includes(b)),
@@ -252,7 +252,7 @@ const bearing = (s) => { let b = Math.atan2(s.pos[0] - s.from[0], -(s.pos[1] - s
       }
     }
   }
-  check(onLine && centred, `Ultimate: walking in through a doorway, by any of its three cells, from anywhere in the square, you stand on the doorway's middle line and on the middle of your stone (${tried} ways in)`);
+  check(onLine && centred, `World Survival: walking in through a doorway, by any of its three cells, from anywhere in the square, you stand on the doorway's middle line and on the middle of your stone (${tried} ways in)`);
   check(crossed === tried && fell === 0, `and from there, going by ear in the very same way, straight on, reaches the buzzer every time, with no fall (${crossed} of ${tried}; ${Math.min(...stepsTaken)} to ${Math.max(...stepsTaken)} steps from the doorway)`);
   check(worstGlass < 0.01, `every piece of glass on the way, and its breaking below, was heard straight in front, turned up to 40 degrees off (worst ${worstGlass.toFixed(3)} degrees)`);
   check(kicks > 1000 && worstKick < 0.01, `every stone kicked off the edge was heard straight in front of you (${kicks} kicks, worst ${worstKick.toFixed(3)} degrees off; it was heard in the middle of the next square, to one side when you were turned or off the middle of your own)`);
@@ -319,7 +319,7 @@ const bearing = (s) => { let b = Math.atan2(s.pos[0] - s.from[0], -(s.pos[1] - s
 {
   let edges = 0; let changed = 0; let doorsWrong = 0; let borders = 0; let cut = 0; let neighbours = 0; let notWalled = 0; let split = 0; let worlds = 0;
   for (let s = 1; s <= 700; s++) {
-    for (const opts of [{ seed: s }, { seed: s, areas: 3 + (s % 2), fighting: 0 }]) {       // an Ultimate world, and a Chaos world's size
+    for (const opts of [{ seed: s }, { seed: s, areas: 3 + (s % 2), fighting: 0 }]) {       // a World Survival world, and a Chaos world's size
       const w = makeWorld(opts);
       worlds += 1;
       if (floodFrom(w, [...w.floor][0]).size !== w.floor.size) split += 1;
@@ -346,7 +346,7 @@ const bearing = (s) => { let b = Math.atan2(s.pos[0] - s.from[0], -(s.pos[1] - s
       }
     }
   }
-  check(edges > 300 && changed === 0 && cut === 0, `in ${worlds} whole worlds (Ultimate's and Chaos's sizes) nothing made afterwards changes an Edge's chasm, ledges, doors or rim (${edges} Edge areas)`);
+  check(edges > 300 && changed === 0 && cut === 0, `in ${worlds} whole worlds (World Survival's and Chaos's sizes) nothing made afterwards changes an Edge's chasm, ledges, doors or rim (${edges} Edge areas)`);
   check(WALLED.includes('edge') && notWalled === 0 && doorsWrong === 0, `an Edge area is always walled, each neighbour reached by a doorway three cells wide in the exact middle of the side, and straight in from it lie the rim's four steps and then that side's ledge (${borders} doorways)`);
   check(split === 0, 'and every world is still in one piece: every floor cell can be reached from every other');
 }

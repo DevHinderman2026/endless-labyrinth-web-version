@@ -51,7 +51,7 @@ const setup = await page.evaluate(async () => {
 });
 const mi = (k) => setup.keys.indexOf(k);
 check(mi('findvoice') === mi('park') + 1 && mi('abyss') === mi('findvoice') + 1 && mi('ultimate') === mi('abyss') + 3 && mi('story') === 0 && mi('chaos') === mi('ultimate') + 1 && mi('events') === mi('chaos') + 1 && mi('event_score') === mi('chaos') + 2 && mi('scores') === mi('chaos') + 3,
-  'the main menu ends its modes with Find the Voice, The Abyss (6.2.0), Ultimate Mode, then Chaos Mode (the Water Park and The Museum between; Story Mode first, 7.5.0): ' + setup.menu.join(', '));
+  'the main menu ends its modes with Find the Voice, The Abyss (6.2.0), World Survival Mode, then Chaos Mode (the Water Park and The Museum between; Story Mode first, 7.5.0): ' + setup.menu.join(', '));
 check(setup.lines.some((l) => /^Find the Voice: No score yet$/.test(l)), 'Find the Voice has its own high score board');
 check(setup.names.includes('Find the Voice') && setup.names.includes('Demos, Find the Voice'), 'help has a Find the Voice section and its demos');
 const demoOk = await page.evaluate(async (sounds) => {
@@ -189,7 +189,7 @@ const quick = await page.evaluate(async () => {
   fv.glass.clear(); g._fvCreatureSound(false);
   return out;
 });
-check(quick.tail === 1 && quick.min === 0 && quick.ut.join() === '1,0', "a charge runs on one second, with no least length, here and in Ultimate's voice areas");
+check(quick.tail === 1 && quick.min === 0 && quick.ut.join() === '1,0', "a charge runs on one second, with no least length, here and in World Survival's voice areas");
 check(quick.on === 'charge' && quick.one > 0.85 && quick.one < 1.15, 'one step on glass and straight off: it stops a second later: ' + quick.one);
 check(quick.across === 'charge' && quick.over > 0.85 && quick.over < 1.15, 'right over a patch of glass: it charges all the way across, and stops a second after you are off it: ' + JSON.stringify([quick.over, quick.ran]));
 check(quick.again === 'charge' && quick.againAfter === 'rest', 'a fresh step onto glass during a charge keeps it coming a second more: ' + JSON.stringify([quick.again, quick.againAfter]));

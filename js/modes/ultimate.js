@@ -403,12 +403,12 @@ function slideEcho(sl) { return sl && sl.area && sl.area.kind === 'park' ? { sen
 export const BUS_CHANCE = 0.67;                 // of a world having a bus at all
 // (9.1.32: not used any more; a Chaos world's buses are Ultimate Mode's, ULT_BUS_APPEARS and ULT_BUS_RIDE.)
 export const BUS_APPEARS = [10, 15];            // from this many seconds in, to this many before the regeneration (8.4.37: 10 and 35 in 8.4.35, 20 and 60 until then; a ride is at most ten seconds now, and the doors about three)
-export const ULT_BUS_APPEARS = [10, 30];        // (9.0.0) Ultimate Mode's rides are up to twenty seconds, so its bus never comes in a world's last half minute
+export const ULT_BUS_APPEARS = [10, 30];        // (9.0.0) World Survival Mode's rides are up to twenty seconds, so its bus never comes in a world's last half minute
 export const BUS_FAR_STEPS = 45;                // a safe zone at least this many steps' walk away: the bus comes
 // (8.4.37, Russell, 7 December 2026: with worlds of 45 to 90 seconds the rides must be much shorter, in
 // Ultimate Mode and Chaos's worlds alike.) 5 to 10 seconds; 15 to 30 until then.
 export const BUS_RIDE = [5, 10];                // seconds on the road, from BUS_FAR_STEPS away to BUS_FAREST_STEPS or more
-export const ULT_BUS_RIDE = [10, 20];           // (9.0.0, Russell) in Ultimate Mode's longer worlds; Chaos's worlds keep five to ten
+export const ULT_BUS_RIDE = [10, 20];           // (9.0.0, Russell) in World Survival Mode's longer worlds; Chaos's worlds keep five to ten
 export const BUS_FAREST_STEPS = 150;
 export const BUS_NEAR = [10, 25];               // it stands this far from you
 export const BUS_RETRY = 10;                    // seconds before it looks again, when the safe zone was near
@@ -815,7 +815,7 @@ const mixin = {
     const c = this.chaosWorld || {};
     this.ut = this._utRunState({
       chaos: true, face: this.tn ? this.tn.face : 0,
-      worlds: c.worlds || 0, elapsed: c.elapsed || 0,
+      worlds: c.worlds || 0, elapsed: this.chaosPlayed || 0,     // (9.1.32: as dangerous as the run's own minutes make it; until then the minutes played in worlds)
       // Chaos's one health bar (web 6.3.0): the world starts from it, not from 100.
       hp: this.towerHp, lowWarned: !!this.towerLowWarned,
       ammo: this.ammo, items: this.towerItems,     // (9.1.32: the run's one supply of each)
@@ -829,7 +829,7 @@ const mixin = {
   _utChaosWorldDone() {
     const u = this.ut;
     u.worlds += 1;
-    this.chaosWorld = { worlds: u.worlds, elapsed: u.elapsed, speedBonus: u.speedBonus };
+    this.chaosWorld = { worlds: u.worlds, speedBonus: u.speedBonus };
     this.ammo = u.ammo; this.towerItems = u.items;     // (9.1.32: the run's own)
     this.towerHp = u.hp;                 // what is left goes on with the run
     this.towerLowWarned = u.lowWarned;
@@ -1092,7 +1092,7 @@ const mixin = {
   // ---------------------------------------------------------------- difficulty (tune)
   // (9.0.0) The run's time as the danger reads it: stretched in Ultimate Mode (ULT_STRETCH), as it is in a Chaos world.
   // (9.1.32: a Chaos world's is stretched too, as its worlds are as long as Ultimate Mode's; the minutes are
-  // those played in worlds, carried from one to the next.)
+  // those of the whole run.)
   _utT() { return this.ut.elapsed / ULT_STRETCH; },
   _utEasy() { return this._utT() < EASY_SECONDS; },
 
@@ -3727,7 +3727,7 @@ function input(game, g) {
 }
 
 export default {
-  menu: [{ key: 'ultimate', label: 'Ultimate Mode', select: (game) => game.startUltimate() }],
+  menu: [{ key: 'ultimate', label: 'World Survival Mode', select: (game) => game.startUltimate() }],
   playStates: [STATE],
   mixin,
   init(game) {
@@ -3823,17 +3823,17 @@ export default {
   surroundings() { return [1.0, 0.0]; },
   status(game) {
     const u = game.ut;
-    if (!u) return 'Ultimate Mode.';
+    if (!u) return 'World Survival Mode.';
     if (u.final) {
       const f = game.cp && game.cp.fight; const shots = game.cp ? game.cp.shots : u.ammo;
-      return `Ultimate Mode. The wizard. ${Math.min(u.final.hits, FINAL_HITS)} of ${FINAL_HITS} hits. Health ${u.hp}. ${u.points} ${plural(u.points, 'point')}. ${shots} ${plural(shots, 'shot')}.${f && f.down ? ' He is down.' : ''}`;
+      return `World Survival Mode. The wizard. ${Math.min(u.final.hits, FINAL_HITS)} of ${FINAL_HITS} hits. Health ${u.hp}. ${u.points} ${plural(u.points, 'point')}. ${shots} ${plural(shots, 'shot')}.${f && f.down ? ' He is down.' : ''}`;
     }
-    const bits = [`Ultimate Mode. World ${u.worldNo}.`, ...(u.chaos ? [] : [`${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left.`]), `Health ${u.hp}.`, `${u.points} ${plural(u.points, 'point')}.`, `${u.ammo} ${plural(u.ammo, 'shot')}.`, `${u.items} ${plural(u.items, 'item')}.`, `Facing ${game._utFacingWord()}.`];
+    const bits = [`World Survival Mode. World ${u.worldNo}.`, ...(u.chaos ? [] : [`${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left.`]), `Health ${u.hp}.`, `${u.points} ${plural(u.points, 'point')}.`, `${u.ammo} ${plural(u.ammo, 'shot')}.`, `${u.items} ${plural(u.items, 'item')}.`, `Facing ${game._utFacingWord()}.`];
     if (u.place === 'seabed') bits.push('Seabed.');
     { const where = { drive: 'Driving.', cave: 'In the cave.', fall: 'Falling.', below: 'The abyss below.', dive: 'Under the water.' }[u.place]; if (where) bits.push(where); }     // (9.0.0)
     if (u.compass.on) bits.push('Compass on.');
     return bits.join(' ');
   },
-  boards: [{ key: BOARD, label: 'Ultimate Mode', fmt: (v) => `${v} ${v === 1 ? 'point' : 'points'}` }],
+  boards: [{ key: BOARD, label: 'World Survival Mode', fmt: (v) => `${v} ${v === 1 ? 'point' : 'points'}` }],
   help: { sections: HELP_SECTIONS, demos: HELP_DEMOS },
 };

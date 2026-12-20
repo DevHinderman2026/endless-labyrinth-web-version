@@ -903,7 +903,7 @@ const stdHold = await page.evaluate(() => window.__el.game.gestures.turnHold);
 await sleep(400);     // (the quick turn lands)
 const stdFace = await page.evaluate(() => Math.round(window.__el.game.tn.face * 180 / Math.PI));
 check(snaps[0].log.length === 0 && snaps[0].pos[0] === 30 && snaps[1].log.join() === 'turn_right_start,turn_end,right' && snaps[1].pos[0] === 30 && stdHold === true && stdFace === 30,
-  `in Standard Mode a slide right turns you where you stand, as in Ultimate Mode (5.0.0): ${snaps[1].log.join(', ')}; facing ${stdFace}`);
+  `in Standard Mode a slide right turns you where you stand, as in World Survival Mode (5.0.0): ${snaps[1].log.join(', ')}; facing ${stdFace}`);
 await page.evaluate(() => { window.__t.log.length = 0; });
 await page.keyboard.down('ArrowUp'); await sleep(700); await page.keyboard.up('ArrowUp');
 await page.keyboard.down('ArrowLeft'); await sleep(500); await page.keyboard.up('ArrowLeft');

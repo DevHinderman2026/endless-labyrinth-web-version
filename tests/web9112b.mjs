@@ -162,7 +162,7 @@ const worlds = await page.evaluate(async () => {
     g._utStopWorld(); g._utNewWorld(true);
     const a = g.ut.world.areas.find((x) => x.kind === 'edge');
     out.walls.push(a.borders.every((b) => b.type === 'door' && b.cells.length === 3));
-    tryDoor('Ultimate', trial);
+    tryDoor('World Survival', trial);
   }
   // The compass on the rim, from a spot by each side: it leads to that side's start.
   {
@@ -208,8 +208,8 @@ for (const r of worlds.runs) {
   check(r.done && !r.fell && r.offMiddle === 0, `${r.where}: from the doorway, straight on and by ear alone, exactly as The Edge is crossed, to the buzzer and through its door (${r.steps} steps, ${r.throws} throws; set down in a ${r.landed} area)`);
   check(r.glass > 0 && r.glassWorst < 0.01 && r.kicks > 0 && r.kickWorst < 0.01, `${r.where}: every piece of glass and every kicked stone heard straight in front (${r.glass} sounds of glass, ${r.kicks} kicks; worst ${r.glassWorst.toFixed(3)} and ${r.kickWorst.toFixed(3)} degrees)`);
 }
-check(worlds.walls.length === 6 && worlds.walls.every(Boolean), 'Ultimate: every side of an Edge area with a neighbour is a wall with a doorway of three cells');
-check(worlds.runs.filter((r) => r.where === 'Ultimate').length === 6 && worlds.chaos && worlds.runs.filter((r) => r.where === 'a Chaos world').length === 3, `six Edge areas of Ultimate worlds and three of Chaos worlds were crossed (${worlds.runs.length}; a Chaos world reached: ${worlds.chaos})`);
+check(worlds.walls.length === 6 && worlds.walls.every(Boolean), 'World Survival: every side of an Edge area with a neighbour is a wall with a doorway of three cells');
+check(worlds.runs.filter((r) => r.where === 'World Survival').length === 6 && worlds.chaos && worlds.runs.filter((r) => r.where === 'a Chaos world').length === 3, `six Edge areas of World Survival worlds and three of Chaos worlds were crossed (${worlds.runs.length}; a Chaos world reached: ${worlds.chaos})`);
 check(worlds.compass.length === 4 && worlds.compass.every(Boolean), `on the rim the compass leads to the nearest start of a path, and the double tap names it (${worlds.compass})`);
 check(worlds.back[0] && worlds.back[1], 'a fall from the south path: the elevator sets you back on the rim beside the south path, facing it');
 

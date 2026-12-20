@@ -201,7 +201,7 @@ check(run.rideChecks.length > 0 && run.rideChecks.every((c) => !c.moved && !c.pa
 const chimeOk = run.chimes.length > 0 && run.chimes.every(([dir, name, frac]) => name === (dir === 'up' ? 'elevator_arrive_2' : 'elevator_arrive_1') && frac > 0.6 && frac < 0.68);
 check(chimeOk, 'the arrival chime rings just before the doors open, two notes arriving up, one down: ' + JSON.stringify(run.chimes.slice(0, 3)));
 check(run.seabedSteps === 0 && run.sandSteps > 0, `sand footsteps on the island (${run.sandSteps}), none on the seabed`);
-check(run.strokes > 0, `web 5.1.0: swimming strokes on the seabed, Ultimate Mode's own recordings (${run.strokes})`);
+check(run.strokes > 0, `web 5.1.0: swimming strokes on the seabed, World Survival Mode's own recordings (${run.strokes})`);
 
 // --------------------------------------------------------------- report and fire
 const rep = await page.evaluate(async () => {

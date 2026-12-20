@@ -61,7 +61,7 @@ check(side !== null && all === 15, `glass thrown off the path goes over the edge
 check(worstWhoosh < 0.01 && worstBelow < 0.01, `its whoosh and its breaking far below are both straight in front of you, turned up to 40 degrees off (worst ${worstWhoosh.toFixed(3)} and ${worstBelow.toFixed(3)} degrees)`);
 check(distOk && noHeight, 'it breaks three steps straight ahead, as in The Edge itself, and no longer six units straight under the step ahead');
 check(quiet && EDGE_DROP_LEVEL === ED_DROP_LEVEL, `as faint as in The Edge itself (${EDGE_DROP_LEVEL})`);
-check(CELL === ED_STEP, 'a step at the Ultimate Edge is a step at The Edge');
+check(CELL === ED_STEP, 'a step at the World Survival Edge is a step at The Edge');
 
 // ------------------------------------------------------------------ 2. a museum whose lines come late
 // This module's lines start empty, as for a world made before the fetch returned.

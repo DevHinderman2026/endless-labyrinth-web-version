@@ -72,7 +72,7 @@ const setup = await page.evaluate(async () => {
       ...drones.map((d) => d + '_muffled')].filter((n) => !a.has(n)),
     keys: HELP.filter(([n]) => /Chaos/.test(n)).flatMap(([, it]) => it).filter((t) => /\b(Space|Enter|Escape|arrow|Braille|Windows)\b|Press /.test(t.desc)).map((t) => t.title),
     general: general.map((t) => t.title),
-    generalKeys: general.filter((t) => /\b(Space|Enter|Escape|Braille|Windows|folder|GitHub)\b|Press /.test(t.desc.replace(/the spacebar|like Enter|the arrows, with the up arrow held down to accelerate, Enter, Space, Escape, P to pause, H for help, T for the clock and C for the compass in Ultimate Mode/g, ''))).map((t) => t.title),
+    generalKeys: general.filter((t) => /\b(Space|Enter|Escape|Braille|Windows|folder|GitHub)\b|Press /.test(t.desc.replace(/the spacebar|like Enter|the arrows, with the up arrow held down to accelerate, Enter, Space, Escape, P to pause, H for help, T for the clock and C for the compass in World Survival Mode/g, ''))).map((t) => t.title),
   };
 });
 // Web 6.0.0 (Russell): Chaos Mode is the very last mode on the menu, after Find the
@@ -84,18 +84,18 @@ check(setup.menu.indexOf('Water Park') === setup.menu.indexOf('Island Mode') + 1
   && setup.menu.indexOf('The Cursed Park') === setup.menu.indexOf('The Abyss') + 1
   && setup.menu.indexOf('The Museum') === setup.menu.indexOf('The Cursed Park') + 1
   && setup.menu[0] === 'Story Mode'
-  && setup.menu.indexOf('Ultimate Mode') === setup.menu.indexOf('The Museum') + 1
-  && setup.menu.indexOf('Chaos Mode') === setup.menu.indexOf('Ultimate Mode') + 1
+  && setup.menu.indexOf('World Survival Mode') === setup.menu.indexOf('The Museum') + 1
+  && setup.menu.indexOf('Chaos Mode') === setup.menu.indexOf('World Survival Mode') + 1
   && setup.menu.findIndex((m) => /^Events\b(?!.*High)/.test(m)) === setup.menu.indexOf('Chaos Mode') + 1
   && setup.menu.findIndex((m) => /^Event High Scores/.test(m)) === setup.menu.indexOf('Chaos Mode') + 2
-  && setup.menu.indexOf('High Scores') === setup.menu.indexOf('Chaos Mode') + 3, 'the main menu begins with Story Mode (7.5.0) and ends its modes with Find the Voice, The Abyss, Water Park, The Museum, Ultimate Mode and Chaos Mode, then the events: ' + setup.menu.join(', '));
+  && setup.menu.indexOf('High Scores') === setup.menu.indexOf('Chaos Mode') + 3, 'the main menu begins with Story Mode (7.5.0) and ends its modes with Find the Voice, The Abyss, Water Park, The Museum, World Survival Mode and Chaos Mode, then the events: ' + setup.menu.join(', '));
 const lineAt = (k) => setup.lines.findIndex((l) => l.startsWith(k));
 // (8.2.0: Toy Memory, Battle's sub mode, right after Battle's board; Island further on, after any board the driving modes add.)
 // (8.4.0: Wizard, Battle's other sub mode, right after Toy Memory's.)
 check(lineAt('Toy Memory') === 2 && lineAt('Wizard') === 3 && lineAt('Chaos Mode') === 4 && lineAt('Tower Mode') === 5 && lineAt('Driving Mode') === 6 && lineAt('Driving Distance') === 7
   && lineAt('Island Mode') > 7 && setup.lines.includes('Chaos Mode: No score yet'), 'the boards in the desktop\'s order: ' + setup.lines.join(' | '));
-check(setup.names.indexOf('Events') === setup.names.indexOf('Chaos Mode') + 1 && setup.names.indexOf('Ultimate Mode') > setup.names.indexOf('Find the Voice')
-  && setup.names.indexOf('Chaos Mode') > setup.names.indexOf('Ultimate Mode') && setup.names.indexOf('Demos, Chaos Mode') === setup.names.length - 2, 'help has Chaos Mode last of the modes, then Events, and the demos in the same order: ' + setup.names.join(' | '));
+check(setup.names.indexOf('Events') === setup.names.indexOf('Chaos Mode') + 1 && setup.names.indexOf('World Survival Mode') > setup.names.indexOf('Find the Voice')
+  && setup.names.indexOf('Chaos Mode') > setup.names.indexOf('World Survival Mode') && setup.names.indexOf('Demos, Chaos Mode') === setup.names.length - 2, 'help has Chaos Mode last of the modes, then Events, and the demos in the same order: ' + setup.names.join(' | '));
 check(setup.missing.length === 0, 'every chaos sound, its demos and the elevator\'s muffled drones are in the packs' + (setup.missing.length ? ': missing ' + setup.missing.join(', ') : ''));
 check(setup.keys.length === 0, 'no key names in the chaos help: ' + setup.keys.join(', '));
 check(JSON.stringify(setup.general) === JSON.stringify(['Help Menu', 'General Gestures', 'General Turning', 'General Sound on Your Device', 'General Headphones', 'General The Game\'s Voice', 'General Room Reverb',

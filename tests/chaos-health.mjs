@@ -55,8 +55,8 @@ const start = await page.evaluate(() => {
   return out;
 });
 check(start.hp === 100, 'a chaos run starts with 100 health');
-check(start.after7 === 107, '(8.4.32) every finished level gives 1 more, with no cap: ' + start.after7);
-check(/ 107 health\. \d+ shots?\. \d+ items?\. \d+ points total\. Facing [a-z-]+\.$/.test(start.report), 'the double tap gives the health: ' + start.report);
+check(start.after7 === 135, '(9.1.32) every finished level gives 5 more, with no cap: ' + start.after7);
+check(/ 135 health\. \d+ shots?\. \d+ items?\. \d+ points total\. Facing [a-z-]+\.$/.test(start.report), 'the double tap gives the health: ' + start.report);
 
 // ------------------------------------------------------------------ battle
 const battle = await page.evaluate(() => {
@@ -192,7 +192,7 @@ const crash = await page.evaluate(() => {
   return out;
 });
 check(crash[0] === 20 && crash[1] === 30 && crash[2] === 'drive', 'a crash on a chaos road costs 20 health and 30 seconds: ' + JSON.stringify(crash.slice(0, 3)));
-check(new RegExp(`^\\d+ shots?\\. \\d+ cars? down\\. \\d+ metres\\. ${crash[4]} health\\. Clock \\d+ seconds?\\. \\d+ points total\\.$`).test(crash[3]) && crash[5],
+check(new RegExp(`^\\d+ cars? down\\. \\d+ metres\\. ${crash[4]} health\\. \\d+ shots?\\. \\d+ items?\\. Clock \\d+ seconds?\\. \\d+ points total\\.$`).test(crash[3]) && crash[5],
   `a chaos road's double tap gives the run's health too, after the metres (8.2.16), in the recorded voice: ${crash[3]}`);
 
 // ------------------------------------------------------------------ a cave's double tap
@@ -258,7 +258,7 @@ const world = await page.evaluate(() => {
   out.after = g.towerHp;
   return out;
 });
-check(world.start === 100 && world.after === 64, '(8.4.32) a world starts from the run\'s health and hands back what is left, plus 1 for the level: ' + JSON.stringify(world));
+check(world.start === 100 && world.after === 68, '(9.1.32) a world starts from the run\'s health and hands back what is left, plus 5 for the level: ' + JSON.stringify(world));
 
 // ------------------------------------------------------------------ the treasure chest (7.2.17)
 const chest = await page.evaluate(async () => {

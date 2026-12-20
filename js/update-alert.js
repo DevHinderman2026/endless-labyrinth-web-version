@@ -208,7 +208,7 @@ export const HISTORY_ALERT = {
   from: Date.UTC(2026, 10, 12) / 1000,        // 12 November 2026, the day 5.0.0 came out
   heading: 'New in version 5: ',
   text: 'the walking modes now turn with you. In Standard, Battle, Tower, Island and the walking levels of Chaos you '
-    + 'turn where you stand and walk the way you face, as in Ultimate Mode: flick or press left or right to turn, and '
+    + 'turn where you stand and walk the way you face, as in World Survival Mode: flick or press left or right to turn, and '
     + 'swipe or press up to walk. Driving and the events keep their controls, with north always ahead. The whole game is '
     + 'now heard in binaural 3D sound, and Windows computers can play all of it here. The Windows version and this web '
     + 'version are developed side by side: compatibility between them, the events included, will be maintained to the '

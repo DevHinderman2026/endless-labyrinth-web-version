@@ -57,7 +57,7 @@ const menu = await page.evaluate(() => {
   out.quit = [g.state, g.menuGroup, g.menuIndex];
   return out;
 });
-check(menu.top.join('|').replace(/Events: [^|]*/, 'Events') === 'Story Mode|Classic Modes|Dark Modes|Ultimate Mode|Chaos Mode|Events|Event High Scores|High Scores|Weekly Leaderboard|Settings|Leave Game', 'the main menu is grouped (8.3.0; 8.9.0: Weekly Leaderboard after High Scores): ' + menu.top.join(', '));
+check(menu.top.join('|').replace(/Events: [^|]*/, 'Events') === 'Story Mode|Classic Modes|Dark Modes|World Survival Mode|Chaos Mode|Events|Event High Scores|High Scores|Weekly Leaderboard|Settings|Leave Game', 'the main menu is grouped (8.3.0; 8.9.0: Weekly Leaderboard after High Scores): ' + menu.top.join(', '));
 check(menu.state === 'menu' && /^Classic Modes\. 6 modes\. Swipe up and down to choose, double tap to start\. Triple tap to go back\. Standard Mode$/.test(menu.classicSaid), 'a group opens its own list, and says so: ' + menu.classicSaid);
 check(menu.classic.join('|') === 'Standard Mode|Battle Mode|Driving Mode|Tower Mode|Island Mode|Water Park|Back to the main menu', 'Classic Modes: ' + menu.classic.join(', '));
 check(menu.dark.join('|') === 'Find the Voice|The Abyss|The Cursed Park|The Museum|Back to the main menu', 'Dark Modes: ' + menu.dark.join(', '));
@@ -106,7 +106,7 @@ const park = await page.evaluate(async () => {
   const dive = pk.attractions[0]; dive.kind = 'dive';     // (one token since 8.4.4)
   t.played.length = 0; g._pkToken(dive); await new Promise((r) => setTimeout(r, 600));
   out.clicks = t.played.filter((n) => n === 'wp_token').length;
-  out.held = pk.held; out.completed = pk.completed;
+  out.tokenTime = P.PK_TOKEN_TIME; out.held = pk.held; out.completed = pk.completed;
   // A mistake: ten seconds.
   let tl = g.timeLeft; g._pkWhistle(); out.ten = Math.round(tl - g.timeLeft);
   // The machine.
@@ -166,7 +166,7 @@ check(park.forgiven[0] === 0 && park.forgiven[1] === 'Forgiven.' && park.forgive
 check(park.ducks[0] === Math.ceil(park.ducks[1] / 2) && park.ducks[2] === 0, `easier: the duck stand with half its ducks (${park.ducks[0]} of ${park.ducks[1]})`);
 check(park.breath[0] === 15 && park.breath[1] === 0, 'with nothing bought, the diving pool\'s breath is as ever');
 check(park.rewards === 'easier5,forgive7,time10', `(9.1.32) three rewards, no full reset (${park.rewards})`);
-check(park.startTime === 300 && park.oneClock === '123,true', `(9.1.32) one clock of five minutes for the visit, running on into the next park, which has its own machine (${park.startTime}; ${park.oneClock})`);
+check(park.tokenTime === 10 && park.startTime === 300 && park.oneClock === '123,true', `(9.1.32) one clock of five minutes for the visit, running on into the next park, which has its own machine (${park.startTime}; ${park.oneClock})`);
 check(park.carry[0] === 7 && park.carry[1] === 5 && park.carry[2] === 0, 'tokens held and attractions completed go on to the next park');
 check(park.score[0] === 'game_over' && park.score[1] === 5 && /You completed 5 attractions/.test(park.score[2] || ''), 'the score is the attractions completed, on its new board: ' + park.score[2]);
 
