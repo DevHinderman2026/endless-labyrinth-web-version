@@ -123,7 +123,7 @@ export const CP_CART_SHOTS = [1, 2];           // (1 to 3 until 8.3.2; Chaos too
 // five shots; and every round won gives two shots at once. Not The Cursed Park, not Chaos's stages.
 export const WZ_RIDE_BONUS = 5;
 // (8.4.31, Russell: as rare as an extra life) In Wizard only the first ride destroyed in a round may leave
-// its five shots, with an extra life's chance, WZ_LIFE (1 in 4): about once every four rounds.
+// its five shots, one time in four: about once every four rounds.
 export const WZ_RIDE_BONUS_CHANCE = 1 / 4;
 export const WZ_ROUND_SHOTS = 2;
 export const CP_CART_NEAR = [9.0, 30.0];       // a break's cartridges: within about ten steps
@@ -247,7 +247,9 @@ export const WZ_STATE = 'wizard';
 export const WZ_BOARD = 'wizard';
 export const WZ_LIVES = 3;
 export const WZ_START_SHOTS = 5;               // (8.4.24, Russell: five; 4 in 8.4.22, 10 until then)
-export const WZ_LIFE = 1 / 4;                  // a round won: this chance of an extra life
+// (9.1.37, Russell: "for the extra lives, put them in the glass cases") A glass case smashed: this chance of an extra life in
+// it, as in The Abyss, one a round at most. (Until then, a round won: one in four. About as many as before.)
+export const WZ_LIFE = 1 / 20;
 export const WZ_SPEED_MAX = 5.25;              // (as the rides at their fastest)
 export const WZ_DISTRACT_MIN = [6, 15];
 export const WZ_DISTRACT_SCALE = 0.8;          // (8.4.28, Russell: a few more rides, a quarter more often; 1.0 from 8.4.12, 0.75 in 8.4.9, 0.5 in 8.4.8)
@@ -1755,7 +1757,7 @@ const mixin = {
       cp.score += 1;
       this._cpGainShots(WZ_ROUND_SHOTS);     // (8.4.27, Russell: two shots at once for every round won)
       cp.fight = null;
-      cp.lull = { t: WZ_RETURN, max: WZ_RIDE_WAIT, life: rand() < WZ_LIFE, crack: 1.2, pos: f.pos };
+      cp.lull = { t: WZ_RETURN, max: WZ_RIDE_WAIT, crack: 1.2, pos: f.pos };
       return;
     }
     for (const r of cp.rides) if (r.alive) { r.alive = false; if (r.voice) { r.voice.fadeout(300); r.voice = null; } if (r.rush && r.rush.voice) r.rush.voice.fadeout(200); }
@@ -1817,7 +1819,9 @@ const mixin = {
     const smash = this.audio.has(CASE_SMASH) ? CASE_SMASH : aliasRecording(this.audio, 'evt_glass_smash', 'event_sfx_file_evt_glass_smash');
     if (smash) this._cpShot(smash, c.pos, 1.0, true);
     this._cpGainShots(c.shots);
+    const lvl = cp.lvl;     // (the round it was smashed in)
     if (c.magic) this._wzWave();
+    if (!lvl.lifeGiven && rand() < WZ_LIFE) { lvl.lifeGiven = true; this._cpExtraLife(); }     // (9.1.37)
   },
 
   // The wave of magic (9.1.35, Russell): outward from where you stand.
@@ -1850,7 +1854,7 @@ const mixin = {
     const cp = this.cp; const l = cp.lull;
     if (l.crack > 0) {
       l.crack -= dt;
-      if (l.crack <= 0) { this._cpShot(this._cpName(CP_CRACK), l.pos, 0.8, true); if (l.life) this._cpExtraLife(); }
+      if (l.crack <= 0) { this._cpShot(this._cpName(CP_CRACK), l.pos, 0.8, true); }
     }
     if (this._cpAlive().length) { l.max -= dt; if (l.max > 0) return; } else { l.t -= dt; if (l.t > 0) return; }
     cp.lull = null;

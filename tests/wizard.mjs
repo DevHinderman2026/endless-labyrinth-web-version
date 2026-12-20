@@ -151,7 +151,11 @@ const round = await page.evaluate(async () => {
   out.wave = await wave(); cp.score = 1;
   // A life now and then for a round won (one in four).
   const { WZ_LIFE, wzHits, wzSpeed, wzDistract } = await import('./js/modes/cursedpark.js');
-  out.life = WZ_LIFE === 1 / 4;
+  out.life = WZ_LIFE === 1 / 20;
+  // (9.1.37) In the cases, one a round at most, and none for the round itself.
+  { const n0 = cp.lives; let rounds = 0; let max = 0; const s0 = cp.shots;
+    for (let i = 0; i < 400; i++) { cp.lvl.lifeGiven = false; const a = cp.lives; for (let k = 0; k < 10; k++) g._wzSmash({ pos: [5, 0], shots: 5, glass: true, magic: false }); max = Math.max(max, cp.lives - a); if (cp.lives > a) rounds += 1; }
+    out.caseLives = max === 1 && rounds > 100 && rounds < 220 && !('life' in (cp.lull || {})); out.lifeRounds = rounds; cp.lives = n0; cp.shots = s0; }
   out.grow = [0, 1, 2, 3, 8, 9, 10, 14, 19, 30].map((k) => `${wzHits(k)}/${wzSpeed(k)}`).join();
   out.distract = [0, 1, 2, 8, 14, 30].map((k) => wzDistract(k).join('-')).join();
   // No feats here: lives only from rounds won.
@@ -176,7 +180,7 @@ check(round.lull && round.lullClick && /^Round 1\. \d+ lives\. \d+ shots\. 1 rou
 check(round.waits && round.shotRide && round.capped, `a ride still hunting you: he waits for it, fifteen seconds at most, and comes back with it there (${[round.waits, round.shotRide, round.capped]})`);
 check(round.air1 === 'true,0.35' && round.air2, `one of Battle's dark drones plays softly, a new one every round (${round.air1}, ${round.air2})`);
 check(round.next && round.returnLine, '(8.4.38) round 2: twenty-two hits, a little faster, and his return line');
-check(round.life && round.noFeat, 'a one in four chance of a life for each round won, and no feats');
+check(round.life && round.noFeat && round.caseLives, '(9.1.37) an extra life in one glass case in twenty, one a round at most; none for winning a round, and no feats (of 400 rounds of ten cases: ' + round.lifeRounds + ')');
 check(round.grow === '8/3,22/3.5,28/4,30/4.1,46/4.63,48/4.73,48/4.83,54/5.25,64/5.25,78/5.25', `(8.4.38) round 1 as before, twice the hits from round 2 (8.4.24: a hit a round to 15 at round 9, then one every two); speed evenly to 5.25 at round 15: ${round.grow}`);
 check(round.distract === '16-32,12-28,8-24,6.4-18,4.8-12,4.8-12', `(8.4.24) his distractions from every 20 to 40 seconds down to every 6 to 15 at round 15: ${round.distract}`);
 check(round.over && round.board, 'the last life lost ends the run, with the rounds won, on its board');
