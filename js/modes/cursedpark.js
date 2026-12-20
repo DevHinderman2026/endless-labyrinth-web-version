@@ -67,7 +67,7 @@ import { CastVoices } from '../voice.js';
 import { RULES } from '../sound-rules.js';
 import { AB_THUNDERS, AB_LIFE_SOUND } from './abyss.js';
 import { COASTER_CHAIN, COASTER_CURVES, straightRun } from './coaster.js';
-import { CASE_SOUND, CASE_CHIME, CASE_SMASH, CASE_REACH, CASE_REARM, CASE_LINED, CASE_UNLINED } from './ultimate.js';     // (9.1.35: Wizard's glass cases)
+import { CASE_SOUND, CASE_CHIME, CASE_SMASH, CASE_REACH, CASE_REARM, CASE_LINED, CASE_UNLINED, CASE_KNOCK, CASE_KNOCK_RANGE, CASE_KNOCK_EVERY, CASE_KNOCK_LEVEL } from './ultimate.js';     // (9.1.35: Wizard's glass cases)
 import {
   PK_STAIRS, PK_RUSH, PK_BUCKET_FILL, PK_BUCKET_DUMP, PK_BUCKET_BELL, PK_WAVES_LOOP, PK_WAVE, PK_QUACK, PK_BOARD,
   PK_PING, PK_SPLASH, PK_WADE, PK_STROKES, PK_BELL, PK_DUCK_AIM, PK_WAVE_BREAK, PK_WAVE_HIT, PK_DRENCH, PK_BREATH,
@@ -505,7 +505,7 @@ export function makeCursedSounds(audio) {
   if (!audio.has(WZ_WAVE)) addMade(audio, WZ_WAVE, waveSound());
 }
 
-const WZ_CASE_SOUNDS = [CASE_SOUND, CASE_CHIME, CASE_SMASH, WZ_MAGIC_HUM, WZ_MAGIC_SHIMMER];
+const WZ_CASE_SOUNDS = [CASE_SOUND, CASE_KNOCK, CASE_CHIME, CASE_SMASH, WZ_MAGIC_HUM, WZ_MAGIC_SHIMMER];
 
 // ------------------------------------------------------------------ the game's methods
 const mixin = {
@@ -614,7 +614,8 @@ const mixin = {
     cp.brk = null;
     if (!this._wzMode()) this._cpClearCarts();     // (9.1.35: Wizard's battle goes on, its cartridge still there)
     cp.lvl = { lost: false, missed: false, kills: 0 };
-    if (this._wzMode()) this._battleSwapAmb(cp.level > 1 ? WZ_AMBIENCE_FADE : 1.0, WZ_AMBIENCE);     // (9.1.35, Russell: ambience)
+    // (9.1.35, Russell: ambience; 9.1.36: in Chaos's Wizard stages too)
+    if (cp.wz && !cp.ult) this._battleSwapAmb(cp.level > 1 || cp.chaos ? WZ_AMBIENCE_FADE : 1.0, WZ_AMBIENCE);
     if (cp.wz) { this._cpFightBegin(); return; }     // (Wizard: every level is a round against him)
     if (!cp.chaos && cp.wizard === 'free' && isFightLevel(cp.level)) { this._cpFightBegin(); return; }
     // (8.3.2) The level's rides wake one after another, never more hunting at once than its share.
@@ -1788,6 +1789,12 @@ const mixin = {
     const [l, r, d] = this._cpLevels(c.pos, 0.8, 60, 0.15);
     if (c.voice) c.voice.setVolume(l, r, this._behind(c.pos));
     if (c.magic && cp.clock >= (c.shimmerAt || 0)) { c.shimmerAt = cp.clock + WZ_MAGIC_EVERY; if (this.audio.has(WZ_MAGIC_SHIMMER)) this._cpShot(WZ_MAGIC_SHIMMER, c.pos, 0.6, false); }
+    // (9.1.36, Russell) And it knocks, as The Abyss's nearest case does: sooner and louder the nearer you are.
+    if (d < CASE_KNOCK_RANGE && cp.clock >= (c.knockAt || 0) && this.audio.has(CASE_KNOCK)) {
+      const close = 1 - d / CASE_KNOCK_RANGE;
+      c.knockAt = cp.clock + CASE_KNOCK_EVERY[1] + (CASE_KNOCK_EVERY[0] - CASE_KNOCK_EVERY[1]) * close;
+      this._cpPlay(CASE_KNOCK, { at: [...c.pos], volume: CASE_KNOCK_LEVEL[0] + (CASE_KNOCK_LEVEL[1] - CASE_KNOCK_LEVEL[0]) * close });
+    }
     const off = this._wzCaseOff(c);
     if (d < CASE_REACH && off <= CASE_LINED) {
       if (!c.near) { c.near = true; if (this.audio.has(CASE_CHIME)) this._cpShot(CASE_CHIME, c.pos, 0.9, true); }

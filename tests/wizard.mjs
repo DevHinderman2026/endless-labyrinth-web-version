@@ -131,6 +131,11 @@ const round = await page.evaluate(async () => {
     f2.hits = f2.need - 2; g._wzWave(); w.wins = f2.down && !!cp.lull && cp.score === 2;
     return Object.entries(w).filter(([, v]) => !v).map(([k]) => k).join() || 'all';
   };
+  // (9.1.36) The case knocks, faster and louder the nearer you are; a magic one too.
+  { const k = []; const c = { pos: [0, 0], glass: true, magic: true, near: false, voice: null }; const keep2 = cp.carts; const p0 = g.playerPos; const play = g._cpPlay;
+    for (const d of [20, 3]) { let n = 0; let vol = 0; g._cpPlay = function (name, o) { if (name === 'event_case_knock') { n += 1; vol = o.volume; } return play.call(this, name, o); };
+      c.knockAt = 0; cp.carts = [c]; for (let i = 0; i < 80; i++) { g.playerPos = [d, 0]; cp.grace = 9; await t.frames(0.05); } k.push([n, vol]); }
+    g._cpPlay = play; if (c.voice) c.voice.stop(); cp.carts = keep2; g.playerPos = p0; out.knock = k[0][0] >= 4 && k[1][0] > k[0][0] && k[1][1] > k[0][1] ? 'yes' : 'no'; out.knocks = JSON.stringify(k); }
   // One case in four is a magic one, never two running.
   { const keep = cp.carts; cp.carts = []; let m = 0; let two = false; let was = false; for (let i = 0; i < 4000; i++) { cp.carts = []; g._cpPlaceCart([9, 21]); const k = cp.carts[0].magic; if (k) m += 1; if (k && was) two = true; was = k; } out.magicShare = !two && Math.abs(m / 4000 - 0.25) < 0.04 ? 'yes' : `${m / 4000}, ${two}`; cp.carts = keep; }
   // Fifteen seconds at most, and he is back with the ride still there, as the one he has.
@@ -164,6 +169,7 @@ check(round.castAtOnce && round.castOnReturn, '(9.1.9) his first chant begins on
 check(round.down && round.thunderNear, '(8.4.28) eight hits, each with a thunderclap close to you: his scream, and the round is won');
 check(round.cartOpen, '(8.4.6) near the fence, a case stands on the open side, three to seven steps away');
 check(round.endless, '(9.1.35) a glass case always stands there: the bell beside it and facing it, smashed with no shot used for five shots, the next three seconds later');
+check(round.knock === 'yes', '(9.1.36) the case knocks, faster and louder the nearer you are (knocks in four seconds and level, far and near): ' + round.knocks);
 check(round.magicShare === 'yes', '(9.1.35) one case in four is a magic one, never two running: ' + round.magicShare);
 check(round.wave === 'all', '(9.1.35) the wave of magic: no bolt, his ride destroyed, five hits wherever he is, and it can win the round: ' + round.wave);
 check(round.lull && round.lullClick && /^Round 1\. \d+ lives\. \d+ shots\. 1 round won\./.test(round.brkReport), '(9.1.35) a round won: no break, he is gone for a moment, and the pistol only clicks: ' + round.brkReport);
@@ -200,6 +206,7 @@ const chaos = await page.evaluate(async () => {
   const pick = () => { g.chaosNext = 'wizard'; g._chaosClearEverything(); g._setupChaosLevel(); g.frame(1 / 30); };
   pick();
   const cp = g.cp;
+  const air = g.ambienceChannel; await t.frames(2.5); out.air = !!air && /^bat_/.test(air.name) && +air.l.toFixed(2) === 0.35 && air.busy;     // (9.1.36)
   out.stage = g.state === 'wizard' && cp.chaos && cp.wz && !!cp.fight && cp.fight.need === 3 && cp.fight.speed === 3 && cp.shots === 20;
   for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 10)); }
   const f = cp.fight; out.noDistract = f.distractIn > 1e6;
@@ -211,11 +218,12 @@ const chaos = await page.evaluate(async () => {
   await t.frames(3.0);
   out.exit = !!cp.exit && g._chaosExitOpen();
   for (let i = 0; i < 10 && g.cp === cp && g.state === 'wizard'; i++) { if (cp.exit) g.playerPos = [...cp.exit.pos]; await t.frames(0.1); }
-  out.next = g.state !== 'wizard' || g.cp !== cp;
+  out.next = g.state !== 'wizard' || g.cp !== cp; await t.frames(0.2); out.airGone = g.ambienceChannel !== air;
   g.chaosPlayed = 121; pick();     // (9.1.32: a step harder after two minutes)
   out.second = g.cp.fight && g.cp.fight.need === 4;
   return out;
 });
+check(chaos.air && chaos.airGone, `(9.1.36) a Chaos stage has Wizard's soft dark drone, gone with the stage (${chaos.air}, ${chaos.airGone})`);
 check(chaos.stage && chaos.noDistract, 'a Chaos stage: one round, three hits the first time, the run\'s own twenty shots (9.1.32), no distractions');
 check(chaos.hurt, 'his bolt costs 25 health');
 check(chaos.time, '(9.1.34) every hit on him gives five seconds');
