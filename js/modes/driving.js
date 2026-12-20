@@ -722,7 +722,7 @@ const mixin = {
   // it out: a road has a report of its own, and Chaos's one health bar (6.3.0) was added to the
   // other levels' shared one, game.js _report. Now it comes after the metres, as there.)
   _driveReport(text) {
-    if (this.chaosMode) text = text.trimEnd() + ` ${this.towerHp} health.`;
+    if (this.chaosMode) text = text.trimEnd() + ` ${this.towerHp} health. ${this._chaosSupplies()}`;
     text = text.trimEnd() + this._clockTail();   // phones have no T: the clock rides on the report
     if (this.chaosMode) text = text.trimEnd() + ` ${this.chaosPoints + this.islandPoints} points total.`;
     this.tts.speak(text);
@@ -870,7 +870,7 @@ export default {
     // Space shoots and Enter reports, the same as every mode that shoots.
     if (g === 'space') game.driveShoot();
     else if (g === 'enter') {
-      game._driveReport(`${game.ammo} shot${s(game.ammo)}. ${game.driveKills} car${s(game.driveKills)} down. ${Math.trunc(game.driveTravelled)} metres.`);
+      game._driveReport(`${game.chaosMode ? '' : `${game.ammo} shot${s(game.ammo)}. `}${game.driveKills} car${s(game.driveKills)} down. ${Math.trunc(game.driveTravelled)} metres.`);
     } else if (g === 'left') game.driveChangeLane(-1);
     else if (g === 'right') game.driveChangeLane(1);
     else if (g === 'down') game._driveBrake();

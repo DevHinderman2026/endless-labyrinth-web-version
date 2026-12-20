@@ -407,7 +407,7 @@ check(chaos.chaosWander.moved > 1 && chaos.chaosWander.nearest >= 9 - 1e-6 && !c
 check(chaos.thunder && chaos.cover > 4.9 && !chaos.saidLevel, 'lightning strikes the moment you arrive, and nothing says which stage it is');
 check(chaos.ticks > 0.9 && chaos.caseTime === 30, 'the chaos clock runs, and a case adds its time to it');
 check(chaos.exitLoops.length === 2 && chaos.exitLoops.includes('exit_morse') && chaos.exitLoops.some((n) => /^event_amb_file_/.test(n)) && chaos.creatures === 0, 'the quota smashed, every creature goes and the exit is heard over the abyss\'s own air, which plays on (6.3.7): ' + chaos.exitLoops.join(', '));
-check(chaos.waits && /^All [34] glass cases\. \d+ health\. Clock \d+ seconds\. \d+ points total\. Facing north\.$/.test(chaos.report), 'the clock waits for you to reach the exit; the report: ' + chaos.report);
+check(chaos.waits && /^All [34] glass cases\. \d+ health\. \d+ shots?\. \d+ items?\. Clock \d+ seconds\. \d+ points total\. Facing north\.$/.test(chaos.report), 'the clock waits for you to reach the exit; the report: ' + chaos.report);
 check(chaos.gap === 'chaos_gap' && chaos.points === 10, 'through the exit: ten points, and the next stage');
 check(chaos.second.state === 'abyss' && chaos.second.quota === Math.min(8, chaos.quota + 1) && chaos.second.count === 2, 'the next Abyss stage wants one case more: ' + JSON.stringify(chaos.second));
 check(chaos.stageLives[1] === chaos.stageLives[0] - 25 && chaos.stageLives[2] === 3, 'in Chaos a catch costs 25 of the run\'s health, not a life: ' + JSON.stringify(chaos.stageLives));

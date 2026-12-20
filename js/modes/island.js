@@ -1311,11 +1311,11 @@ const mixin = {
       this._report(`Riding the elevator ${this.islandRide.dir}.`, this.chaosMode);
     } else if (this.islandPhase === 'seabed') {
       const air = Math.max(0, Math.trunc(this.islandAir));
-      const bits = [`${air} second${air === 1 ? '' : 's'} of air.`, shots, key];     // (8.4.47, bug review: "1 second of air")
+      const bits = [`${air} second${air === 1 ? '' : 's'} of air.`, ...(this.chaosMode ? [] : [shots]), key];     // (8.4.47, bug review: "1 second of air")
       if (this.islandCarryingDiver) bits.push('Diver with you.');
       this._report(bits.join(' '), this.chaosMode);
     } else {
-      const bits = [shots];
+      const bits = this.chaosMode ? [] : [shots];     // (9.1.32: in Chaos with the health, in _report)
       if (this.islandCleared) bits.push('Island clear.');
       else {
         const n = this._islandEnemiesLeft();

@@ -367,22 +367,22 @@ const chaos = await page.evaluate(async () => {
   pick();
   const cp = g.cp;
   out.stageWhy = JSON.stringify([g.state, cp && cp.chaos, cp && cp.rides.length, cp && cp.shots, cp && cp.wizard, g.chaosNext]);
-  out.stage = g.state === 'cursed' && cp.chaos && cp.rides.length === 1 && cp.shots === 5 && cp.wizard === 'none';
+  out.stage = g.state === 'cursed' && cp.chaos && cp.rides.length === 1 && cp.shots === 20 && cp.wizard === 'none';
   const hp = g.towerHp; cp.grace = 0; g._cpHurt(null); out.hurt = g.towerHp === hp - 25;
   const r = cp.rides[0]; t.face(r.pos); const tl = g.timeLeft; g.input('space'); g.frame(1 / 30);
-  out.time = Math.round(g.timeLeft - tl) === 5 && g.cpChaosShots === cp.shots && cp.shots >= 4;     // (a destroyed ride may leave shots; 8.4.32: five seconds, halved)
+  out.time = Math.round(g.timeLeft - tl) === 15 && g.ammo === cp.shots && cp.shots >= 19;     // (a destroyed ride may leave shots; 8.4.32: five seconds, halved)
   out.exit = !!cp.exit && g._chaosExitOpen();
   const tl2 = g.timeLeft; await t.frames(1.0); out.waits = Math.abs(g.timeLeft - tl2) < 0.01;
   for (let i = 0; i < 10 && g.cp === cp && g.state === 'cursed'; i++) { if (cp.exit) g.playerPos = [...cp.exit.pos]; await t.frames(0.1); }
   out.next = g.state !== 'cursed' || g.cp !== cp;
-  const left = g.cpChaosShots;
+  const left = g.ammo;
   pick();
   out.second = g.cp.rides.length === 2 && g.cp.shots === left;
   return out;
 });
-check(chaos.stage, 'a Chaos stage: silence, one ride the first time, five lightning shots, no wizard ' + chaos.stageWhy);
+check(chaos.stage, 'a Chaos stage: silence, one ride the first time, the run\'s own twenty shots (9.1.32), no wizard ' + chaos.stageWhy);
 check(chaos.hurt, 'a hit costs 25 health');
-check(chaos.time && chaos.exit && chaos.waits, '(8.4.32) only a destroyed ride gives time, five seconds; the last one down opens the exit, and the chaos clock waits');
+check(chaos.time && chaos.exit && chaos.waits, '(9.1.32) a destroyed ride gives fifteen seconds; the last one down opens the exit, and the chaos clock waits');
 check(chaos.next && chaos.second, 'through the exit: the next level; the next Cursed Park stage has one more ride, and the shots left over');
 
 check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

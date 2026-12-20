@@ -56,7 +56,7 @@ const start = await page.evaluate(() => {
 });
 check(start.hp === 100, 'a chaos run starts with 100 health');
 check(start.after7 === 107, '(8.4.32) every finished level gives 1 more, with no cap: ' + start.after7);
-check(/ 107 health\. \d+ points total\. Facing [a-z-]+\.$/.test(start.report), 'the double tap gives the health: ' + start.report);
+check(/ 107 health\. \d+ shots?\. \d+ items?\. \d+ points total\. Facing [a-z-]+\.$/.test(start.report), 'the double tap gives the health: ' + start.report);
 
 // ------------------------------------------------------------------ battle
 const battle = await page.evaluate(() => {
@@ -203,7 +203,7 @@ const cave = await page.evaluate(() => {
   t.said.length = 0; g.input('enter');
   return { state: g.state, report: t.said[t.said.length - 1] };
 });
-check(cave.state === 'volcanic' && /^Level \d+ of \d+\. 65 health\. Clock \d+ seconds?\. \d+ points total\./.test(cave.report), `a chaos cave's double tap gives the run's health: ${cave.report}`);
+check(cave.state === 'volcanic' && /^Level \d+ of \d+\. 65 health\. \d+ shots?\. \d+ items?\. Clock \d+ seconds?\. \d+ points total\./.test(cave.report), `a chaos cave's double tap gives the run's health: ${cave.report}`);
 
 // Driving Mode itself has no health, and its report is as it was.
 const road = await page.evaluate(() => {

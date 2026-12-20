@@ -165,7 +165,7 @@ const chaos = await page.evaluate(async () => {
   const f = cp.fight; out.noDistract = f.distractIn > 1e6;
   const hp = g.towerHp; cp.grace = 0; g._cpHurt(null); out.hurt = g.towerHp === hp - 25;
   for (let i = 0; i < 120 && f.hidden > 0; i++) await t.frames(0.1);
-  const tl = g.timeLeft; t.face(f.pos); g.input('space'); out.time = Math.round(g.timeLeft - tl) === 5 && cp.shots === 4;     // (8.4.32: five seconds, halved)
+  const tl = g.timeLeft; t.face(f.pos); g.input('space'); out.time = Math.round(g.timeLeft - tl) === 10 && cp.shots === 19 && g.ammo === 19;     // (9.1.32: ten seconds, and the run's own twenty shots)
   for (let k = 0; k < 10 && !f.down; k++) { for (let i = 0; i < 120 && f.hidden > 0; i++) await t.frames(0.1); t.face(f.pos); g.input('space'); }
   out.down = f.down;
   await t.frames(3.0);
@@ -178,7 +178,7 @@ const chaos = await page.evaluate(async () => {
 });
 check(chaos.stage && chaos.noDistract, 'a Chaos stage: one round, three hits the first time, five lightning shots, no distractions');
 check(chaos.hurt, 'his bolt costs 25 health');
-check(chaos.time, '(8.4.32) every hit on him gives five seconds');
+check(chaos.time, '(9.1.32) every hit on him gives ten seconds');
 check(chaos.down && chaos.exit, 'when he falls, the exit opens');
 check(chaos.next && chaos.second, 'through the exit; the next Wizard stage needs one more hit');
 

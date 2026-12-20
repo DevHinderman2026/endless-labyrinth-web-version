@@ -454,8 +454,8 @@ check(run.opening.includes('Chaos Mode. Five minutes.') && run.startClock === 30
 check(kinds.length >= 8 && ['standard', 'battle', 'tower', 'drive', 'island'].every((k) => kinds.includes(k)),
   `${kinds.length} levels finished, every kind among them: ${kinds.join(', ')}`);
 check(run.clockUps.length === 0, 'the clock never resets or rises between levels, only by a credit' + (run.clockUps.length ? ': ' + JSON.stringify(run.clockUps.slice(0, 3)) : ''));
-check(run.starts.length >= run.done.length && run.done.every((d, i) => !run.starts[i + 1] || run.starts[i + 1].time === d.time),
-  'each level starts on exactly what the last one left on the clock: ' + run.starts.map((s) => s.time.toFixed(1)).join(', '));
+check(run.starts.length >= run.done.length && run.done.every((d, i) => !run.starts[i + 1] || Math.abs(run.starts[i + 1].time - d.time - (d.kind === 'standard' ? 15 : 0)) < 1e-6),
+  'each level starts on exactly what the last one left on the clock, and 15 seconds for a labyrinth (9.1.32): ' + run.starts.map((s) => s.time.toFixed(1)).join(', '));
 check(run.gapTicks.length === 0, 'the clock waits through the silence between levels');
 const gapTimes = run.done.filter((d) => d.gap !== null).map((d) => d.gap);
 check(gapTimes.length > 0 && gapTimes.every((x) => x === 0.1) && run.done.filter((d) => d.kind === 'island').every((d) => d.gap === null)
@@ -464,7 +464,7 @@ check(gapTimes.length > 0 && gapTimes.every((x) => x === 0.1) && run.done.filter
 check(run.climb && run.climb.climb === 'stairs_climb' && run.climb.gap > 0.5 && run.climb.gap <= 1.5,
   'from one tower floor to the next the climb is heard and the floor waits for it: ' + JSON.stringify(run.climb));
 check(/^\d+ seconds? remaining\.$/.test(run.gapClock), 'T between levels says the clock: ' + run.gapClock);
-check(/^\d+ seconds? left\. \d+ health\. \d+ points total\. Facing [a-z-]+\.$/.test(run.report), 'double tap in a chaos labyrinth, with the run\'s health (6.2.0): ' + run.report);
+check(/^\d+ seconds? left\. \d+ health\. \d+ shots?\. \d+ items?\. \d+ points total\. Facing [a-z-]+\.$/.test(run.report), 'double tap in a chaos labyrinth, with the run\'s health (6.2.0): ' + run.report);
 
 // Each kind scales on its own count.
 const seen = {};
@@ -485,9 +485,9 @@ check(towers.length >= 2 && towers.every((s, i) => i === 0 || (s.floor === tower
   'the tower is one climb through the run, a floor each time: ' + towers.map((s) => `tower ${s.tower} floor ${s.floor}, ${s.hp} health, ${s.items} items`).join('; '));
 
 // Points: ten a level, islands their own.
-const pointsBad = run.done.filter((d) => d.chaosPointsAfter !== d.chaosPoints + (d.kind === 'island' ? 0 : 10));
-check(pointsBad.length === 0 && run.chaosPoints === 10 * kinds.filter((k) => k !== 'island').length,
-  `ten points for every level but an island (${run.chaosPoints}), islands pay their own (${run.islandPoints})`);
+const pointsBad = run.done.filter((d) => d.chaosPointsAfter !== d.chaosPoints + (d.kind === 'island' ? 0 : 20));
+check(pointsBad.length === 0 && run.chaosPoints === 20 * kinds.filter((k) => k !== 'island').length,
+  `twenty points for every level but an island (${run.chaosPoints}), islands pay their own (${run.islandPoints})`);
 
 // The won-level checks.
 const be = run.battleExit[0] || {};

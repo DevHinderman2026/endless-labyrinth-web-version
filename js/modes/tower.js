@@ -1097,6 +1097,7 @@ function input(game, g) {
     // Chaos never says level numbers, so no floor there.
     const bits = (game.chaosMode ? [] : [`Floor ${game.towerFloor} of ${game.towerHeight}`]).concat([
       `${game.towerHp} health`,
+      ...(game.chaosMode ? [`${game.ammo} shot${game.ammo === 1 ? '' : 's'}`] : []),     // (9.1.32)
       `${game.towerItems} item` + (game.towerItems === 1 ? '' : 's')]);
     if (game.towerEnemy) bits.push(`${game.towerEnemy.hitsNeeded - game.towerEnemy.hitsTaken} to go`);
     report(game, bits.join(', ') + '.');

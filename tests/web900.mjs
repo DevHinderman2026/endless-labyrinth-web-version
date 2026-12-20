@@ -66,7 +66,7 @@ await sleep(500);
 // ---------------------------------------------------------------- the frame
 const frame = await page.evaluate(() => {
   const g = window.__el.game; const T = window.__t9; const m = T.mod; const u = g.ut;
-  const out = { state: g.state, RUN: m.RUN_SECONDS, WORLD: m.WORLD_SECONDS, CHAOS_WORLD: m.CHAOS_WORLD_SECONDS, SAY: m.RUN_SAY_AT, BUS: [m.BUS_RIDE, m.ULT_BUS_RIDE], first: u.area.kind, areas: u.world.areas.length, len: u.worldLen };
+  const out = { state: g.state, RUN: m.RUN_SECONDS, WORLD: m.WORLD_SECONDS, SAY: m.RUN_SAY_AT, BUS: [m.ULT_BUS_RIDE], first: u.area.kind, areas: u.world.areas.length, len: u.worldLen };
   // Danger: the same climb, stretched over fifteen minutes.
   const at = (t, f) => { const was = u.elapsed; u.elapsed = t; const v = f(); u.elapsed = was; return v; };
   out.easy = [at(0, () => g._utDamage()), at(179, () => g._utDamage()), at(179, () => g._utEasy()), at(181, () => g._utEasy())];
@@ -101,8 +101,8 @@ const frame = await page.evaluate(() => {
   return out;
 });
 check(frame.state === 'ultimate' && frame.first === 'event' && frame.areas >= 8 && frame.areas <= 12, `a run starts in a safe zone of a world of 8 to 12 areas (${frame.areas}, in ${frame.first})`);
-check(frame.RUN === 900 && frame.WORLD.join() === '180,300' && frame.CHAOS_WORLD.join() === '120,180' && frame.SAY.join() === '720,540,360,240,180,120,60', `a run is fifteen minutes; (9.0.4) worlds three to five minutes, a Chaos world two to three; the time left is said at 12, 9, 6, 4, 3, 2 and 1 minutes`);
-check(frame.BUS[0].join() === '5,10' && frame.BUS[1].join() === '10,20', 'bus rides: ten to twenty seconds in Ultimate Mode, five to ten in a Chaos world');
+check(frame.RUN === 900 && frame.WORLD.join() === '180,300' && frame.SAY.join() === '720,540,360,240,180,120,60', `a run is fifteen minutes; (9.0.4) worlds three to five minutes; the time left is said at 12, 9, 6, 4, 3, 2 and 1 minutes`);
+check(frame.BUS[0].join() === '10,20', 'bus rides: ten to twenty seconds');
 check(frame.easy.join() === '5,5,true,false', `the easy stretch is the first three minutes: a hit costs 5 (${frame.easy})`);
 check(frame.peak[0] === 30 && frame.peak[1] < 30 && frame.peak[2] === 1 && frame.peak[3] === 12 && frame.peak[4] === 7 && frame.peak[5] === 9 && frame.peak[6] === 1.75, `the same peak, stretched: a hit costs 30 at 14:15 (${frame.peak[1]} at ten minutes), the thrower takes 12 hits at fifteen minutes and 7 at nine, nine chasers at once, 75 percent faster (${frame.peak})`);
 check(frame.mult === 2, 'Ultimate Mode keeps its multiplier: times two in the third world');

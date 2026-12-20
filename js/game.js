@@ -2069,8 +2069,8 @@ export class Game {
       if (g === 'space') { this.fireLaser(); return; }
       if (g === 'enter') {
         if (!this._battleEndless()) {
-          // A chaos battle: the shots, and the run's points.
-          this._report(`${this.ammo} shot${this.ammo === 1 ? '' : 's'} remaining.`, true);
+          // A chaos battle: the health, shots and items, and the run's points, as on every level there (9.1.32).
+          this._report('', true);
           return;
         }
         const left = Math.max(0, this._battleTargetsNeeded() - this.waveKills);
@@ -2150,7 +2150,7 @@ export class Game {
   // run's points, since that is the score the run is played for.
   _report(text, clock = false) {
     // Chaos's one health bar (web 6.3.0), in every level that does not already say it.
-    if (this.chaosMode && this.state !== S.TOWER && this.state !== 'ultimate') text = text.trimEnd() + ` ${this.towerHp} health.`;
+    if (this.chaosMode && this.state !== S.TOWER && this.state !== 'ultimate') text = text.trimEnd() + ` ${this.towerHp} health. ${this._chaosSupplies()}`;
     if (clock) text = text.trimEnd() + this._clockTail();
     if (this.chaosMode) text = text.trimEnd() + ` ${(this.chaosPoints || 0) + (this.islandPoints || 0)} points total.`;
     this.tts.speak(text.trimEnd() + this._facingTail());

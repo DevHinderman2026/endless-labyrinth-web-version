@@ -72,10 +72,7 @@ export const BOARD = 'park_attractions';
 export const PK_STEP = 3.0;                   // one step, in the game's units
 // The parks and their clock.
 export const PK_FIRST = 3;                    // attractions in the first park; one more in each park after
-export const PK_CLOCK_BASE = 40.0;            // seconds, plus PK_CLOCK_EACH for each attraction
-export const PK_CLOCK_EACH = 30.0;            // ...
-export const PK_CLOCK_DROP = 1.0;             // ...this much less for each attraction in every new park...
-export const PK_CLOCK_EACH_MIN = 18.0;        // ...never under this (7.1.1: back to 7.0's clock; 7.1.0 tried 25, 22, 1.5 and 12)
+export const PK_START_TIME = 300.0;           // (9.1.32, Russell) one clock for the whole visit; until then each park had its own, 40 seconds and 30 an attraction, less each park
 export const PK_MISTAKE = 10.0;               // seconds a whistle costs (8.3.0, Russell: every mistake 10; was 5, and 10 for a duck)
 // Chaos: the attractions of a park, and each token's time.
 export const PK_CHAOS_FIRST = 3;
@@ -190,13 +187,13 @@ export const PK_SEND = 0.4;                   // how much of a park sound goes i
 export const PK_TOKENS = { slide: 1, bucket: 1, dive: 1, wave: 1, duck: 1, coaster: 1 };
 export const PK_TOKENS_MORE_FROM = Infinity;
 export const PK_TOKEN_CLICK_GAP = 0.18;       // seconds between the clicks of several tokens
-export const PK_MACHINE_CHANCE = 1 / 3;
-export const PK_MACHINE_FROM = 2;             // the first park that may have one
+// (9.1.32, Russell: a machine in every park, from the first, as it is the only way to get more time. Until then in
+// about one park in three, from the second on.)
 export const PK_MACHINE_REWARDS = [
   { key: 'easier', label: 'Next attraction easier', cost: 5 },
   { key: 'forgive', label: 'Mistake forgiven', cost: 7 },     // (8.4.32, Russell: seven tokens; five from 8.3.0)
   { key: 'time', label: 'Extra time, 60 seconds', cost: 10, secs: 60 },
-  { key: 'reset', label: 'Full time reset', cost: 30 },
+  // (9.1.32, Russell, 20 December 2026: no more Full time reset, thirty tokens, "to make everything much more simpler".)
 ];
 // Next attraction easier: the duck stand with half its ducks, the wave pool's waves half as often, 25
 // seconds of breath under the diving pool, the bucket filling half as fast, the roller coaster with half its curves.
@@ -221,10 +218,8 @@ const plural = (n, word, many = word + 's') => (n === 1 ? word : many);
 const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-// How many attractions a park has, and its clock.
+// How many attractions a park has.
 export function attractionsFor(park) { return PK_FIRST + Math.max(0, park - 1); }
-export function clockEach(park) { return Math.max(PK_CLOCK_EACH_MIN, PK_CLOCK_EACH - PK_CLOCK_DROP * Math.max(0, park - 1)); }
-export function clockFor(park, n = attractionsFor(park)) { return PK_CLOCK_BASE + clockEach(park) * n; }
 // The attractions' own difficulty, by the park (in Chaos, by the visit).
 export function waveLongFor(park) { return Math.min(PK_WAVE_LONG[1], PK_WAVE_LONG[0] + 2.0 * Math.max(0, park - 1)); }
 export function waveEveryFor(park) { return Math.max(PK_WAVE_EVERY[1], PK_WAVE_EVERY[0] - 0.15 * Math.max(0, park - 1)); }
@@ -304,12 +299,15 @@ const mixin = {
       return;
     }
     if (!chaos) {
-      this.timeLeft = this._dailyClock(clockFor(park, count));     // (8.5.0, 8.5.4: the Daily Challenge's gold bonus and Short Clock twist, in the first park)
-      pk.clockFull = this.timeLeft;
-      if (park >= PK_MACHINE_FROM && rand() < PK_MACHINE_CHANCE) this._pkPlaceMachine();
-      this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
-      this.thirtySecAnnounced = this.timeLeft <= 30.0;
-      this.lastBeepSecond = -1;
+      // (9.1.32, Russell, 20 December 2026: "just having one clock for the park instead of multiple clocks") One clock
+      // for the whole visit, five minutes, which runs on from park to park; only the token machine gives more.
+      if (!keep) {
+        this.timeLeft = this._dailyClock(PK_START_TIME);     // (8.5.0, 8.5.4: the Daily Challenge's gold bonus and Short Clock twist)
+        this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
+        this.thirtySecAnnounced = this.timeLeft <= 30.0;
+        this.lastBeepSecond = -1;
+      }
+      this._pkPlaceMachine();
       // The bell opens the visit; between parks there is none (7.2.17, Russell).
       if (park === 1 && this.audio.has(PK_BELL)) this._pkPlay(PK_BELL, { keep: true });
       this.tts.speak(`Level ${park}.`, { interrupt: true });
@@ -1025,7 +1023,6 @@ const mixin = {
     if (reward) this._later(gap * n + 0.2, reward);
     let said = '';
     if (it.key === 'time') { this._pkClock(it.secs); said = `${it.secs} more seconds.`; }
-    else if (it.key === 'reset') { this._pkClock(Math.max(0, (pk.clockFull || this.timeLeft) - this.timeLeft)); said = 'The clock is back to the start.'; }
     else if (it.key === 'forgive') { pk.forgive += 1; said = `${pk.forgive} ${plural(pk.forgive, 'mistake')} forgiven waiting.`; }
     else if (it.key === 'easier') { pk.easier += 1; said = `${pk.easier} easier ${plural(pk.easier, 'attraction')} waiting.`; }
     this.tts.speak(`${said} ${pk.held} ${plural(pk.held, 'token')} left.`, { interrupt: true });
@@ -1180,7 +1177,6 @@ const mixin = {
     let more = ` ${pk.held} ${plural(pk.held, 'token')}.`;
     if (pk.forgive > 0) more += ` ${pk.forgive} ${plural(pk.forgive, 'mistake')} forgiven waiting.`;
     if (pk.easier > 0) more += ` ${pk.easier} easier ${plural(pk.easier, 'attraction')} waiting.`;
-    if (pk.machine) more += ' A token machine is in this park.';
     this._report(`Level ${pk.park}. ${tokens}${more}`, true);
   },
 
@@ -1213,16 +1209,16 @@ const mixin = {
 // ------------------------------------------------------------------ help
 const HELP_SECTIONS = [
   ['Water Park', [
-    { title: 'Water Park', sound: null, desc: 'Water Park is a mode of its own, new in 7.0.0. You are in a water park on a summer\'s day, a big one that rings like a huge hall, and its attractions are all around you, each found by its own sound, which you can hear from anywhere in the park. Complete every attraction before closing time, and you go straight on to the next park, which is bigger. Each attraction you complete wins you tokens, which you can spend at a token machine, when a park has one (see Water Park Token Machine). Nothing in the park can hurt you: only closing time ends your visit. The park has a fence all round it, a little beyond its farthest attraction: walk into it and it buzzes, as the edge of Battle Mode\'s arena does, and you stay put; meet it at a slant and you carry on along it. You turn and walk as in every walking mode (see General Turning). Double tap for the level, the attractions you have completed, the tokens you hold, any rewards waiting, the seconds left and the way you are facing.' },
+    { title: 'Water Park', sound: null, desc: 'Water Park is a mode of its own, new in 7.0.0. You are in a water park on a summer\'s day, a big one that rings like a huge hall, and its attractions are all around you, each found by its own sound, which you can hear from anywhere in the park. Complete every attraction before closing time, and you go straight on to the next park, which is bigger. Each attraction you complete wins you tokens, which you can spend at the token machine every park has (see Water Park Token Machine). Nothing in the park can hurt you: only closing time ends your visit. The park has a fence all round it, a little beyond its farthest attraction: walk into it and it buzzes, as the edge of Battle Mode\'s arena does, and you stay put; meet it at a slant and you carry on along it. You turn and walk as in every walking mode (see General Turning). Double tap for the level, the attractions you have completed, the tokens you hold, any rewards waiting, the seconds left and the way you are facing.' },
     { title: 'Water Park Water Slide', sound: null, desc: 'The water slide is found by its staircase beacon, Tower Mode\'s stairs: three short chimes rising, each with a footstep on metal stairs under it. Walk up to it and you climb the stairs by yourself, then ride straight down, the rush of the water building to the splash. The token is yours at the splash at the bottom, and you come up beside the slide. While you are on the slide you cannot walk or pause.' },
     { title: 'Water Park Diving Pool', sound: null, desc: 'The diving pool is found by someone bouncing on its diving board, again and again, about once a second. Walk onto the board and you dive in. Under the water you hold your breath for fifteen seconds. The token lies on the bottom, well out across the pool, five to seven strokes away: you hear its bell ringing, so turn until it is centred and swim to it, each step a swimming stroke. Reach it and you come back up with it. With six seconds of breath left, the voice says Low air and the high beeps begin, faster and faster. Run out of breath and the lifeguard blows the whistle: you come back up at the board without the token, and it costs ten seconds. Dive again to try once more.' },
     { title: 'Water Park Wave Pool', sound: null, desc: 'The wave pool is found by its waves: you hear them rolling, and a wave breaking at its edge every few seconds. Walk into it at its edge, and the token\'s bell rings from its far side. Wade toward it, one step at a time. Every few seconds a wave comes: you hear it rise ahead of you, and then break over you. Stand still as it breaks and you hold your ground. Take a step just as it breaks, and it carries you three steps back, and if that takes you out of the pool, you are back at its edge. Reach the far side and the token is yours. The waves come a little more often in every park, and the pool is a little longer.' },
     { title: 'Water Park Tipping Bucket', sound: null, desc: 'The tipping bucket is found by the water filling it, louder and louder as it fills, until it tips and dumps its water with a crash. As the last of the water falls, a bell rings: that is your moment to run under it, before it fills again. The token is right under it. Dash in at the bell, and stay under it for a moment, a second, to take the token. Before the next dump the bell counts down: three bells, one second apart, and a second after the third the water comes down. If the bucket dumps while you are under it, or close beside it, you are caught: the lifeguard blows the whistle, you are pushed back from the bucket, and it costs ten seconds. The bucket fills a little faster in every park.' },
     { title: 'Water Park Duck Stand', sound: null, desc: 'The duck stand, new in 7.1.0, is found by its carnival organ music. Walk up to its counter and you take the air rifle: a ding says start shooting. Ducks fly in toward you from all around, two in the air at once, each quacking as it comes, louder as it nears. Turn until a duck is centred straight ahead of you and shoot, with a two-finger tap or Space: a hit knocks it down with a clang. A shot takes only a duck in front of you, but you need not be exact: a duck up to about 50 degrees either side of straight ahead is hit, the nearest first. There is no ammo to collect, but the rifle takes half a second to cock again between shots. You stay at the counter while you shoot, turning only. If a duck reaches you, it hits you: the lifeguard blows the whistle, it costs ten seconds, and another duck comes in its place. Shoot down every duck and the token is yours. The first park has four ducks, each taking seven seconds to reach you; every new park has one more duck, up to ten, and they always fly at that same speed.' },
     { title: 'Water Park Roller Coaster', sound: null, desc: 'The roller coaster, new in 9.1.28, is found by its chain, clacking steadily up the lift. Walk up to it and you are aboard. The train climbs for four seconds, the chain clacking; the clacking stops at the top; and then it drops. After the drop come the curves, one at a time. You hear each one coming: the rush of the rails swells on your left or on your right, for a second and a half. Lean into it: flick left or right, to the side you hear it on, or press the left or right arrow, before the rush is at its loudest. Lean in time and the rush sweeps through the middle as you take the curve. Lean the wrong way, or not at all, and the lifeguard blows the whistle and it costs ten seconds, but you stay aboard and the ride goes on. You can lean once for each curve. When the train is back at its station the token is yours, and you step off beside it, facing the way you did when you got on. The first park has four curves; every new park has one more, up to eight, and they come a little closer together. While you ride you cannot walk, turn or pause.' },
-    { title: 'Water Park Closing Time and Score', sound: null, desc: 'Each park has its own clock: forty seconds, and thirty more for each attraction, with one second less for each attraction in every new park, never less than eighteen. The first park has three attractions, two minutes and ten seconds. Every attraction you complete is announced with how many are left to go. When the last one is done, you go straight on to the next park, which has one more attraction: there is no gate to find. Time left over is not carried on. Every mistake costs ten seconds. When closing time comes, the bell rings and your visit is over. Your score is the number of attractions you complete, across every park of the visit, and Water Park has its own high score board. (Since 8.3.0; until then the score was the tokens you won, and the board started afresh.)' },
+    { title: 'Water Park Closing Time and Score', sound: null, desc: 'Since 9.1.32 one clock runs for your whole visit: five minutes to start, going on from park to park without ever being set back. The only way to get more time is to buy it at a token machine (see Water Park Token Machine). The first park has three attractions. Every attraction you complete is announced with how many are left to go. When the last one is done, you go straight on to the next park, which has one more attraction: there is no gate to find. Every mistake costs ten seconds. When closing time comes, the bell rings and your visit is over. Your score is the number of attractions you complete, across every park of the visit, and Water Park has its own high score board. (Since 8.3.0; until then the score was the tokens you won, and the board started afresh.)' },
     { title: 'Water Park Tokens', sound: null, desc: 'Each attraction you complete wins you one token, and you hear its click. (From 8.3.0 to 8.4.3 the diving pool, the wave pool and the duck stand gave two, or three from the fifth park on.) The tokens you hold go with you from park to park for the whole visit, until you spend them.' },
-    { title: 'Water Park Token Machine', sound: null, desc: 'About one park in three, from the second park on, has a token machine, found by its own sound. Walk up to it and its menu opens: the voice says how many tokens you hold, then the rewards, each with its price. Swipe up and down to choose, double tap to buy, and triple tap to leave; the park\'s clock stops while you are at the machine. You hear a token go in for each one you spend. Next attraction easier, 5 tokens: the next attraction you start is easier, the duck stand with half its ducks, the wave pool\'s waves coming half as often, twenty-five seconds of breath under the diving pool, a bucket filling half as fast, or a roller coaster with half its curves. It stays easier until you win it, however many tries that takes. Mistake forgiven, 7 tokens: your next mistake costs no time; the lifeguard still blows the whistle, and the voice says Forgiven. Extra time, 10 tokens: sixty more seconds on the clock. Full time reset, 30 tokens: the clock goes back to the full time the park started with. Buy as often as your tokens allow, the same reward more than once included. Rewards you have bought wait until they are used, even into later parks, and they add up: a double tap tells you how many are waiting. If you have too few tokens, the voice says how many the reward needs and how many you have.' },
+    { title: 'Water Park Token Machine', sound: null, desc: 'Since 9.1.32 every park has a token machine, found by its own sound. Walk up to it and its menu opens: the voice says how many tokens you hold, then the rewards, each with its price. Swipe up and down to choose, double tap to buy, and triple tap to leave; the park\'s clock stops while you are at the machine. You hear a token go in for each one you spend. Next attraction easier, 5 tokens: the next attraction you start is easier, the duck stand with half its ducks, the wave pool\'s waves coming half as often, twenty-five seconds of breath under the diving pool, a bucket filling half as fast, or a roller coaster with half its curves. It stays easier until you win it, however many tries that takes. Mistake forgiven, 7 tokens: your next mistake costs no time; the lifeguard still blows the whistle, and the voice says Forgiven. Extra time, 10 tokens: sixty more seconds on the clock, and the only way to make your visit longer. Buy as often as your tokens allow, the same reward more than once included. Rewards you have bought wait until they are used, even into later parks, and they add up: a double tap tells you how many are waiting. If you have too few tokens, the voice says how many the reward needs and how many you have.' },
     { title: 'Water Park in Chaos Mode', sound: null, desc: 'Chaos Mode has water parks too, one park to a level, which you know by the busy pool and its children. A water park in chaos has three attractions the first time in a run, and one more each time after, at most six. There is no park clock there: each attraction you complete adds fifteen seconds to the chaos clock, and a mistake takes ten seconds off it. There is no token machine in Chaos. When the last token is won, the bell rings: that is your sign the exit is open, and nothing is said. The exit is heard over the park, which plays on, and the chaos clock waits until you walk through it. There, double tap for the tokens found, then your health, the clock and the points.' },
   ]],
 ];

@@ -101,7 +101,7 @@ const park = await page.evaluate(async () => {
   out.tokens = ['slide', 'bucket', 'dive', 'wave', 'duck'].map((k) => P.tokensFor(k, 1)).join() + '/' + ['slide', 'bucket', 'dive', 'wave', 'duck'].map((k) => P.tokensFor(k, 5)).join();
   t.start('park'); await t.frames(0.2);
   const pk = g.pk;
-  out.noMachine1 = !pk.machine;
+  out.machine1 = !!pk.machine;
   // Tokens: a click for each.
   const dive = pk.attractions[0]; dive.kind = 'dive';     // (one token since 8.4.4)
   t.played.length = 0; g._pkToken(dive); await new Promise((r) => setTimeout(r, 600));
@@ -120,8 +120,8 @@ const park = await page.evaluate(async () => {
   g.input('down'); out.item2 = t.last();
   g.input('enter'); out.forgive = [pk.held, pk.forgive, t.last()];
   g.input('down'); g.input('enter'); out.time = [pk.held, Math.round(g.timeLeft - tl), t.last()];
-  g.input('down'); g.input('enter'); out.poor = [pk.held, t.last()];
-  g.input('up'); g.input('up'); g.input('up'); g.input('enter'); out.easier = [pk.held, pk.easier];
+  g.input('enter'); out.poor = [pk.held, t.last()];
+  g.input('up'); g.input('up'); g.input('enter'); out.easier = [pk.held, pk.easier];
   g.input('enter'); out.easier2 = pk.easier;
   await new Promise((r) => setTimeout(r, 2500));
   out.coins = t.played.some((n) => /power_up|wp_reward/.test(n)) && t.played.some((n) => /wp_coin|wp_token/.test(n));
@@ -136,37 +136,37 @@ const park = await page.evaluate(async () => {
   const dv = { kind: 'dive', pos: [...g.playerPos], done: false };
   g._pkEnter(dv); out.breath = [pk.at.breath, pk.easier];
   pk.at = null;
-  // The reset.
-  pk.held = 30; g.timeLeft = 20; g._pkPlaceMachine(); g.playerPos = [...pk.machine.pos]; await t.frames(0.1);
-  g.input('up'); g.input('up'); g.input('enter');
-  out.reset = [Math.round(g.timeLeft), Math.round(pk.clockFull), pk.held];
-  g.input('back');
+  // (9.1.32) No full reset. Bought time not used goes on to the next park, and no more than that.
+  out.rewards = P.PK_MACHINE_REWARDS.map((x) => `${x.key}${x.cost}`).join();
+  out.startTime = P.PK_START_TIME;
+  g.timeLeft = 123;
   // The score: attractions completed; tokens carry to the next park.
   pk.held = 7; pk.completed = 5; g._pkOpenExit = g._pkOpenExit.bind(g);
   for (const a of pk.attractions) if (!a.done) a.done = true;
   g._pkBegin({ chaos: false, park: 2, count: 4 });
-  out.carry = [g.pk.held, g.pk.completed, g.pk.forgive];
+  out.carry = [g.pk.held, g.pk.completed, g.pk.forgive]; out.oneClock = [Math.round(g.timeLeft), !!g.pk.machine].join();
   g.timeLeft = 0.01; await t.frames(0.1);
   out.score = [g.state, g.scores.scores.park_attractions, t.said.filter((s) => /^Closing time\./.test(s)).pop()];
   return out;
 });
 check(park.tokens === '1,1,1,1,1/1,1,1,1,1', `(8.4.4) one token for every attraction, in every park (${park.tokens})`);
-check(park.noMachine1, 'never a token machine in the first park');
+check(park.machine1, '(9.1.32) a token machine in the first park too');
 check(park.clicks === 1 && park.held === 1 && park.completed === 1, `its click (${park.clicks}); held, and the attraction counted`);
 check(park.ten === 10, `every mistake costs ten seconds: ${park.ten}`);
 check(park.machinePlaced && park.beacon, 'the machine stands apart from the attractions, heard by its own sound');
 check(park.open && park.clockStops, 'walked up to: its menu, the tokens held and the first reward; the clock stops');
 check(park.item2 === 'Mistake forgiven: 7 tokens.' && park.forgive[0] === 15 && park.forgive[1] === 1 && /^1 mistake forgiven waiting\. 15 tokens left\.$/.test(park.forgive[2]), '(8.4.32) Mistake forgiven, 7 tokens: ' + park.forgive[2]);
 check(park.time[0] === 5 && park.time[1] === 60 && /^60 more seconds\. 5 tokens left\.$/.test(park.time[2]), 'Extra time, 10 tokens: sixty seconds: ' + park.time[2]);
-check(park.poor[0] === 5 && /^Not enough tokens\. Full time reset needs 30\. You have 5\.$/.test(park.poor[1]), 'too few tokens: it says so: ' + park.poor[1]);
+check(park.poor[0] === 5 && /^Not enough tokens\. Extra time, 60 seconds needs 10\. You have 5\.$/.test(park.poor[1]), 'too few tokens: it says so: ' + park.poor[1]);
 check(park.easier[0] === 0 && park.easier[1] === 1 && park.easier2 === 1, 'Next attraction easier, 5 tokens; with none left, nothing more is bought');
 check(park.coins, 'a token going in, and the reward, are heard');
 check(park.left[0] === 'park' && park.left[1] === 'Back in the park.', 'a triple tap leaves the machine');
-check(/1 mistake forgiven waiting\. 1 easier attraction waiting\. A token machine is in this park\./.test(park.report), 'the report names what is waiting: ' + park.report);
+check(/1 mistake forgiven waiting\. 1 easier attraction waiting\./.test(park.report), 'the report names what is waiting: ' + park.report);
 check(park.forgiven[0] === 0 && park.forgiven[1] === 'Forgiven.' && park.forgiven[2] && park.forgiven[3] === 0, 'a mistake forgiven: the whistle, Forgiven, no time');
 check(park.ducks[0] === Math.ceil(park.ducks[1] / 2) && park.ducks[2] === 0, `easier: the duck stand with half its ducks (${park.ducks[0]} of ${park.ducks[1]})`);
 check(park.breath[0] === 15 && park.breath[1] === 0, 'with nothing bought, the diving pool\'s breath is as ever');
-check(park.reset[0] === park.reset[1] && park.reset[2] === 0, `Full time reset, 30 tokens: the clock back to the start (${park.reset.join(', ')})`);
+check(park.rewards === 'easier5,forgive7,time10', `(9.1.32) three rewards, no full reset (${park.rewards})`);
+check(park.startTime === 300 && park.oneClock === '123,true', `(9.1.32) one clock of five minutes for the visit, running on into the next park, which has its own machine (${park.startTime}; ${park.oneClock})`);
 check(park.carry[0] === 7 && park.carry[1] === 5 && park.carry[2] === 0, 'tokens held and attractions completed go on to the next park');
 check(park.score[0] === 'game_over' && park.score[1] === 5 && /You completed 5 attractions/.test(park.score[2] || ''), 'the score is the attractions completed, on its new board: ' + park.score[2]);
 
@@ -175,7 +175,7 @@ const misc = await page.evaluate(async () => {
   const { TM_AMB_LEVEL } = await import('./js/modes/toymemory.js');
   const { AMBIENCE_LEVEL } = await import('./js/modes/ultimate.js');
   const b = window.__el.game.tts.bella;
-  const lines = ['Token machine. You have 12 tokens. Swipe up and down to choose, double tap to buy, triple tap to leave. Next attraction easier: 5 tokens.', 'Mistake forgiven: 7 tokens.', 'Extra time, 60 seconds: 10 tokens.', 'Full time reset: 30 tokens.', 'Leave the machine.', 'Not enough tokens. Full time reset needs 30. You have 3.', 'Forgiven.', 'Made easier.', 'Back in the park.', 'The clock is back to the start. 0 tokens left.', '2 mistakes forgiven waiting. 4 tokens left.', '1 easier attraction waiting. 0 tokens left.', '60 more seconds. 5 tokens left.', 'Level 2. 1 of 4 found. 3 tokens. 1 mistake forgiven waiting. A token machine is in this park.'];
+  const lines = ['Token machine. You have 12 tokens. Swipe up and down to choose, double tap to buy, triple tap to leave. Next attraction easier: 5 tokens.', 'Mistake forgiven: 7 tokens.', 'Extra time, 60 seconds: 10 tokens.', 'Leave the machine.', 'Not enough tokens. Extra time, 60 seconds needs 10. You have 3.', 'Forgiven.', 'Made easier.', 'Back in the park.', '2 mistakes forgiven waiting. 4 tokens left.', '1 easier attraction waiting. 0 tokens left.', '60 more seconds. 5 tokens left.', 'Level 2. 1 of 4 found. 3 tokens. 1 mistake forgiven waiting.'];
   return { tm: TM_AMB_LEVEL, amb: AMBIENCE_LEVEL, voice: lines.map((l) => [l, b.canSay(l)]) };
 });
 check(misc.tm === 0.68 && misc.amb === 0.8, `Toy Memory's fountain about 15 percent quieter (${misc.tm}), the other backgrounds as they were (${misc.amb})`);

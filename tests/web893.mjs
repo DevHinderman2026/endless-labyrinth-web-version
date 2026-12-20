@@ -137,7 +137,7 @@ const rw = await page.evaluate(async () => {
     if (m === 'museum') o.clock = g.mu && g.mu.clock;
     if (m === 'toymemory') o.lives = g.tm && g.tm.lives;
     if (m === 'ultimate') Object.assign(o, { hp: g.ut && g.ut.hp, uAmmo: g.ut && g.ut.ammo, items: g.ut && g.ut.items });
-    if (m === 'chaos') Object.assign(o, { hp: g.towerHp, pools: JSON.stringify(g.chaosAmmo), cp: g.cpChaosShots, fv: g.chaosFvLives, ab: g.chaosAbyssLives, max: g.towerMaxHp });
+    if (m === 'chaos') Object.assign(o, { hp: g.towerHp, fv: g.chaosFvLives, ab: g.chaosAbyssLives, max: g.towerMaxHp });
     return o;
   };
   const all = () => {
@@ -190,7 +190,6 @@ const expect = (kind) => {
       if (['battle', 'drive', 'island', 'chaos'].includes(m)) b.ammo = up(b.ammo);
       if (m === 'cursed' || m === 'wizard') b.shots = up(b.shots);
       if (m === 'ultimate') b.uAmmo = up(b.uAmmo);
-      if (m === 'chaos') { b.pools = J(Object.fromEntries(Object.entries(JSON.parse(b.pools)).map(([k, v]) => [k, up(v)]))); b.cp = up(b.cp); }
     }
     if (kind === 'health') {
       if (m === 'tower') { b.hp = Math.round(b.hp * 1.25); b.max = Math.round(b.max * 1.25); }

@@ -372,7 +372,7 @@ const rw = await page.evaluate(async ({ id, last }) => {
     const o = {};
     t.stop(); g.startGame('standard'); o.standard = Math.round(g.timeLeft);
     t.stop(); g.startGame('battle'); o.battleT = Math.round(g.timeLeft); o.battleA = g.ammo;
-    t.stop(); g.startChaos(); o.chaosT = Math.round(g.timeLeft); o.chaosA = g.ammo; o.pools = JSON.stringify(g.chaosAmmo); o.chaosHp = g.towerHp; o.fv = g.chaosFvLives; o.ab = g.chaosAbyssLives; o.cpShots = g.cpChaosShots;
+    t.stop(); g.startChaos(); o.chaosT = Math.round(g.timeLeft); o.chaosA = g.ammo; o.chaosHp = g.towerHp; o.fv = g.chaosFvLives; o.ab = g.chaosAbyssLives;
     t.stop(); g.startDrive(); o.drive = g.ammo; o.driveT = Math.round(g.timeLeft);
     t.stop(); g.startIsland(); o.island = g.ammo;
     t.stop(); g.startTower(); o.tower = g.towerHp;
@@ -415,9 +415,8 @@ check(rw.time.standard === P.standard + 30 && rw.time.battleT === P.battleT + 30
   `time: 30 extra seconds on each starting clock: Standard ${P.standard} -> ${rw.time.standard}, Battle ${P.battleT} -> ${rw.time.battleT}, Chaos ${P.chaosT} -> ${rw.time.chaosT}, Driving ${P.driveT} -> ${rw.time.driveT}, Abyss ${P.abyssT} -> ${rw.time.abyssT}`);
 check(same(rw.time, ['battleA', 'chaosA', 'drive', 'island', 'tower', 'abyss', 'cursed', 'chaosHp']), '...and nothing else');
 const up = (n) => Math.ceil(n * 1.5);
-check(rw.ammo.battleA === up(P.battleA) && rw.ammo.chaosA === up(P.chaosA) && rw.ammo.drive === up(P.drive) && rw.ammo.island === up(P.island) && rw.ammo.cursedShots === up(P.cursedShots) && rw.ammo.cpShots === up(P.cpShots)
-  && rw.ammo.pools === JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(P.pools)).map(([k, v]) => [k, up(v)]))),
-  `ammo: 50 percent more, rounded up: Battle ${P.battleA} -> ${rw.ammo.battleA}, Driving ${P.drive} -> ${rw.ammo.drive}, Island ${P.island} -> ${rw.ammo.island}, Chaos ${P.pools} -> ${rw.ammo.pools}, Cursed Park ${P.cursedShots} -> ${rw.ammo.cursedShots}`);
+check(rw.ammo.battleA === up(P.battleA) && rw.ammo.chaosA === up(P.chaosA) && rw.ammo.drive === up(P.drive) && rw.ammo.island === up(P.island) && rw.ammo.cursedShots === up(P.cursedShots),
+  `ammo: 50 percent more, rounded up: Battle ${P.battleA} -> ${rw.ammo.battleA}, Driving ${P.drive} -> ${rw.ammo.drive}, Island ${P.island} -> ${rw.ammo.island}, Chaos ${P.chaosA} -> ${rw.ammo.chaosA}, Cursed Park ${P.cursedShots} -> ${rw.ammo.cursedShots}`);
 check(same(rw.ammo, ['standard', 'battleT', 'chaosT', 'tower', 'abyss', 'cursed', 'chaosHp']), '...and nothing else');
 check(rw.health.tower === Math.round(P.tower * 1.25) && rw.health.chaosHp === Math.round(P.chaosHp * 1.25) && rw.health.fv === P.fv && rw.health.ab === P.ab && rw.health.abyss === P.abyss + 1 && rw.health.cursed === P.cursed + 1,
   `health: 25 percent more where there is health, one more life where there are lives (Chaos: its health only, Russell 8 December): Tower ${P.tower} -> ${rw.health.tower}, Chaos ${P.chaosHp} -> ${rw.health.chaosHp}, The Abyss ${P.abyss} -> ${rw.health.abyss}, The Cursed Park ${P.cursed} -> ${rw.health.cursed}`);

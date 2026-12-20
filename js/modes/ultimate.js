@@ -818,7 +818,7 @@ const mixin = {
       worlds: c.worlds || 0, elapsed: c.elapsed || 0,
       // Chaos's one health bar (web 6.3.0): the world starts from it, not from 100.
       hp: this.towerHp, lowWarned: !!this.towerLowWarned,
-      ...(c.ammo !== undefined ? { ammo: c.ammo } : {}), ...(c.items !== undefined ? { items: c.items } : {}),
+      ammo: this.ammo, items: this.towerItems,     // (9.1.32: the run's one supply of each)
       speedBonus: c.speedBonus || 1.0,
     });
     this._utNewWorld(true);
@@ -829,7 +829,8 @@ const mixin = {
   _utChaosWorldDone() {
     const u = this.ut;
     u.worlds += 1;
-    this.chaosWorld = { worlds: u.worlds, elapsed: u.elapsed, ammo: u.ammo, items: u.items, speedBonus: u.speedBonus };
+    this.chaosWorld = { worlds: u.worlds, elapsed: u.elapsed, speedBonus: u.speedBonus };
+    this.ammo = u.ammo; this.towerItems = u.items;     // (9.1.32: the run's own)
     this.towerHp = u.hp;                 // what is left goes on with the run
     this.towerLowWarned = u.lowWarned;
     this.nextLevel();

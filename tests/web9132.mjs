@@ -123,6 +123,32 @@ for (const kind of ['standard', 'battle', 'tower', 'findvoice', 'abyss', 'park',
   check(good, `${kind}: a credit, there until it is taken (${JSON.stringify(r)})`);
 }
 
+// ---------------------------------------------------------------- one supply of shots, one of tower items
+r = await page.evaluate(async () => {
+  const g = window.__el.game; const t = window.__t; const out = { bad: [] };
+  t.menu(); g.startChaos(); out.start = [g.ammo, g.towerItems].join();
+  await t.level('battle', false); g.ammo = 33; g.towerItems = 6;
+  const go = (kind) => { g.chaosPreview = null; g._chaosClearEverything(); g.chaosNext = kind; g._setupChaosLevel(); g.timeLeft = 1000; g.frame(1 / 30); };
+  for (const k of ['island', 'cursed', 'drive', 'tower', 'wizard', 'standard', 'findvoice', 'abyss', 'edge', 'park', 'museum', 'volcanic', 'toymemory', 'ultimate', 'battle']) {
+    go(k); t.said.length = 0; if (g.mu) g.mu.storyIn = 0;
+    const n = g.ut ? g.ut.ammo : g.cp ? g.cp.shots : g.ammo; const i = g.ut ? g.ut.items : g.towerItems;
+    if (n !== 33 || i !== 6) out.bad.push([k, n, i]);
+    g.input('enter');
+    const said = t.said.filter((s) => /points total/.test(s)).pop() || '';
+    if (!/33 shots[.,] 6 items[.,]/.test(said) || (said.match(/shots/g) || []).length !== 1 || !/health/.test(said) || !/Clock|left/.test(said)) out.bad.push([k, said]);
+    const b = g.tts.bella; if (said && !b.canSay(said.replace(/Facing.*/, '').trim())) out.bad.push([k, 'not recorded', said]);
+  }
+  // A shot anywhere is a shot less everywhere; a world's shots and items go on with the run.
+  go('cursed'); const r0 = g.cp.rides[0]; g.cp.grace = 99; r0.pos = [g.playerPos[0] + 40, g.playerPos[1]]; g._face(-Math.PI / 2, true); g.input('space'); g.cp.shots = 32; g.ammo = 32; g.input('space'); out.fired = g.ammo;
+  for (let i = 0; i < 30; i++) { g._cpPlaceCart([12, 25]); } out.carts = g.cp.carts.map((c) => c.shots).every((n) => n >= 3 && n <= 6);
+  go('ultimate'); const u0 = g.ut; out.inWorld = [u0.ammo, u0.items].join(); u0.ammo = 50; u0.items = 1; g._utChaosWorldDone(); out.after = [g.ammo, g.towerItems].join();
+  go('tower'); g.climbHold = 0; g.throwTowerItem(); out.thrown = g.towerItems;
+  return out;
+});
+check(r.start === '20,4', `a run starts with 20 shots and 4 tower items (${r.start})`);
+check(r.bad.length === 0, `every level has the same supplies, and its report says health, shots, items, clock and points (${JSON.stringify(r.bad)})`);
+check(r.fired === 32 && r.carts && r.inWorld === '32,6' && r.after === '50,1' && r.thrown === 0, `what is fired, found or thrown on any level counts on all (${r.fired}; ${r.carts}; ${r.inWorld}; ${r.after}; ${r.thrown})`);
+
 // ---------------------------------------------------------------- a Chaos world is a world of Ultimate Mode
 r = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const out = { len: [], areas: [], credits: [], cases: [] };
