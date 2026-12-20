@@ -112,7 +112,7 @@ const HELP = await page.evaluate(async () => (await import('./js/game.js')).HELP
     hidden: document.getElementById('help-events-panel').hidden,
     hint: document.getElementById('help-events-hint').textContent,
     heads: [...document.querySelectorAll('#help-events-panel h3')].map((h) => h.textContent),
-    texts: [...document.querySelectorAll('#help-events-panel h3 + p')].map((p) => p.textContent),
+    texts: [...document.querySelectorAll('#help-events-panel h3 + p')].map(((e) => { const c = e.cloneNode(true); c.querySelectorAll('.sr-hint').forEach((x) => x.remove()); return c.textContent; })),     // (9.1.46: shown text)
   }));
   const items = HELP.find(([n]) => n === 'Events')[1];
   check(r.expanded === 'true' && !r.hidden && r.hint === 'Closes the Events subtopics.', `tapping Events opens it, and its hint now says it closes: ${r.hint}`);

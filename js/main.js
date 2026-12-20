@@ -15,6 +15,7 @@ import { easternDay, challengeFor, triesLeft, dayResult, streak, hasBonus, MEDAL
 import { eventHelp } from './modes/events/help.js';
 import { localTestId } from './modes/events/feed.js';
 import { board as lbBoard, entryWords as lbWords, api as lbApi } from './leaderboard.js';     // (8.9.0) today's board
+import { startVersionReading } from './version-words.js';     // (9.1.46) version numbers read as numbers, not dates
 import { prefetchResult as lbPrefetch } from './leaderboard-menu.js';     // (8.9.2) last week's result, looked for while the sounds load
 
 const $ = (id) => document.getElementById(id);
@@ -558,3 +559,5 @@ function toMainMenu() {
   mainMenuWaiting = true;
 }
 let mainMenuWaiting = false;
+
+startVersionReading();     // (9.1.46) the play page too, its Refresh message included

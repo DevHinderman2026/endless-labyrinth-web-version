@@ -34,7 +34,7 @@ async function open(path, release, at, { init } = {}) {
   await page.waitForTimeout(1200);
   const alerts = await page.evaluate(() => [...document.querySelectorAll('.site-alert')].map((a) => ({
     id: a.id, tag: a.tagName, role: a.getAttribute('role'), label: a.getAttribute('aria-label'), live: a.getAttribute('aria-live'),
-    text: a.textContent.trim(), first: document.body.firstElementChild === a, strong: a.querySelector('strong') ? a.querySelector('strong').textContent : null,
+    text: ((e) => { const c = e.cloneNode(true); c.querySelectorAll('.sr-hint').forEach((x) => x.remove()); return c.textContent; })(a).trim(), first: document.body.firstElementChild === a, strong: a.querySelector('strong') ? a.querySelector('strong').textContent : null,
     link: a.querySelector('a') ? a.querySelector('a').getAttribute('href') : null, buttons: a.querySelectorAll('button').length,
   })));
   const live = await page.evaluate(() => document.querySelectorAll('[role="alert"], body > [aria-live], .site-alert [aria-live]').length);

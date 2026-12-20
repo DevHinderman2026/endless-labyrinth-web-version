@@ -13,6 +13,7 @@
 import { deviceKind } from './device.js';
 import { applyDisplay, followDisplay } from './display.js';
 import { freshen } from './version.js';
+import { startVersionReading } from './version-words.js';
 
 // The site links, in order. Each page is added here when it is built.
 export const NAV = [
@@ -174,3 +175,4 @@ if (note && kind === 'windows') note.hidden = false;
 
 buildNav();
 buildFooter();
+startVersionReading();     // (9.1.46) version numbers read as numbers, not dates

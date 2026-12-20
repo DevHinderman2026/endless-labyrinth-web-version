@@ -27,6 +27,7 @@
 // static that came within seconds on 8.2.17 was most likely the silent word's own doing. Do not
 // have the device's voice speak during a run on an iPhone for the sake of the sound.)
 
+import { VERSION } from './version-words.js';
 export const RATES = [0.7, 0.85, 1.0, 1.15, 1.3, 1.5, 1.7, 2.0];
 export const DEFAULT_RATE = 3;   // 1-based: 1.0, the voice's own speed
 
@@ -165,7 +166,8 @@ export class Speech {
     const sayPart = () => {
       if (item.gen !== this.gen) return;
       if (i >= parts.length) { this.deviceBusy = false; done(); return; }
-      const u = new SpeechSynthesisUtterance(parts[i]);
+      // (9.1.46, Russell: version numbers were read as dates) The phone's voice says 9.1.45 as 9 point 1 point 45.
+      const u = new SpeechSynthesisUtterance(parts[i].replace(VERSION, (m) => m.split('.').join(' point ')));
       i += 1;
       u.rate = this.rate;
       if (this.voice) u.voice = this.voice;

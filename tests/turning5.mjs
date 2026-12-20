@@ -267,7 +267,7 @@ check(!rest.drive.turns && rest.drive.facing === 0 && !rest.drive.hold, 'Driving
       const a = document.getElementById('history-alert');
       return a ? { role: a.getAttribute('role'), label: a.getAttribute('aria-label'), text: a.textContent, first: document.body.firstElementChild === a, link: a.querySelector('a').getAttribute('href') } : null;
     });
-    const top = await p2.evaluate(() => document.querySelector('main h2').textContent);
+    const top = await p2.evaluate(() => ((e) => { const c = e.cloneNode(true); c.querySelectorAll('.sr-hint').forEach((x) => x.remove()); return c.textContent; })(document.querySelector('main h2')));
     await p2.close();
     return { r, top };
   };
