@@ -65,7 +65,7 @@ const start = await page.evaluate(async () => {
 });
 check(start.state === 'park' && start.park === 1 && start.count === 3, `a run starts in park 1 with 3 attractions: ${start.kinds.join(', ')}`);
 check(new Set(start.kinds).size === 3, 'the first park\'s three attractions are three different kinds');
-check(start.clock >= 128 && start.clock <= 130, `park 1's clock is 40 + 3 x 30 = 130 seconds (7.1.1: back from 7.1.0's firmer clock): ${start.clock}`);
+check(start.clock >= 298 && start.clock <= 300, `(9.1.32) one clock for the visit: five minutes: ${start.clock}`);
 check(start.amb === 'wp_park', 'the park\'s own air plays');
 check(start.said.includes('Level 1.'), 'the voice says the level: ' + start.said.join(' | '));
 check(start.turns, 'the park turns with you');
@@ -73,14 +73,13 @@ check(start.near >= 23, 'no attraction is right where you start');
 
 const sizes = await page.evaluate(async () => {
   const m = await import('./js/modes/park.js');
-  return { a: [1, 2, 3, 6].map((p) => m.attractionsFor(p)), c: [1, 2, 3, 13, 20].map((p) => m.clockFor(p)),
+  return { a: [1, 2, 3, 6].map((p) => m.attractionsFor(p)),
     deal: [...Array(200)].map(() => m.dealKinds(5)).every((d) => new Set(d).size === 5), deal6: m.dealKinds(6),
     aim: m.PK_DUCK_AIM,
     far: { dive: m.PK_DIVE_TOKEN, pool: m.PK_POOL_R, wave: [1, 2, 20].map((p) => m.waveLongFor(p)) },
     kinds: m.PK_KINDS, ducks: [1, 2, 7, 20].map((p) => m.ducksFor(p)), dt: [1, 2, 9, 20].map((p) => +m.duckTimeFor(p).toFixed(2)) };
 });
 check(JSON.stringify(sizes.a) === '[3,4,5,8]', 'one more attraction in every park: ' + sizes.a.join(', '));
-check(sizes.c[0] === 130 && sizes.c[1] === 40 + 29 * 4 && sizes.c[3] === 40 + 18 * 15 && sizes.c[4] === 40 + 18 * 22, 'the clock: 30 a park\'s attraction, one less each park, never under 18: ' + sizes.c.join(', '));
 check(sizes.deal, 'every kind comes once before any comes twice');
 check(Math.abs(Math.asin(sizes.aim) * 180 / Math.PI - 50) < 1, `7.1.3: the air rifle takes a duck up to about 50 degrees either side of straight ahead (was 37): ${(Math.asin(sizes.aim) * 180 / Math.PI).toFixed(1)}`);
 check(sizes.far.dive[0] === 14 && sizes.far.dive[1] === 20 && sizes.far.pool === 24 && JSON.stringify(sizes.far.wave) === '[36,38,60]', `7.1.2: the tokens further out: the diving pool's 14 to 20 units from where you land (pool 24), the wave pool's 36 across, 2 more each park, at most 60: ${JSON.stringify(sizes.far)}`);
@@ -191,7 +190,7 @@ const slide = await page.evaluate(async () => {
   const clock0 = g.timeLeft;
   // (The last token goes straight on to the next park, with its own clock: the time is read just before.)
   const begin = g._pkBegin.bind(g); let clockAtEnd = null;
-  g._pkBegin = (o) => { clockAtEnd = g.timeLeft; return begin(o); };
+  g._pkBegin = (o) => { clockAtEnd = window.__clockAtEnd = g.timeLeft; return begin(o); };
   let rideTime = 0;
   // Flicks and swipes on the way down do nothing.
   const pos0 = [...g.playerPos];
@@ -209,7 +208,7 @@ check(slide.riding && slide.pauseBlocked, 'walking up to it starts the ride, and
 check(slide.still && slide.rideTime > 5.4 && slide.rideTime < 6.0, `straight down: the climb and the ride take ${slide.rideTime} seconds, and nothing you do moves you`);
 check(slide.played.includes('stairs_climb') && slide.played.includes('ut_slide') && slide.played.includes('evt_water_splash') && slide.played.includes('wp_token') && !slide.played.includes('boundary'),
   'the climb, the rush, the splash, the token: ' + slide.played.join(', '));
-check(Math.abs(slide.lost) < 0.2, `the ride costs only its own time: ${slide.lost}`);
+check(Math.abs(slide.lost + 10) < 0.2, `the ride costs only its own time, and its token gives ten seconds (9.1.32): ${slide.lost}`);
 check(slide.done && slide.won === 1 && !slide.exit, 'the token is won at the splash, and with the park\'s only token there is no gate (7.2.17)');
 check(!slide.said.includes('The exit is open.') && slide.bells === 0, 'no bell and nothing said about an exit (7.2.17): ' + slide.said.join(' | '));
 
@@ -217,10 +216,10 @@ check(!slide.said.includes('The exit is open.') && slide.bells === 0, 'no bell a
 const gate = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t;
   const n = g.pk;
-  return { park: n.park, count: n.count, clock: Math.round(g.timeLeft), parks: n.parks, exit: !!n.exit, said: [...t.said], amb: n.amb && n.amb.voice && n.amb.voice.busy };
+  return { park: n.park, count: n.count, clock: Math.round(g.timeLeft), before: Math.round(window.__clockAtEnd), machine: !!n.machine, parks: n.parks, exit: !!n.exit, said: [...t.said], amb: n.amb && n.amb.voice && n.amb.voice.busy };
 });
 check(gate.park === 2 && gate.count === 4 && gate.parks === 1 && !gate.exit, `straight on: park 2, with 4 attractions, and no gate (parks finished: ${gate.parks})`);
-check(Math.abs(gate.clock - (40 + 29 * 4)) <= 1, 'park 2\'s own clock, nothing carried on: ' + gate.clock);
+check(Math.abs(gate.clock - gate.before) <= 1 && gate.machine, '(9.1.32) the same clock runs on into park 2, which has a token machine: ' + [gate.before, gate.clock]);
 check(gate.amb, 'the park\'s air plays on into the next park');
 check(gate.said.includes('Level 2.'), 'the voice says level 2');
 
@@ -510,22 +509,22 @@ const chaos = await page.evaluate(async () => {
   delete g._chaosPickNext;
   out.next = g.state; out.points = g.chaosPoints - pts; out.ambFades = !!amb.fadingOut || !amb.busy;
   // The next water park in the run has one more attraction.
-  g._chaosPickNext = () => 'park';
+  g._chaosPickNext = () => 'park'; g.chaosPlayed = 121;     // (9.1.32: by the time played)
   g._chaosBeginGap(); await t.frames(0.3);
   out.count2 = g.pk && g.pk.count;
-  g.pk.chaos && (g.chaosParkSize = 6); g._chaosBeginGap(); await t.frames(0.3);
+  g.chaosPlayed = 1200; g._chaosBeginGap(); await t.frames(0.3);
   out.count3 = g.pk && g.pk.count;
   return out;
 });
 check(chaos.weight === 1, 'a water park comes up in Chaos as often as an abyss');
 check(chaos.state === 'park' && chaos.chaos && chaos.count === 3 && chaos.amb === 'wp_park', 'a chaos water park: three attractions, the park\'s air');
 check(chaos.room === 'hall' && Math.abs(chaos.ambLevel - 0.55) < 0.01, `7.0.1: a chaos water park is the same: the hall's echo, the park's air at 0.55 (${chaos.room}, ${chaos.ambLevel})`);
-check(chaos.added === 15, `(8.4.32) each token is 5 seconds on the chaos clock (halved): ${chaos.added}`);
+check(chaos.added === 45, `(9.1.32) each of the three tokens is 15 seconds on the chaos clock: ${chaos.added}`);
 check(chaos.exit && chaos.won && chaos.waits, 'every token won: the exit, and the chaos clock waits');
 check(chaos.bell && chaos.quiet, 'the bell is the sign the exit is open, and nothing is said (7.2.17)');
 check(chaos.ambAtExit, 'the park\'s air plays on when the exit opens');
-check(chaos.next !== 'park' && chaos.points === 10 && chaos.ambFades, `through the exit: the next level, ten points, the park's air fading under it (now ${chaos.next})`);
-check(chaos.count2 === 4 && chaos.count3 === 6, `the next water park has one more attraction, at most six: ${chaos.count2}, ${chaos.count3}`);
+check(chaos.next !== 'park' && chaos.points === 20 && chaos.ambFades, `through the exit: the next level, twenty points, the park's air fading under it (now ${chaos.next})`);
+check(chaos.count2 === 4 && chaos.count3 === 6, `(9.1.32) after two minutes a water park has one more attraction, at most six: ${chaos.count2}, ${chaos.count3}`);
 
 check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();

@@ -141,8 +141,8 @@ const ult = await page.evaluate(async () => {
   return out;
 });
 check(ult.spatial && ult.at_once.four && near(ult.at_once.shelf[2], DOWN, 1e-4) && near(ult.at_once.back, ult.at_once.level * W.four * W.back, 1e-6),
-  `Ultimate Mode: a wide background has all four speakers from its first sample (north and south at ${ult.at_once.back})`);
-check(ult.wides.every((w) => w.four), `Ultimate Mode: every wide background of the world has four (${ult.wides.length}: ${ult.wides.map((w) => w.name).slice(0, 6).join(', ')})`);
+  `World Survival Mode: a wide background has all four speakers from its first sample (north and south at ${ult.at_once.back})`);
+check(ult.wides.every((w) => w.four), `World Survival Mode: every wide background of the world has four (${ult.wides.length}: ${ult.wides.map((w) => w.name).slice(0, 6).join(', ')})`);
 
 // ------------------------------------------------------------------ 4. Rendered: as loud as two, and never one sound in both ears
 const ren = await page.evaluate(async () => {

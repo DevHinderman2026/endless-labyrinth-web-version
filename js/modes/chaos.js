@@ -23,14 +23,16 @@
 
 import { TOWER_DRONES } from './tower.js';
 import { RoadThing } from './driving.js';
-import { FV_LIVES, FV_FIRST_BACKGROUND } from './findvoice.js';
+import { FV_ARENA, FV_LIVES, FV_FIRST_BACKGROUND } from './findvoice.js';
 import { AB_LIVES, AB_BACKGROUND, AB_CHAOS_QUOTA_FIRST, AB_CHAOS_QUOTA_GROW, AB_CHAOS_QUOTA_MAX } from './abyss.js';
 import { aliasRecording } from './events/sounds.js';
 import { PK_BACKGROUND, PK_CHAOS_FIRST, PK_CHAOS_GROW, PK_CHAOS_MAX } from './park.js';
 import { VC_AIR, chaosHolesFor as vcChaosHolesFor } from './volcanic.js';
-import { memoriesFor as museumMemoriesFor, museumStem } from './museum.js';
+import { MU_HALF, memoriesFor as museumMemoriesFor, museumStem } from './museum.js';
 import { CHAOS_HEALTH_MAX } from './ultimate.js';
-import { CP_CHAOS_RIDES, CP_CHAOS_SHOTS } from './cursedpark.js';
+import { CHAOS_CREDIT_BEACON, CHAOS_CREDIT_CHANCE, CHAOS_CREDIT_PICKUP, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
+import { CP_CHAOS_RIDES, CP_LIMIT } from './cursedpark.js';
+import { TM_ARENA } from './toymemory.js';
 
 // ------------------------------------------------------------------ constants
 // Driving: the quota of cars to shoot is BASE plus one per driving level so far, and
@@ -39,13 +41,13 @@ const CHAOS_DRIVE_QUOTA_BASE = 2;
 const CHAOS_DRIVE_RAMP_STEP = 30.0;
 // Every level completed that is not an island is worth ten. Islands are worth the
 // most: everything island mode pays, plus one hundred for finishing the island.
-const CHAOS_POINTS_LEVEL = 10;
+const CHAOS_POINTS_LEVEL = 20;            // (9.1.32, Russell; 10 until then)
 // One health bar for the whole chaos run (Russell, 20 November 2026), in place of
 // the tower's own health, a world's fresh 100, and Find the Voice's and the Abyss's
 // own lives. It is kept in towerHp (the tower floors already carry it from floor to
 // floor); a world stage starts from it and hands back what is left.
 export const CHAOS_HEALTH_START = 100;
-export const CHAOS_HEALTH_LEVEL = 1;       // for every level finished (8.4.32, Russell: one, with no cap; 10 up to 150 until then)
+export const CHAOS_HEALTH_LEVEL = 5;       // for every level finished (9.1.32, Russell: five; 8.4.32, Russell: one, with no cap; 10 up to 150 until then)
 // The most health a chaos run can hold, CHAOS_HEALTH_MAX (150, in ultimate.js; 7.2.16,
 // Russell: there was no cap). Every gain stops there: a level's ten, and a world stage's
 // chests, cases and gifts.
@@ -66,19 +68,25 @@ const CHAOS_GAP_TIME = 0.1;
 // (8.1.5, Russell, 26 November 2026: Chaos gave too much time; he got the clock up to eight
 // minutes.) Chaos credits are worth 20, 30 or 40 seconds (were 40, 50 or 60); each keeps
 // the beacon its place in the scale had (the lowest for 20, the highest for 40).
-const CHAOS_CREDIT_VALUES = [10, 15, 20];   // (8.4.32, Russell: Chaos still gave too much time; every Chaos time reward halved; were 20, 30, 40)
-const CHAOS_CREDIT_BEACON = { 10: 'credit_beacon_40', 15: 'credit_beacon_50', 20: 'credit_beacon_60' };
-const CHAOS_CREDIT_TOWER = 0.5;           // chance a chaos tower floor has one
+// (9.1.32: what they are worth, their beacons and how often a level has one: chaos-credits.js.)
+const CHAOS_CREDIT_NEAR = [12.0, 30.0];   // units from where you start: four to ten steps
+const CHAOS_CREDIT_CLEAR = 8.0;           // and this far from the level's own things, where there is room
+const CHAOS_CREDIT_GAIN = 0.8;
+const CHAOS_CREDIT_TOY_GAIN = 0.3;        // softer on a Toy Memory floor while its toy and its enemies are to be listened to
 const CHAOS_CREDIT_FLOOR = 0.15;
-// Roads: one chaos credit roughly every this many metres, give or take 40 percent.
-const CHAOS_CREDIT_ROAD_GAP = 2000.0;
+// Roads: the first credit of a road that has one lies this many metres in.
+const CHAOS_CREDIT_ROAD_FIRST = [250.0, 700.0];
 const CHAOS_TIME_LIMIT = 300.0;
+export const CHAOS_STEP_SECONDS = 120;       // (9.1.32, Russell) every kind of level a step harder for each two minutes played
 // (8.5.13, Russell, 8 December 2026: runs reached only five or six levels.) A kill puts time on the
 // chaos clock, quietly, as a Cursed Park ride does: five seconds an enemy in a battle or on an island,
 // two seconds a car on a road (a road has many). Ultimate's worlds and The Cursed Park keep their own.
 // (8.5.16, Russell: "they should apply to everything": a Toy Memory box solved, the tower rival brought
 // down and the wizard beaten give five seconds too. With it, his runs reached eight to ten levels.)
-export const CHAOS_KILL_SECONDS = { enemy: 5, car: 2 };
+// (9.1.32, Russell, 20 December 2026: gone through one at a time. An enemy of a battle or an island 10, a car 5,
+// the tower's rival 15, a Toy Memory box 15, the wizard beaten 10, on top of his last hit's, an island's guardian 30
+// and a voice found 10, both nothing until then.)
+export const CHAOS_KILL_SECONDS = { enemy: 10, car: 5, rival: 15, toy: 15, wizard: 10, guardian: 30, voice: 10, labyrinth: 15 };
 // Web 6.0.0 (Russell, 19 Nov): two more kinds of stage. Find the Voice: find the
 // guide a quota of times, then take the exit. The quota is 3 or 4 the first time
 // in a run, one more each time the stage comes up again, never over 8; the stage
@@ -101,7 +109,8 @@ export const CHAOS_STAGE_WEIGHTS = { standard: 1, battle: 1, tower: 1, drive: 1,
 // The old level's air going as the new one comes.
 const CHAOS_AMBIENCE_FADE = 0.4;
 // The other modes' numbers chaos uses (the desktop's own values).
-const ISLAND_START_AMMO = 8;
+const CHAOS_START_SHOTS = 20;      // (9.1.32, Russell) the one supply of shots, and of tower items, a run starts with
+const CHAOS_START_ITEMS = 4;
 const ISLAND_SURFACE_VOLUME = 0.8;
 const TOWER_FLOORS_MIN = 3;
 const TOWER_FLOORS_MAX = 10;
@@ -145,7 +154,7 @@ const STATE_CHAOS_GAP = 'chaos_gap';
 export const CHAOS_CHEST_CHANCE = 0.05;      // (8.4.32, Russell: rarer; 1 in 10 until then)
 export const CHAOS_CHEST_FROM_EXIT = 6.0;     // units (two steps) from the exit, toward you
 export const CHAOS_CHEST_REACH = 3.0;
-export const CHAOS_CHEST_TIME = 15;          // (8.4.32: halved)
+export const CHAOS_CHEST_TIME = 30;          // (9.1.32, Russell; 15 from 8.4.32)
 export const CHAOS_CHEST_HEALTH = 25;
 export const CHAOS_CHEST_POINTS = 50;
 export const CHAOS_CHEST_BEACONS = ['ut_chest', 'treasure_beacon'];
@@ -159,7 +168,7 @@ const choice = (arr) => arr[Math.floor(rand() * arr.length)];
 // A chaos time credit (the desktop's TimeCredit(x, y, chaos=True)): the beacon
 // differs per value, the pickup chime is the same for all.
 function chaosCredit(x, y) {
-  const value = choice(CHAOS_CREDIT_VALUES);
+  const value = pickChaosCredit(rand());
   return { value, soundName: 'credit_chaos', beaconName: CHAOS_CREDIT_BEACON[value] || `credit_beacon_${value}`, x, y, active: true, channel: null };
 }
 
@@ -180,12 +189,12 @@ const mixin = {
     this.thirtySecAnnounced = false;
     this.lastBeepSecond = -1;
 
-    // What carries across the whole chaos run. Each kind of level that shoots -
-    // battles, islands and roads - keeps its own ammo. The tower is one climb, a
-    // floor at a time, with health and items carried from floor to floor.
-    this.chaosAmmo = { battle: this._lbAmmo(ISLAND_START_AMMO), island: this._lbAmmo(ISLAND_START_AMMO), drive: this._lbAmmo(ISLAND_START_AMMO) };     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
-    this.chaosAmmoKind = null;
-    this.ammo = this._lbAmmo(ISLAND_START_AMMO);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
+    // What carries across the whole chaos run: one health bar, one supply of shots and one of tower items, the same
+    // in every kind of level (9.1.32, Russell, 20 December 2026: "making all the supplies unified just like the
+    // health bar"; until then battles, islands, roads, the cursed park with the wizard, and worlds each had their
+    // own shots, and towers and worlds their own items). The tower is still one climb, a floor at a time.
+    this.ammo = this._lbAmmo(CHAOS_START_SHOTS);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
+    this.chaosPlayed = 0;          // (9.1.32) seconds played in this run: what makes every level harder (_chaosStep)
     this.chaosTowerFloors = 0;
     this.chaosDriveCount = 0;
     this.chaosIslandCount = 0;
@@ -197,7 +206,7 @@ const mixin = {
     this.towerLowWarned = false;
     this.chaosDeath = null;
     this.chaosHitGrace = 0;
-    this.towerItems = 2;
+    this.towerItems = CHAOS_START_ITEMS;
     this.islandPoints = 0;
     this.chaosPoints = 0;
     this.islandShoreOrder = [];
@@ -226,10 +235,9 @@ const mixin = {
     this.chaosParkCount = 0;
     this.chaosParkSize = null;
     // The Cursed Park (web 8.3.0): its count (one ride the first time, one more each time, at most
-    // five), and its lightning shots, kept for the whole run (five to start).
+    // five).
     this.chaosCursedCount = 0;
     this.chaosWizardCount = 0;     // (8.4.0: Wizard's stages, one more hit each time)
-    this.cpChaosShots = this._lbAmmo(CP_CHAOS_SHOTS);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
     // Museums (web 7.2.0): their count, and the character a ride's preview chose.
     this.chaosMuseumCount = 0;
     this.chaosMuNext = null;
@@ -275,6 +283,8 @@ const mixin = {
     this.ammoPickups = [];
     if (this.timeCredit && this.timeCredit.channel) this.timeCredit.channel.stop();
     this.timeCredit = null;
+    this.chaosRoadCredit = 0;
+    this._chaosCreditGone();
     this._chaosChestGone();
     // tower
     for (const holder of ['towerEnemy', 'towerItem', 'towerPotion']) {
@@ -420,7 +430,13 @@ const mixin = {
     return this.islandShore;
   },
 
+  // (9.1.32) The level, then perhaps a time credit lying in it.
   _setupChaosLevel() {
+    this._chaosSetupLevel();
+    this._chaosCreditLay();
+  },
+
+  _chaosSetupLevel() {
     // A sound the elevator has already faded in for this level, if any.
     const preview = this.chaosPreview || null;
     let keep = null; let keepM = null;
@@ -443,16 +459,6 @@ const mixin = {
     this.state = this.chaosNext || this._chaosPickNext();
     this._syncRoom();
     this.chaosNext = null;
-    // Each shooting mode's own ammo: put away what the last one had left, and take
-    // out this one's.
-    const pools = this.chaosAmmo;
-    if (pools) {
-      const prev = this.chaosAmmoKind;
-      if (prev) pools[prev] = this.ammo;
-      const kind = { [BATTLE]: 'battle', [ISLAND]: 'island', [DRIVE]: 'drive' }[this.state] || null;
-      this.chaosAmmoKind = kind;
-      if (kind) this.ammo = pools[kind];
-    }
     this.chaosAdopt = keep ? [preview, keep, keepM] : null;
     // (The desktop lets go of the previewed drone's muffled copy here; the web's
     // copies come in the sound packs and are let go by the audio engine itself.)
@@ -472,10 +478,10 @@ const mixin = {
     if (this.state === WIZARD) { this._chaosSetupWizard(); return; }
     if (this.state === WORLD) { this._chaosSetupWorld(); return; }
     if (this.state === BATTLE) {
-      this.battleLevel += 1;
+      this.battleLevel = this._chaosStep();
       this.arenaLimit = 40.0;
     } else {
-      this.labyrinthLevel += 1;
+      this.labyrinthLevel = this._chaosStep();
     }
 
     const adopt = this.chaosAdopt;
@@ -512,7 +518,7 @@ const mixin = {
     this.chaosTowerFloors += 1;
     this.arenaLimit = 35.0;
     this._setupTowerFloor();
-    if (rand() < CHAOS_CREDIT_TOWER) {
+    if (this._chaosCreditHere()) {
       const a = this.arenaLimit;
       let cx = null; let cy = null;
       for (let i = 0; i < 200; i++) {
@@ -530,7 +536,7 @@ const mixin = {
 
   // A chaos driving level: shoot the quota, then drive through the exit.
   _chaosSetupDrive() {
-    this.chaosDriveCount += 1;
+    this.chaosDriveCount = this._chaosStep();
     const k = this.chaosDriveCount;
     this.driveLane = Math.floor(DRIVE_LANES / 2);
     this.driveSpeed = 0.0;
@@ -559,8 +565,10 @@ const mixin = {
     this.driveGrace = 3.0;
     this.drivePendingItem = null;
     this.driveSwerve = 0.0;
-    // Chaos roads carry chaos credits - rarer than driving mode's and worth more.
-    this.driveNextCredit = this.driveDist + CHAOS_CREDIT_ROAD_GAP * uniform(0.6, 1.4);
+    // About one Chaos road in three has a credit, and only one (9.1.32). Driven past, it comes again.
+    this.chaosRoadCredit = this._chaosCreditHere() ? pickChaosCredit(rand()) : 0;
+    this.chaosRoadCreditSeen = false;
+    this.driveNextCredit = this.chaosRoadCredit ? this.driveDist + uniform(CHAOS_CREDIT_ROAD_FIRST[0], CHAOS_CREDIT_ROAD_FIRST[1]) : Infinity;
     this.chaosDriveQuota = CHAOS_DRIVE_QUOTA_BASE + k;
     this._driveEngine();
   },
@@ -584,7 +592,7 @@ const mixin = {
   // A chaos island level: one full island - clear it, find its key on the seabed,
   // and ride the elevator up.
   _chaosSetupIsland() {
-    this.chaosIslandCount += 1;
+    this.chaosIslandCount = this._chaosStep();
     this.islandNumber = this.chaosIslandCount;
     if (this.islandCrossed === undefined) this.islandCrossed = 0;
     this.islandDeath = '';
@@ -617,14 +625,13 @@ const mixin = {
   // A Find the Voice stage (findvoice.js): its quota, its lives (the run's own
   // three), its creature as fast as this many stages make it.
   _chaosSetupFindVoice() {
-    this.chaosFvCount += 1;
-    this.chaosFvQuota = this.chaosFvQuota === null || this.chaosFvQuota === undefined
-      ? randint(CHAOS_FV_QUOTA_FIRST[0], CHAOS_FV_QUOTA_FIRST[1])
-      : Math.min(CHAOS_FV_QUOTA_MAX, this.chaosFvQuota + CHAOS_FV_QUOTA_GROW);
+    const firstFv = !this.chaosFvCount;
+    this.chaosFvCount = this._chaosStep();
+    this.chaosFvQuota = Math.min(CHAOS_FV_QUOTA_MAX, randint(CHAOS_FV_QUOTA_FIRST[0], CHAOS_FV_QUOTA_FIRST[1]) + CHAOS_FV_QUOTA_GROW * (this.chaosFvCount - 1));
     const adopt = this.chaosAdopt;
     this.chaosAdopt = null;
     const stem = this.chaosFvPreviewStem
-      || (this.chaosFvCount === 1 && this.audio.has(FV_FIRST_BACKGROUND) ? FV_FIRST_BACKGROUND : null);
+      || (firstFv && this.audio.has(FV_FIRST_BACKGROUND) ? FV_FIRST_BACKGROUND : null);
     this.chaosFvPreviewStem = null;
     this._fvBegin({ chaos: true, level: this.chaosFvCount, quota: this.chaosFvQuota, lives: this.chaosFvLives,
       background: stem, adopt: adopt && adopt[1] ? adopt[1] : null });
@@ -633,10 +640,8 @@ const mixin = {
   // An Abyss stage (abyss.js): its quota of cases, its lives (the run's own three).
   // Lightning strikes the moment it begins.
   _chaosSetupAbyss() {
-    this.chaosAbyssCount += 1;
-    this.chaosAbyssQuota = this.chaosAbyssQuota === null || this.chaosAbyssQuota === undefined
-      ? randint(AB_CHAOS_QUOTA_FIRST[0], AB_CHAOS_QUOTA_FIRST[1])
-      : Math.min(AB_CHAOS_QUOTA_MAX, this.chaosAbyssQuota + AB_CHAOS_QUOTA_GROW);
+    this.chaosAbyssCount = this._chaosStep();
+    this.chaosAbyssQuota = Math.min(AB_CHAOS_QUOTA_MAX, randint(AB_CHAOS_QUOTA_FIRST[0], AB_CHAOS_QUOTA_FIRST[1]) + AB_CHAOS_QUOTA_GROW * (this.chaosAbyssCount - 1));
     const adopt = this.chaosAdopt;
     this.chaosAdopt = null;
     this._abBegin({ chaos: true, quota: this.chaosAbyssQuota, lives: this.chaosAbyssLives,
@@ -649,7 +654,7 @@ const mixin = {
   // costs 35 health and lands you on the abyss's floor below, with cases to smash and an
   // elevator back up (8.1.0: edge.js _edLand, abyss.js `below`, edge.js _edReturn).
   _chaosSetupEdge() {
-    this.chaosEdgeCount += 1;
+    this.chaosEdgeCount = this._chaosStep();
     const adopt = this.chaosAdopt;
     this.chaosAdopt = null;
     this.ed = null;
@@ -661,7 +666,7 @@ const mixin = {
   // holes reached so far. A bomb costs health and time there instead of a restart. The chaos
   // clock runs, and waits while you drop.
   _chaosSetupVolcanic() {
-    this.chaosVolcanicCount += 1;
+    this.chaosVolcanicCount = this._chaosStep();
     const adopt = this.chaosAdopt;
     this.chaosAdopt = null;
     this.vc = null;
@@ -673,9 +678,8 @@ const mixin = {
   // run and one more each time, at most six; its attractions as hard as this many
   // parks make them. Each token is ten seconds on the chaos clock (8.1.5; fifteen until then).
   _chaosSetupPark() {
-    this.chaosParkCount += 1;
-    this.chaosParkSize = this.chaosParkSize === null || this.chaosParkSize === undefined
-      ? PK_CHAOS_FIRST : Math.min(PK_CHAOS_MAX, this.chaosParkSize + PK_CHAOS_GROW);
+    this.chaosParkCount = this._chaosStep();
+    this.chaosParkSize = Math.min(PK_CHAOS_MAX, PK_CHAOS_FIRST + PK_CHAOS_GROW * (this.chaosParkCount - 1));
     const adopt = this.chaosAdopt;
     this.chaosAdopt = null;
     this.pk = null;
@@ -688,7 +692,7 @@ const mixin = {
   // make them. A memory puts no time on the chaos clock (7.2.15; it was twenty seconds,
   // a fiery one thirty).
   _chaosSetupMuseum() {
-    this.chaosMuseumCount += 1;
+    this.chaosMuseumCount = this._chaosStep();
     const adopt = this.chaosAdopt;
     this.chaosAdopt = null;
     const next = this.chaosMuNext;
@@ -704,7 +708,7 @@ const mixin = {
   // a run, one more each time, at most five. No wizard. Only a destroyed ride gives time (ten seconds);
   // a hit costs 25 health. Its lightning shots are the run's own, kept from one stage to the next.
   _chaosSetupCursed() {
-    this.chaosCursedCount += 1;
+    this.chaosCursedCount = this._chaosStep();
     this.chaosAdopt = null;
     this.cp = null;
     const n = Math.min(CP_CHAOS_RIDES[2], CP_CHAOS_RIDES[0] + CP_CHAOS_RIDES[1] * (this.chaosCursedCount - 1));
@@ -715,7 +719,7 @@ const mixin = {
   // speed by this count (cursedpark.js _cpFightBegin); ten seconds for every hit, 25 health for his
   // bolt, the exit when he falls. Its lightning shots are the Cursed Park stages'.
   _chaosSetupWizard() {
-    this.chaosWizardCount += 1;
+    this.chaosWizardCount = this._chaosStep();
     this.chaosAdopt = null;
     this.cp = null;
     this._cpBegin({ chaos: true, wz: true });
@@ -746,6 +750,7 @@ const mixin = {
     // own points as they are played.
     // (A world stage pays as Ultimate Mode does, as it is played: nothing for its end.)
     if (this.state !== ISLAND && this.state !== WORLD) this.chaosPoints += CHAOS_POINTS_LEVEL;
+    if (this.state === STANDARD) this._chaosKillTime('labyrinth');     // (9.1.32, Russell) a labyrinth finished: time, nothing until then
     // Every finished level, of every kind, gives CHAOS_HEALTH_LEVEL health (one, with no cap since 8.4.32).
     this.towerHp = Math.min(CHAOS_HEALTH_MAX, this.towerHp + CHAOS_HEALTH_LEVEL);
     this._chaosLowCheck();
@@ -815,6 +820,115 @@ const mixin = {
     if (st === MUSEUM) return !!(this.mu && this.mu.door);
     if (st === CURSED || st === WIZARD) return !!(this.cp && this.cp.exit);
     return false;
+  },
+
+  // ---------------------------------------------------------------- a time credit on any kind of level (9.1.32)
+  // Whether this level has one: about one in three. (Tests that count every second turn them off, as the
+  // chests are: window.__elNoChests.)
+  _chaosCreditHere() {
+    if (typeof window !== 'undefined' && window.__elNoChests) return false;
+    return rand() < CHAOS_CREDIT_CHANCE;
+  },
+
+  // The kinds with no credit code of their own: a battle, a Find the Voice room, an abyss, a water park, the
+  // cursed park, the wizard, a museum and a toy memory floor. (Labyrinths, towers, roads, islands, the Edge,
+  // caves and worlds lay their own.) It lies there from the level's start, and only leaving or taking it ends it.
+  _chaosCreditLay(force = false) {
+    this._chaosCreditGone();
+    const spot = this._chaosCreditSpots();
+    if (!spot || !(force || this._chaosCreditHere())) return false;
+    let pos = null;
+    for (let i = 0; i < 400 && !pos; i++) {
+      const a = uniform(0, Math.PI * 2); const d = uniform(CHAOS_CREDIT_NEAR[0], CHAOS_CREDIT_NEAR[1]);
+      const p = [this.playerPos[0] + Math.sin(a) * d, this.playerPos[1] - Math.cos(a) * d];
+      const apart = CHAOS_CREDIT_CLEAR * (i < 250 ? 1 : 0.6);      // (closer, where a crowded level leaves no room)
+      if (Math.abs(p[0]) > spot.lim || Math.abs(p[1]) > spot.lim) continue;
+      if (spot.away.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < apart)) continue;
+      if (spot.ok && !spot.ok(p)) continue;
+      pos = p;
+    }
+    if (!pos) return false;
+    const credit = chaosCredit(pos[0], pos[1]);
+    if (this.state === BATTLE) {          // a battle's is the game's own (game.js _updateTimeCredit), as loud as its other beacons
+      this.timeCredit = credit;
+      credit.channel = this.audio.play(credit.beaconName, { loops: -1, volume: 0.0 });
+      this._updateTimeCredit();
+      return true;
+    }
+    this.chaosCredit = credit;
+    this._chaosCreditTick();
+    return true;
+  },
+
+  // Where one may lie: how far from the middle, what to keep clear of, and any other rule.
+  _chaosCreditSpots() {
+    const st = this.state;
+    if (st === BATTLE) return { lim: 38.0, away: [] };
+    if (st === FINDVOICE && this.fv) return { lim: FV_ARENA - 3.0, away: [[this.fv.creature.x, this.fv.creature.y], ...(this.fv.guide && this.fv.guide.pos ? [this.fv.guide.pos] : [])] };
+    if (st === ABYSS && this.ab) return { lim: Infinity, away: [...this.ab.cases.map((c) => [c.x, c.y]), ...this.ab.creatures.map((c) => [c.x, c.y])] };
+    if (st === PARK && this.pk) {
+      const pk = this.pk;
+      // Clear of every attraction, and of a wave pool's whole length.
+      const away = [];
+      for (const t of pk.attractions) {
+        away.push(t.pos);
+        if (t.kind === 'wave' && t.token) for (let k = 1; k <= 5; k++) away.push([t.pos[0] + (t.token[0] - t.pos[0]) * k / 5, t.pos[1] + (t.token[1] - t.pos[1]) * k / 5]);
+      }
+      return { lim: pk.limit - 3.0, away };
+    }
+    if (st === MUSEUM && this.mu) {
+      const mu = this.mu;
+      return { lim: MU_HALF - 4.0, away: [...mu.memories.map((m) => m.pos)],
+        ok: (p) => mu.pools.every((q) => Math.hypot(p[0] - q.pos[0], p[1] - q.pos[1]) > q.r + 4.0) && (!mu.can || mu.can(p)) };
+    }
+    if ((st === CURSED || st === WIZARD) && this.cp) return { lim: CP_LIMIT - 4.0, away: [] };
+    if (st === TOYMEMORY && this.tm) return { lim: TM_ARENA - 3.0, away: this.tm.box ? [this.tm.box.pos] : [] };
+    return null;
+  },
+
+  // Every frame: its beacon from where it lies, and taking it when you reach it (one step).
+  _chaosCreditTick() {
+    const c = this.chaosCredit;
+    if (!c || this.isPaused) return;
+    if (this.state === STATE_CHAOS_GAP || !this._chaosCreditSpots()) return;     // (the help, a menu)
+    // On a ride or in a pool of the water park, or under the cursed park's water, it waits as it is.
+    if ((this.pk && (this.pk.at || this.pk.ride)) || (this.cp && this.cp.under)) return;
+    if (c.channel && !c.channel.busy) c.channel = null;
+    if (!c.channel && this.audio.has(c.beaconName)) c.channel = this.audio.play(c.beaconName, { loops: -1, volume: 0.0 });
+    const [l, r, d] = this._chaosCreditLevels([c.x, c.y]);
+    const g = this.tm && this.tm.phase !== 'box' ? CHAOS_CREDIT_TOY_GAIN : CHAOS_CREDIT_GAIN;
+    if (c.channel) c.channel.setVolume(l * g, r * g, this._behind([c.x, c.y]));
+    if (d >= 3.0) return;
+    if (c.channel) c.channel.stop();
+    this.chaosCredit = null;
+    this.audio.play(CHAOS_CREDIT_PICKUP, { keep: true });
+    this._chaosAddTime(c.value);
+  },
+
+  _chaosCreditGone() {
+    if (this.chaosCredit && this.chaosCredit.channel) this.chaosCredit.channel.stop();
+    this.chaosCredit = null;
+  },
+
+  // (9.1.32, Russell, 20 December 2026: "instead of each level getting harder and harder individually ... everything
+  // should get harder over time, similar to how ultimate mode works") How hard the level about to begin is, the same
+  // number for every kind: 1 at first, one more every CHAOS_STEP_SECONDS played (a paused game does not count). Until then each kind went by its own count, so that
+  // in a run of ten levels or so nearly everything was at its easiest. Each kind makes of it what it made of its count.
+  _chaosStep() { return 1 + Math.floor((this.chaosPlayed || 0) / CHAOS_STEP_SECONDS); },
+
+  // The run's shots and tower items, as every report of every Chaos level says them (9.1.32, Russell).
+  _chaosSupplies() {
+    const n = this.ammo; const i = this.towerItems;
+    return `${n} shot${n === 1 ? '' : 's'}. ${i} item${i === 1 ? '' : 's'}.`;
+  },
+
+  // Seconds onto the chaos clock, its announcements put right.
+  _chaosAddTime(secs) {
+    this.timeLeft += secs;
+    this.thirtySecAnnounced = this.timeLeft <= 30.0;
+    const step = this._announceStep();
+    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
+    this.lastBeepSecond = -1;
   },
 
   // ---------------------------------------------------------------- the treasure chest
@@ -919,18 +1033,19 @@ const mixin = {
 // gestures (T, a keyboard key, is kept as a keyboard's).
 const HELP_SECTIONS = [
   ["Chaos Mode", [
-    { title: "Chaos Mode", sound: null, desc: "Chaos mode is every mode at once, and the hardest one in the game. Each level is chosen at random from fifteen kinds: a labyrinth, a battle, one floor of a tower, a stretch of road, an island, a Find the Voice room, an abyss, the edge of an abyss, a water park, the cursed park, a round against the wizard, a museum, a volcanic cave, a toy memory floor, or, rarest of all, a world of Ultimate Mode. Nothing ever tells you which one you are in. You work it out from what you hear, the labyrinth's drone, the battle drums, the tower's thin stairwell air, your engine, the shore, the guide calling, the lightning of an abyss, which strikes the moment you arrive, the gravel underfoot and the buzzer at the edge of an abyss, the busy pool and children of a water park, the silence of the cursed park and its rides coming at you, a character introducing themselves over their own world in a museum, the bubbling of a volcanic cave with your engine idling and bombs ticking, a calm fountain and a soft music box marking a box to walk into, or a world's many places, and then you play it by that mode's rules. Finish a level and the next one begins at once, its air fading in over the old one; after a tower floor's stairs it waits until the climb is over and half a second more, with the floor's air still playing. That silence is the mark of a change of place: the stairs, an exit, a road's exit, and then quiet, and then somewhere new. The one exception is leaving an island: the elevator ride itself carries you across, and the next level's sound rises through its doors. Your score is points. Every level you finish that is not an island or a world is worth ten. Islands are worth the most: everything island mode pays for enemies, guardians, treasure and rescued divers, plus one hundred for finishing the island. A world pays as Ultimate Mode does, while you play it. There are no level numbers anywhere in chaos, only points, and when the run ends you hear your points. In the first five kinds of level the clock is the only thing that speaks, apart from the Low air warning on a seabed, which is kept because your air runs out there just as it does in island mode; a Find the Voice room, an abyss, a water park, a museum, a volcanic cave, a toy memory floor and a world speak as those modes do. The walking levels of chaos, its labyrinths, battles, tower floors, islands, Find the Voice rooms, abysses, edges, water parks, museums, toy memory floors and worlds, turn with you exactly as those modes do on their own: flick left or right to turn, swipe up to walk the way you face, and your facing carries from one walking level to the next. A road does not turn: there north is always ahead, as in driving mode, and the level after a road begins facing north. A volcanic cave turns with you as you drive, as Volcanic Caves does (see Volcanic Caves Driving and Turning)." },
-    { title: "Chaos Health", sound: null, desc: "In chaos mode you have one health bar for the whole run, starting at 100. Every level you finish, of any kind, gives you 1 more, and since 8.4.32 there is no limit to how much health you can build up. Now and then, when a level's exit opens, a treasure chest lies a couple of steps from the exit, on your way to it, heard by its sparkling chime, in a battle, a tower floor, a Find the Voice room, an abyss, a water park, a museum, the cursed park or a round against the wizard: walk onto it to open it, for two of 15 more seconds, 25 health and 50 points. It is rare: one exit in twenty or so. Leave the level without it and it is gone. Everything that hurts you takes from it. In a battle or on an island, an enemy that reaches you costs 25 health and is gone, and the crowd of a battle groans; on an island the guardian's hit costs 40, and then it falls back for a few seconds. Run out of shots while it stands and it comes for you, but slower than you can run, so dash for the elevator: it will take you down to the seabed for more shots. If the seabed has none left, the guardian throws a cartridge somewhere on the island, with just the shots to finish it, and you have to reach it first. On a seabed, once your air runs out, you lose 10 health every second until you reach air again. A crash on a road costs 20 health as well as thirty seconds. In a Find the Voice room or an abyss, a creature catching you costs 25. On the edge of an abyss, a fall costs 35 health and 75 seconds, and you land on the glass floor of the abyss below, where a creature catching you costs 25 health and 10 seconds (see The Edge in Chaos Mode); if anything there leaves you no health, or the clock no time, the run is over. In a museum a creature only knocks you toward a pool, and a fall into a bottomless pool costs 50 health: you are pulled out, set down a couple of steps from it facing away, and for a few seconds no creature can reach you; with 50 or less left, the fall ends the run. In a volcanic cave, driving into a bomb head on costs 20 health and 15 seconds, and you drive on (see Volcanic Caves in Chaos Mode). On a toy memory floor, a wrong shot or a miss costs 15 health (see Toy Memory in Chaos Mode). In the cursed park, a ride that catches you costs 25 (see The Cursed Park in Chaos Mode). A tower's throws and a world's dangers take what they always take. A tower's health potion, or a world's rare full heal, brings you back to 100 if you are below it, and other rewards simply add, with no limit. When your health first falls to 35 or less, you hear three quick falling notes and the voice says Health low and how much you have left; heal above it and it can warn you again. When it reaches nothing, the run is over. Every double tap tells you your health." },
-    { title: "Chaos Time Limit", sound: null, desc: "You get exactly five minutes for the whole run. Not a range, the same five minutes every time, so one run is worth comparing to another. The clock never resets between levels, so survive as many as you can before it runs out. Remaining time is announced every two minutes, and every double tap tells you it, just before your points, or on a keyboard you can press T at any point to check it. The clock stops for the moment of silence between levels and for every elevator ride on an island level. It also stops once a level is won and only its exit is left: from the moment a battle's Morse exit sounds, a road's exit comes into hearing, a tower floor's stairs appear, or the exit of a Find the Voice room, an abyss or a water park, or a museum's door, sounds, until you reach it. On the edge of an abyss the clock keeps running, as in a labyrinth, since the buzzer is the whole level; reaching it puts fifteen seconds on the clock, or thirty if you fell during that crossing. A fall costs seventy-five seconds, the clock keeps running on the floor of the abyss below, a creature's catch there takes ten seconds, and the elevator back up gives no time; the clock stops for that ride, as for an island's (see The Edge in Chaos Mode). Since 8.5.13 every enemy you shoot down in a battle or on an island puts five seconds on the clock, and every car you shoot on a road two seconds; since 8.5.16 so does every Toy Memory box you solve, the tower rival you bring down and the wizard you beat, five seconds each. In a volcanic cave, on a toy memory floor and in the cursed park the clock keeps running too, until the cursed park's exit sounds, and each ride destroyed there puts 5 seconds on it; in a cave it waits only while you drop down a hole, and each hole puts two and a half seconds on it. In a world of Ultimate Mode the clock runs all the time, except while a character is telling you a story and you are within three steps of them. Since 9.1.22 it also waits while a character speaks in the other levels: a museum's character introducing themselves or telling a memory's story, and the wizard's words as a Wizard level begins. A credit already lying in that level stays where it is, its beacon still sounding, and you can still take it for its time; so does a cartridge already out in a battle. No new credit or cartridge appears once the level is won. A labyrinth's clock never stops, because there the exit is the whole level." },
-    { title: "Chaos Ammo", sound: null, desc: "In chaos mode, each kind of level that shoots keeps its own ammo: battles, islands and roads each have their own inventory, starting at eight shots, and the worlds of Ultimate Mode have theirs (see Chaos Worlds). Shots you have left at the end of a battle wait for you in the next battle, and the same for islands and for roads. Ammo you collect in one kind of level is never added to another, and you never spend one kind's shots in another. A double tap, in each kind of level, tells you that level's own count. Tower floors use items, not ammo, and keep their own stock as well. A Find the Voice room, an abyss, the edge of an abyss, a water park, a museum and a volcanic cave have nothing to shoot. A toy memory floor's laser needs no ammo. The cursed park's lightning pistol has its own shots, kept for the whole run, five to start, and never shared with any other kind of level." },
-    { title: "Chaos Battles", sound: null, desc: "A battle inside chaos mode is a level, and that makes it a different game from standard battle mode. It has a fixed number of enemies to eliminate, ammo keeps appearing on the floor while you fight, and once the last enemy is down a Morse code exit appears which you walk to in order to advance the run. There are no waves and no breaks here. Standard battle mode has none of that: no levels, no exit, and ammo only between waves. What the two share is the aiming, the sounds, the arena crowd, the louder beacons and the endless scaling, and the way enemies come: in turns, never all at once, with the clock waiting whenever none is after you. How many may be after you at once grows with the battles you have played in that run: one at a time in your first three battles, two in the next three, then three, and from the tenth battle four, the most there will ever be. Battles keep their own ammo for the whole chaos run, separate from islands and roads: shots you save in one battle are waiting for you in the next, and they are never used up or added to by any other kind of level. Save them. The arena crowd is there too, as in battle mode: it roars when you shoot an enemy down, and here, since an enemy that reaches you costs health rather than the run (see Chaos Health), it groans when one does." },
+    { title: "Chaos Mode", sound: null, desc: "Chaos mode is every mode at once, and the hardest one in the game. Each level is chosen at random from fifteen kinds: a labyrinth, a battle, one floor of a tower, a stretch of road, an island, a Find the Voice room, an abyss, the edge of an abyss, a water park, the cursed park, a round against the wizard, a museum, a volcanic cave, a toy memory floor, or, rarest of all, a world from World Survival Mode. Nothing ever tells you which one you are in. You work it out from what you hear, the labyrinth's drone, the battle drums, the tower's thin stairwell air, your engine, the shore, the guide calling, the lightning of an abyss, which strikes the moment you arrive, the gravel underfoot and the buzzer at the edge of an abyss, the busy pool and children of a water park, the silence of the cursed park and its rides coming at you, a character introducing themselves over their own world in a museum, the bubbling of a volcanic cave with your engine idling and bombs ticking, a calm fountain and a soft music box marking a box to walk into, or a world's many places, and then you play it by that mode's rules. Finish a level and the next one begins at once, its air fading in over the old one; after a tower floor's stairs it waits until the climb is over and half a second more, with the floor's air still playing. That silence is the mark of a change of place: the stairs, an exit, a road's exit, and then quiet, and then somewhere new. The one exception is leaving an island: the elevator ride itself carries you across, and the next level's sound rises through its doors. Your score is points. Every level you finish that is not an island or a world is worth twenty. Islands are worth the most: everything island mode pays for enemies, guardians, treasure and rescued divers, plus one hundred for finishing the island. A world pays as World Survival Mode does, while you play it. There are no level numbers anywhere in chaos, only points, and when the run ends you hear your points. In the first five kinds of level the clock is the only thing that speaks, apart from the Low air warning on a seabed, which is kept because your air runs out there just as it does in island mode; a Find the Voice room, an abyss, a water park, a museum, a volcanic cave, a toy memory floor and a world speak as those modes do. The walking levels of chaos, its labyrinths, battles, tower floors, islands, Find the Voice rooms, abysses, edges, water parks, museums, toy memory floors and worlds, turn with you exactly as those modes do on their own: flick left or right to turn, swipe up to walk the way you face, and your facing carries from one walking level to the next. A road does not turn: there north is always ahead, as in driving mode, and the level after a road begins facing north. A volcanic cave turns with you as you drive, as Volcanic Caves does (see Volcanic Caves Driving and Turning)." },
+    { title: "Chaos Rewards", sound: null, desc: "Everything in chaos mode that gives you time, health or points, as it is since 9.1.32. Finishing a level. Any finished level gives you 5 health, and any level but an island or a world gives 20 points; an island and a world pay their own points instead. Time from each kind of level. A labyrinth: 15 seconds for finishing it. A battle: 10 seconds for each enemy you shoot. A tower floor: 15 seconds for bringing the rival down. A road: 5 seconds for each car you shoot. An island: 10 seconds for each enemy you shoot, and 30 for defeating its guardian. A Find the Voice room: 10 seconds each time you find the guide. An abyss: 15 seconds for each glass case you smash. The edge of an abyss: 30 seconds for reaching the buzzer, or 60 if you fell during that crossing. A water park: 15 seconds for each attraction. The cursed park: 15 seconds for each ride you destroy. A round against the wizard: 10 seconds for each hit, and 10 more when he falls. A museum: 60 seconds for completing it, and nothing for a single memory. A volcanic cave: 15 seconds for each hole you reach. A toy memory floor: 15 seconds for each box you solve. A world from World Survival Mode has rewards of its own: see Chaos Worlds. Time you find. A time credit gives 15, 25 or 45 seconds, and can lie on any kind of level: see Chaos Credits. A treasure chest lies near about one exit in twenty, and holds two of three things: 30 seconds, 25 health and 50 points. Time you can lose. A fall from the edge of an abyss takes 75 seconds, a crash on a road 30, a bomb in a volcanic cave 15, a mistake in a water park 10, and a creature on the floor below the edge 10. How time is added. It goes onto the clock the moment you earn it, and most of it without a word, so that nothing is spoken over the sounds you are listening for: double tap, or press T on a keyboard, to hear how long you have left. The clock has no upper limit." },
+    { title: "Chaos Health", sound: null, desc: "In chaos mode you have one health bar for the whole run, starting at 100. Every level you finish, of any kind, gives you 5 more, and since 8.4.32 there is no limit to how much health you can build up. Now and then, when a level's exit opens, a treasure chest lies a couple of steps from the exit, on your way to it, heard by its sparkling chime, in a battle, a tower floor, a Find the Voice room, an abyss, a water park, a museum, the cursed park or a round against the wizard: walk onto it to open it, for two of 30 more seconds, 25 health and 50 points. It is rare: one exit in twenty or so. Leave the level without it and it is gone. Everything that hurts you takes from it. In a battle or on an island, an enemy that reaches you costs 25 health and is gone, and the crowd of a battle groans; on an island the guardian's hit costs 40, and then it falls back for a few seconds. Run out of shots while it stands and it comes for you, but slower than you can run, so dash for the elevator: it will take you down to the seabed for more shots. If the seabed has none left, the guardian throws a cartridge somewhere on the island, with just the shots to finish it, and you have to reach it first. On a seabed, once your air runs out, you lose 10 health every second until you reach air again. A crash on a road costs 20 health as well as thirty seconds. In a Find the Voice room or an abyss, a creature catching you costs 25. On the edge of an abyss, a fall costs 35 health and 75 seconds, and you land on the glass floor of the abyss below, where a creature catching you costs 25 health and 10 seconds (see The Edge in Chaos Mode); if anything there leaves you no health, or the clock no time, the run is over. In a museum a creature only knocks you toward a pool, and a fall into a bottomless pool costs 50 health: you are pulled out, set down a couple of steps from it facing away, and for a few seconds no creature can reach you; with 50 or less left, the fall ends the run. In a volcanic cave, driving into a bomb head on costs 20 health and 15 seconds, and you drive on (see Volcanic Caves in Chaos Mode). On a toy memory floor, a wrong shot or a miss costs 15 health (see Toy Memory in Chaos Mode). In the cursed park, a ride that catches you costs 25 (see The Cursed Park in Chaos Mode). A tower's throws and a world's dangers take what they always take. A tower's health potion, or a world's rare full heal, brings you back to 100 if you are below it, and other rewards simply add, with no limit. When your health first falls to 35 or less, you hear three quick falling notes and the voice says Health low and how much you have left; heal above it and it can warn you again. When it reaches nothing, the run is over. Every double tap tells you your health, your shots and your tower items." },
+    { title: "Chaos Time Limit", sound: null, desc: "You get exactly five minutes for the whole run. Not a range, the same five minutes every time, so one run is worth comparing to another. The clock never resets between levels, so survive as many as you can before it runs out. Remaining time is announced every two minutes, and every double tap tells you it, just before your points, or on a keyboard you can press T at any point to check it. The clock stops for the moment of silence between levels and for every elevator ride on an island level. It also stops once a level is won and only its exit is left: from the moment a battle's Morse exit sounds, a road's exit comes into hearing, a tower floor's stairs appear, or the exit of a Find the Voice room, an abyss or a water park, or a museum's door, sounds, until you reach it. On the edge of an abyss the clock keeps running, as in a labyrinth, since the buzzer is the whole level; reaching it puts thirty seconds on the clock, or sixty if you fell during that crossing. A fall costs seventy-five seconds, the clock keeps running on the floor of the abyss below, a creature's catch there takes ten seconds, and the elevator back up gives no time; the clock stops for that ride, as for an island's (see The Edge in Chaos Mode). Almost everything you achieve puts time on the clock, from an enemy shot down to a museum completed: the topic Chaos Rewards lists what each thing gives. In a volcanic cave, on a toy memory floor and in the cursed park the clock keeps running too, until the cursed park's exit sounds; in a cave it waits only while you drop down a hole. In a world from World Survival Mode the clock runs all the time, except while a character is telling you a story and you are within three steps of them. Since 9.1.22 it also waits while a character speaks in the other levels: a museum's character introducing themselves or telling a memory's story, and the wizard's words as a Wizard level begins. A credit already lying in that level stays where it is, its beacon still sounding, and you can still take it for its time; so does a cartridge already out in a battle. No new cartridge appears once the level is won. A labyrinth's clock never stops, because there the exit is the whole level." },
+    { title: "Chaos Supplies", sound: null, desc: "Since 9.1.32 a chaos run has one supply of shots and one supply of tower items, just as it has one health bar. You start with 20 shots and 4 tower items, and what you have left at the end of any level is what you begin the next one with. Shots are for everything you fire: the laser in a battle, on an island and in a world, the shots down a road, and the lightning pistol in the cursed park and against the wizard. Every cartridge you pick up, on any of those levels, holds three to six shots and adds to the same supply. Tower items are what you throw at a rival, on a tower floor and in a world's tower areas; each item you pick up there adds one, and reaching the top of a tower gives you several. Cartridges and tower items lie only on the levels where you use them, so save some for later: shots you waste on a road are shots you will not have in a battle. A labyrinth, a Find the Voice room, an abyss, the edge of an abyss, a water park, a museum and a volcanic cave use neither, and a toy memory floor's laser never runs out. A double tap, on every level, tells you your health, your shots and your tower items." },
+    { title: "Chaos Battles", sound: null, desc: "A battle inside chaos mode is a level, and that makes it a different game from standard battle mode. It has a fixed number of enemies to eliminate, ammo keeps appearing on the floor while you fight, and once the last enemy is down a Morse code exit appears which you walk to in order to advance the run. There are no waves and no breaks here. Standard battle mode has none of that: no levels, no exit, and ammo only between waves. What the two share is the aiming, the sounds, the arena crowd, the louder beacons and the endless scaling, and the way enemies come: in turns, never all at once, with the clock waiting whenever none is after you. How many may be after you at once grows with the time you have played, up to four (see Chaos Getting Harder). The shots you use here are the run's one supply, shared with every other level (see Chaos Supplies), so do not waste them. The arena crowd is there too, as in battle mode: it roars when you shoot an enemy down, and here, since an enemy that reaches you costs health rather than the run (see Chaos Health), it groans when one does." },
     { title: "Chaos Battle Exit", sound: null, desc: "After eliminating every enemy in a chaos battle, find the exit to advance. Once it appears the round is over and your laser is disabled, so just head for it. A Morse code signal is the only thing marking it, and it carries everything you need: it pans left and right for the bearing and grows steadily louder as you close. There is no locating beep on top of it, because the room already has drums, ambience and everything the level made, and a second voice describing the same doorway would be one more thing to listen past." },
-    { title: "Chaos Tower Floors", sound: null, desc: "A tower level in chaos is a single floor, and it has no clock of its own: the chaos clock runs there. Bring the rival down, climb the stairs, and you are sent to another level. The tower is one climb that runs through the whole chaos run: the next time a tower comes up you are on the next floor, and your health and items are exactly what you left with, however many other levels came between. Reaching the top of a tower still hands you its bonus items. Your health there is the chaos run's one health bar (see Chaos Health), and a health potion brings it back to 100 if it is below. If it runs out, the run is over." },
-    { title: "Chaos Driving", sound: null, desc: "A driving level in chaos is a stretch of road with a job to do: shoot a certain number of the cars running your way. The game decides how many, three on your first road and one more on every road after, and it never tells you. When you have shot enough, no more cars come onto the road, and once every car still on it has been passed or shot, the battle exit's Morse signal appears in an empty road, so nothing can crash into you on the way to it. Drive through it and you are on to the next level. Miss it and another one comes along further on. Crashing costs thirty seconds off the chaos clock, exactly as it does in driving mode, and 20 health as well (see Chaos Health); each road starts harder than the last." },
-    { title: "Chaos Islands", sound: null, desc: "An island level in chaos is one full island by island mode's rules: clear it, find its key on the seabed, and ride the elevator up from the seabed to leave it. The ride up is the transition: whatever comes next, its own sound rises through the elevator doors as you climb, a labyrinth's drone, a battle's drone, a tower's stairwell air, an idling engine or another island's shore, muffled first and then opening up with the doors. There is no pause after an island; when the doors open, you are already in the next level. Reinforcements, air, vents, treasure, trapped divers and guardians all work exactly as they do in island mode, and every island in a chaos run is harder than the last one. But nothing on an island ends a chaos run at once: everything takes from the run's one health bar (see Chaos Health). Running out of air on the seabed costs 10 health every second until you reach air again, at an air refill or the elevator up. An enemy reaching you costs 25. The guardian's hit costs 40, and then it falls back for a few seconds; if you run out of shots while it stands, it comes for you, slower than you can run. Only running out of health ends the run. The chaos clock stops while you are riding an elevator, down or up, so a ride never costs you time. On the seabed two countdowns can run at once, and they never sound alike: your air beeps high over its last ten seconds, once a second at first and then faster and faster, and the chaos clock beeps low over its last fifteen." },
-    { title: "Chaos Worlds", sound: null, desc: "The rarest kind of chaos level is a small world of Ultimate Mode: three or four areas, chosen at random from all fourteen kinds of area that mode has (see Ultimate The World, and the topic of each kind of area there). You are dropped into its safe zone with nothing said, and it lasts two to three minutes, until its countdown ends; then the next level begins at once. Everything in it works as it does in Ultimate Mode, its enemies, buses (whose rides are five to ten seconds here), water parks, safe zones and their characters included, and it pays points as Ultimate Mode does, toward your chaos points, but with no multiplier: every point there is worth its plain value. Your health there is the chaos run's one health bar (see Chaos Health): the world starts with what you have, and what is left goes on with you. Your shots and tower items there are the worlds' own, apart from the ammo of battles, islands and roads: what you have left at the end of one world waits for you in the next. Its time credits are in glass cases, two or three of them, each holding ten, fifteen or twenty seconds for the chaos clock; smashing one brings chasers, as in Ultimate Mode. Now and then an island's seabed has a credit too, and in a world of chaos it is a time credit of the same worth, swum onto to take it. Everything that scores points there puts time on the chaos clock too: ten seconds for a chaser shot down, fifteen for a thrower, five for ammo or a potion picked up, and fifteen for a chest's points; and in the areas that come from the other modes, ten seconds for a glass case in an abyss, fifteen for the Edge's buzzer, ten for a museum's memory and fifteen for its freed soul, fifteen for a cave's hole, ten for a water park's attraction, ten for a cursed ride, ten for a toy box, ten for a find in a voice area and fifteen for the third, two for a car shot on the road and ten for a finished drive, each of them once in a world, but a cursed ride every time; as with the points, nothing in a safe zone or while the compass holds the world frozen. A water slide is one of a water park's attractions now, and pays as one. A character's rare gift of sixty more seconds in the world adds half a minute to the chaos clock as well. While a character is telling you their story and you stand within three steps of them, the world's countdown and the chaos clock both wait. Health a character gives there simply adds to your health, with no limit. The chaos clock runs all through a world, and if it runs out, or your health does, the run is over. Double tap for your health, your shots, your tower items, the seconds left on the clock, your points and the way you are facing." },
-    { title: "Chaos Credits", sound: null, desc: "Time credits are worth exactly ten, fifteen or twenty seconds, and the spinning beacon tells you which before you chase it: the higher the pitch and the faster the spin, the bigger the bonus. Collecting any of them plays the same shower of coins. They can turn up in the first five kinds of level, about half of them: a labyrinth or a tower floor has one about one time in two, a battle a little more often, about six times in ten, and a road one about every two thousand metres, in a lane with nothing coming at you, so drive into its lane as you reach it. An island has one lying on it about one time in two, and each island's seabed has about a one in three chance of one, decided at your first dive there. A credit can always be heard, getting louder as you close in, so when you hear one, it is there to be found and worth going for. Once a level is won and its exit is all that is left, no new credit appears: a battle once its exit sounds, a road once its quota is shot, a tower floor once its stairs appear. A Find the Voice room, a toy memory floor and a volcanic cave have no credits (a volcanic cave gives time for each hole instead: see Volcanic Caves in Chaos Mode); in an abyss the time is in its glass cases (see The Abyss in Chaos Mode), in a water park in its tokens (see Water Park in Chaos Mode), in a museum in its memories (see The Museum in Chaos Mode), and in a world every credit is in a glass case (see Chaos Worlds)." },
-    { title: "Chaos Scaling", sound: null, desc: "Every kind of level gets harder on its own count, never on how far into the run you are. Your third battle is as hard as a third battle however many other levels came between, a labyrinth is sized by how many labyrinths you have solved, and so on for towers, roads, islands, Find the Voice rooms, abysses, edges (each crossing has two more bends than the one before, up to twelve), water parks (each water park has one more attraction than the one before, up to six, and its attractions are as hard as that many parks make them) museums (each one has one more memory than the one before, up to eight, with more pools and creatures), volcanic caves (each asks for one more hole than the one before, up to five) toy memory floors (each asks for one more box than the one before, up to five) and the cursed park (each has one more ride hunting you than the one before, up to five, and its rides grow faster); a world's enemies grow with the minutes you have played in worlds. Each kind of level that shoots keeps its own ammo: battles, roads and islands each have a supply that waits for you and all add to it." },
+    { title: "Chaos Tower Floors", sound: null, desc: "A tower level in chaos is a single floor, and it has no clock of its own: the chaos clock runs there. Bring the rival down, climb the stairs, and you are sent to another level. The tower is one climb that runs through the whole chaos run: the next time a tower comes up you are on the next floor, with the run's one health bar and its one supply of tower items (see Chaos Supplies). Reaching the top of a tower still hands you its bonus items. Your health there is the chaos run's one health bar (see Chaos Health), and a health potion brings it back to 100 if it is below. If it runs out, the run is over." },
+    { title: "Chaos Driving", sound: null, desc: "A driving level in chaos is a stretch of road with a job to do: shoot a certain number of the cars running your way. The game decides how many, three at the start of a run and one more for every two minutes played, and it never tells you. When you have shot enough, no more cars come onto the road, and once every car still on it has been passed or shot, the battle exit's Morse signal appears in an empty road, so nothing can crash into you on the way to it. Drive through it and you are on to the next level. Miss it and another one comes along further on. Crashing costs thirty seconds off the chaos clock, exactly as it does in driving mode, and 20 health as well (see Chaos Health); the road is harder the longer you have played." },
+    { title: "Chaos Islands", sound: null, desc: "An island level in chaos is one full island by island mode's rules: clear it, find its key on the seabed, and ride the elevator up from the seabed to leave it. The ride up is the transition: whatever comes next, its own sound rises through the elevator doors as you climb, a labyrinth's drone, a battle's drone, a tower's stairwell air, an idling engine or another island's shore, muffled first and then opening up with the doors. There is no pause after an island; when the doors open, you are already in the next level. Reinforcements, air, vents, treasure, trapped divers and guardians all work exactly as they do in island mode, and islands grow harder with the time you have played. But nothing on an island ends a chaos run at once: everything takes from the run's one health bar (see Chaos Health). Running out of air on the seabed costs 10 health every second until you reach air again, at an air refill or the elevator up. An enemy reaching you costs 25. The guardian's hit costs 40, and then it falls back for a few seconds; if you run out of shots while it stands, it comes for you, slower than you can run. Only running out of health ends the run. The chaos clock stops while you are riding an elevator, down or up, so a ride never costs you time. On the seabed two countdowns can run at once, and they never sound alike: your air beeps high over its last ten seconds, once a second at first and then faster and faster, and the chaos clock beeps low over its last fifteen." },
+    { title: "Chaos Worlds", sound: null, desc: "The rarest kind of chaos level is a world from World Survival Mode, and since 9.1.32 it is exactly as large and as long as that mode's own: eight to twelve areas, chosen at random from all fourteen kinds of area (see World Survival The World, and the topic of each kind of area there). You are dropped into a safe zone with nothing said, and it lasts three to five minutes, until its countdown ends; then the next level begins at once. Everything in it works as it does in World Survival Mode, its enemies, which grow as that mode's do with the minutes you have played in worlds, its buses, water parks, safe zones and their characters included, and it pays points as World Survival Mode does, toward your chaos points, but with no multiplier: every point there is worth its plain value. Your health there is the chaos run's one health bar (see Chaos Health): the world starts with what you have, and what is left goes on with you. Your shots and tower items there are the run's own too: you bring in what you have, and take out what is left (see Chaos Supplies). Where World Survival Mode has credits worth points, a world of chaos has time credits, worth 15, 25 or 45 seconds on the chaos clock: two or three lie out in the world, and another comes a while after you take one. A glass case in a labyrinth, a battle area or an island holds one too, and smashing it brings chasers, as in World Survival Mode, and now and then an island's seabed has one. Everything that scores points there puts time on the chaos clock too: 15 seconds for a chaser shot down, 15 for a thrower, 15 for ammo or a potion picked up, and 30 for a chest's points; and in the areas that come from the other modes, 15 seconds for a glass case in an abyss, 30 for the Edge's buzzer, 15 for a museum's memory and 45 for its freed soul, 15 for a cave's hole, 15 for a water park's attraction, 15 for a cursed ride, 15 for a toy box, 10 for a find in a voice area and 15 for the third, 5 for a car shot on the road and 15 for a finished drive, each of them once in a world, but a cursed ride every time; as with the points, nothing in a safe zone or while the compass holds the world frozen, except a time credit, which always counts. A water slide is one of a water park's attractions now, and pays as one. A character's rare gift of sixty more seconds in the world adds half a minute to the chaos clock as well. While a character is telling you their story and you stand within three steps of them, the world's countdown and the chaos clock both wait. Health a character gives there simply adds to your health, with no limit. The chaos clock runs all through a world, and if it runs out, or your health does, the run is over. Double tap for your health, your shots, your tower items, the seconds left on the clock, your points and the way you are facing." },
+    { title: "Chaos Credits", sound: null, desc: "Time credits are worth exactly 15, 25 or 45 seconds, and the spinning beacon tells you which before you chase it: the higher the pitch and the faster the spin, the bigger the bonus. The 45 is the rare one, about one credit in five. Collecting any of them plays the same shower of coins. Since 9.1.32 they can turn up on any kind of level, about one level in three, and the level has it from its start, so listen for the beacon as you arrive. An island can have one on its sand and one on its seabed, each about one time in three. Once a credit is there, it never disappears: it stays until you take it or leave the level, even when the level is won and its exit sounds, so you can finish what you are doing first. Walk onto it to take it. On a road, drive into its lane as you reach it, and if you drive past it, it comes again further on. In a volcanic cave you hear coins clinking instead of the beacon, and a credit you did not take lies in the next cave of the level too. On the edge of an abyss it lies on the gravel path, and it is still there after a fall. On a toy memory floor its beacon is softer while a toy and the enemies are sounding. A credit can always be heard, getting louder as you close in. In a world, see Chaos Worlds." },
+    { title: "Chaos Getting Harder", sound: null, desc: "Since 9.1.32 chaos mode gets harder with the time you have played, as World Survival Mode does, and not with how many levels of one kind you have met. Every two minutes of the run, whatever level comes next is a step harder, and the step is the same for every kind: after six minutes even your first labyrinth, or your first museum, is three steps harder than it would have been at the start. A level keeps the step it began with until you finish it, and time while the game is paused does not count. With each step a labyrinth grows larger, a battle has more enemies and more of them after you at once, a tower's rival takes more hits, a road asks for one more car and moves faster, and an island has one more enemy. A Find the Voice room asks you to find the guide once more, up to eight times, and an abyss for one more glass case, up to eight. The edge of an abyss has two more bends, up to twelve. A water park has one more attraction, up to six, and the cursed park one more ride, up to five. The wizard takes one more hit, up to nine, a museum has one more memory, up to eight, with more pools and creatures, and a volcanic cave and a toy memory floor ask for one more hole or box, up to five. So most kinds are at their full size after about eight minutes, while labyrinths, battles, towers, roads and islands go on getting harder for as long as you last. A world from World Survival Mode grows more dangerous with the same minutes." },
   ]],
 ];
 
@@ -939,7 +1054,7 @@ const HELP_DEMOS = [
     { title: "Chaos Demos", sound: null, desc: "The sounds that belong to chaos mode alone. Everything else it uses comes from the other modes\' demos: its labyrinths use Standard Mode\'s sounds, its battles most of Battle Mode\'s, and each other kind of level the sounds of its own mode." },
     { title: "Battle Exit, Morse Code", sound: "exit_morse", desc: "The Morse signal marking the exit of a chaos battle. Standard battle mode has no exit and never plays this." },
     { title: "Chaos Credit Collected", sound: "credit_chaos", desc: "A shower of coins, the same for every chaos credit whatever it is worth." },
-    { title: "Chaos Credit Beacons", sound: "credit_beacon_scale_demo", desc: "All three beacons in order: ten seconds, then fifteen and twenty. Higher and faster is worth more." },
+    { title: "Chaos Credit Beacons", sound: "credit_beacon_scale_demo", desc: "All three beacons in order: 15 seconds, then 25 and 45. Higher and faster is worth more." },
   ]],
 ];
 

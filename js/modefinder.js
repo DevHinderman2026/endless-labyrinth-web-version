@@ -24,7 +24,7 @@ export const MODES = [
   { name: 'Water Park', level: 'Easy', clock: true, kinds: ['explore'], creatures: false, where: 'on the main menu', about: 'Win a token at every attraction before closing time.' },
   { name: 'The Cursed Park', level: 'Hard', clock: false, kinds: ['fight'], creatures: true, where: 'inside Water Park', about: 'The rides hunt you in silence; shoot them down with a lightning pistol.' },
   { name: 'The Museum', level: 'Medium', clock: true, kinds: ['puzzle', 'explore'], creatures: true, where: 'on the main menu', about: 'Free a character\'s soul by finding every memory by its tune, past bottomless pools.' },
-  { name: 'Ultimate', level: 'Very hard', clock: false, kinds: ['explore', 'fight'], creatures: true, where: 'on the main menu', about: 'Survive in one huge world that regenerates at random, without warning.' },
+  { name: 'World Survival', level: 'Very hard', clock: false, kinds: ['explore', 'fight'], creatures: true, where: 'on the main menu', about: 'Survive in one huge world that regenerates at random, without warning.' },
   { name: 'Chaos', level: 'Hardest', clock: true, kinds: ['explore', 'fight', 'drive', 'puzzle'], creatures: true, where: 'on the main menu', about: 'Every kind of level, chosen at random, against a single five-minute clock.' },
 ];
 

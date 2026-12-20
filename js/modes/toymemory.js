@@ -300,7 +300,7 @@ const mixin = {
     }
     tm.t = Math.min(TM_OPEN_MAX, len) + TM_TOY_GAP;
     // The round is chosen now: its enemies, which of them the toy is, and where they stand.
-    const n = enemiesFor(tm.chaos ? (this.chaosToySolved || 0) : tm.solved);
+    const n = enemiesFor(tm.chaos ? 3 * ((this.chaosToyCount || 1) - 1) : tm.solved);
     const sounds = shuffle(TM_ENEMY_SOUNDS.filter((s) => this.audio.has(s))).slice(0, n);
     const slots = pickSlots(sounds.length);
     const match = randint(0, sounds.length - 1);
@@ -382,7 +382,7 @@ const mixin = {
     tm.enemies = [];
     tm.solved += 1;
     if (tm.chaos) this.chaosToySolved = (this.chaosToySolved || 0) + 1;
-    if (tm.chaos) this._chaosKillTime('enemy');     // (8.5.16) five seconds on the chaos clock, as every kill in Chaos
+    if (tm.chaos) this._chaosKillTime('toy');     // (8.5.16) a box's time on the chaos clock
     tm.phase = 'next';
     tm.t = TM_NEXT_HOLD;
   },
@@ -465,7 +465,7 @@ const mixin = {
 
   // Chaos (8.2.0, chaos.js _setupChaosLevel): a Toy Memory level.
   _chaosSetupToyMemory() {
-    this.chaosToyCount = (this.chaosToyCount || 0) + 1;
+    this.chaosToyCount = this._chaosStep();
     const adopt = this.chaosAdopt;
     this.chaosAdopt = null;
     this.tm = null;
@@ -492,7 +492,7 @@ const HELP_SECTIONS = [
     { title: 'Toy Memory The Enemies', sound: null, desc: 'A moment after the toy, enemies appear around you, five steps away. They never move, never chase you and never hit you. They sound one at a time, each from where it stands, always in the same order, going round you clockwise, with a short pause after the last one before the round starts again, and it goes on repeating until you shoot. Each enemy has a different one of Battle\'s enemy sounds, and exactly one of them is the sound the toy played. Turn to face that one and tap with two fingers to fire. There are two enemies for your first three boxes, then one more every three boxes, up to six. While the enemies are out you stand where you are: a step only buzzes, so just turn and listen.' },
     { title: 'Toy Memory The Laser', sound: null, desc: 'In Toy Memory the laser is much narrower than in Battle: it hits only an enemy almost straight ahead of you, within about twelve degrees, and never one behind you. The enemies always stand on the quick turn\'s steps, every thirty degrees round you, and never two side by side, so a flick lines you up exactly with an enemy, and a well aimed shot can only ever hit one. The ticks for north, east, south and west help you count your flicks. An enemy straight ahead of you sounds in the middle, between your ears.' },
     { title: 'Toy Memory Lives and Score', sound: null, desc: 'You have three lives. Shoot an enemy that is not the toy\'s, and you hear a soft buzz from where it stands and lose a life; shoot and hit nothing, and you hear the buzz in front of you and lose a life too. Either way the round goes on: the enemies stay and keep taking their turns until you hit the right one, or run out of lives. Lose your last life and the run is over. Hit the right one and it is shot down, the others vanish with a twinkle, and a moment later the next box plays its music box somewhere on the floor, near you or far across it. Your score is the number of boxes you solve, and Toy Memory has its own high score board, right after Battle\'s.' },
-    { title: 'Toy Memory in Chaos Mode', sound: null, desc: 'Chaos Mode has Toy Memory levels too: you know one by the fountain and the music box. Solve a number of boxes to finish the level: two the first time in a run, one more each time after, up to five. The rules are the same, except that a wrong shot or a miss costs 15 health from the chaos run\'s one health bar instead of a life (see Chaos Health), and the chaos clock keeps running as usual all the while, so do not wait too long. The enemies grow with all the boxes you have solved in the run\'s Toy Memory levels together: two at first, one more every three boxes, up to six. If a wrong shot leaves you with no health, or the clock runs out, the run is over. Double tap for the boxes solved and wanted, then your health, the clock and the points.' },
+    { title: 'Toy Memory in Chaos Mode', sound: null, desc: 'Chaos Mode has Toy Memory levels too: you know one by the fountain and the music box. Solve a number of boxes to finish the level: two at the start of a run, one more for every two minutes played, up to five, and each box puts fifteen seconds on the chaos clock. The rules are the same, except that a wrong shot or a miss costs 15 health from the chaos run\'s one health bar instead of a life (see Chaos Health), and the chaos clock keeps running as usual all the while, so do not wait too long. There are two enemies at first, and one more for every two minutes of the run, up to six (see Chaos Getting Harder). If a wrong shot leaves you with no health, or the clock runs out, the run is over. Double tap for the boxes solved and wanted, then your health, the clock and the points.' },
   ]],
 ];
 

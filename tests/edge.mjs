@@ -406,7 +406,7 @@ check(chaos.said.some((s) => /^Lost 75 seconds\. 65 health\.$/.test(s)), 'the vo
 check(chaos.quota === 3 && JSON.stringify(chaos.quotas) === JSON.stringify([3, 4, 5, 6, 7, 8, 9, 12, 15, 15]), 'three cases in the first Edge level of a run, one more each Edge level after, at most fifteen (8.1.2): ' + JSON.stringify(chaos.quotas));
 check(chaos.creatures === 10 && chaos.cases === 3 && chaos.wind, 'The Abyss\'s rules below: ten creatures (8.4.36), three cases, the wind playing on');
 check(chaos.clockRuns > 1.9 && chaos.clockRuns < 2.1, 'below, the chaos clock keeps running: ' + chaos.clockRuns.toFixed(2));
-check(chaos.reportBelow.length === 1 && /^0 of 3 glass cases\. \d+ health\. Clock \d+ seconds\./.test(chaos.reportBelow[0]), 'double tap below: the cases, then health, clock, points: ' + chaos.reportBelow.join(' | '));
+check(chaos.reportBelow.length === 1 && /^0 of 3 glass cases\. \d+ health\. \d+ shots?\. \d+ items?\. Clock \d+ seconds\./.test(chaos.reportBelow[0]), 'double tap below: the cases, then health, clock, points: ' + chaos.reportBelow.join(' | '));
 check(chaos.catchHp === 25 && Math.abs(chaos.catchTime - 10) < 0.01 && chaos.catchSaid.includes('Caught. Lost 10 seconds.'), `a catch below costs 25 health and 10 seconds (${chaos.catchHp}, ${chaos.catchTime.toFixed(2)}): ` + chaos.catchSaid.join(' | '));
 check(chaos.smash.every(([dt, said]) => dt === 0 && said === ''), 'cases below give no time, and smashing one says nothing (8.1.2): ' + JSON.stringify(chaos.smash));
 check(chaos.lift && chaos.after.creatures === 0 && chaos.after.cases === 0 && !chaos.after.exit, 'the last case brings an elevator, not an exit, and the creatures and cases go');
@@ -422,7 +422,7 @@ check(chaos.riding && chaos.clockRide < 0.01, 'walking in starts the ride up, an
 check(chaos.state3 === 'edge' && chaos.cell3 === chaos.stoneBefore && !chaos.ab3 && !chaos.below3, `the ride brings you back onto the stone you fell from (${chaos.cell3}, ${chaos.rideSecs.toFixed(1)} s)`);
 check(Math.abs(chaos.gain) < 0.15 && chaos.retSaid.some((s) => /^\d+ health\.$/.test(s)) && !chaos.retSaid.some((s) => /seconds/.test(s)), `climbing out gives no time (8.1.2): ${chaos.gain.toFixed(2)}, ` + chaos.retSaid.join(' | '));
 check(chaos.arrive && chaos.edWind && chaos.buzz, 'the elevator arrives with its chime, the wind plays on, and the buzzer calls again');
-check(chaos.report.length === 1 && /health\. Clock \d+ seconds\. \d+ points total\. Facing /.test(chaos.report[0]), 'double tap in chaos: health, clock, points: ' + chaos.report.join(' | '));
+check(chaos.report.length === 1 && /health\. \d+ shots?\. \d+ items?\. Clock \d+ seconds\. \d+ points total\. Facing /.test(chaos.report[0]), 'double tap in chaos: health, clock, points: ' + chaos.report.join(' | '));
 check(chaos.quota2 === 3 && chaos.quotaLater === 8, 'a second fall in the same Edge level asks the same three; a fall in the sixth Edge level of a run would ask eight: ' + JSON.stringify([chaos.quota2, chaos.quotaLater]));
 check(chaos.end === 'game_over' && chaos.endSaid.some((s) => /^Time up\./.test(s)), 'below, a catch that takes the clock to nothing ends the run: ' + chaos.endSaid.join(' | '));
 
@@ -457,9 +457,9 @@ const chaos2 = await page.evaluate(async () => {
   return { east, st, pts0: pts, pts1, ed0: !!ed0, gained, said, gainedAfterFall, saidAfterFall };
 });
 check(chaos2.east, 'in chaos the crossing lies ahead of the way you face (east, here)');
-check(chaos2.st !== 'edge' && chaos2.pts1 === chaos2.pts0 + 10, `reaching the buzzer in chaos goes on to the next level, for ten points (${chaos2.st})`);
-check(chaos2.gained === 15 && chaos2.said.includes('15 more seconds.'), `(8.4.32) with no fall, the buzzer puts fifteen seconds on the chaos clock, and says so (halved): ${chaos2.gained} ${chaos2.said.join(' | ')}`);
-check(chaos2.gainedAfterFall === 30 && chaos2.saidAfterFall.includes('30 more seconds.'), `(8.4.32) after a fall in that crossing, thirty (halved): ${chaos2.gainedAfterFall} ${chaos2.saidAfterFall.join(' | ')}`);
+check(chaos2.st !== 'edge' && chaos2.pts1 === chaos2.pts0 + 20, `reaching the buzzer in chaos goes on to the next level, for twenty points (${chaos2.st})`);
+check(chaos2.gained === 30 && chaos2.said.includes('30 more seconds.'), `(9.1.32) with no fall, the buzzer puts thirty seconds on the chaos clock, and says so: ${chaos2.gained} ${chaos2.said.join(' | ')}`);
+check(chaos2.gainedAfterFall === 60 && chaos2.saidAfterFall.includes('60 more seconds.'), `(9.1.32) after a fall in that crossing, sixty: ${chaos2.gainedAfterFall} ${chaos2.saidAfterFall.join(' | ')}`);
 
 // ------------------------------------------------------------------ time up (8.0.4)
 const tup = await page.evaluate(() => {

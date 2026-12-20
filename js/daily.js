@@ -153,7 +153,7 @@ export const MODE_TASKS = [
     task: (n) => `Destroy ${plural(n, 'ride', 'rides')}.`, mistake: 'losing a life', bonus: 'life' },
   { key: 'museum', name: 'The Museum', level: 'Medium', range: [1, 2], par: 160,
     task: (n) => `Free ${plural(n, 'soul', 'souls')}.`, mistake: 'a creature reaching you and knocking you toward a pool', bonus: 'time' },
-  { key: 'ultimate', name: 'Ultimate', level: 'Very hard', range: [2, 4], survive: true,
+  { key: 'ultimate', name: 'World Survival', level: 'Very hard', range: [2, 4], survive: true,
     task: (n) => `Survive ${plural(n, 'minute', 'minutes')} outside the safe zones.`, mistake: 'taking any hit', bonus: 'health' },     // (9.1.16: time in a safe zone does not count)
   { key: 'chaos', name: 'Chaos', level: 'Hardest', range: [4, 6], par: 50,
     task: (n) => `Clear ${plural(n, 'level', 'levels')}.`, mistake: 'losing any health', bonus: 'time' },
@@ -417,7 +417,7 @@ const TURN_WORDS = 'This mode turns with you. Flick left or right for a quick tu
 const MODE_MOVES = {
   // (9.1.15, audit) Ultimate's worlds have had roads and caves since 9.0.0, and the compass; it was given
   // only the general turning text.
-  ultimate: 'Ultimate turns with you as you walk: flick left or right for a turn of thirty degrees, or slide and '
+  ultimate: 'World Survival turns with you as you walk: flick left or right for a turn of thirty degrees, or slide and '
     + 'hold to keep turning; swipe up to step the way you face and down to step back, and slide up and hold to run. '
     + 'On a road you drive and north stays ahead: slide up and hold to accelerate, swipe down to brake, and swipe '
     + 'left or right to change lanes. In a cave you drive and turn, as in Volcanic Caves: lift the accelerating '

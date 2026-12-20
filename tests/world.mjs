@@ -60,7 +60,7 @@ check(Object.keys(m2).length === 2 && Math.abs(m2[open.a] + m2[open.b] - 1) < 1e
 {
   const { NEW_KINDS, OLD_KINDS, FIGHTING, WALLED, NEVER_NEIGHBOURS, AREAS_CHAOS, dealKinds } = await import('../js/modes/ultimate/kinds.js');
   const { key, EDGE_RIM, AREA_CELLS, routeToward } = await import('../js/modes/ultimate/world.js');
-  check(WORLD_AREAS[0] === 8 && WORLD_AREAS[1] === 12, `a world of Ultimate Mode holds 8 to 12 areas (${WORLD_AREAS})`);
+  check(WORLD_AREAS[0] === 8 && WORLD_AREAS[1] === 12, `a world from World Survival Mode holds 8 to 12 areas (${WORLD_AREAS})`);
   check(KINDS.length === 14 && NEW_KINDS.length === 9 && OLD_KINDS.length === 5 && !KINDS.includes('wizard'), `fourteen kinds of area, the wizard not among them: ${KINDS.join(', ')}`);
   let twice = 0; let fewFights = 0; let openWalled = 0; let badPair = 0; let edges = 0; let edgeBad = []; let abysses = 0; let abyssShut = 0; let chasmFloor = 0; let rimBroken = 0;
   for (let seed = 1; seed <= SEEDS; seed++) {

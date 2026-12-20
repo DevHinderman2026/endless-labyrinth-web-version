@@ -65,7 +65,8 @@ import {
   makeWorld, makeSeabed, CELL, AREA_CELLS, key, cellOf, posOf, isFloor, areaAt, nearestPointOf, leakPoint, echoMix,
   randomFloor, routeToward,
 } from './ultimate/world.js';
-import { KIND_NAMES, FIGHTING, AREAS_CHAOS, OLD_KINDS } from './ultimate/kinds.js';
+import { KIND_NAMES, FIGHTING, OLD_KINDS } from './ultimate/kinds.js';
+import { CHAOS_CREDIT_BEACON, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
 import { AREAS, areaMixin, makeAreaSounds } from './ultimate/areas.js';
 import { PARK_SEND } from './ultimate/areas/park.js';
 
@@ -102,7 +103,9 @@ export const BOARD = 'ultimate';
 // five minutes in Ultimate Mode (about three or four worlds in the fifteen minutes, which stay), two to three
 // in a Chaos world; and the compass now leads to the nearest area not yet finished (_utRouteTarget).
 export const WORLD_SECONDS = [180, 300];
-export const CHAOS_WORLD_SECONDS = [120, 180];
+// (9.1.32, Russell, 20 December 2026: "it can match the regular ultimate worlds exactly") A Chaos world is
+// a world of Ultimate Mode now: as long, as large, with the same bus rides and the same rise of danger.
+// (9.0.0 to 9.1.31: three or four areas for two to three minutes.)
 // The run's clock (8.4.35, Russell): ten minutes, counting down whatever you pick up (nothing adds to
 // it; he chose a plain countdown). Its time left is said every three minutes, then every minute from
 // four minutes left, with Battle's countdown beep every second over the last fifteen; then "Time up."
@@ -398,13 +401,14 @@ function slideEcho(sl) { return sl && sl.area && sl.area.kind === 'park' ? { sen
 // open, you climb down, they close, and it drives off. At most one a world, never
 // in a world's last minute, so the ride is never cut short by the regeneration.
 export const BUS_CHANCE = 0.67;                 // of a world having a bus at all
+// (9.1.32: not used any more; a Chaos world's buses are Ultimate Mode's, ULT_BUS_APPEARS and ULT_BUS_RIDE.)
 export const BUS_APPEARS = [10, 15];            // from this many seconds in, to this many before the regeneration (8.4.37: 10 and 35 in 8.4.35, 20 and 60 until then; a ride is at most ten seconds now, and the doors about three)
-export const ULT_BUS_APPEARS = [10, 30];        // (9.0.0) Ultimate Mode's rides are up to twenty seconds, so its bus never comes in a world's last half minute
+export const ULT_BUS_APPEARS = [10, 30];        // (9.0.0) World Survival Mode's rides are up to twenty seconds, so its bus never comes in a world's last half minute
 export const BUS_FAR_STEPS = 45;                // a safe zone at least this many steps' walk away: the bus comes
 // (8.4.37, Russell, 7 December 2026: with worlds of 45 to 90 seconds the rides must be much shorter, in
 // Ultimate Mode and Chaos's worlds alike.) 5 to 10 seconds; 15 to 30 until then.
 export const BUS_RIDE = [5, 10];                // seconds on the road, from BUS_FAR_STEPS away to BUS_FAREST_STEPS or more
-export const ULT_BUS_RIDE = [10, 20];           // (9.0.0, Russell) in Ultimate Mode's longer worlds; Chaos's worlds keep five to ten
+export const ULT_BUS_RIDE = [10, 20];           // (9.0.0, Russell) in World Survival Mode's longer worlds; Chaos's worlds keep five to ten
 export const BUS_FAREST_STEPS = 150;
 export const BUS_NEAR = [10, 25];               // it stands this far from you
 export const BUS_RETRY = 10;                    // seconds before it looks again, when the safe zone was near
@@ -532,8 +536,8 @@ export const CASE_HEALTH = 30;
 export const CASE_ITEMS = [2, 3];
 // Chaos Mode's world stage (web 6.0.0, website only; Russell, 19 Nov): a random
 // world of this mode, for the world's own random length, inside a chaos run.
-// Its credits are chaos TIME credits, every one of them in a glass case, as many
-// as this mode's credits (CREDITS_AT_ONCE); everything else pays points as here,
+// Its credits are chaos TIME credits: those lying in the world (9.1.32: as many as this mode's point credits,
+// in the same places), and one in every glass case; everything else pays points as here,
 // toward the chaos score. A water slide adds chaos time the moment you splash in:
 // CHAOS_SLIDE_TIME on the world's first ride, less on each one after (chaosSlideTime). Its ammo and items are its own, carried from
 // one world stage to the next. Enemies and buses come along unchanged (Russell's
@@ -541,8 +545,7 @@ export const CASE_ITEMS = [2, 3];
 export const CHAOS_WORLD_ENEMIES = true;
 export const CHAOS_WORLD_BUSES = true;
 // (8.4.34) A Chaos world's seabed credit sounds as the chaos credits of its worth do everywhere (game.js CHAOS_CREDIT_BEACON).
-const SEABED_CHAOS_BEACON = { 10: 'credit_beacon_40', 15: 'credit_beacon_50', 20: 'credit_beacon_60' };
-export const CHAOS_CREDIT_VALUES = [10, 15, 20];   // seconds, as every chaos credit (8.4.32, Russell: halved; 20, 30, 40 from 8.1.5; 40, 50, 60 before)
+// (9.1.32: their values, 15, 25 and 45, and their beacons are in chaos-credits.js, for every kind of level.)
 export const CHAOS_SLIDE_TIME = 15;               // (8.4.32: halved, with its step and floor; 30, 5, 10)
 // (Web 6.3.7, Russell, 22 November 2026: "I actually don't want the player to keep banking
 // time" on the slide, which could be ridden again and again for 30 s each.) The first ride in
@@ -560,9 +563,11 @@ export function chaosSlideTime(ridesBefore) {
 // scores points in a chaos world stage now puts time on the chaos clock as well:
 // only when it scores (not in a safe zone, not while the compass holds the world
 // frozen), as the points.
-export const CHAOS_KILL_TIME = { chaser: 10, thrower: 15 };   // seconds a kill (8.4.32: halved; 20 and 30)
-export const CHAOS_PICKUP_TIME = 5;             // seconds: ammo or a potion picked up
-export const CHAOS_CHEST_TIME = 15;             // seconds: a chest's points
+// (9.1.32, Russell, 20 December 2026: every Chaos reward gone through with him, one at a time. Chaser 15, was 10;
+// thrower 15, as it was; ammo or a potion 15, was 5; a chest 30, was 15. The areas' own are PAY, areas/common.js.)
+export const CHAOS_KILL_TIME = { chaser: 15, thrower: 15 };   // seconds a kill
+export const CHAOS_PICKUP_TIME = 15;            // seconds: ammo or a potion picked up
+export const CHAOS_CHEST_TIME = 30;             // seconds: a chest's points
 // The safe zones' characters (web 6.0.0, Russell, 19 Nov; the cast and their lines
 // in js/data, see ultimate/cast.js). Each safe zone has its character standing
 // somewhere in it. While you are in the zone they greet you now and then, from
@@ -810,10 +815,10 @@ const mixin = {
     const c = this.chaosWorld || {};
     this.ut = this._utRunState({
       chaos: true, face: this.tn ? this.tn.face : 0,
-      worlds: c.worlds || 0, elapsed: c.elapsed || 0,
+      worlds: c.worlds || 0, elapsed: this.chaosPlayed || 0,     // (9.1.32: as dangerous as the run's own minutes make it; until then the minutes played in worlds)
       // Chaos's one health bar (web 6.3.0): the world starts from it, not from 100.
       hp: this.towerHp, lowWarned: !!this.towerLowWarned,
-      ...(c.ammo !== undefined ? { ammo: c.ammo } : {}), ...(c.items !== undefined ? { items: c.items } : {}),
+      ammo: this.ammo, items: this.towerItems,     // (9.1.32: the run's one supply of each)
       speedBonus: c.speedBonus || 1.0,
     });
     this._utNewWorld(true);
@@ -824,7 +829,8 @@ const mixin = {
   _utChaosWorldDone() {
     const u = this.ut;
     u.worlds += 1;
-    this.chaosWorld = { worlds: u.worlds, elapsed: u.elapsed, ammo: u.ammo, items: u.items, speedBonus: u.speedBonus };
+    this.chaosWorld = { worlds: u.worlds, speedBonus: u.speedBonus };
+    this.ammo = u.ammo; this.towerItems = u.items;     // (9.1.32: the run's own)
     this.towerHp = u.hp;                 // what is left goes on with the run
     this.towerLowWarned = u.lowWarned;
     this.nextLevel();
@@ -1085,7 +1091,9 @@ const mixin = {
 
   // ---------------------------------------------------------------- difficulty (tune)
   // (9.0.0) The run's time as the danger reads it: stretched in Ultimate Mode (ULT_STRETCH), as it is in a Chaos world.
-  _utT() { const u = this.ut; return u.chaos ? u.elapsed : u.elapsed / ULT_STRETCH; },
+  // (9.1.32: a Chaos world's is stretched too, as its worlds are as long as Ultimate Mode's; the minutes are
+  // those of the whole run.)
+  _utT() { return this.ut.elapsed / ULT_STRETCH; },
   _utEasy() { return this._utT() < EASY_SECONDS; },
 
   _utDamage() {
@@ -1105,21 +1113,16 @@ const mixin = {
   // Enemy speed against the start: slowly up with time after the easy stretch,
   // and a little more for every world done well, never above SPEED_CAP.
   _utSpeedMul() {
-    const t = this._utT();
-    if (!this.ut.chaos) {
-      // (8.4.40) Ultimate Mode: up to 60% faster by ten minutes.
-      const time = ULT_SPEED_RISE * this._utClimb();
-      return Math.min(ULT_SPEED_CAP, (1 + time) * this.ut.speedBonus);
-    }
-    const time = t < EASY_SECONDS ? 0 : Math.min(SPEED_RISE, (t - EASY_SECONDS) / (SPEED_RISE_MINUTES * 60) * SPEED_RISE);
-    return Math.min(SPEED_CAP, (1 + time) * this.ut.speedBonus);
+    // (8.4.40) Up to 60% faster by the peak. (9.1.32: in Chaos's worlds too.)
+    const time = ULT_SPEED_RISE * this._utClimb();
+    return Math.min(ULT_SPEED_CAP, (1 + time) * this.ut.speedBonus);
   },
   // (8.4.40) How far the run has climbed from the easy stretch to its peak at ten minutes: 0 to 1.
   _utClimb() { const t = this._utT(); return Math.max(0, Math.min(1, (t - EASY_SECONDS) / (ULT_PEAK_SECONDS - EASY_SECONDS))); },
   _utThrowerHits() { return 1 + Math.round((ULT_THROWER_HITS_MAX - 1) * this._utClimb()); },
-  _utSpeedCap() { return this.ut && !this.ut.chaos ? ULT_SPEED_CAP : SPEED_CAP; },
+  _utSpeedCap() { return ULT_SPEED_CAP; },
   // (8.4.40) How many of an area's chasers may come for you at once.
-  _utChasersAtOnce() { return this.ut.chaos ? CHASERS_AT_ONCE : CHASERS_AT_ONCE + Math.round((ULT_CHASERS_AT_ONCE_MAX - CHASERS_AT_ONCE) * this._utClimb()); },
+  _utChasersAtOnce() { return CHASERS_AT_ONCE + Math.round((ULT_CHASERS_AT_ONCE_MAX - CHASERS_AT_ONCE) * this._utClimb()); },
 
   // A thrower's difficulty for TowerEnemy: tower one's first floors at the start,
   // tower three's deep into a run (its hits needed and throws follow).
@@ -1164,14 +1167,13 @@ const mixin = {
   _utNewWorld(first = false) {
     const u = this.ut;
     u.worldNo += 1;
-    // (9.0.0, Russell) A Chaos world is a small world: three or four areas of any kind, a safe zone among
-    // them, two to three minutes long (9.0.4). A world of Ultimate Mode: 8 to 12 areas, three to five minutes.
+    // A world of Ultimate Mode: 8 to 12 areas, three to five minutes. (9.1.32, Russell: a Chaos world is the
+    // same; from 9.0.0 it was three or four areas of any kind.)
     // (utKinds: the tests' worlds, made of exactly the kinds they name; utOnly: of those kinds alone, at random.)
     const only = this.utOnly || null;
-    u.world = this.utKinds ? makeWorld({ kinds: this.utKinds }) : u.chaos ? makeWorld({ areas: randint(AREAS_CHAOS[0], AREAS_CHAOS[1]), fighting: 0, only }) : makeWorld({ only });
+    u.world = this.utKinds ? makeWorld({ kinds: this.utKinds }) : makeWorld({ only });
     const w = u.world;
-    const span = u.chaos ? CHAOS_WORLD_SECONDS : WORLD_SECONDS;
-    u.worldLen = uniform(span[0], span[1]);
+    u.worldLen = uniform(WORLD_SECONDS[0], WORLD_SECONDS[1]);
     // (8.4.35) A world that would end in the run's last seconds lasts to the run's end instead.
     if (!u.chaos && !this.utNoClock) {
       const runLeft = RUN_SECONDS - u.elapsed;
@@ -1278,30 +1280,27 @@ const mixin = {
     }
     for (const a of w.areas.filter((x) => x.kind === 'event')) this._utSpawnPickup('ammo', a, { safe: true });
     const credits = randint(CREDITS_AT_ONCE[0], CREDITS_AT_ONCE[1]);
-    // (A chaos world stage's credits are all in glass cases: below.)
-    if (!u.chaos) { const lie = w.areas.filter((a) => a.kind === 'event' || PICKUP_KINDS.includes(a.kind)); for (let i = 0; i < credits; i++) this._utSpawnPickup('credit', choice(lie)); }
+    // (9.1.32, Russell: "in the ultimate mode portion of chaos, the point credits are just time credits". They lie
+    // in a Chaos world just as here, worth time there. Until then its credits were in glass cases only.)
+    { const lie = w.areas.filter((a) => a.kind === 'event' || PICKUP_KINDS.includes(a.kind)); for (let i = 0; i < credits; i++) this._utSpawnPickup('credit', choice(lie)); }
     // (9.0.0: the water slides are the water park areas' own now, laid by _uaSetupAll through _utAddSlide.)
     u.slide = null;
     // The glass cases: one in some of the battle areas, islands and labyrinths.
     // (9.0.0: an abyss's and a museum's own cases are laid already, by _uaSetupAll.)
     if (this.audio.has(CASE_SOUND)) {
-      // A chaos world stage: one case for each of the world's credits, each holding
-      // a chaos time credit (more than one in an area when the world has few).
-      const chaosCases = u.chaos ? credits : 0;
-      let kinds = w.areas.filter((x) => CASE_KINDS.includes(x.kind));
-      if (u.chaos && !kinds.length) kinds = w.areas.filter((x) => PICKUP_KINDS.includes(x.kind));     // (9.0.0: a plain floor only; a small world with none has no case credits)
-      const order = u.chaos ? (() => { const o = []; while (kinds.length && o.length < chaosCases) o.push(...shuffle(kinds.slice())); return o.slice(0, chaosCases); })() : shuffle(kinds);
-      for (const a of order) {
-        if (!u.chaos && (u.cases.filter((c) => !c.own).length >= CASE_MAX || rand() >= CASE_CHANCE)) continue;     // (9.0.0: an abyss's or a museum's own cases are not counted)
+      // (A chaos world stage's cases, as many and in the same places, each hold a chaos time credit.)
+      const kinds = w.areas.filter((x) => CASE_KINDS.includes(x.kind));
+      for (const a of shuffle(kinds)) {
+        if ((u.cases.filter((c) => !c.own).length >= CASE_MAX || rand() >= CASE_CHANCE)) continue;     // (9.0.0: an abyss's or a museum's own cases are not counted)
         const avoid = [...u.pickups.map((p) => p.pos), ...u.cases.map((x) => x.pos), ...u.enemies.filter((e) => e.area === a).map((e) => [e.x, e.y]), ...(a.elevator ? [posOf(a.elevator[0], a.elevator[1])] : [])];
         const pos = randomFloor(u.world, a, rand, { from: this.playerPos, minDist: 15.0, avoid, clearance: 6.0 });
-        if (pos) u.cases.push({ area: a, pos, voice: null, near: false, smashed: false, credit: u.chaos ? choice(CHAOS_CREDIT_VALUES) : 0 });
+        if (pos) u.cases.push({ area: a, pos, voice: null, near: false, smashed: false, credit: u.chaos ? pickChaosCredit(rand()) : 0 });
       }
     }
     // The bus, if this world has one: due at a random moment of the world's
     // middle; it comes the first time, from then, that a safe zone is far from you.
     u.bus = null;
-    const ba = u.chaos ? BUS_APPEARS : ULT_BUS_APPEARS;
+    const ba = ULT_BUS_APPEARS;
     u.busAt = (rand() < BUS_CHANCE && u.worldTime > ba[0] + ba[1] + 10) ? uniform(ba[0], u.worldTime - ba[1]) : null;
     if (u.chaos && !CHAOS_WORLD_BUSES) u.busAt = null;
     u.busElapsed = 0;
@@ -1573,8 +1572,7 @@ const mixin = {
       e = new TowerEnemy([0, 0], diff, randint(0, 9), ARENA, 1, 0);
       // The hits it takes grow with the minutes, not the square root of the difficulty
       // alone: items are won one race at a time here (tower one caps them by floor).
-      e.hitsNeeded = u.chaos ? Math.max(1, Math.min(e.hitsNeeded, 1 + Math.floor(this._utT() / 60 / THROWER_HITS_MINUTES)))
-        : this._utThrowerHits();     // (8.4.41)
+      e.hitsNeeded = this._utThrowerHits();     // (8.4.41; 9.1.32: in Chaos's worlds too)
       e.kind = 'thrower';
       e.area = a;
       [e.x, e.y] = [pos[0] - a.centre[0], pos[1] - a.centre[1]];
@@ -1708,6 +1706,7 @@ const mixin = {
     if (!p.pos) return null;
     if (area.elevator && cellOf(p.pos)[0] === area.elevator[0] && cellOf(p.pos)[1] === area.elevator[1]) return null;
     if (kind === 'ammo') { p.shots = this._utShotsPerCartridge(); p.beacon = 'ammo_beacon'; p.gain = 0.55; }
+    else if (kind === 'credit' && u.chaos) { p.value = pickChaosCredit(rand()); p.chaosTime = true; p.beacon = CHAOS_CREDIT_BEACON[p.value]; p.gain = 0.7; }     // (9.1.32)
     else if (kind === 'credit') { p.value = choice(CREDIT_VALUES); p.beacon = `credit_beacon_${p.value}`; p.gain = 0.7; }
     else { p.beacon = 'potion_beacon'; p.gain = 0.8; }
     u.pickups.push(p);
@@ -1729,7 +1728,9 @@ const mixin = {
       this._utOpenChest();
     } else if (p.kind === 'credit') {
       this.audio.play('credit_chaos');
-      this._utScore(p.value);
+      // (9.1.32) In a Chaos world, its seconds, wherever it lay, said as a glass case's are.
+      if (p.chaosTime) { this._utChaosTime(p.value); this.tts.speak(`${p.value} more seconds.`, { interrupt: true }); }
+      else this._utScore(p.value);
       // A credit taken in a safe zone comes back out in a dangerous area.
       u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'credit', danger: true });
     } else {
@@ -2316,7 +2317,7 @@ const mixin = {
     // one, it looks again in a while, until the world's last minute.
     if (!u.bus && u.busAt !== null && u.busElapsed >= u.busAt && u.place === 'world' && this.audio.has('ut_bus_idle')) {
       const steps = this._utStepsToSafety();
-      if (u.worldTime <= (u.chaos ? BUS_APPEARS : ULT_BUS_APPEARS)[1]) u.busAt = null;
+      if (u.worldTime <= ULT_BUS_APPEARS[1]) u.busAt = null;
       else if (steps === null || steps < BUS_FAR_STEPS || !(PICKUP_KINDS.includes(u.area.kind) || u.area.kind === 'park')) u.busAt = u.busElapsed + BUS_RETRY;     // (9.0.0: it pulls up only on a plain floor)
       else {
         const here = u.area;
@@ -2326,7 +2327,7 @@ const mixin = {
         if (pos) {
           // The ride is as long as the walk would have been far.
           const far = Math.max(0, Math.min(1, (steps - BUS_FAR_STEPS) / (BUS_FAREST_STEPS - BUS_FAR_STEPS)));
-          const br = u.chaos ? BUS_RIDE : ULT_BUS_RIDE;     // (9.0.0)
+          const br = ULT_BUS_RIDE;
           u.bus = { area: here, pos, stage: 'coming', t: 0, voice: null, rideVoice: null, pullVoice: null, doorVoice: null, ride: br[0] + (br[1] - br[0]) * far, steps };
           // It pulls up where it will stand, then the chime says it has come.
           if (this.audio.has('ut_bus_arrive')) u.bus.pullVoice = this._utPlay('ut_bus_arrive', pos, { volume: 0.0, keep: true });
@@ -2516,7 +2517,7 @@ const mixin = {
       // credit, as every other credit there is, not points: ten, fifteen or twenty seconds, with the beacon
       // the chaos credits of that worth use everywhere.)
       if (rand() < 0.3) {
-        if (u.chaos) { const v = choice(CHAOS_CREDIT_VALUES); u.seabed.pickups.push({ kind: 'credit', chaosTime: true, pos: spot(), value: v, beacon: SEABED_CHAOS_BEACON[v], gain: 0.7 }); }
+        if (u.chaos) { const v = pickChaosCredit(rand()); u.seabed.pickups.push({ kind: 'credit', chaosTime: true, pos: spot(), value: v, beacon: CHAOS_CREDIT_BEACON[v], gain: 0.7 }); }
         else { const v = choice(CREDIT_VALUES); u.seabed.pickups.push({ kind: 'credit', pos: spot(), value: v, beacon: `credit_beacon_${v}`, gain: 0.7 }); }
       }
       // A treasure chest, on about one seabed in three: far from the lift.
@@ -3046,7 +3047,7 @@ const mixin = {
     }
     // A chaos world stage's case holds a chaos time credit, and nothing else.
     if (u.chaos) {
-      const v = c.credit || choice(CHAOS_CREDIT_VALUES);
+      const v = c.credit || pickChaosCredit(rand());
       this._utChaosTime(v);
       this.audio.play('credit_chaos', { keep: true });
       u.lastCase = { kind: 'chaos_time', came, seconds: v };
@@ -3726,7 +3727,7 @@ function input(game, g) {
 }
 
 export default {
-  menu: [{ key: 'ultimate', label: 'Ultimate Mode', select: (game) => game.startUltimate() }],
+  menu: [{ key: 'ultimate', label: 'World Survival Mode', select: (game) => game.startUltimate() }],
   playStates: [STATE],
   mixin,
   init(game) {
@@ -3822,17 +3823,17 @@ export default {
   surroundings() { return [1.0, 0.0]; },
   status(game) {
     const u = game.ut;
-    if (!u) return 'Ultimate Mode.';
+    if (!u) return 'World Survival Mode.';
     if (u.final) {
       const f = game.cp && game.cp.fight; const shots = game.cp ? game.cp.shots : u.ammo;
-      return `Ultimate Mode. The wizard. ${Math.min(u.final.hits, FINAL_HITS)} of ${FINAL_HITS} hits. Health ${u.hp}. ${u.points} ${plural(u.points, 'point')}. ${shots} ${plural(shots, 'shot')}.${f && f.down ? ' He is down.' : ''}`;
+      return `World Survival Mode. The wizard. ${Math.min(u.final.hits, FINAL_HITS)} of ${FINAL_HITS} hits. Health ${u.hp}. ${u.points} ${plural(u.points, 'point')}. ${shots} ${plural(shots, 'shot')}.${f && f.down ? ' He is down.' : ''}`;
     }
-    const bits = [`Ultimate Mode. World ${u.worldNo}.`, ...(u.chaos ? [] : [`${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left.`]), `Health ${u.hp}.`, `${u.points} ${plural(u.points, 'point')}.`, `${u.ammo} ${plural(u.ammo, 'shot')}.`, `${u.items} ${plural(u.items, 'item')}.`, `Facing ${game._utFacingWord()}.`];
+    const bits = [`World Survival Mode. World ${u.worldNo}.`, ...(u.chaos ? [] : [`${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left.`]), `Health ${u.hp}.`, `${u.points} ${plural(u.points, 'point')}.`, `${u.ammo} ${plural(u.ammo, 'shot')}.`, `${u.items} ${plural(u.items, 'item')}.`, `Facing ${game._utFacingWord()}.`];
     if (u.place === 'seabed') bits.push('Seabed.');
     { const where = { drive: 'Driving.', cave: 'In the cave.', fall: 'Falling.', below: 'The abyss below.', dive: 'Under the water.' }[u.place]; if (where) bits.push(where); }     // (9.0.0)
     if (u.compass.on) bits.push('Compass on.');
     return bits.join(' ');
   },
-  boards: [{ key: BOARD, label: 'Ultimate Mode', fmt: (v) => `${v} ${v === 1 ? 'point' : 'points'}` }],
+  boards: [{ key: BOARD, label: 'World Survival Mode', fmt: (v) => `${v} ${v === 1 ? 'point' : 'points'}` }],
   help: { sections: HELP_SECTIONS, demos: HELP_DEMOS },
 };

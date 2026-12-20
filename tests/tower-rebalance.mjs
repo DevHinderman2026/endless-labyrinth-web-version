@@ -81,7 +81,7 @@ check(near(r.boost.speed, 1, 0.0001) && near(r.boost.every, Math.pow(1.03, 5), 0
 check(r.items.near >= 12 && r.items.far <= 30.01 && r.items.rival >= 12 && r.items.notice >= 1.5, `new items 12 to 30 units from you, 12 or more from the rival, each with a head start: ${JSON.stringify(r.items)}`);
 check(r.close.taken && r.close.rivalItems === 1 && !r.close.guard, `no guard: the rival still wins an item a step or two from you if it gets there first: ${JSON.stringify(r.close)}`);
 check(r.ultimate.lunge === undefined && !r.ultimate.guard && !r.ultimate.boost && r.ultimate.windup === 0.85 && near(r.ultimate.speedUp, r.ultimate.expect, 0.001) && !r.ultimate.guarded,
-  `Ultimate Mode's rival is unchanged (old lunge, no guard, old 9% boost, 0.85 s wind-up): ${JSON.stringify(r.ultimate)}`);
+  `World Survival Mode's rival is unchanged (old lunge, no guard, old 9% boost, 0.85 s wind-up): ${JSON.stringify(r.ultimate)}`);
 
 // ------------------------------------------------------------------ Tower Mode's clock (8.2.21)
 // (Russell, 29 November 2026: "each floor should have a random amount of time assigned to it ...
@@ -163,7 +163,7 @@ const clock = await page.evaluate(async () => {
   g.tts.speak = (t, o) => { said.push(t); return origSpeak(t, o); };
   g._chaosSetupTower();
   out.chaos = { time: g.timeLeft, said: said.slice(), race: +(g.towerEnemy.speed * g.towerEnemy.lunge).toFixed(3), notice: g.towerEnemy.notice, runs: g._towerClockRuns() };
-  g.towerNumber = 9; g._setupTowerFloor();
+  g.towerNumber = 9; g.chaosPlayed = 8 * 5 * 120; g._setupTowerFloor();
   const ce = g.towerEnemy; const cs = ce.speed; for (let i = 0; i < 9; i++) ce.registerPlayerPickup();
   out.chaosDeep = { race: +(ce.speed * ce.lunge).toFixed(3), notice: ce.notice, boosted: +(ce.speed / cs).toFixed(4), time: g.timeLeft };
   g.tts.speak = origSpeak;

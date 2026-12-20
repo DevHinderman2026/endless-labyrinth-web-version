@@ -72,7 +72,7 @@ const setup = await page.evaluate(async () => {
       ...drones.map((d) => d + '_muffled')].filter((n) => !a.has(n)),
     keys: HELP.filter(([n]) => /Chaos/.test(n)).flatMap(([, it]) => it).filter((t) => /\b(Space|Enter|Escape|arrow|Braille|Windows)\b|Press /.test(t.desc)).map((t) => t.title),
     general: general.map((t) => t.title),
-    generalKeys: general.filter((t) => /\b(Space|Enter|Escape|Braille|Windows|folder|GitHub)\b|Press /.test(t.desc.replace(/the spacebar|like Enter|the arrows, with the up arrow held down to accelerate, Enter, Space, Escape, P to pause, H for help, T for the clock and C for the compass in Ultimate Mode/g, ''))).map((t) => t.title),
+    generalKeys: general.filter((t) => /\b(Space|Enter|Escape|Braille|Windows|folder|GitHub)\b|Press /.test(t.desc.replace(/the spacebar|like Enter|the arrows, with the up arrow held down to accelerate, Enter, Space, Escape, P to pause, H for help, T for the clock and C for the compass in World Survival Mode/g, ''))).map((t) => t.title),
   };
 });
 // Web 6.0.0 (Russell): Chaos Mode is the very last mode on the menu, after Find the
@@ -84,18 +84,18 @@ check(setup.menu.indexOf('Water Park') === setup.menu.indexOf('Island Mode') + 1
   && setup.menu.indexOf('The Cursed Park') === setup.menu.indexOf('The Abyss') + 1
   && setup.menu.indexOf('The Museum') === setup.menu.indexOf('The Cursed Park') + 1
   && setup.menu[0] === 'Story Mode'
-  && setup.menu.indexOf('Ultimate Mode') === setup.menu.indexOf('The Museum') + 1
-  && setup.menu.indexOf('Chaos Mode') === setup.menu.indexOf('Ultimate Mode') + 1
+  && setup.menu.indexOf('World Survival Mode') === setup.menu.indexOf('The Museum') + 1
+  && setup.menu.indexOf('Chaos Mode') === setup.menu.indexOf('World Survival Mode') + 1
   && setup.menu.findIndex((m) => /^Events\b(?!.*High)/.test(m)) === setup.menu.indexOf('Chaos Mode') + 1
   && setup.menu.findIndex((m) => /^Event High Scores/.test(m)) === setup.menu.indexOf('Chaos Mode') + 2
-  && setup.menu.indexOf('High Scores') === setup.menu.indexOf('Chaos Mode') + 3, 'the main menu begins with Story Mode (7.5.0) and ends its modes with Find the Voice, The Abyss, Water Park, The Museum, Ultimate Mode and Chaos Mode, then the events: ' + setup.menu.join(', '));
+  && setup.menu.indexOf('High Scores') === setup.menu.indexOf('Chaos Mode') + 3, 'the main menu begins with Story Mode (7.5.0) and ends its modes with Find the Voice, The Abyss, Water Park, The Museum, World Survival Mode and Chaos Mode, then the events: ' + setup.menu.join(', '));
 const lineAt = (k) => setup.lines.findIndex((l) => l.startsWith(k));
 // (8.2.0: Toy Memory, Battle's sub mode, right after Battle's board; Island further on, after any board the driving modes add.)
 // (8.4.0: Wizard, Battle's other sub mode, right after Toy Memory's.)
 check(lineAt('Toy Memory') === 2 && lineAt('Wizard') === 3 && lineAt('Chaos Mode') === 4 && lineAt('Tower Mode') === 5 && lineAt('Driving Mode') === 6 && lineAt('Driving Distance') === 7
   && lineAt('Island Mode') > 7 && setup.lines.includes('Chaos Mode: No score yet'), 'the boards in the desktop\'s order: ' + setup.lines.join(' | '));
-check(setup.names.indexOf('Events') === setup.names.indexOf('Chaos Mode') + 1 && setup.names.indexOf('Ultimate Mode') > setup.names.indexOf('Find the Voice')
-  && setup.names.indexOf('Chaos Mode') > setup.names.indexOf('Ultimate Mode') && setup.names.indexOf('Demos, Chaos Mode') === setup.names.length - 2, 'help has Chaos Mode last of the modes, then Events, and the demos in the same order: ' + setup.names.join(' | '));
+check(setup.names.indexOf('Events') === setup.names.indexOf('Chaos Mode') + 1 && setup.names.indexOf('World Survival Mode') > setup.names.indexOf('Find the Voice')
+  && setup.names.indexOf('Chaos Mode') > setup.names.indexOf('World Survival Mode') && setup.names.indexOf('Demos, Chaos Mode') === setup.names.length - 2, 'help has Chaos Mode last of the modes, then Events, and the demos in the same order: ' + setup.names.join(' | '));
 check(setup.missing.length === 0, 'every chaos sound, its demos and the elevator\'s muffled drones are in the packs' + (setup.missing.length ? ': missing ' + setup.missing.join(', ') : ''));
 check(setup.keys.length === 0, 'no key names in the chaos help: ' + setup.keys.join(', '));
 check(JSON.stringify(setup.general) === JSON.stringify(['Help Menu', 'General Gestures', 'General Turning', 'General Sound on Your Device', 'General Headphones', 'General The Game\'s Voice', 'General Room Reverb',
@@ -259,7 +259,7 @@ const playRun = () => page.evaluate(async (seq) => {
   out.opening = t.said.slice();
   out.startClock = g.timeLeft;
   const counters = () => ({
-    kind: g.state, time: g.timeLeft, lab: g.labyrinthLevel, battles: g.battleLevel, grid: g.gridSize,
+    step: g._chaosStep(), kind: g.state, time: g.timeLeft, lab: g.labyrinthLevel, battles: g.battleLevel, grid: g.gridSize,
     targets: g.state === 'battle' ? g._battleTargetsNeeded() : null, maxAtOnce: g.state === 'battle' ? g._battleMaxConcurrent() : null,
     floors: g.chaosTowerFloors, floor: g.towerFloor, tower: g.towerNumber, hp: g.towerHp, items: g.towerItems,
     roads: g.chaosDriveCount, quota: g.chaosDriveQuota, elapsed: g.driveElapsed,
@@ -454,8 +454,8 @@ check(run.opening.includes('Chaos Mode. Five minutes.') && run.startClock === 30
 check(kinds.length >= 8 && ['standard', 'battle', 'tower', 'drive', 'island'].every((k) => kinds.includes(k)),
   `${kinds.length} levels finished, every kind among them: ${kinds.join(', ')}`);
 check(run.clockUps.length === 0, 'the clock never resets or rises between levels, only by a credit' + (run.clockUps.length ? ': ' + JSON.stringify(run.clockUps.slice(0, 3)) : ''));
-check(run.starts.length >= run.done.length && run.done.every((d, i) => !run.starts[i + 1] || run.starts[i + 1].time === d.time),
-  'each level starts on exactly what the last one left on the clock: ' + run.starts.map((s) => s.time.toFixed(1)).join(', '));
+check(run.starts.length >= run.done.length && run.done.every((d, i) => !run.starts[i + 1] || Math.abs(run.starts[i + 1].time - d.time - (d.kind === 'standard' ? 15 : 0)) < 1e-6),
+  'each level starts on exactly what the last one left on the clock, and 15 seconds for a labyrinth (9.1.32): ' + run.starts.map((s) => s.time.toFixed(1)).join(', '));
 check(run.gapTicks.length === 0, 'the clock waits through the silence between levels');
 const gapTimes = run.done.filter((d) => d.gap !== null).map((d) => d.gap);
 check(gapTimes.length > 0 && gapTimes.every((x) => x === 0.1) && run.done.filter((d) => d.kind === 'island').every((d) => d.gap === null)
@@ -464,30 +464,30 @@ check(gapTimes.length > 0 && gapTimes.every((x) => x === 0.1) && run.done.filter
 check(run.climb && run.climb.climb === 'stairs_climb' && run.climb.gap > 0.5 && run.climb.gap <= 1.5,
   'from one tower floor to the next the climb is heard and the floor waits for it: ' + JSON.stringify(run.climb));
 check(/^\d+ seconds? remaining\.$/.test(run.gapClock), 'T between levels says the clock: ' + run.gapClock);
-check(/^\d+ seconds? left\. \d+ health\. \d+ points total\. Facing [a-z-]+\.$/.test(run.report), 'double tap in a chaos labyrinth, with the run\'s health (6.2.0): ' + run.report);
+check(/^\d+ seconds? left\. \d+ health\. \d+ shots?\. \d+ items?\. \d+ points total\. Facing [a-z-]+\.$/.test(run.report), 'double tap in a chaos labyrinth, with the run\'s health (6.2.0): ' + run.report);
 
 // Each kind scales on its own count.
 const seen = {};
 const scaleBad = [];
 for (const s of run.starts) {
   seen[s.kind] = (seen[s.kind] || 0) + 1;
-  const n = seen[s.kind];
+  const n = s.kind === 'tower' ? seen[s.kind] : s.step;     // (9.1.32: by the time played; a tower's floors are still counted)
   if (s.kind === 'standard' && !(s.lab === n && s.grid === (n <= 10 ? 8 + Math.floor(n * 0.4) : 12 + (n - 10)))) scaleBad.push(['labyrinth', n, s.lab, s.grid]);
   if (s.kind === 'battle' && !(s.battles === n && s.targets === 3 + Math.trunc(n * 0.6) && s.maxAtOnce === Math.min(4, 1 + Math.floor(n / 6)))) scaleBad.push(['battle', n, s.battles, s.targets]);
   if (s.kind === 'tower' && s.floors !== n) scaleBad.push(['tower', n, s.floors]);
   if (s.kind === 'drive' && !(s.roads === n && s.quota === 2 + n && s.elapsed === 30 * (n - 1))) scaleBad.push(['road', n, s.roads, s.quota, s.elapsed]);
   if (s.kind === 'island' && !(s.islands === n && s.island === n && s.islandTargets === 3 + n)) scaleBad.push(['island', n, s.islands, s.island, s.islandTargets]);
 }
-check(scaleBad.length === 0, 'each kind of level scales on its own count: '
+check(scaleBad.length === 0, '(9.1.32) every kind of level scales with the time played: '
   + Object.entries(seen).map(([k, n]) => `${n} ${k}`).join(', ') + (scaleBad.length ? ' BAD ' + JSON.stringify(scaleBad) : ''));
 const towers = run.starts.filter((s) => s.kind === 'tower');
 check(towers.length >= 2 && towers.every((s, i) => i === 0 || (s.floor === towers[i - 1].floor + 1 || (s.floor === 1 && s.tower === towers[i - 1].tower + 1))),
   'the tower is one climb through the run, a floor each time: ' + towers.map((s) => `tower ${s.tower} floor ${s.floor}, ${s.hp} health, ${s.items} items`).join('; '));
 
 // Points: ten a level, islands their own.
-const pointsBad = run.done.filter((d) => d.chaosPointsAfter !== d.chaosPoints + (d.kind === 'island' ? 0 : 10));
-check(pointsBad.length === 0 && run.chaosPoints === 10 * kinds.filter((k) => k !== 'island').length,
-  `ten points for every level but an island (${run.chaosPoints}), islands pay their own (${run.islandPoints})`);
+const pointsBad = run.done.filter((d) => d.chaosPointsAfter !== d.chaosPoints + (d.kind === 'island' ? 0 : 20));
+check(pointsBad.length === 0 && run.chaosPoints === 20 * kinds.filter((k) => k !== 'island').length,
+  `twenty points for every level but an island (${run.chaosPoints}), islands pay their own (${run.islandPoints})`);
 
 // The won-level checks.
 const be = run.battleExit[0] || {};

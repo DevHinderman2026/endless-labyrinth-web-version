@@ -19,6 +19,7 @@
 // to the Chaos port.
 
 import { ROAD_AMMO_APART } from '../ammo-spacing.js';
+import { CHAOS_CREDIT_BEACON } from './chaos-credits.js';     // (9.1.32)
 
 // ------------------------------------------------------------------ constants
 // Three lanes: left, middle, right. Odd, so there is a middle one to sit in.
@@ -98,9 +99,10 @@ const DRIVE_SKIDS = ['drv_skid_1', 'drv_skid_2', 'drv_skid_3'];
 // (8.1.5, Russell, 26 November 2026: Chaos gave too much time; he got the clock up to eight
 // minutes.) Chaos credits are worth 20, 30 or 40 seconds (were 40, 50 or 60); each keeps
 // the beacon its place in the scale had (the lowest for 20, the highest for 40).
-const CHAOS_CREDIT_VALUES = [10, 15, 20];   // (8.4.32, Russell: Chaos still gave too much time; every Chaos time reward halved; were 20, 30, 40)
-const CHAOS_CREDIT_BEACON = { 10: 'credit_beacon_40', 15: 'credit_beacon_50', 20: 'credit_beacon_60' };
-const CHAOS_CREDIT_ROAD_GAP = 2000.0;
+// (9.1.32: what they are worth and their beacons: chaos-credits.js.) About one Chaos road in three has one
+// credit (chaos.js _chaosSetupDrive, chaosRoadCredit). Driven past, it is never lost: it lies on the road
+// again this many metres ahead of you (when every lane has a car, a little more), until it is taken or the road is left (Russell).
+const CHAOS_CREDIT_AGAIN = [250.0, 500.0];
 
 const STATE = 'drive';
 
@@ -365,10 +367,6 @@ const mixin = {
   // Put a credit or ammo on the road. False if every lane is blocked: the item is
   // held back and tried again shortly.
   _drivePlaceItem(kind, value = 0) {
-    if (kind === 'credit' && this.chaosMode && this._chaosLevelWon()) {
-      this.drivePendingItem = null;
-      return true;     // no credits once a chaos road is won
-    }
     const lane = this._driveItemLane();
     if (lane === null) {
       this.drivePendingItem = [kind, value];
@@ -412,7 +410,9 @@ const mixin = {
   // If every lane has an oncoming car ahead, it waits a short way: delayed, never lost.
   _driveScheduleCredit() {
     if (this.driveDist + DRIVE_HORIZON < (this.driveNextCredit ?? Infinity)) return;
-    if (this.chaosMode && this._chaosLevelWon()) return;   // a won chaos road's clock has stopped
+    // (9.1.32: a Chaos road's credit, once it has been heard, comes again even when the road is won; one not
+    // heard yet does not begin then.)
+    if (this.chaosMode && this._chaosLevelWon() && !this.chaosRoadCreditSeen) return;
     const lane = this._driveItemLane();
     if (lane === null) {
       this.driveNextCredit += DRIVE_ITEM_RETRY;
@@ -420,12 +420,13 @@ const mixin = {
     }
     // 10s common, 20s and 30s a little rarer but not by much.
     let value = weighted([10, 20, 30], [38, 33, 29]);
-    if (this.chaosMode) value = choice(CHAOS_CREDIT_VALUES);   // chaos credits, chaos beacons
+    if (this.chaosMode) value = this.chaosRoadCredit;   // the road's own credit, the same until it is taken
     const dist = this.driveDist + uniform(DRIVE_HORIZON * 0.88, DRIVE_HORIZON);
     const thing = new RoadThing('credit', lane, dist, { value });
     thing.chaos = !!this.chaosMode;
     this.driveThings.push(thing);
-    const gap = this.chaosMode ? CHAOS_CREDIT_ROAD_GAP * uniform(0.6, 1.4) : this._driveCreditGap();
+    if (this.chaosMode) { this.chaosRoadCreditSeen = true; this.driveNextCredit = Infinity; return; }
+    const gap = this._driveCreditGap();
     this.driveNextCredit = this.driveDist + DRIVE_HORIZON + gap;
   },
 
@@ -531,6 +532,8 @@ const mixin = {
       // Only cleared once it was already behind you at the start of the frame.
       if (gap < -18.0 && prevGap < -5.0) {
         // Behind and gone. Cars that get away are not a penalty, just a miss.
+        // (9.1.32: a Chaos credit driven past comes again further on.)
+        if (t.kind === 'credit' && t.chaos && this.chaosRoadCredit) this.driveNextCredit = this.driveDist + uniform(CHAOS_CREDIT_AGAIN[0], CHAOS_CREDIT_AGAIN[1]);
         if (t.channel) t.channel.stop();
         this.driveThings.splice(this.driveThings.indexOf(t), 1);
         continue;
@@ -585,6 +588,7 @@ const mixin = {
           const step = this._announceStep();
           this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
           this.lastBeepSecond = -1;
+          if (t.chaos) { this.chaosRoadCredit = 0; this.driveNextCredit = Infinity; }
           this.audio.play(t.chaos ? 'credit_chaos' : `credit_drive_${t.value}`);
         }
         continue;
@@ -718,7 +722,7 @@ const mixin = {
   // it out: a road has a report of its own, and Chaos's one health bar (6.3.0) was added to the
   // other levels' shared one, game.js _report. Now it comes after the metres, as there.)
   _driveReport(text) {
-    if (this.chaosMode) text = text.trimEnd() + ` ${this.towerHp} health.`;
+    if (this.chaosMode) text = text.trimEnd() + ` ${this.towerHp} health. ${this._chaosSupplies()}`;
     text = text.trimEnd() + this._clockTail();   // phones have no T: the clock rides on the report
     if (this.chaosMode) text = text.trimEnd() + ` ${this.chaosPoints + this.islandPoints} points total.`;
     this.tts.speak(text);
@@ -866,7 +870,7 @@ export default {
     // Space shoots and Enter reports, the same as every mode that shoots.
     if (g === 'space') game.driveShoot();
     else if (g === 'enter') {
-      game._driveReport(`${game.ammo} shot${s(game.ammo)}. ${game.driveKills} car${s(game.driveKills)} down. ${Math.trunc(game.driveTravelled)} metres.`);
+      game._driveReport(`${game.chaosMode ? '' : `${game.ammo} shot${s(game.ammo)}. `}${game.driveKills} car${s(game.driveKills)} down. ${Math.trunc(game.driveTravelled)} metres.`);
     } else if (g === 'left') game.driveChangeLane(-1);
     else if (g === 'right') game.driveChangeLane(1);
     else if (g === 'down') game._driveBrake();

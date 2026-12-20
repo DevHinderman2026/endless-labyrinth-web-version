@@ -21007,6 +21007,60 @@
 "js/modes/ultimate/areas/park.js",
 "js/modes/ultimate.js compass"
 ]
+},
+{
+"name": "vb_ws_1",
+"kind": "line",
+"end": 0,
+"text": "It is in World Survival Mode, and in chapter",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_ws_2",
+"kind": "line",
+"end": 1,
+"text": "Chapter 22 of 27, World Survival Mode.",
+"from": [
+"js/modes/story.js _smReport"
+]
+},
+{
+"name": "vb_ws_3",
+"kind": "line",
+"end": 0,
+"text": "World Survival Mode",
+"from": [
+"js/modes/ultimate.js"
+]
+},
+{
+"name": "vb_ws_4",
+"kind": "line",
+"end": 1,
+"text": "World Survival Mode.",
+"from": [
+"js/modes/ultimate.js"
+]
+},
+{
+"name": "vb_ws_5",
+"kind": "word",
+"end": 0,
+"text": "survival",
+"from": [
+"a word"
+]
+},
+{
+"name": "vb_ws_6",
+"kind": "line",
+"end": 0,
+"text": "World Survival",
+"from": [
+"js/daily.js"
+]
 }
 ],
 "guide": [

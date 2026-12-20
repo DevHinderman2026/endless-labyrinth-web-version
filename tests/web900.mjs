@@ -66,7 +66,7 @@ await sleep(500);
 // ---------------------------------------------------------------- the frame
 const frame = await page.evaluate(() => {
   const g = window.__el.game; const T = window.__t9; const m = T.mod; const u = g.ut;
-  const out = { state: g.state, RUN: m.RUN_SECONDS, WORLD: m.WORLD_SECONDS, CHAOS_WORLD: m.CHAOS_WORLD_SECONDS, SAY: m.RUN_SAY_AT, BUS: [m.BUS_RIDE, m.ULT_BUS_RIDE], first: u.area.kind, areas: u.world.areas.length, len: u.worldLen };
+  const out = { state: g.state, RUN: m.RUN_SECONDS, WORLD: m.WORLD_SECONDS, SAY: m.RUN_SAY_AT, BUS: [m.ULT_BUS_RIDE], first: u.area.kind, areas: u.world.areas.length, len: u.worldLen };
   // Danger: the same climb, stretched over fifteen minutes.
   const at = (t, f) => { const was = u.elapsed; u.elapsed = t; const v = f(); u.elapsed = was; return v; };
   out.easy = [at(0, () => g._utDamage()), at(179, () => g._utDamage()), at(179, () => g._utEasy()), at(181, () => g._utEasy())];
@@ -101,11 +101,11 @@ const frame = await page.evaluate(() => {
   return out;
 });
 check(frame.state === 'ultimate' && frame.first === 'event' && frame.areas >= 8 && frame.areas <= 12, `a run starts in a safe zone of a world of 8 to 12 areas (${frame.areas}, in ${frame.first})`);
-check(frame.RUN === 900 && frame.WORLD.join() === '180,300' && frame.CHAOS_WORLD.join() === '120,180' && frame.SAY.join() === '720,540,360,240,180,120,60', `a run is fifteen minutes; (9.0.4) worlds three to five minutes, a Chaos world two to three; the time left is said at 12, 9, 6, 4, 3, 2 and 1 minutes`);
-check(frame.BUS[0].join() === '5,10' && frame.BUS[1].join() === '10,20', 'bus rides: ten to twenty seconds in Ultimate Mode, five to ten in a Chaos world');
+check(frame.RUN === 900 && frame.WORLD.join() === '180,300' && frame.SAY.join() === '720,540,360,240,180,120,60', `a run is fifteen minutes; (9.0.4) worlds three to five minutes; the time left is said at 12, 9, 6, 4, 3, 2 and 1 minutes`);
+check(frame.BUS[0].join() === '10,20', 'bus rides: ten to twenty seconds');
 check(frame.easy.join() === '5,5,true,false', `the easy stretch is the first three minutes: a hit costs 5 (${frame.easy})`);
 check(frame.peak[0] === 30 && frame.peak[1] < 30 && frame.peak[2] === 1 && frame.peak[3] === 12 && frame.peak[4] === 7 && frame.peak[5] === 9 && frame.peak[6] === 1.75, `the same peak, stretched: a hit costs 30 at 14:15 (${frame.peak[1]} at ten minutes), the thrower takes 12 hits at fifteen minutes and 7 at nine, nine chasers at once, 75 percent faster (${frame.peak})`);
-check(frame.mult === 2, 'Ultimate Mode keeps its multiplier: times two in the third world');
+check(frame.mult === 2, 'World Survival Mode keeps its multiplier: times two in the third world');
 check(JSON.stringify(frame.score) === '[[10,0],[20,10]]', `only fighting points count toward a world done well: ${JSON.stringify(frame.score)}`);
 check(frame.worlds.bad.length === 0, 'forty worlds: 8 to 12 areas, two with enemies, one of each new kind at most; later worlds never set you down at the Edge, on a road, at a cave or near a danger; slides only in water parks; pickups only on plain floors; a museum never holds the safe zone\'s own character' + (frame.worlds.bad.length ? ': ' + [...new Set(frame.worlds.bad)].join('; ') : ''));
 check(frame.worlds.lens.every((s) => s >= 180 && s <= 300), `(9.0.4) world lengths within three to five minutes: ${frame.worlds.lens.slice(0, 6).map((s) => s.toFixed(0)).join(', ')}`);
@@ -720,20 +720,20 @@ check(r.held.join() === '0,0,true' && r.away[0] > 0.3 && r.away[1] === false && 
 // ---------------------------------------------------------------- help
 r = await page.evaluate(async () => {
   const { HELP_RAW: HELP } = await import('./js/game.js');
-  const section = HELP.find(([n]) => n === 'Ultimate Mode')[1];
+  const section = HELP.find(([n]) => n === 'World Survival Mode')[1];
   const text = (t) => (section.find((x) => x.title === t) || { desc: '' }).desc;
   const chaos = HELP.find(([n]) => n === 'Chaos Mode')[1].find((x) => x.title === 'Chaos Worlds').desc;
   return {
     titles: section.map((x) => x.title),
-    mode: /fifteen minutes/.test(text('Ultimate Mode')) && /fourteen kinds/.test(text('Ultimate Mode')),
-    world: /eight and twelve/.test(text('Ultimate The World')) && /never in danger/.test(text('Ultimate The World')),
-    clocks: /the clocks wait/.test(text('Ultimate Safe Zone Characters')),
-    slides: /only in water parks now/.test(text('Ultimate Water Parks')),
-    once: /once in each world/.test(text('Ultimate Points and the Multiplier')),
-    chaos: /three or four areas/.test(chaos) && /no multiplier/.test(chaos) && !/fifteen seconds for the first ride/.test(chaos),
+    mode: /fifteen minutes/.test(text('World Survival Mode')) && /fourteen kinds/.test(text('World Survival Mode')),
+    world: /eight and twelve/.test(text('World Survival The World')) && /never in danger/.test(text('World Survival The World')),
+    clocks: /the clocks wait/.test(text('World Survival Safe Zone Characters')),
+    slides: /only in water parks now/.test(text('World Survival Water Parks')),
+    once: /once in each world/.test(text('World Survival Points and the Multiplier')),
+    chaos: /eight to twelve areas/.test(chaos) && /no multiplier/.test(chaos) && !/fifteen seconds for the first ride/.test(chaos),
   };
 });
-check(['Ultimate Road Areas', 'Ultimate Cave Mouths', 'Ultimate Abyss Areas', 'Ultimate The Edge', 'Ultimate Museums', 'Ultimate Cursed Parks', 'Ultimate Toy Rooms', 'Ultimate Voice Areas', 'Ultimate Water Parks'].every((t) => r.titles.includes(t)), 'the help has a topic for each new kind of area');
+check(['World Survival Road Areas', 'World Survival Cave Mouths', 'World Survival Abyss Areas', 'World Survival The Edge', 'World Survival Museums', 'World Survival Cursed Parks', 'World Survival Toy Rooms', 'World Survival Voice Areas', 'World Survival Water Parks'].every((t) => r.titles.includes(t)), 'the help has a topic for each new kind of area');
 check(r.mode && r.world && r.clocks && r.slides && r.once && r.chaos, `the help says the new rules: fifteen minutes, fourteen kinds, eight to twelve areas, the clocks waiting for a story, slides only in water parks, once in each world, and the Chaos Worlds topic (${JSON.stringify(r)})`);
 
 // ---------------------------------------------------------------- the compass in every new kind of area
@@ -866,8 +866,8 @@ r = await page.evaluate(async () => {
   out.kinds = out.kinds.size;
   return out;
 });
-check(r.bad.length === 0 && Object.keys(r.sizes).every((n) => n === '3' || n === '4') && Object.keys(r.starts).join() === 'event', `a Chaos world is three or four areas and begins in its safe zone (${JSON.stringify(r.sizes)})` + (r.bad.length ? ': ' + r.bad.join('; ') : ''));
-check(r.lens.every((s) => s >= 120 && s <= 180) && r.kinds >= 12, `(9.0.4) Chaos's worlds last two to three minutes, of any kind of area (${r.kinds} kinds met in thirty)`);
+check(r.bad.length === 0 && Object.keys(r.sizes).every((n) => n >= 8 && n <= 12) && Object.keys(r.starts).join() === 'event', `(9.1.32) a Chaos world is eight to twelve areas and begins in its safe zone (${JSON.stringify(r.sizes)})` + (r.bad.length ? ': ' + r.bad.join('; ') : ''));
+check(r.lens.every((s) => s >= 180 && s <= 300) && r.kinds >= 12, `(9.1.32) Chaos's worlds last three to five minutes, of any kind of area (${r.kinds} kinds met in thirty)`);
 check(r.pay && r.pay[0] === 20 && r.pay[1] === 10, `no multiplier in a Chaos world, and a new area's reward gives its Chaos time, once a world (${r.pay})`);
 
 // (EL_CAPTURE=file: the lines said in this run are added to that file, as tools/voice/capture.mjs writes them,

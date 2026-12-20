@@ -32,7 +32,7 @@ const HUNT_BEEP_PER_UNIT = 0.03;
 const HUNT_BEEP_FASTEST = 0.12;
 const HUNT_BEEP_SLOWEST = 1.2;
 const HUNT_PITCH_UNITS = 2.5;
-const HUNT_BEEP_LEVEL = 0.35;                   // Ultimate's silver: at least half of its hundred to start with
+const HUNT_BEEP_LEVEL = 0.35;                   // World Survival's silver: at least half of its hundred to start with
 
 // Each mode task: how far the run has got, and, where the gold mistake shows in a number, the number
 // that falling marks one (it is watched every frame). Mistakes that are an event are counted by

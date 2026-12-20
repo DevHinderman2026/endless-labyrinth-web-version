@@ -108,9 +108,9 @@ const r = await page.evaluate(async (closestSrc) => {
   return out;
 }, `(${closest.toString()})`);
 
-check(r.ult.worst >= AMMO_APART && r.ult.fewest >= 3, `Ultimate Mode: across thirty worlds, no two cartridges nearer than five steps (closest ${r.ult.worst.toFixed(1)} units; ${r.ult.fewest} to ${r.ult.most} a world)`);
+check(r.ult.worst >= AMMO_APART && r.ult.fewest >= 3, `World Survival Mode: across thirty worlds, no two cartridges nearer than five steps (closest ${r.ult.worst.toFixed(1)} units; ${r.ult.fewest} to ${r.ult.most} a world)`);
 check(r.arena.ult && r.arena.worst >= AMMO_APART, `the wizard's arena: cartridges five steps apart (closest ${r.arena.worst.toFixed(1)})`);
-check(r.hold.rides >= 1 && r.hold.holding && r.hold.still && r.hold.hp, `Ultimate's final round, out of shots: the rides hold back and cannot hurt you (${r.hold.rides} riding)`);
+check(r.hold.rides >= 1 && r.hold.holding && r.hold.still && r.hold.hp, `World Survival's final round, out of shots: the rides hold back and cannot hurt you (${r.hold.rides} riding)`);
 check(r.hold.cart && r.hold.near !== null && r.hold.near <= 16, `and a cartridge lies within about five steps (${r.hold.near} units)`);
 check(r.hold.reloaded && r.hold.moving, 'reloaded, the rides come on again');
 check(r.bcount === 2 && r.battle >= AMMO_APART, `Battle Mode: the emergency cartridge never lies beside the one already on the floor (closest ${r.battle.toFixed(1)})`);

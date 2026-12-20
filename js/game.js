@@ -11,6 +11,7 @@ import { RATES } from './speech.js';
 import { keyboardDevice, windowsOnly } from './device.js';
 import { HIT_REACTIONS, HIT_REACT_LEVEL, HIT_REACT_AFTER } from './modes/ultimate.js';
 import { crowdedPark } from './modes/cursedpark.js';     // (8.4.48)
+import { CHAOS_CREDIT_BEACON, pickChaosCredit } from './modes/chaos-credits.js';     // (9.1.32)
 import { BATTLE_CROWD, BATTLE_BEACON_BOOST, AMBIENCE_LEVEL, BACKGROUND_SEND, ROARS, ROAR_AFTER,
   CROWD_QUIETER, ARENA_ROAR_LEVEL, ARENA_CROWD_LEVEL, crowdSend } from './modes/ultimate.js';
 import { aliasRecording } from './modes/events/sounds.js';
@@ -205,10 +206,8 @@ const CHAOS_TIME_ANNOUNCE = 120.0;
 // (8.1.5, Russell, 26 November 2026: Chaos gave too much time; he got the clock up to eight
 // minutes.) Chaos credits are worth 20, 30 or 40 seconds (were 40, 50 or 60); each keeps
 // the beacon its place in the scale had (the lowest for 20, the highest for 40).
-const CHAOS_CREDIT_VALUES = [10, 15, 20];   // (8.4.32, Russell: Chaos still gave too much time; every Chaos time reward halved; were 20, 30, 40)
-export const CHAOS_CREDIT_BEACON = { 10: 'credit_beacon_40', 15: 'credit_beacon_50', 20: 'credit_beacon_60' };
-const CHAOS_CREDIT_LABYRINTH = 0.5;       // chance a chaos labyrinth has one
-const CHAOS_CREDIT_BATTLE_RATE = 1 / 80;  // per second of a chaos battle, one at a time
+// (9.1.32: what they are worth, how rare each is, their beacons and how often a level has one:
+// modes/chaos-credits.js. A battle's lies there from its start, as every level's does.)
 
 const LABYRINTH_DRONES = ['lab_01_cavewind', 'lab_02_scary_cave', 'lab_03_scifi_cave', 'lab_04_dungeon_air',
   'lab_05_catacombs', 'lab_06_creepy_basement', 'lab_07_horror_basement', 'lab_08_waterflow_2',
@@ -271,7 +270,7 @@ export const HELP_ORDER = [
   ['Story Mode', ['Story Mode']],
   ['Classic Modes', ['Standard Mode', 'Battle Mode', 'Toy Memory', 'Wizard', 'Driving Mode', 'Volcanic Caves', 'Tower Mode', 'Island Mode', 'Water Park']],
   ['Dark Modes', ['Find the Voice', 'The Abyss', 'The Edge', 'The Cursed Park', 'The Museum']],
-  ['Ultimate Mode', ['Ultimate Mode']],
+  ['World Survival Mode', ['World Survival Mode']],
   ['Chaos Mode', ['Chaos Mode']],
   ['Events', ['Events']],
 ];
@@ -348,7 +347,7 @@ export function gameHelp() {
 
 // The room a help section's demos ring in (the website's Help page uses it too).
 export function helpRoomFor(name) {
-  return (name.includes('Standard') || name.includes('Chaos') || name.includes('Ultimate')) ? 'lab'
+  return (name.includes('Standard') || name.includes('Chaos') || name.includes('World Survival')) ? 'lab'
     : name.includes('Tower') ? 'tower' : name.includes('Battle') ? 'battle' : null;
 }
 
@@ -497,7 +496,7 @@ class TimeCredit {
       this.beaconName = 'credit_beacon_battle_' + [10, 15, 20][tier];
     } else if (chaos) {
       // Chaos mode: 20, 30 or 40 seconds (8.1.5), a beacon per value, one pickup for all.
-      this.value = choice(CHAOS_CREDIT_VALUES);
+      this.value = pickChaosCredit(rand());
       this.soundName = 'credit_chaos';
       this.beaconName = CHAOS_CREDIT_BEACON[this.value] || ('credit_beacon_' + this.value);
     } else {
@@ -686,6 +685,8 @@ export class Game {
     if (this.timeCredit && this.timeCredit.channel) this.timeCredit.channel.stop();
     if (this.chaosChest && this.chaosChest.channel) this.chaosChest.channel.stop();
     this.chaosChest = null; this.chaosChestRolled = false;
+    if (this.chaosCredit && this.chaosCredit.channel) this.chaosCredit.channel.stop();
+    this.chaosCredit = null;
     for (const group of [this.obstacles, this.ammoPickups]) for (const t of group || []) if (t.channel) t.channel.stop();
     this.level = 1;
     this.playerPos = [0.0, 0.0];
@@ -1001,7 +1002,7 @@ export class Game {
     }
     // Chaos labyrinth levels use rare, high-value credits.
     if (this.chaosMode) {
-      if (rand() < CHAOS_CREDIT_LABYRINTH) {
+      if (this._chaosCreditHere()) {
         const valid = openCredits.length ? openCredits
           : reachable.filter((p) => { const w = walk.get(key(p[0], p[1])); return w !== undefined && w >= 3 && w <= 14 && key(p[0], p[1]) !== exitK; });
         if (valid.length) {
@@ -1369,21 +1370,6 @@ export class Game {
       if (this.waveBreakTimer <= 0) this.inWaveBreak = false;
     }
     const maxConcurrent = this._battleMaxConcurrent();
-
-    // Rare high-value time credit can appear on the battlefield in chaos mode.
-    if (this.chaosMode && !this.timeCredit && !this._chaosLevelWon() && rand() < CHAOS_CREDIT_BATTLE_RATE * dt) {
-      let cx = null; let cy = null;
-      for (let i = 0; i < 200; i++) {
-        const tx = uniform(-39.0, 39.0);
-        const ty = uniform(-39.0, 39.0);
-        if (Math.hypot(tx - this.playerPos[0], ty - this.playerPos[1]) >= 15.0) { cx = tx; cy = ty; break; }
-      }
-      // No spot found: no credit this frame, and the frame goes on.
-      if (cx !== null) {
-        this.timeCredit = new TimeCredit(cx, cy, false, true);
-        this.timeCredit.channel = this.audio.play(this.timeCredit.beaconName, { loops: -1 });
-      }
-    }
 
     // Battle mode credits, during wave breaks only.
     if (this._battleEndless() && this.inWaveBreak && this.waveBreakTimer > 0 && this.timeCredit === null && this.breakCreditsLeft > 0) this._battleSpawnCredit();
@@ -2083,8 +2069,8 @@ export class Game {
       if (g === 'space') { this.fireLaser(); return; }
       if (g === 'enter') {
         if (!this._battleEndless()) {
-          // A chaos battle: the shots, and the run's points.
-          this._report(`${this.ammo} shot${this.ammo === 1 ? '' : 's'} remaining.`, true);
+          // A chaos battle: the health, shots and items, and the run's points, as on every level there (9.1.32).
+          this._report('', true);
           return;
         }
         const left = Math.max(0, this._battleTargetsNeeded() - this.waveKills);
@@ -2164,7 +2150,7 @@ export class Game {
   // run's points, since that is the score the run is played for.
   _report(text, clock = false) {
     // Chaos's one health bar (web 6.3.0), in every level that does not already say it.
-    if (this.chaosMode && this.state !== S.TOWER && this.state !== 'ultimate') text = text.trimEnd() + ` ${this.towerHp} health.`;
+    if (this.chaosMode && this.state !== S.TOWER && this.state !== 'ultimate') text = text.trimEnd() + ` ${this.towerHp} health. ${this._chaosSupplies()}`;
     if (clock) text = text.trimEnd() + this._clockTail();
     if (this.chaosMode) text = text.trimEnd() + ` ${(this.chaosPoints || 0) + (this.islandPoints || 0)} points total.`;
     this.tts.speak(text.trimEnd() + this._facingTail());
@@ -2220,7 +2206,7 @@ export class Game {
   // mode says (north wherever nothing turns).
   _tickTurn(dt) {
     const a = this.audio;
-    if (a.spatial) return;                       // Ultimate Mode: its own
+    if (a.spatial) return;                       // World Survival Mode: its own
     const on = this._turnsNow();
     a.turns = on;
     if (!on) {
@@ -2368,8 +2354,8 @@ export class Game {
       enter: 'Double tap. Choose, like Enter.', help: 'Four taps. Help.', tap: 'One tap. It does nothing.',
       space: 'Two-finger tap. Fire, like Space.', pause: 'Three-finger tap. Pause and resume.',
       clock: 'T. The clock.', yes: 'Y. Yes.', no: 'N. No.',
-      hold: 'Held still for one second. In Ultimate Mode only, that turns the compass on or off.',
-      compass: 'C. The compass, in Ultimate Mode.',
+      hold: 'Held still for one second. In World Survival Mode only, that turns the compass on or off.',
+      compass: 'C. The compass, in World Survival Mode.',
       // (9.1.0) The sidestep, in events.
       side_left: 'Two-finger swipe left. In an event, a step to your left without turning.',
       side_right: 'Two-finger swipe right. In an event, a step to your right without turning.',
@@ -2638,6 +2624,8 @@ export class Game {
     if (this.state === S.STANDARD) this.updateStandardMode(dt);
     else if (this.state === S.BATTLE) this.updateBattleMode(dt);
     else if (md && md.update) md.update(this, dt);
+    if (this.chaosMode && this.playing && !this.isPaused) this.chaosPlayed = (this.chaosPlayed || 0) + dt;     // (9.1.32) how hard the next level is goes by it (chaos.js _chaosStep)
+    if (this.chaosMode && this.chaosCredit) this._chaosCreditTick();     // (9.1.32) a credit on any kind of level
     for (const m of MODES) if (m.tick) m.tick(this, dt);
     if (this.daily) this._dailyTick(dt);    // (8.5.0) the Daily Challenge: done yet?
     this._tickStride(dt);

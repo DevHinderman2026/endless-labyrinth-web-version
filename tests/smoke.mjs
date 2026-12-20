@@ -47,7 +47,7 @@ check(!(await page.locator('#computer-note').isVisible()), 'a Linux computer is 
   const wctx = await browser.newContext({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36' });
   const wpage = await wctx.newPage();
   await wpage.goto(base + '/index.html');
-  check(await wpage.locator('#computer-note').isVisible() && /Ultimate Mode/.test(await wpage.textContent('#computer-note')), 'a Windows computer is told it plays Ultimate Mode here and the rest in the Windows version');
+  check(await wpage.locator('#computer-note').isVisible() && /World Survival Mode/.test(await wpage.textContent('#computer-note')), 'a Windows computer is told it plays World Survival Mode here and the rest in the Windows version');
   await wctx.close();
 }
 // Web 1.1.0: every page's site links and footer are built by script from one

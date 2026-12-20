@@ -62,7 +62,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------------------------------------------------------- a larger hall, in Ultimate and Chaos's worlds
 for (const chaos of [false, true]) {
-  const where = chaos ? 'Chaos world' : 'Ultimate';
+  const where = chaos ? 'Chaos world' : 'World Survival';
   const r = await page.evaluate(async (chaos) => {
     const g = window.__el.game; const t = window.__t; const a = g.audio; const out = {};
     const ok = chaos ? t.chaosWorld(['event', 'cursed', 'park']) : t.ultimate(['event', 'cursed', 'park']);
@@ -120,7 +120,7 @@ const park = await page.evaluate(async () => {
   out.kinds = [...new Set(out.kinds)];
   return out;
 });
-if (park.none) check(false, 'Ultimate: a water park area to stand in');
+if (park.none) check(false, 'World Survival: a water park area to stand in');
 else {
   const names = Object.keys(park.seen);
   check(names.length >= 3, `the water park's attractions were heard (${names.join(', ')}; attractions ${park.kinds.join(', ')})`);
@@ -163,7 +163,7 @@ for (const kind of ['cursed', 'park']) check(tail[kind] > tail.cursedPark + 6, `
 
 // ---------------------------------------------------------------- the diving pool can be shot from anywhere in the park
 for (const chaos of [false, true]) {
-  const where = chaos ? 'Chaos world' : 'Ultimate';
+  const where = chaos ? 'Chaos world' : 'World Survival';
   const r = await page.evaluate(async (chaos) => {
     const g = window.__el.game; const t = window.__t; const u0 = g.ut;
     const ok = chaos ? t.chaosWorld(['event', 'cursed']) : t.ultimate(['event', 'cursed']);

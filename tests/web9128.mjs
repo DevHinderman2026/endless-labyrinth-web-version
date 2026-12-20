@@ -109,9 +109,9 @@ check(r.aboard.join() === 'true,coaster,false,true,true', `walk up to it and you
 check(r.quiet && Math.abs(r.quiet[0] - 4) < 0.2 && r.quiet[1] && Math.abs(r.dropAt - 4.6) < 0.2, `four seconds up, the clacking stops, then the drop (${r.quiet}, ${r.dropAt})`);
 check(r.sides && r.run.sides.length === 4, `each curve's rush is on its own side only (${r.run.sides})`);
 check(r.mid && r.mid[0] === 1 && r.mid[1] === 1, 'leaned into, the rush sweeps to the middle');
-check(r.won[0] && r.won[1] === 1 && !r.won[2] && r.won[3] && /1 to go\./.test(r.won[4]) && Math.abs(r.won[5]) < 0.3, `every curve leaned into: the token, no whistle, no time lost but the ride's own (${r.won}; ${r.run.secs} s)`);
+check(r.won[0] && r.won[1] === 1 && !r.won[2] && r.won[3] && /1 to go\./.test(r.won[4]) && Math.abs(r.won[5] + 10) < 0.3, `every curve leaned into: the token, its ten seconds (9.1.32), no whistle, no time lost but the ride's own (${r.won}; ${r.run.secs} s)`);
 check(r.off[0] < 0.01 && r.off[1] === 8 && r.off[2] === 0.55, `you step off beside the station, facing as you did, the park's air back (${r.off})`);
-check(r.bad.join() === '2,20,true,4', `one curve missed and one leaned the wrong way: two whistles, twenty seconds, the ride goes on and the token is won (${r.bad})`);
+check(r.bad.join() === '2,10,true,4', `one curve missed and one leaned the wrong way: two whistles, twenty seconds less ten for the token, the ride goes on and the token is won (${r.bad})`);
 check(r.twice.join() === '0,true,4', `a flick between curves, or a second flick on one, does nothing (${r.twice})`);
 check(r.six.join() === '8,0.95' && r.easy.join() === '2,0', `park six: eight curves; made easier: half of them (${r.six}; ${r.easy})`);
 check(r.paused.join() === 'true,true' && r.resumed.join() === 'true,true', `a pause holds the ride and its sound together (${r.paused}; ${r.resumed})`);

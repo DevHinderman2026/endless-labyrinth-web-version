@@ -93,7 +93,7 @@ export class Gestures {
     this.accelBy = null;        // ...by a finger ('touch') or the up arrow ('key')
     this.taps = 0;
     this.tapTimer = null;
-    this.holdCompass = false;   // Ultimate Mode: a still finger is the compass
+    this.holdCompass = false;   // World Survival Mode: a still finger is the compass
     this.holdTimer = null;
     this.turnHold = false;      // a mode that turns: sliding left or right turns you while the finger is down, and held arrows turn and run
     this.sideStep = false;      // (9.1.0) an event that turns: a two-finger swipe left or right, or Shift with the arrow, steps to the side

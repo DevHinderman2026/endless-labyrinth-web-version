@@ -32,8 +32,8 @@ export const LB_HOW = 'How it works. Every Chaos Mode score counts. Each week ru
 
 // (8.9.6, Russell: "it's very vague") Exactly where each reward reaches, said after How it works.
 export const LB_REWARD_LINES = [
-  'Extra health weeks: 25 percent more health at the start in Tower Mode, Ultimate Mode and Chaos Mode, and one extra life in Find the Voice, The Abyss, The Cursed Park, Wizard and Toy Memory. Other modes play as usual that week.',
-  'Extra ammo weeks: 50 percent more ammo at the start in Battle Mode, Driving Mode, Island Mode, Ultimate Mode and Chaos Mode, and 50 percent more lightning shots in The Cursed Park and Wizard. Other modes play as usual that week.',
+  'Extra health weeks: 25 percent more health at the start in Tower Mode, World Survival Mode and Chaos Mode, and one extra life in Find the Voice, The Abyss, The Cursed Park, Wizard and Toy Memory. Other modes play as usual that week.',
+  'Extra ammo weeks: 50 percent more ammo at the start in Battle Mode, Driving Mode, Island Mode, World Survival Mode and Chaos Mode, and 50 percent more lightning shots in The Cursed Park and Wizard. Other modes play as usual that week.',
   'Extra time weeks: 30 extra seconds on the starting clock in Standard Mode, Battle Mode, Driving Mode, Volcanic Caves, The Edge and Chaos Mode, and on the first clock of a run in Tower Mode (its first floor), Water Park (its first park), The Abyss (its first case) and The Museum (its first museum). Other modes play as usual that week.',
 ];
 

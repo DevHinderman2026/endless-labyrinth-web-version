@@ -92,13 +92,13 @@ const fv1 = await page.evaluate(async () => {
   const hp0 = g.towerHp;
   for (let i = 0; i < 30 && g.towerHp === hp0; i++) g.updateFindVoice(1 / 30);
   out.afterCatch = [hp0, g.towerHp, fv.lives];
-  // 6.1.1: the same longer charge in Chaos: one step on glass and off again, at least 5 seconds.
+  // 9.1.31: the same charge in Chaos: one step on glass and off again, a second more.
   fv.caughtAt = null; fv.glass.clear(); fv.glass.add('0,-1');
   g.playerPos = [0, 0]; g._turnStop(); g._face(0, true);
   fv.creature.x = 0; fv.creature.y = 90; g._fvCreatureSound(false);
   g.input('up'); t.frames(1 / 30); g.input('down'); t.frames(1 / 30);
-  t.frames(4.4); out.chaosAt45 = fv.creature.state;
-  t.frames(0.9); out.chaosAt53 = fv.creature.state;
+  t.frames(0.7); out.chaosAt45 = fv.creature.state;
+  t.frames(0.6); out.chaosAt53 = fv.creature.state;
   fv.glass.clear();
   for (let k = 0; k < fv.quota; k++) t.find();
   out.exit = !!fv.exit;
@@ -115,19 +115,19 @@ const fv1 = await page.evaluate(async () => {
 check(fv1.state === 'findvoice' && fv1.chaos && (fv1.quota === 3 || fv1.quota === 4) && fv1.lives === 3, 'a Find the Voice stage: a quota of 3 or 4 the first time, three lives: ' + JSON.stringify([fv1.quota, fv1.lives]));
 check(fv1.bg === 'evt_amb_witch', 'the first Find the Voice stage of a chaos run has the witch\'s air (as the Windows game): ' + fv1.bg);
 check(!fv1.said.some((s) => /Level/.test(s)) && /^evt_amb_/.test(fv1.bg) && fv1.ticks > 0.9, 'nothing says which stage it is; an event background; the chaos clock runs: ' + JSON.stringify([fv1.bg, fv1.ticks]));
-check(/^0 of [34] found\. 100 health\. Clock \d+ seconds\. 0 points total\. Facing north\.$/.test(fv1.report), 'its report, with the run\'s health: ' + fv1.report);
+check(/^0 of [34] found\. 100 health\. \d+ shots?\. \d+ items?\. Clock \d+ seconds\. 0 points total\. Facing north\.$/.test(fv1.report), 'its report, with the run\'s health: ' + fv1.report);
 check(fv1.afterCatch[1] === fv1.afterCatch[0] - 25 && fv1.afterCatch[2] === 3, 'a catch costs 25 of the run\'s health, not a life (6.2.0): ' + JSON.stringify(fv1.afterCatch));
-check(fv1.chaosAt45 === 'charge' && fv1.chaosAt53 === 'rest', 'in Chaos too, one step on glass gives a charge of at least 5 seconds (6.1.1): ' + JSON.stringify([fv1.chaosAt45, fv1.chaosAt53]));
+check(fv1.chaosAt45 === 'charge' && fv1.chaosAt53 === 'rest', 'in Chaos too, the charge ends a second after you leave the glass (9.1.31): ' + JSON.stringify([fv1.chaosAt45, fv1.chaosAt53]));
 check(fv1.exit && fv1.loops.length === 2 && fv1.loops.includes('exit_morse') && fv1.loops.some((n) => /^event_amb_file_/.test(n)) && fv1.creature === 'gone', 'the quota found, the exit appears over the room\'s background, which plays on (6.3.7), and the rest goes: ' + fv1.loops.join(', '));
 check(fv1.waits, 'the chaos clock waits until you go through the exit');
-check(fv1.gap === 'chaos_gap' && fv1.points === 10, 'through the exit: ten points, and the next stage: ' + JSON.stringify([fv1.gap, fv1.points]));
+check(fv1.gap === 'chaos_gap' && fv1.points === 20, 'through the exit: twenty points (9.1.32), and the next stage: ' + JSON.stringify([fv1.gap, fv1.points]));
 
 const fv2 = await page.evaluate(() => {
   const g = window.__el.game; const t = window.__t;
   const fv = g.fv;
   const out = { state: g.state, quota: fv.quota, lives: fv.lives, count: g.chaosFvCount, speed: Math.round(fv.creature.speed / 3 * 60) };
   // Up to the most there will ever be.
-  g.chaosFvQuota = 8;
+  g.chaosPlayed = 20 * 60;     // (9.1.32: harder with the time played)
   for (let k = 0; k < fv.quota; k++) t.find();
   t.reachExit(); t.frames(0.3);
   out.capped = g.fv && g.fv.quota;
@@ -141,8 +141,8 @@ const fv2 = await page.evaluate(() => {
   out.end = { state: g.state, said: t.said[t.said.length - 1], loops: t.loops() };
   return out;
 });
-check(fv2.state === 'findvoice' && fv2.count === 2, 'the next Find the Voice stage');
-check(fv2.quota === [3, 4].map((q) => q + 1).find((q) => q === fv2.quota) && fv2.capped === 8 && fv2.speed === 225, 'its quota is one more each time, never over 8; its creature a little faster: ' + JSON.stringify([fv2.quota, fv2.capped, fv2.speed]));
+check(fv2.state === 'findvoice' && fv2.count === 1, 'the next Find the Voice stage');
+check([3, 4].includes(fv2.quota) && fv2.capped === 8 && fv2.speed === 220, '(9.1.32) early in a run as easy as the first; twenty minutes in, eight to find: ' + JSON.stringify([fv2.quota, fv2.capped, fv2.speed]));
 check(fv2.left === 15 && fv2.end.state === 'game_over' && /^Caught\. You scored \d+ points\. /.test(fv2.end.said) && fv2.end.loops.length === 0, 'a catch that takes the last of the run\'s health ends it: ' + JSON.stringify([fv2.left, fv2.end.said]));
 
 // ------------------------------------------------------------------ a world stage
@@ -150,10 +150,10 @@ const w1 = await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio; const t = window.__t;
   const U = await import('./js/modes/ultimate.js');
   t.start(['battle', 'ultimate', 'ultimate', 'standard']);
-  g.ammo = 5;                                  // the battle's own shots
+  g.ammo = 5; g.towerItems = 7;                // the run's shots and items (9.1.32: one supply of each)
   g.nextLevel(); t.frames(0.3);                // into the world stage
   const u = g.ut;
-  const out = { state: g.state, chaos: u && u.chaos, spatial: a.spatial, len: u.worldLen, battleAmmo: g.chaosAmmo.battle };
+  const out = { state: g.state, chaos: u && u.chaos, spatial: a.spatial, len: u.worldLen, ammo: u.ammo, items: u.items };
   out.credits = u.pickups.filter((p) => p.kind === 'credit').length;
   out.cases = u.cases.map((c) => c.credit);
   out.enemies = u.enemies.length; out.busAt = u.busAt;
@@ -191,23 +191,23 @@ const w1 = await page.evaluate(async () => {
   out.after = { state: g.state, spatial: a.spatial, ut: g.ut, face: Math.round(g.tn.face * 180 / Math.PI), points: g.chaosPoints - before2 };
   t.frames(0.3);
   const u2 = g.ut;
-  out.next = { state: g.state, ammo: u2 && u2.ammo, items: u2 && u2.items, worlds: u2 && u2.worlds, battle: g.chaosAmmo.battle };
+  out.next = { state: g.state, ammo: u2 && u2.ammo, items: u2 && u2.items, worlds: u2 && u2.worlds };
   // A world's end by health: the chaos run ends.
   u2.safe = 0; u2.hitCooldown = 0; u2.hp = 1; u2.compass.on = false; u2.place = 'world';
   g._utHurt('test');
   out.dead = { state: g.state, said: t.said[t.said.length - 1], spatial: a.spatial, loops: t.loops() };
   return out;
 });
-check(w1.state === 'ultimate' && w1.chaos && w1.spatial && w1.len >= 120 && w1.len <= 190, 'a world stage: a world of Ultimate Mode, two to three minutes long (9.0.4; one to two from 8.4.39), with a moment to fade: ' + Math.round(w1.len));
-check(w1.credits === 0 && w1.cases.length >= 2 && w1.cases.length <= 3 && w1.cases.every((v) => [10, 15, 20].includes(v)), '(8.4.32) its credits: 2 or 3, every one a chaos time credit (10, 15 or 20, halved) in a glass case: ' + JSON.stringify(w1.cases));
-check(w1.consts[0] && w1.consts[1] && w1.enemies > 0, 'Ultimate\'s enemies and buses come along unchanged: ' + JSON.stringify([w1.enemies, w1.busAt]));
+check(w1.state === 'ultimate' && w1.chaos && w1.spatial && w1.len >= 180 && w1.len <= 310 && w1.ammo === 5 && w1.items === 7, 'a world stage: a world from World Survival Mode, as long as its own (9.1.32), begun with the run\'s shots and items: ' + JSON.stringify([Math.round(w1.len), w1.ammo, w1.items]));
+check(w1.credits >= 1 && w1.credits <= 3 && w1.cases.length <= 3 && w1.cases.every((v) => [15, 25, 45].includes(v)), '(9.1.32) its credits lie in the world, and each glass case holds one: ' + JSON.stringify([w1.credits, w1.cases]));
+check(w1.consts[0] && w1.consts[1] && w1.enemies > 0, 'World Survival\'s enemies and buses come along unchanged: ' + JSON.stringify([w1.enemies, w1.busAt]));
 check(w1.ticks > 0.9, 'the chaos clock runs in a world');
 check(w1.smash && w1.smash.added === w1.smash.value && w1.smash.said === `${w1.smash.value} more seconds.` && w1.smash.points === 0 && w1.smash.coin, 'a case gives its time to the chaos clock, never points: ' + JSON.stringify(w1.smash));
-check(w1.score.chaos === 10 && w1.score.mul === 1, 'everything else pays points as in Ultimate Mode, toward the chaos score');
+check(w1.score.chaos === 10 && w1.score.mul === 1, 'everything else pays points as in World Survival Mode, toward the chaos score');
 check(w1.slide === 0, '(9.0.0) a water slide is a water park area\'s attraction now, paying ten seconds once a world (tests/web900.mjs): a ride anywhere else adds nothing: ' + w1.slide);
 check(/^\d+ health\. \d+ shots\. \d+ items\. Clock \d+ seconds\. \d+ points total\. Facing [a-z-]+\.$/.test(w1.report), 'its report: ' + w1.report);
 check(w1.after.state === 'chaos_gap' && !w1.after.spatial && w1.after.ut === null && w1.after.face === 90 && w1.after.points === 0, 'when the world ends chaos goes straight on, facing as you did, with nothing paid for the end: ' + JSON.stringify(w1.after));
-check(w1.next.state === 'ultimate' && w1.next.ammo === 37 && w1.next.items === 6 && w1.next.worlds === 1 && w1.next.battle === 5, 'the next world stage has the ammo and items you left with, kept apart from the battles\' shots, and the multiplier of a world survived: ' + JSON.stringify(w1.next));
+check(w1.next.state === 'ultimate' && w1.next.ammo === 37 && w1.next.items === 6 && w1.next.worlds === 1, 'the next world stage has the ammo and items you left with, and the multiplier of a world survived: ' + JSON.stringify(w1.next));
 check(w1.dead.state === 'game_over' && /^Out of health\. You scored \d+ points\. /.test(w1.dead.said) && !w1.dead.spatial && w1.dead.loops.length === 0, 'health running out in a world ends the chaos run: ' + w1.dead.said);
 
 // ------------------------------------------------------------------ a world after an island's ride up: never

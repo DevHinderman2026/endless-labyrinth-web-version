@@ -59,7 +59,7 @@ check(!/What to listen for/.test(f.smash.task) && /glass cases/.test(f.smash.tas
 check(/twelve seconds/.test(f.hold.task) && /before the clock runs out\.$/.test(f.hold.task), 'Hold the Spot says how often it moves');
 const modes = all.filter((c) => c.kind === 'mode');
 const bt = modes.find((c) => c.key === 'battle'); const ut = modes.find((c) => c.key === 'ultimate');
-check(/spacebar/.test(bt.moves) && /outside the safe zones/.test(ut.task) && /compass/.test(ut.moves), 'Battle says how to shoot; Ultimate counts time outside safe zones and has its own moves');
+check(/spacebar/.test(bt.moves) && /outside the safe zones/.test(ut.task) && /compass/.test(ut.moves), 'Battle says how to shoot; World Survival counts time outside safe zones and has its own moves');
 
 // ---------------------------------------------------------------- the real game
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });

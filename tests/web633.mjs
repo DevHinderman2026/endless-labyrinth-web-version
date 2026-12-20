@@ -135,9 +135,9 @@ const sp = await page.evaluate(async () => {
 });
 const [lr, ba] = Object.values(sp);
 check(lr.found && lr.onset10 >= 3 && lr.onset45 >= 3 && lr.later >= 3,
-  `Ultimate's world, a chime on the right after two on the left: its onset is on the right (dB: ${lr.onset10}, ${lr.onset45}, after ${lr.later}; made ${lr.made}, reused ${lr.reused})`);
+  `World Survival's world, a chime on the right after two on the left: its onset is on the right (dB: ${lr.onset10}, ${lr.onset45}, after ${lr.later}; made ${lr.made}, reused ${lr.reused})`);
 check(ba.found && Math.abs(ba.onset10) <= 3 && Math.abs(ba.onset45) <= 3 && Math.abs(ba.later) <= 3,
-  `Ultimate's world, a chime ahead after two behind: it is centred from its first moment (dB: ${ba.onset10}, ${ba.onset45}, after ${ba.later})`);
+  `World Survival's world, a chime ahead after two behind: it is centred from its first moment (dB: ${ba.onset10}, ${ba.onset45}, after ${ba.later})`);
 
 // ------------------------------------------------------------------ 3. one place, again and again: the panners are reused
 const again = await page.evaluate(async () => {
@@ -339,7 +339,7 @@ const share = await page.evaluate(async () => {
 });
 check(share.binaural.dull && !share.binaural.shared && share.binaural.took === 2
   && (!share.spatial.dull || share.spatial.shared) && share.spatial.took === 1,
-  `in Ultimate's world a sound's muffled copy plays through its clean copy's panner, one HRTF panner for the two; in the other 3D modes each has its own, as before 6.3.3 (6.3.5): ${JSON.stringify(share)}`);
+  `in World Survival's world a sound's muffled copy plays through its clean copy's panner, one HRTF panner for the two; in the other 3D modes each has its own, as before 6.3.3 (6.3.5): ${JSON.stringify(share)}`);
 
 check(errors.length === 0, 'no page errors: ' + errors.slice(0, 3).join(' | '));
 await browser.close();
