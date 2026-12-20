@@ -147,8 +147,8 @@ const glass = await page.evaluate(() => {
   g.input('down');                                  // back on concrete
   out.stepStone = L.names.slice(-3).some((n) => /^step_stone_/.test(n));
   T.frames(0.5); out.half = fv.creature.state;
-  T.frames(2.3); out.nearTail = fv.creature.state;                  // 2.8 s off the glass: still coming
-  T.frames(1.4); out.after = fv.creature.state === 'rest' ? 'idle' : fv.creature.state;   // 4.2 s off, 5.2 s in all
+  T.frames(0.35); out.nearTail = fv.creature.state;                 // 0.85 s off the glass: still coming
+  T.frames(0.35); out.after = fv.creature.state === 'rest' ? 'idle' : fv.creature.state;   // 1.2 s off
   out.breath = fv.creature.voice && fv.creature.voice.name;
   out.cy = fv.creature.y;
   let near = 0;
@@ -159,39 +159,41 @@ const glass = await page.evaluate(() => {
 });
 check(glass.stepGlass && glass.charge === 'charge' && /evt_monster_growl/.test(glass.growl), 'a step on glass crunches and the creature charges, growling: ' + glass.growl);
 check(glass.stillOnGlass === 'charge' && glass.feet >= 3, 'it keeps charging while you stand on glass, a footstep for every step it runs, from where it is: ' + JSON.stringify([glass.feet, glass.feetWhere]));
-check(glass.stepStone && glass.half === 'charge' && glass.nearTail === 'charge' && glass.after === 'idle' && /evt_beast_breathing/.test(glass.breath), 'back on concrete it runs on 3 seconds (and 5 in all at least), then stops and breathes: ' + JSON.stringify([glass.half, glass.nearTail, glass.after]));
+check(glass.stepStone && glass.half === 'charge' && glass.nearTail === 'charge' && glass.after === 'idle' && /evt_beast_breathing/.test(glass.breath), 'back on concrete it runs on 1 second (9.1.31), then stops and breathes: ' + JSON.stringify([glass.half, glass.nearTail, glass.after]));
 check(glass.near === 0, 'and no glass is left near where it stopped');
 
-// 6.1.1 (Russell, 20 November 2026): one step on glass and straight off again still
-// gives a charge of at least 5 seconds.
+// 9.1.31 (Russell, 20 December 2026): off the glass it runs on one second and stops, after one quick step as after
+// crossing a whole patch (from 6.1.1: three seconds, and five in all at least).
 const quick = await page.evaluate(async () => {
   const g = window.__el.game; const fv = g.fv; const T = window.T;
   const fvMod = await import('./js/modes/findvoice.js');
-  const out = { tail: fvMod.FV_CHARGE_TAIL, min: fvMod.FV_CHARGE_MIN };
-  fv.guide.pos = [-60, -60];
-  g.playerPos = [0, 0]; g._face(0, true); fv.caughtAt = null;
-  fv.creature.x = 0; fv.creature.y = 90; g._fvCreatureSound(false);
-  fv.glass.clear(); fv.glass.add('0,-1');
-  g.input('up'); T.frames(1 / 30);                  // onto glass
-  out.on = fv.creature.state;
-  g.input('down'); T.frames(1 / 30);                // straight back onto concrete
-  T.frames(3.5); out.at35 = fv.creature.state;      // past the 3 seconds off the glass
-  T.frames(1.0); out.at45 = fv.creature.state;      // still inside the 5 seconds
-  T.frames(0.8); out.at53 = fv.creature.state;      // past 5 seconds: it stops
+  const st = await import('./js/storage.js'); const ut = await import('./js/modes/ultimate/areas/voice.js');
+  const out = { tail: fvMod.FV_CHARGE_TAIL, min: fvMod.FV_CHARGE_MIN, ut: [ut.VOICE_CHARGE_TAIL, ut.VOICE_CHARGE_MIN],
+    reset: st.BOARD_RESETS.findvoice >= Date.UTC(2026, 11, 20) && st.BOARD_RESETS_SCORE_ONLY.has('findvoice'), chaos: st.BOARD_RESETS.chaos < Date.UTC(2026, 11, 20) };
+  const ready = (glass) => { g.playerPos = [0, 0]; g._face(0, true); g.stride = null; fv.caughtAt = null; fv.guide.pos = [-60, -60]; fv.creature.x = 0; fv.creature.y = 90; g._fvCreatureSound(false); fv.glass.clear(); for (const k of glass) fv.glass.add(k); };
+  // How long it goes on from the moment you are back on concrete.
+  const tailOf = () => { let t = 0; while (fv.creature.state === 'charge' && t < 8) { T.frames(1 / 30); t += 1 / 30; } return +t.toFixed(2); };
+  ready(['0,-1']);
+  g.input('up'); T.frames(1 / 30); out.on = fv.creature.state;
+  g.input('down'); T.frames(1 / 30); out.one = tailOf();
+  // Right over a patch three steps across.
+  ready(['0,-1', '0,-2', '0,-3']);
+  for (let i = 0; i < 3; i++) { g.input('up'); T.frames(0.4); }
+  out.across = fv.creature.state; const y0 = fv.creature.y;
+  g.input('up'); T.frames(1 / 30); out.over = tailOf(); out.ran = +(y0 - fv.creature.y).toFixed(1);
   // A fresh step onto glass during a charge keeps it going.
-  fv.creature.x = 0; fv.creature.y = 90; g._fvCreatureSound(false);
-  fv.glass.clear(); fv.glass.add('0,-1');
-  g.playerPos = [0, 0];
-  g.input('up'); T.frames(1 / 30); g.input('down'); T.frames(4.0);
-  g.input('up'); T.frames(1 / 30); g.input('down'); T.frames(2.5);
-  out.again = fv.creature.state;                    // 6.5 s in, 2.5 s off the glass: still coming
-  T.frames(1.0); out.againAfter = fv.creature.state;
+  ready(['0,-1']);
+  g.input('up'); T.frames(1 / 30); g.input('down'); T.frames(0.6);
+  g.input('up'); T.frames(1 / 30); g.input('down'); T.frames(0.7); out.again = fv.creature.state;
+  T.frames(0.6); out.againAfter = fv.creature.state;
   fv.glass.clear(); g._fvCreatureSound(false);
   return out;
 });
-check(quick.tail === 3 && quick.min === 5 && quick.on === 'charge' && quick.at35 === 'charge' && quick.at45 === 'charge' && quick.at53 === 'rest',
-  'one step on glass and straight off: it charges for at least 5 seconds, then stops: ' + JSON.stringify(quick));
-check(quick.again === 'charge' && quick.againAfter === 'rest', 'a fresh step onto glass during a charge keeps it coming 3 more seconds: ' + JSON.stringify([quick.again, quick.againAfter]));
+check(quick.tail === 1 && quick.min === 0 && quick.ut.join() === '1,0', "a charge runs on one second, with no least length, here and in Ultimate's voice areas");
+check(quick.on === 'charge' && quick.one > 0.85 && quick.one < 1.15, 'one step on glass and straight off: it stops a second later: ' + quick.one);
+check(quick.across === 'charge' && quick.over > 0.85 && quick.over < 1.15, 'right over a patch of glass: it charges all the way across, and stops a second after you are off it: ' + JSON.stringify([quick.over, quick.ran]));
+check(quick.again === 'charge' && quick.againAfter === 'rest', 'a fresh step onto glass during a charge keeps it coming a second more: ' + JSON.stringify([quick.again, quick.againAfter]));
+check(quick.reset && quick.chaos, "Find the Voice's board is reset, score only; Chaos's is not");
 
 // ------------------------------------------------------------------ layouts: glass never near it, rings round her
 const layouts = await page.evaluate(() => {

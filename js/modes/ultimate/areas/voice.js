@@ -9,7 +9,7 @@
 // As in Find the Voice (js/modes/findvoice.js, whose sounds and guide these are): the
 // floor is concrete with broken glass over parts of it; the creature is blind and
 // hunts by sound: step on glass and it charges you, growling, for as long as you are
-// on glass and three seconds after, never less than five seconds; then it stands
+// on glass and one second after (9.1.31, as there; three, and never less than five in all, until then); then it stands
 // where it is, breathing. After a catch it is thrown back to a far-off spot. A voice
 // area is always walled with doorways. The laser has no use here: the attack fires
 // nothing and wastes no ammo.
@@ -39,8 +39,8 @@ export const VOICE_LOAD_WAIT = 2.0;
 export const VOICE_PAUSE = 0.5;                 // the quiet after the chime before she calls again
 export const VOICE_CHIME_LEVEL = 0.9;
 export const VOICE_CHARGE = perSecond(220);     // the creature, charging (your run is 280 steps a minute)
-export const VOICE_CHARGE_TAIL = 3.0;
-export const VOICE_CHARGE_MIN = 5.0;
+export const VOICE_CHARGE_TAIL = 1.0;
+export const VOICE_CHARGE_MIN = 0.0;
 export const VOICE_CATCH = 1.5;
 export const VOICE_THROW_FAR = 30.0;
 export const VOICE_GLASS_CLEAR = 24.0;          // no glass this near where the creature rests

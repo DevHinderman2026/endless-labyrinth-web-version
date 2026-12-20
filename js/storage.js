@@ -99,13 +99,16 @@ const CAVES_RESET = Date.UTC(2026, 11, 17, 14, 7, 0);
 // (9.1.27, Russell, 19 December 2026: two lives back for beating the wizard, who now grows without end; asked, he chose
 // "Reset them".) The Cursed Park's board is cleared again for every player, score only, at the moment of the release.
 const CURSED_RESET = Date.UTC(2026, 11, 19, 18, 10, 0);
+// (9.1.31, Russell, 20 December 2026: the creature stops a second after you leave the glass, not three, with no five-second
+// least.) Find the Voice's board is cleared for every player, score only. Chaos's is kept: asked, he chose "Find the Voice only".
+const FINDVOICE_RESET = Date.UTC(2026, 11, 20, 11, 10, 0);
 export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 14, 16, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: CAVES_RESET,
   standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: CAVES_RESET, tower: Date.UTC(2026, 10, 29, 23, 0, 0),
   park_attractions: Date.UTC(2026, 11, 6, 10, 0, 0), wizard: Date.UTC(2026, 11, 9, 18, 45, 0),
   ultimate: CAVES_RESET, museum: Date.UTC(2026, 11, 7, 9, 10, 0),
-  cursed: CURSED_RESET };   // (8.4.48, Russell: "we need to reset the score" for The Cursed Park, with more rides at once without end, the wizard twice as strong and feat lives at most every two levels; score only, 9:45 AM Eastern 7 December)   // (8.4.44, Russell: a much tighter clock in every museum; reset again, score only, 4:10 AM Eastern 7 December; 8.4.43: 3:45 AM)
+  cursed: CURSED_RESET, findvoice: FINDVOICE_RESET };   // (8.4.48, Russell: "we need to reset the score" for The Cursed Park, with more rides at once without end, the wizard twice as strong and feat lives at most every two levels; score only, 9:45 AM Eastern 7 December)   // (8.4.44, Russell: a much tighter clock in every museum; reset again, score only, 4:10 AM Eastern 7 December; 8.4.43: 3:45 AM)
   //   // (8.4.41, Russell: three times harder by ten minutes, tougher throwers; reset again, score only, 2:30 AM Eastern 7 December; 8.4.40: 2 AM)   // edge: 26 November 2026, 8 PM Eastern
-export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos', 'tower', 'park_attractions', 'wizard', 'ultimate', 'museum', 'cursed']);
+export const BOARD_RESETS_SCORE_ONLY = new Set(['standard', 'chaos', 'tower', 'park_attractions', 'wizard', 'ultimate', 'museum', 'cursed', 'findvoice']);
 
 // The boards that a save's own marks say are from before their reset.
 export function staleBoards(data) {
