@@ -199,7 +199,7 @@ const w1 = await page.evaluate(async () => {
   return out;
 });
 check(w1.state === 'ultimate' && w1.chaos && w1.spatial && w1.len >= 180 && w1.len <= 310 && w1.ammo === 5 && w1.items === 7, 'a world stage: a world from World Survival Mode, as long as its own (9.1.32), begun with the run\'s shots and items: ' + JSON.stringify([Math.round(w1.len), w1.ammo, w1.items]));
-check(w1.credits >= 1 && w1.credits <= 3 && w1.cases.length <= 3 && w1.cases.every((v) => [15, 25, 45].includes(v)), '(9.1.32) its credits lie in the world, and each glass case holds one: ' + JSON.stringify([w1.credits, w1.cases]));
+check(w1.credits <= 1 && w1.cases.length <= 3 && w1.cases.every((v) => [10, 15, 20].includes(v)), '(9.1.34) its one credit lies in the world, and each glass case holds one: ' + JSON.stringify([w1.credits, w1.cases]));
 check(w1.consts[0] && w1.consts[1] && w1.enemies > 0, 'World Survival\'s enemies and buses come along unchanged: ' + JSON.stringify([w1.enemies, w1.busAt]));
 check(w1.ticks > 0.9, 'the chaos clock runs in a world');
 check(w1.smash && w1.smash.added === w1.smash.value && w1.smash.said === `${w1.smash.value} more seconds.` && w1.smash.points === 0 && w1.smash.coin, 'a case gives its time to the chaos clock, never points: ' + JSON.stringify(w1.smash));

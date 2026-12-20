@@ -6,11 +6,13 @@
 // (he chose that). "They can never ever disappear": once it is there it goes only when it is taken, or when
 // you leave the level. Until then they were 10, 15 or 20 seconds, in five kinds of level.
 // (This file imports nothing from the modes, so that game.js and every mode may import it.)
-export const CHAOS_CREDIT_VALUES = [15, 25, 45];
+// (9.1.34, Russell, the same day: the chaos clock climbed past eight minutes. "Let's cut the credits down to 10 seconds,
+// 15 seconds, and then 20 seconds, and then make them more rarer": one level in six, he chose, and the 20 is the rare one.)
+export const CHAOS_CREDIT_VALUES = [10, 15, 20];
 export const CHAOS_CREDIT_WEIGHTS = [40, 40, 20];
-export const CHAOS_CREDIT_CHANCE = 1 / 3;
+export const CHAOS_CREDIT_CHANCE = 1 / 6;
 // The three spinning beacons, lowest and slowest for the smallest (their names are from their first worth).
-export const CHAOS_CREDIT_BEACON = { 15: 'credit_beacon_40', 25: 'credit_beacon_50', 45: 'credit_beacon_60' };
+export const CHAOS_CREDIT_BEACON = { 10: 'credit_beacon_40', 15: 'credit_beacon_50', 20: 'credit_beacon_60' };
 export const CHAOS_CREDIT_PICKUP = 'credit_chaos';
 
 export function pickChaosCredit(roll = Math.random()) {

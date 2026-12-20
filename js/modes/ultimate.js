@@ -545,7 +545,7 @@ export const CASE_ITEMS = [2, 3];
 export const CHAOS_WORLD_ENEMIES = true;
 export const CHAOS_WORLD_BUSES = true;
 // (8.4.34) A Chaos world's seabed credit sounds as the chaos credits of its worth do everywhere (game.js CHAOS_CREDIT_BEACON).
-// (9.1.32: their values, 15, 25 and 45, and their beacons are in chaos-credits.js, for every kind of level.)
+// (9.1.32: their values and their beacons are in chaos-credits.js, for every kind of level.)
 export const CHAOS_SLIDE_TIME = 15;               // (8.4.32: halved, with its step and floor; 30, 5, 10)
 // (Web 6.3.7, Russell, 22 November 2026: "I actually don't want the player to keep banking
 // time" on the slide, which could be ridden again and again for 30 s each.) The first ride in
@@ -1279,7 +1279,7 @@ const mixin = {
       for (const a of shuffle(dangerous.filter((x) => x !== order[i]))) if (this._utSpawnPickup('ammo', a)) break;
     }
     for (const a of w.areas.filter((x) => x.kind === 'event')) this._utSpawnPickup('ammo', a, { safe: true });
-    const credits = randint(CREDITS_AT_ONCE[0], CREDITS_AT_ONCE[1]);
+    const credits = u.chaos ? 1 : randint(CREDITS_AT_ONCE[0], CREDITS_AT_ONCE[1]);     // (9.1.34, Russell: credits rarer in Chaos; one lies in a world there, and once taken no other comes)
     // (9.1.32, Russell: "in the ultimate mode portion of chaos, the point credits are just time credits". They lie
     // in a Chaos world just as here, worth time there. Until then its credits were in glass cases only.)
     { const lie = w.areas.filter((a) => a.kind === 'event' || PICKUP_KINDS.includes(a.kind)); for (let i = 0; i < credits; i++) this._utSpawnPickup('credit', choice(lie)); }
@@ -1732,7 +1732,7 @@ const mixin = {
       if (p.chaosTime) { this._utChaosTime(p.value); this.tts.speak(`${p.value} more seconds.`, { interrupt: true }); }
       else this._utScore(p.value);
       // A credit taken in a safe zone comes back out in a dangerous area.
-      u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'credit', danger: true });
+      if (!p.chaosTime) u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'credit', danger: true });
     } else {
       // A potion fills you to 100 and never takes away what you have over it
       // (web 6.0.0; potions only appear under POTION_BELOW in any case).
