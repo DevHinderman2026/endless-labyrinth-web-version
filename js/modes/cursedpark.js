@@ -125,6 +125,7 @@ export const WZ_RIDE_BONUS = 5;
 // (8.4.31, Russell: as rare as an extra life) In Wizard only the first ride destroyed in a round may leave
 // its five shots, one time in four: about once every four rounds.
 export const WZ_RIDE_BONUS_CHANCE = 1 / 4;
+export const WZ_HOLD_MAX = 6.0;       // (9.1.44) the longest he stays gone for a line of his
 export const WZ_ROUND_SHOTS = 0;      // (9.1.43, Russell: no shots for beating him any more; two from 8.4.27)
 export const CP_CART_NEAR = [9.0, 30.0];       // a break's cartridges: within about ten steps
 export const CP_WZ_CART_NEAR = [9.0, 21.0];    // (8.4.6) Wizard's: three to seven steps
@@ -1560,13 +1561,14 @@ const mixin = {
     }
     if (f.hidden > 0) {
       f.hidden -= dt;
+      if (f.heldFor > 0 && !talking) f.hidden = 0;     // (9.1.44) his words done: back at once, and his chant begins from there
       // (8.4.25) A hit no longer stops his spell: while he is gone, it goes on to its bolt, and you
       // still hear his chant rising. (8.4.26, Russell) He stays gone until it has struck, and comes
       // back CP_AFTER_BOLT later, so his return and his bolt never land together.
       // (8.4.28, Russell: a fast shooter must not keep him from ever chanting) His spells keep a
       // steady clock: the countdown to the next chant runs on while he is gone, and a chant that
       // falls due then begins from where he vanished.
-      if (!f.cast && !talking) {
+      if (!f.cast && !talking && f.hidden > 0) {
         f.castIn -= dt;
         if (f.castIn <= 0) {
           const rise = CP_CAST_RISE;
@@ -1581,8 +1583,11 @@ const mixin = {
         if (!f.cast) f.hidden = Math.max(f.hidden, CP_AFTER_BOLT);
         else f.hidden = Math.max(f.hidden, bolt - dt + CP_AFTER_BOLT);
       }
+      // (9.1.44, Russell: "when the wizard disappears and speaks the line, the wizard then reappears after the line is
+      // spoken") In the Wizard battle he stays gone until his words are done, six seconds longer at most.
+      if (f.hidden <= 0 && this._wzMode() && talking && (f.heldFor || 0) < WZ_HOLD_MAX) { f.heldFor = (f.heldFor || 0) + dt; f.hidden = 0.01; }
       if (f.hidden <= 0) {
-        f.hidden = 0;
+        f.hidden = 0; f.heldFor = 0;
         const rad = CP_FIGHT_RADIUS + uniform(-3, 5);
         f.angle = this._cpRingNearest(uniform(0, TAU), rad);
         f.pos = this._cpInside(at(this.playerPos, f.angle, rad));

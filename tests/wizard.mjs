@@ -136,6 +136,9 @@ const round = await page.evaluate(async () => {
       for (const [cast, count] of [[null, 0], [{ t: 2, target: [0, 0] }, 1]]) for (let i = 0; i < 60; i++) { g._cpWizardHush(); cp.speaker = null; f2.cast = cast; const r = g._cpWake('slide', 0, true); g._cpDestroy(r); if (said(/\.ride\./)) { if (count) over += 1; else rides += 1; } }
       f2.cast = null; w.rideLine = rides > 6 && rides < 36 && over === 0; void R;
       g._cpWizardHush(); cp.speaker = null; f2.hits = f2.need - 4; f2.castIn = 5; await t.frames(0.1); w.nearLine = said(/\.near\./); g._cpWizardHush(); cp.speaker = null; await t.frames(0.1); w.nearOnce = !said(/\.near\./); f2.hits = 0; f2.cast = null; }
+    // (9.1.44) Gone and speaking: back only when his words are done.
+    { const sp0 = cp.speaker; f2.hidden = 0.05; f2.cast = null; f2.castIn = 9; cp.speaker = { ln: { id: 'x' }, delay: 0, started: true, voice: null, until: 2, pos: null };
+      await t.frames(0.5); const held = f2.hidden > 0; cp.speaker.until = 0; cp.speaker = null; await t.frames(0.2); w.backAfterWords = held && !(f2.hidden > 0); cp.speaker = sp0; }
     // Gone already, and struck all the same; the last hits of the round win it.
     f2.hidden = 5; const h1 = f2.hits; g._wzWave(); w.hiddenHit = f2.hits === h1 + 5;
     f2.hits = f2.need - 2; g._wzWave(); w.wins = f2.down && !!cp.lull && cp.score === 2;
