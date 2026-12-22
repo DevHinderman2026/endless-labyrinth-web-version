@@ -267,8 +267,8 @@ const fight = await page.evaluate(async () => {
   // In the free park nothing can hurt you: a mistake is the whistle, nothing lost.
   const tl = g.timeLeft; g._pkWhistle(); out.freeWhistle = Math.abs(g.timeLeft - tl) < 0.05 && cp.lives === lives + 2;
   const at = g.pk.attractions[0]; const s0 = cp.shots; g._pkToken(at); out.freeReward = cp.shots === s0 + 2;
-  // (9.1.29) A hundred and fifty-five seconds (85 from 8.4.16); his incantation in its last fifteen, twice as loud as in a break.
-  out.freeLong = Math.abs(tl - 155) < 4;
+  // (10.0.6) A hundred and twenty-five seconds (155 from 9.1.29, 85 from 8.4.16); his incantation in its last fifteen, twice as loud as in a break.
+  out.freeLong = Math.abs(tl - 125) < 4;
   out.freeSix = g.pk.count === 6 && [...g.pk.attractions.map((a) => a.kind)].sort().join() === 'bucket,coaster,dive,duck,slide,wave';
   await t.frames(145);
   out.freeIncant = !!cp.incant && cp.incant.level === 0.64 && cp.inPark;
@@ -288,7 +288,7 @@ check(fight.fight && fight.line && fight.aura, 'level 10: the wizard himself, te
 check(fight.dodged && fight.struck, 'his bolt strikes where you stood: three steps away, safe; still there, a life');
 check(fight.down && fight.prize, 'his hits: his scream; five shots (8.4.16), two lives (9.1.27)');
 check(fight.freeSix, '(9.1.30) the free park has six attractions, every kind once, the roller coaster among them');
-check(fight.freeLong, '(9.1.29) the free park lasts 155 seconds');
+check(fight.freeLong, '(10.0.6) the free park lasts 125 seconds');
 check(fight.freeIncant, '(8.4.16) the free park\'s incantation rises to twice a break\'s level');
 check(fight.free && fight.freeWhistle && fight.freeReward, 'the free park: the regular Water Park, its air; a mistake only the whistle; an attraction, two shots');
 check(fight.back && fight.level11, 'after a minute he returns, and level 11 begins as soon as his line ends, unsaid: four rides ' + fight.l11);
