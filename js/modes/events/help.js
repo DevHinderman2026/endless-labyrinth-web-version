@@ -63,7 +63,8 @@ export function eventHelp() {
       + 'Walk onto it to collect it, and the next one appears somewhere else. Swipes '
       + 'move you a step at a time, T on a keyboard tells you the clock, a double tap tells you how many you have, '
       + 'your points and the clock, and a three-finger tap pauses. Some events also have time credits, '
-      + 'laid out like battle mode\'s: higher and faster spinning is worth more. Events '
+      + 'each marked by a spinning beacon: higher and faster spinning is worth more. In an event with up to three '
+      + 'kinds of credit, the beacons are the same three as in every other mode. Events '
       + 'can be held in rooms of any size, from a small hall to a huge cathedral, and the '
       + 'echo matches the room: a cathedral rings for a long time after every step.', sound: null },
     { title: 'Events Surviving', desc: 'In a survival event creatures are loose in the room and '

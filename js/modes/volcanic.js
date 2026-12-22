@@ -29,8 +29,8 @@
 //
 // The clock: two minutes to start, and time for every hole reached (8.2.10: no time credits; until
 // then credits of 10, 20 and 30 seconds lying in
-// the caves, each marked by coins clinking, quietly, from where it lies (8.2.1, Russell: the
-// game's credit beacons were far too loud here; 8.2.2, his pick after keys jingling). The run
+// the caves; Chaos's caves have had them again since 9.1.32, marked since 9.1.50 by the credit
+// beacons of every mode, kept quiet: see VC_CREDIT_GAIN). The run
 // ends only when the time runs out. Deeper caves have more bombs, the hole farther away,
 // and more bombs on the way to it; the credits stay the same at every depth. The score is the
 // deepest level reached, on Volcanic Caves' own high score board.
@@ -41,12 +41,12 @@
 // The sounds: the cave's own bubbling air, the lava, the bombs' clock ticking and explosion, the
 // rock, the pop and the landing (Pixabay, web-only, in the volcanic pack;
 // tools/volcanic/make_sounds.py names each one), the Driving engine, the game's proximity
-// beeps for the hole, the events' clinking coins for a credit, and the game's coins. Should a recording ever be
+// beeps for the hole, the credit beacons of every mode for a credit, and the game's coins. Should a recording ever be
 // missing, the game's nearest sound stands in for it (VC_STAND_INS).
 
 import { aliasRecording } from './events/sounds.js';
 import { AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
-import { CHAOS_CREDIT_PICKUP, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, CHAOS_CREDIT_PICKUP, CREDIT_BEACONS, creditBeacon, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
 import { wrapAngle, QUARTER, aimToward } from '../turning.js';
 import { RULES } from '../sound-rules.js';
 
@@ -74,13 +74,14 @@ export const VC_CREDIT_VALUES = [10, 20, 30];
 export const VC_CREDIT_WEIGHTS = [0.5, 0.35, 0.15];
 export const VC_CREDIT_PICKUPS = ['credit_10', 'credit_20', 'credit_30'];
 export const VC_CREDIT_NEAR = [10, 22];         // units from where you start (8.2.3: near you; until then anywhere in the cavern)
-// (8.2.0, Russell, 27 November 2026: the credit beacons were far too loud.) A credit is marked
+// (8.2.0, Russell, 27 November 2026: the credit beacons were far too loud.) Until 9.1.50 a credit was marked
 // instead by coins clinking, "Clinking Coins 8" (the events' evt_coins; 8.2.2, Russell's pick of
 // four, after he did not take to 8.2.1's keys jingling, evt_keys_jingle), from where it lies, once
-// every VC_JINGLE_EVERY seconds, quieter than a beacon. The pickup coins still tell what it was worth.
-export const VC_JINGLE = 'evt_coins';
-export const VC_JINGLE_EVERY = 1.8;
-export const VC_CREDIT_GAIN = 0.5;
+// every 1.8 seconds.
+// (9.1.50, Russell, 22 December 2026: every mode's credits have chaos mode's three beacons, so that you know what one is
+// worth before you reach it; in the caves too, "kept quiet".) The coins' clinking is gone. The gain puts a beacon's
+// loudest moment level with the clink's (the recordings measured: the beacons are about five decibels louder).
+export const VC_CREDIT_GAIN = 0.27;
 export const VC_CREDIT_RANGE = 90.0;
 export const VC_CREDIT_FLOOR = 0.08;
 export const VC_REACH = 3.0;                   // units: this close to the hole or a credit, and you have it
@@ -395,7 +396,7 @@ const mixin = {
     this.vcNames = new Map(this._vcNames());
     echoEverywhere([...this.vcNames.values(), ...Array.from({ length: VC_ENGINE_BANDS }, (_, i) => `engine_${i}`),
       ...Array.from({ length: 20 }, (_, i) => `prox_${i}`), ...VC_CREDIT_PICKUPS,
-      aliasRecording(this.audio, VC_JINGLE, `event_sfx_file_${VC_JINGLE}`)]);
+      ...CREDIT_BEACONS]);
     for (const [stem, name] of this.vcNames) if (name) this.audio.prepare(name, `volcanic:${stem}`);
     const lay = laid || layCave(depth);
     // (8.2.6: the hole may lie any way from you, so the cave is no longer turned to the way you face.)
@@ -420,11 +421,11 @@ const mixin = {
       const had = prev && prev.chaos ? prev.chaosCredit : this._chaosCreditHere() ? pickChaosCredit(rand()) : 0;
       vc.chaosCredit = had || 0;
       const pos = vc.chaosCredit ? lay.spot() : null;
-      if (pos) vc.credit = { pos, value: vc.chaosCredit, pickup: CHAOS_CREDIT_PICKUP, jingleT: 0.3 };
+      if (pos) vc.credit = { pos, value: vc.chaosCredit, beacon: CHAOS_CREDIT_BEACON[vc.chaosCredit], pickup: CHAOS_CREDIT_PICKUP, voice: null };
     } else if (lay.credit) {                // (Chaos's caves have them too: 8.2.0, Russell)
       let r = rand(); let i = 0;
       while (i < VC_CREDIT_VALUES.length - 1 && r >= VC_CREDIT_WEIGHTS[i]) { r -= VC_CREDIT_WEIGHTS[i]; i += 1; }
-      vc.credit = { pos: lay.credit, value: VC_CREDIT_VALUES[i], pickup: VC_CREDIT_PICKUPS[i], jingleT: 0.3 };
+      vc.credit = { pos: lay.credit, value: VC_CREDIT_VALUES[i], beacon: creditBeacon(VC_CREDIT_VALUES[i], VC_CREDIT_VALUES), pickup: VC_CREDIT_PICKUPS[i], voice: null };
     }
     this.playerPos = [0.0, 0.0];
     this.arenaLimit = 1e9;
@@ -543,7 +544,7 @@ const mixin = {
     if (this.vc !== vc || vc.drop || vc.boom || vc.done) return;
     this._vcTicks(dt);
     this._vcHoleBeacon(dt);
-    this._vcCredit(dt);
+    this._vcCredit();
   },
 
   // The car: the throttle, coasting, and a step of the way it faces; rock stops it.
@@ -662,6 +663,7 @@ const mixin = {
       return;
     }
     vc.boom = { t: VC_BOOM_HOLD };
+    this._vcHushCredit(vc);
   },
 
   // After an explosion: back to the start of this cave, facing as it began. The clock ran on.
@@ -700,6 +702,7 @@ const mixin = {
     vc.speed = 0.0;
     this._vcEngine();
     vc.drop = { t: VC_DROP_TIME, landed: false };
+    this._vcHushCredit(vc);
     vc.reached += 1;
     // (8.2.12) The cave below, and its echo, from this moment (not when a Chaos level ends here).
     if (!(vc.chaos && vc.reached >= vc.holes)) this._vcNextEcho();
@@ -763,19 +766,17 @@ const mixin = {
   },
 
   // ---------------------------------------------------------------- the credit
-  _vcCredit(dt = 0) {
+  _vcCredit() {
     const vc = this.vc;
     const c = vc.credit;
     if (!c) return;
-    // The coins clinking, from where it lies, now and then.
-    c.jingleT -= dt;
-    if (c.jingleT <= 0) {
-      c.jingleT = VC_JINGLE_EVERY;
-      const name = aliasRecording(this.audio, VC_JINGLE, `event_sfx_file_${VC_JINGLE}`);
-      const [l, r] = this._vcLevels(c.pos, VC_CREDIT_GAIN * listenLevel(vc.depth), VC_CREDIT_RANGE, VC_CREDIT_FLOOR);
-      if (name) this._vcShot(name, c.pos, l, r);
-    }
+    // Its beacon, from where it lies.
+    if (c.voice && !c.voice.busy) c.voice = null;
+    if (!c.voice && this.audio.has(c.beacon)) c.voice = this.audio.play(c.beacon, { loops: -1, volume: 0.0 });
+    const [l, r] = this._vcLevels(c.pos, VC_CREDIT_GAIN * listenLevel(vc.depth), VC_CREDIT_RANGE, VC_CREDIT_FLOOR);
+    if (c.voice) c.voice.setVolume(l, r, this._behind(c.pos));
     if (Math.hypot(c.pos[0] - this.playerPos[0], c.pos[1] - this.playerPos[1]) >= VC_REACH) return;
+    this._vcHushCredit(vc);
     vc.credit = null;
     vc.chaosCredit = 0;
     this.timeLeft += c.value;
@@ -784,6 +785,12 @@ const mixin = {
     this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
     this.lastBeepSecond = -1;
     if (this.audio.has(c.pickup)) this.audio.play(c.pickup, { keep: true });
+  },
+
+  // Its beacon stopped: taken, blown up, down the hole, or the cave left. (_vcCredit starts it again if it still lies there.)
+  _vcHushCredit(vc) {
+    const c = vc && vc.credit;
+    if (c && c.voice) { c.voice.stop(); c.voice = null; }
   },
 
   // ---------------------------------------------------------------- reports and stopping
@@ -808,6 +815,7 @@ const mixin = {
 
   // Everything of a cave stopped (`all`: the air, the lava and the engine too).
   _vcSilence(vc, all = true) {
+    this._vcHushCredit(vc);
     if (all) {
       for (const k of ['air', 'lava', 'lava2', 'engine']) if (vc[k]) { vc[k].stop(); vc[k] = null; }
     }
@@ -829,7 +837,7 @@ const HELP_SECTIONS = [
     { title: 'Volcanic Caves Driving and Turning', sound: null, desc: 'You drive as in Driving Mode: slide one finger up and keep it down to accelerate, and slide that finger back down, or swipe down, to brake. But here the cave turns with you, as when you walk. To turn, lift the accelerating finger first, then flick left or right for one small turn of 30 degrees, or slide left or right and keep your finger down to keep turning until you lift it. The car coasts while your finger is up, slowing a little, so turn, then accelerate again. On a keyboard, hold the up arrow to accelerate, press or hold the left and right arrows to turn, and press the down arrow to brake. The ticks for north, east, south and west help you count your turns. Since 9.0.9, once you face within 15 degrees of the hole, the car quietly turns toward it as you drive, so its beeping stays centred and you drop in: a flick lines you up close enough, and the car does the rest. Facing further off, nothing changes; and while you are turning yourself, the car leaves the turning to you. Each cave you land somewhere different, and the hole can be any way from you: near, middling or far, at random, whatever the level, so listen for it before you set off.' },
     { title: 'Volcanic Caves Bombs and the Edge', sound: null, desc: 'The bombs are the only thing to avoid. Each one ticks like a clock, tick, tock, from where it lies, and the closer you are, the faster it ticks: slowly from far off, twice a second, and quicker and quicker as you near it, fastest right before you would drive into it. You hear the nearest three. Most of them lie on the way to the hole, spread well apart, never closer together than a couple of car lengths. None ever lies near the hole: since 9.1.25, no bomb is within fifteen units of it, two and a half stretches of cave, from any side, so once you face the hole and the car turns toward it, the last stretch in is always clear. A bomb goes off only if you drive into it head on. Then the cave shakes, and a moment later you are back at the start of that cave, facing as you began it, and the clock keeps running. Brushing past one does nothing: when a bomb ticks straight ahead of you, turn a little to one side and drive round it, then turn back toward the hole. A bomb that has gone off is gone. Deeper caves have more bombs: one in the first cave, then as many as the cave\'s level, or one more, so two or three in the second, up to twenty. There are no walls inside a cave: its only wall is its edge, and the cave\'s echo grows tighter as you near it. The caves grow bigger the deeper you go, and so does their echo: a small cave rings a little, a hall-sized one more, and the great caverns from the tenth on ring like a cathedral, more and more. Drive straight into the edge and the car stops with a thud of rock. That costs no time: turn, and drive on. If you only glance along it, a softer knock tells you so, and the car slides on along it.' },
     { title: 'Volcanic Caves Clock and Score', sound: null, desc: 'You start with two minutes, and the run ends only when the time runs out. There are no time credits: the only time you get is for reaching the hole. Reaching the hole quietly puts time on the clock, and a double tap\'s clock tells you the new time: 5 seconds for leaving the first cave, one more for every two caves deeper, and 10 from the eleventh cave on. The clock waits while you drop down a hole. Each cave deeper has more bombs, and the hole is as likely to be near as far at every level. Your score is the deepest level you reach, and Volcanic Caves has its own high score board, right after Driving\'s.' },
-    { title: 'Volcanic Caves in Chaos Mode', sound: null, desc: 'Chaos Mode has Volcanic Caves levels too: you know one by the bubbling of the volcanic cave, the lava, your engine, and the clock ticking of bombs. There you must reach the hole two times at the start of a run, one more for every two minutes played, up to five, each hole dropping you into a new cave. A bomb there costs 20 health and 15 seconds instead of sending you back, and you drive on from where you are. The chaos clock keeps running, but waits while you drop, and each hole puts ten seconds on it. About one such level in six has a time credit, heard by its clinking coins, and if you drop down the hole without it, it lies in the next cave too. Double tap for the cave you are in and how many the level asks for, such as Level 1 of 2, then your health, the clock and the points.' },
+    { title: 'Volcanic Caves in Chaos Mode', sound: null, desc: 'Chaos Mode has Volcanic Caves levels too: you know one by the bubbling of the volcanic cave, the lava, your engine, and the clock ticking of bombs. There you must reach the hole two times at the start of a run, one more for every two minutes played, up to five, each hole dropping you into a new cave. A bomb there costs 20 health and 15 seconds instead of sending you back, and you drive on from where you are. The chaos clock keeps running, but waits while you drop, and each hole puts ten seconds on it. About one such level in six has a time credit, heard by its beacon, quieter here than elsewhere, and if you drop down the hole without it, it lies in the next cave too. Double tap for the cave you are in and how many the level asks for, such as Level 1 of 2, then your health, the clock and the points.' },
   ]],
 ];
 

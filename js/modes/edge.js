@@ -56,7 +56,7 @@
 
 import { aliasRecording, addMade } from './events/sounds.js';
 import { AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
-import { CHAOS_CREDIT_BEACON, CHAOS_CREDIT_PICKUP, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, CHAOS_CREDIT_PICKUP, CREDIT_BEACONS, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
 import { AB_BACKGROUND, STATE as AB_STATE } from './abyss.js';
 import { MU_BUZZER, MU_BUZZ_GAP, MU_BUZZ_LEN, MU_STEPS } from './museum.js';
 import { COMPASS_DIRS } from '../turning.js';
@@ -113,7 +113,7 @@ export const ED_START_TIME = 300.0;
 export const ED_CREDIT_CHANCE = 0.5;
 export const ED_CREDIT_VALUES = [20, 30, 40];
 export const ED_CREDIT_WEIGHTS = [0.6, 0.3, 0.1];
-export const ED_CREDIT_BEACONS = ['credit_beacon_battle_10', 'credit_beacon_battle_15', 'credit_beacon_battle_20'];
+export const ED_CREDIT_BEACONS = CREDIT_BEACONS;     // (9.1.50: the same three in every mode)
 export const ED_CREDIT_PICKUPS = ['credit_10', 'credit_20', 'credit_30'];
 export const ED_CREDIT_GAIN = 0.8;
 export const ED_CREDIT_RANGE = 60.0;
@@ -648,7 +648,7 @@ const HELP_DEMOS = [
     { title: 'Loose Stone', sound: ED_KICK, desc: 'A stone kicked off the edge, tumbling away: the edge is straight ahead. Every step to the edge kicks one.' },
     { title: 'The Buzzer', sound: MU_BUZZER, desc: 'The buzzer at the far side: walk to it.' },
     { title: 'Falling', sound: ED_SCREAM, desc: 'A fall into the abyss.' },
-    { title: 'Time Credit', sound: ED_CREDIT_BEACONS[0], desc: 'A time credit lying on the path: 20 seconds. The 30 and 40 second credits spin higher and faster.' },
+    { title: 'Time Credits', sound: 'credit_beacon_scale_demo', desc: 'The time credits that can lie on the path, in order: 20 seconds, then 30, then 40. Higher and faster is worth more. These three beacons are the same in every mode that has time credits.' },
     { title: 'Landing', sound: ED_LAND, desc: 'In Chaos Mode, the end of a fall: you land on the broken glass floor of the abyss below.' },
   ]],
 ];

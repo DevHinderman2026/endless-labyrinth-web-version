@@ -19,7 +19,7 @@
 // to the Chaos port.
 
 import { ROAD_AMMO_APART } from '../ammo-spacing.js';
-import { CHAOS_CREDIT_BEACON } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, creditBeacon } from './chaos-credits.js';     // (9.1.32)
 
 // ------------------------------------------------------------------ constants
 // Three lanes: left, middle, right. Odd, so there is a middle one to sit in.
@@ -81,6 +81,7 @@ const DRIVE_AMMO_LOW = 3;
 const DRIVE_AMMO_MAX = 0.85;
 // Credits run on their own schedule in metres of road, the gap widening with the
 // ramp: gap = SPACING + PER_RAMP x ramp, give or take JITTER.
+const DRIVE_CREDIT_VALUES = [10, 20, 30];
 const DRIVE_CREDIT_SPACING = 1200.0;
 const DRIVE_CREDIT_PER_RAMP = 15.0;
 const DRIVE_CREDIT_JITTER = 0.25;
@@ -419,7 +420,7 @@ const mixin = {
       return;
     }
     // 10s common, 20s and 30s a little rarer but not by much.
-    let value = weighted([10, 20, 30], [38, 33, 29]);
+    let value = weighted(DRIVE_CREDIT_VALUES, [38, 33, 29]);
     if (this.chaosMode) value = this.chaosRoadCredit;   // the road's own credit, the same until it is taken
     const dist = this.driveDist + uniform(DRIVE_HORIZON * 0.88, DRIVE_HORIZON);
     const thing = new RoadThing('credit', lane, dist, { value });
@@ -575,7 +576,7 @@ const mixin = {
 
       if (t.kind === 'credit') {
         if (t.channel === null && gap < DRIVE_HORIZON) {
-          const beacon = t.chaos ? (CHAOS_CREDIT_BEACON[t.value] || `credit_beacon_${t.value}`) : `credit_beacon_drive_${t.value}`;
+          const beacon = t.chaos ? (CHAOS_CREDIT_BEACON[t.value] || `credit_beacon_${t.value}`) : creditBeacon(t.value, DRIVE_CREDIT_VALUES);     // (9.1.50)
           t.channel = this.audio.play(beacon, { loops: -1 });
         }
         // Credits ride above everything else on the road.
@@ -745,7 +746,7 @@ const HELP_SECTIONS = [
     { title: 'Driving The Ramp', sound: null, desc: 'The road gets harder the longer you are on it, measured purely in minutes survived. Nothing you do slows it and nothing caps it. For the first two minutes it climbs steadily, which is the stretch where you learn which sound is which. After two minutes it starts climbing in a curve with no ceiling at all, so minute three is harder than minute two by more than minute two was harder than the start, and every minute after that is a bigger jump than the one before. What that buys the road is speed and aggression. Traffic running your way gets quicker and changes lanes faster. Cars coming at you get quicker with no limit, so a head on that gives you about five seconds of warning at the start gives you about three and a half at two minutes, two and a half at three minutes, and from about three and a half minutes on you are down to the two second minimum. The road packs in too, and the mix shifts from about a third coming at you to about half. Cars you destroy add to the ramp on top of the clock, so hunting hard makes the road hunt you back. It never levels off. Three things it can never take from you, however deep you get: you always get two full seconds of warning on a car coming at you, because the faster one is closing the further out you hear it; there is always at least one lane with nothing coming at you, so two cars can come at you side by side but never three, and the road can be crowded but never walled off; and a car hunting your lane can never cross one in less than about half a second, so swerving always buys real time. Everything else keeps climbing forever.' },
     { title: 'Driving Crashing', sound: null, desc: 'Hitting another car brakes you to a dead stop where you are and takes thirty seconds off the clock, a quarter of everything you were given at the start. You stay on the same stretch of road, in the same lane, and your distance is untouched - it is the total road you have driven and nothing takes it back. What it really costs you is speed: you have to build up again from nothing while the traffic keeps coming, and the road you would have covered in those seconds is gone along with the thirty from the clock. So a crash is a setback and not a death, but they add up: two of them is half your starting clock, and four of them is all of it. Traffic holds off for three seconds while you get moving, and the cars immediately around you are cleared, so one bad moment can never turn straight into another. You cannot change lanes until you are moving again, so ease onto the throttle, then use what is left of those three seconds to move into a clear lane.' },
     { title: 'Driving Ammo and Shooting', sound: null, desc: 'A two-finger tap fires one shot straight down your lane and it hits the nearest car running your way in that lane, as long as it is near enough to hear, within two hundred metres. One hit destroys one car. Cars coming the other way are not targets: a shot passes straight through, and if one sits between you and a car you could have hit, your shot takes the one behind it. If there was nothing shootable you hear the shot and nothing else, and that silence is your answer. Cartridges lie on the road like everything else and you collect them by being in their lane as you reach them. A cartridge is never in the same lane as a car coming at you, so you will never have to dodge one to reach it. Each gives three to six shots and how often they turn up depends on the road. At the start it is roughly four a minute. The more cars there are running your way, the more cartridges appear, so supply climbs with the difficulty, and if you are down to three shots or fewer they turn up more often still. So you can shoot freely, but not wastefully. You start with eight.' },
-    { title: 'Driving Time Credits', sound: null, desc: 'Credits are worth ten, twenty or thirty seconds and nothing on this road is ever worth more. Each value has its own beacon, and higher and faster spinning is worth more. The ten is the most common but only just, because at speed you drive past plenty of them and it would be miserable if the ones you caught were nearly always the small ones. They are placed at the very edge of hearing and play louder than anything else on the road, so you get about three and a half seconds of warning at full speed, and more the slower you go. A credit is never in the same lane as a car coming at you, so a credit always sits in a lane of its own and is never hidden behind one. You have to be in a credit\'s lane when you arrive, so the moment you hear one, work out which side it is on and move. There is no coming back for one you have passed, and slowing down does not help you find more. They also thin out the longer you drive. Early on one turns up roughly every twenty seconds at full speed, and the gap keeps widening as the road hardens, so the deeper you get the more each one you catch matters, and the more each crash costs you.' },
+    { title: 'Driving Time Credits', sound: null, desc: 'Credits are worth ten, twenty or thirty seconds and nothing on this road is ever worth more. Each value has its own beacon, the same three as in every other mode, and higher and faster spinning is worth more. The ten is the most common but only just, because at speed you drive past plenty of them and it would be miserable if the ones you caught were nearly always the small ones. They are placed at the very edge of hearing and play louder than anything else on the road, so you get about three and a half seconds of warning at full speed, and more the slower you go. A credit is never in the same lane as a car coming at you, so a credit always sits in a lane of its own and is never hidden behind one. You have to be in a credit\'s lane when you arrive, so the moment you hear one, work out which side it is on and move. There is no coming back for one you have passed, and slowing down does not help you find more. They also thin out the longer you drive. Early on one turns up roughly every twenty seconds at full speed, and the gap keeps widening as the road hardens, so the deeper you get the more each one you catch matters, and the more each crash costs you.' },
   ]],
 ];
 const HELP_DEMOS = [
@@ -759,9 +760,9 @@ const HELP_DEMOS = [
     { title: 'Lane Change', sound: 'lane_change', desc: 'A lane change at speed, here to the right. Your engine swings toward the lane you moved into and settles back, and above about seventy percent of top speed the tyres screech from that side as well.' },
     { title: 'Brake', sound: 'brake', desc: 'A swipe down, taking speed off hard.' },
     { title: 'Crash', sound: 'crash', desc: 'You hit a car: metal crunching, then the brakes locking. Thirty seconds gone and you are stopped dead, but the distance you have driven stays.' },
-    { title: 'Road Credit, Ten Seconds', sound: 'credit_beacon_drive_10', desc: 'The beacon of the smallest and most common road credit.' },
-    { title: 'Road Credit, Twenty Seconds', sound: 'credit_beacon_drive_20', desc: 'Higher and faster spinning. Worth twenty.' },
-    { title: 'Road Credit, Thirty Seconds', sound: 'credit_beacon_drive_30', desc: 'The highest and fastest. Worth thirty, and the most it ever gets.' },
+    { title: 'Road Credit, Ten Seconds', sound: 'credit_beacon_40', desc: 'The beacon of the smallest and most common road credit. These three beacons are the same in every mode that has time credits.' },
+    { title: 'Road Credit, Twenty Seconds', sound: 'credit_beacon_50', desc: 'Higher and faster spinning. Worth twenty.' },
+    { title: 'Road Credit, Thirty Seconds', sound: 'credit_beacon_60', desc: 'The highest and fastest. Worth thirty, and the most it ever gets.' },
   ]],
 ];
 

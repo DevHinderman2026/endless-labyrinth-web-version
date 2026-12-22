@@ -56,4 +56,6 @@ For a new version: put its number in `version.json`, run `node tools/stamp-versi
 
 All rights reserved. See [LICENSE.md](LICENSE.md). The recorded sounds come from Pixabay and are credited on the [Credits page](credits.html).
 
+Time credits (web 9.1.50): every mode marks its credits with the same three beacons, `CREDIT_BEACONS` in `js/modes/chaos-credits.js`, the lowest for the smallest credit of the mode and the highest for the largest (`creditBeacon(value, values)`). A new mode with time credits must use them too. An event with more than three values keeps `credit_beacon_event_1` to `_6`. `tests/web9150.mjs` checks every mode.
+
 Version numbers (web 9.1.46): `js/version-words.js`, run by `js/site.js` and the play page, gives screen readers every three-part version number with a space after each dot (9. 1. 45), so it is not announced as a date; the page still shows 9.1.45. In the game, `js/speech.js` has the phone's voice say it as 9 point 1 point 45. Tests that compare a page's words should leave out the `.sr-hint` spans.

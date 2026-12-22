@@ -11,7 +11,7 @@ import { RATES } from './speech.js';
 import { keyboardDevice, windowsOnly } from './device.js';
 import { HIT_REACTIONS, HIT_REACT_LEVEL, HIT_REACT_AFTER } from './modes/ultimate.js';
 import { crowdedPark } from './modes/cursedpark.js';     // (8.4.48)
-import { CHAOS_CREDIT_BEACON, pickChaosCredit } from './modes/chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, creditBeacon, pickChaosCredit } from './modes/chaos-credits.js';     // (9.1.32)
 import { BATTLE_CROWD, BATTLE_BEACON_BOOST, AMBIENCE_LEVEL, BACKGROUND_SEND, ROARS, ROAR_AFTER,
   CROWD_QUIETER, ARENA_ROAR_LEVEL, ARENA_CROWD_LEVEL, crowdSend } from './modes/ultimate.js';
 import { aliasRecording } from './modes/events/sounds.js';
@@ -490,10 +490,10 @@ class TimeCredit {
   constructor(x, y, battle = false, chaos = false) {
     if (battle) {
       this.value = weighted(BATTLE_CREDIT_VALUES, BATTLE_CREDIT_WEIGHTS);
-      // (The three sounds and beacons are the desktop's, lowest to highest; only what they are worth changed in 5.0.0.)
+      // (The three coin sounds are the desktop's, lowest to highest. 9.1.50: the beacons are chaos mode's, in every mode.)
       const tier = BATTLE_CREDIT_VALUES.indexOf(this.value);
       this.soundName = ['credit_10', 'credit_20', 'credit_30'][tier];
-      this.beaconName = 'credit_beacon_battle_' + [10, 15, 20][tier];
+      this.beaconName = creditBeacon(this.value, BATTLE_CREDIT_VALUES);
     } else if (chaos) {
       // Chaos mode: 20, 30 or 40 seconds (8.1.5), a beacon per value, one pickup for all.
       this.value = pickChaosCredit(rand());
@@ -502,7 +502,7 @@ class TimeCredit {
     } else {
       this.value = weighted(STANDARD_CREDIT_VALUES, STANDARD_CREDIT_WEIGHTS);
       this.soundName = ['credit_10', 'credit_20', 'credit_30'][STANDARD_CREDIT_VALUES.indexOf(this.value)];
-      this.beaconName = 'credit_beacon';
+      this.beaconName = creditBeacon(this.value, STANDARD_CREDIT_VALUES);     // (9.1.50: one beacon for all three until then)
     }
     this.x = x; this.y = y;
     this.channel = null;

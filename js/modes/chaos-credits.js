@@ -8,11 +8,29 @@
 // (This file imports nothing from the modes, so that game.js and every mode may import it.)
 // (9.1.34, Russell, the same day: the chaos clock climbed past eight minutes. "Let's cut the credits down to 10 seconds,
 // 15 seconds, and then 20 seconds, and then make them more rarer": one level in six, he chose, and the 20 is the rare one.)
+import { RULES } from '../sound-rules.js';
+
 export const CHAOS_CREDIT_VALUES = [10, 15, 20];
 export const CHAOS_CREDIT_WEIGHTS = [40, 40, 20];
 export const CHAOS_CREDIT_CHANCE = 1 / 6;
 // The three spinning beacons, lowest and slowest for the smallest (their names are from their first worth).
-export const CHAOS_CREDIT_BEACON = { 10: 'credit_beacon_40', 15: 'credit_beacon_50', 20: 'credit_beacon_60' };
+// (9.1.50, Russell, 22 December 2026: "have those same sound signatures applied, the same beacons applied to every
+// mode that has credits, so that a player can tell the time that they're getting before they find one".) Every mode's
+// credits have these three since then: the smallest the mode gives, the middle one and the largest. What each mode's
+// credits are worth did not change. Until then Standard Mode had one beacon for all three, and Battle, The Edge,
+// Driving and the events had lower ones of their own.
+export const CREDIT_BEACONS = ['credit_beacon_40', 'credit_beacon_50', 'credit_beacon_60'];
+// The beacon of a credit, from its worth and everything a credit of its mode can be worth (three different values at
+// most). With two, the lowest and the highest; with one, the lowest.
+export function creditBeacon(value, values) {
+  const ranks = [...new Set(values)].sort((a, b) => a - b);
+  const i = Math.max(0, ranks.indexOf(value));
+  return CREDIT_BEACONS[i > 0 && i === ranks.length - 1 ? CREDIT_BEACONS.length - 1 : Math.min(i, CREDIT_BEACONS.length - 1)];
+}
+// They ring in the events' two great rooms too, as the beacons they took over from did (js/sound-rules.js is made
+// by the pack builder and never edited by hand).
+for (const name of CREDIT_BEACONS) RULES.ROOMS[name] = [...new Set([...(RULES.ROOMS[name] || []), 'cathedral', 'hall'])];
+export const CHAOS_CREDIT_BEACON = Object.fromEntries(CHAOS_CREDIT_VALUES.map((v) => [v, creditBeacon(v, CHAOS_CREDIT_VALUES)]));
 export const CHAOS_CREDIT_PICKUP = 'credit_chaos';
 
 export function pickChaosCredit(roll = Math.random()) {

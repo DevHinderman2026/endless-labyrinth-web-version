@@ -16,6 +16,7 @@ import { uniform, randint, randrange, choice, sample, choices, random, shuffle }
 import { gestureWords } from './wording.js';
 import { clockLine } from './clock.js';
 import { X_OWN } from './more.js';
+import { CREDIT_BEACONS, creditBeacon } from '../chaos-credits.js';     // (9.1.50)
 import { wrapAngle, forwardOf } from '../../turning.js';
 import { missionTurns } from '../../daily.js';
 export { gestureWords };
@@ -1536,7 +1537,8 @@ export const EngineMixin = {
     const [x, y] = this._eventSpot(tc.min_distance, 0);
     const th = new Thing(x, y);
     th.value = value;
-    th.beacon = `credit_beacon_event_${tier}`; th.pickup = `credit_coins_${tier}`;
+    // (9.1.50) The three beacons of every mode, unless the event has more values than three: then the events' own six.
+    th.beacon = ranks.length <= CREDIT_BEACONS.length ? creditBeacon(value, ranks) : `credit_beacon_event_${tier}`; th.pickup = `credit_coins_${tier}`;
     th.channel = this.audio.play(th.beacon, { loops: -1, volume: 0.0 });
     this.evCredits.push(th);
   },
