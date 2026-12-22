@@ -179,7 +179,7 @@ check(r.line === '||', 'the game adds no line of its own after an event\'s descr
     const file = await (await fetch('./daily-rules.json', { cache: 'no-store' })).json();
     return [d.DAILY_RULES, file.rules, Object.keys(file).join()];
   });
-  check(Number.isInteger(rules[0]) && rules[0] === 10 && rules[0] === rules[1] && rules[2] === 'rules', `the Daily Challenge's rules number, which the Windows game reads, is the same in daily-rules.json and in the code: 9 since 9.1.48 (${rules})`);
+  check(Number.isInteger(rules[0]) && rules[0] === 11 && rules[0] === rules[1] && rules[2] === 'rules', `the Daily Challenge's rules number, which the Windows game reads, is the same in daily-rules.json and in the code: 11 since 10.0.4 (${rules})`);
   const dly = await page.evaluate(async () => {
     const d = await import('./js/daily.js'); const e = await import('./js/modes/events/engine.js');
     const c = d.challengeFor('2026-12-15'); const t = d.challengeFor('2026-12-14');
@@ -325,7 +325,7 @@ check(r.words[0] === 'Smash nine glass cases before the clock runs out. There is
 check(r.plain && /one clock for the whole challenge/.test(r.plain[0]) && r.plain[1] == null && r.plain[2], 'on another Abyss day the task says the whole clock, fifteen seconds for each case');
 check(r.started && r.clock === 135 && r.one && r.kept, `the try starts on the one clock (${r.clock} seconds: no Short Clock any more), and a smash does not set it back`);
 check(r.noTwists && r.exports.length === 0 && r.quiet === 'undefined', '(9.1.11) no day of the next 400 has a twist, the twists are gone from the rules, and nothing silences the report in a Daily Challenge');
-check(r.today.join() === 'snake,210,126,95,true,true,10', `(9.1.11) today's challenge (15 December, Snake) is its task alone, with its own clock and medal times, a developer's note, a reset of the day, and rules number 10 since 10.0.3 (${r.today.join()})`);
+check(r.today.join() === 'snake,210,126,95,true,true,11', `(9.1.11) today's challenge (15 December, Snake) is its task alone, with its own clock and medal times, a developer's note, a reset of the day, and rules number 11 since 10.0.4 (${r.today.join()})`);
 check(r.own.join() === '15,false' && r.ownBack, 'The Abyss itself, outside the Daily Challenge, keeps fifteen seconds to each case, set back by every smash');
 
 check(errors.length === 0, `no page errors: ${errors.slice(0, 3).join(' | ')}`);

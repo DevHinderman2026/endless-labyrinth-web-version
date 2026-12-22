@@ -669,7 +669,7 @@ export const MissionsMixin = {
     const od = this.ev.order; const it = this.ev.item;
     for (const th of [...this.evItems]) {
       th.age += dt;
-      const on = this._mReached(th, it.volume);
+      const on = this._mReached(th, it.volume, REACH, true);
       // A wrong note costs once for each time it is stepped onto.
       const fresh = on && th.goal !== 'on';
       th.goal = on ? 'on' : null;
@@ -761,15 +761,16 @@ export const MissionsMixin = {
   },
 
   // Keep a thing's place in the room, and say whether the player has walked into it.
-  _mReached(th, gain = 1.0, reach = REACH) {
+  // (10.0.4: `choose`, where the wrong one costs you: engine.js evSteppedOnto)
+  _mReached(th, gain = 1.0, reach = REACH, choose = false) {
     this._mLevel(th, gain);
-    return this.evSteppedOnto([th.x, th.y], reach);
+    return this.evSteppedOnto([th.x, th.y], reach, false, choose);
   },
 
   // True the moment the player steps onto a pad (not while they stay on it).
   _mStepped(th, gain = 1.0) {
     if (th.channel) this._mLevel(th, gain);
-    const on = this.evSteppedOnto([th.x, th.y], REACH);
+    const on = this.evSteppedOnto([th.x, th.y], REACH, false, true);
     const was = th.age > 0;
     th.age = on ? 1.0 : 0.0;
     return on && !was;
@@ -821,7 +822,7 @@ export const MissionsMixin = {
     }
     if (this.evElapsed < this.mTurnAt) {
       // The tune is playing: where the player stands is still followed.
-      for (const th of this.mPads) th.age = this.evSteppedOnto([th.x, th.y], REACH) ? 1.0 : 0.0;
+      for (const th of this.mPads) th.age = this.evSteppedOnto([th.x, th.y], REACH, false, true) ? 1.0 : 0.0;
       return false;
     }
     for (let idx = 0; idx < this.mPads.length; idx++) {
@@ -1695,7 +1696,7 @@ export const MissionsMixin = {
     for (const th of this.evItems) if (th.channel) th.channel.setVolume(0.0, 0.0);   // hands full: the rest wait in silence
     for (const b of this.mBins) {
       // Each arrival at a bin counts once.
-      const on = this._mReached(b, 0.8, REACH * 1.5);
+      const on = this._mReached(b, 0.8, REACH * 1.5, true);
       const fresh = on && b.goal !== 'on';
       b.goal = on ? 'on' : null;
       if (fresh) {

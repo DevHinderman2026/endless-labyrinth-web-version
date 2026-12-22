@@ -77,7 +77,7 @@ export const EVENT_SQUARE_HALF = 1.5;
 // false bell, the exit of the dead), and so does anything you merely pass, a step back or a sidestep.
 export const EVENT_NEAR = 2.5;
 export const EVENT_NEAR_CONE = Math.PI / 4;
-// (10.0.3) A thing as big as a shelter is reached by a forward step that passes this near it: see evWalkedUpTo.
+// (10.0.3) A forward step taken at a thing reaches it if it passes this near it: see evWalkedUpTo.
 export const EVENT_PASS_NEAR = 3.5;
 const EVENT_CREDIT_GAIN = 0.7;        // credits a little quieter than the items, like battle mode
 const EVENT_ITEM_SPACING = 8.0;       // items and credits never appear closer than this to each other
@@ -592,7 +592,9 @@ export const EngineMixin = {
   // (9.1.0: in an event that turns, any step does: forward, back or to the side.)
   // (9.1.7: or, where it turns, the forward step just taken was taken at it and ended within
   // EVENT_NEAR of it; see EVENT_NEAR. `exact`: a danger, reached only in its own square.)
-  evSteppedOnto(pos, reach = EVENT_REACH, exact = false) {
+  // (10.0.4, Russell: "Fix the event system to[o]") Or that step passed close by it on its way (evWalkedUpTo). Not with
+  // `choose`: where the wrong one of several things costs you, a thing is reached only as it was before.
+  evSteppedOnto(pos, reach = EVENT_REACH, exact = false, choose = false) {
     const step = this.evLastStep || [0, -1];
     const turns = this._evTurns();
     if (step[0] !== 0 && !turns) return false;
@@ -601,6 +603,7 @@ export const EngineMixin = {
     if (Math.abs(dx) <= half && Math.abs(dy) <= half) return true;
     const aim = this.evAim;
     if (exact || !turns || !aim) return false;
+    if (!choose && this.evWalkedUpTo(pos, reach)) return true;
     // The step must be the one that brought you here (not a slide, a teleport or a new room since).
     if (aim.at[0] !== this.playerPos[0] || aim.at[1] !== this.playerPos[1]) return false;
     if (Math.hypot(dx, dy) > EVENT_NEAR * reach / EVENT_REACH) return false;
@@ -616,15 +619,22 @@ export const EngineMixin = {
   // side, a forward step could go past it: it was not taken, and then lay behind you (about one shelter in ten for a
   // player who faces it roughly). Whether the forward step just taken, with the thing within EVENT_NEAR_CONE of the way
   // you faced, came within EVENT_PASS_NEAR of it anywhere on its way.
-  evWalkedUpTo(pos) {
+  // (10.0.4: for everything collected or walked into in an event, Storm Chase's shelter alone until then.) Asked only in
+  // the first frame after the step (aim.past), so that nothing laid down near you later is taken without a step; and
+  // never round the corner of two walls that touch.
+  evWalkedUpTo(pos, reach = EVENT_REACH) {
     const aim = this.evAim;
-    if (!aim || !this._evTurns() || aim.at[0] !== this.playerPos[0] || aim.at[1] !== this.playerPos[1]) return false;
+    if (!aim || aim.past || !this._evTurns() || aim.at[0] !== this.playerPos[0] || aim.at[1] !== this.playerPos[1]) return false;
     const fx = pos[0] - aim.from[0]; const fy = pos[1] - aim.from[1];
     if (Math.hypot(fx, fy) < 1e-6) return true;
     if (Math.abs(wrapAngle(Math.atan2(fx, -fy) - aim.face + Math.PI) - Math.PI) > EVENT_NEAR_CONE) return false;
     const vx = aim.at[0] - aim.from[0]; const vy = aim.at[1] - aim.from[1];
     const k = Math.max(0, Math.min(1, (fx * vx + fy * vy) / (vx * vx + vy * vy || 1)));
-    return Math.hypot(fx - k * vx, fy - k * vy) <= EVENT_PASS_NEAR;
+    // Or it was no farther off than the longest step (a slanting one), and that step left it behind you.
+    const left = Math.hypot(fx, fy) <= EVENT_STEP * Math.SQRT2 * reach / EVENT_REACH && (pos[0] - aim.at[0]) * Math.sin(aim.face) - (pos[1] - aim.at[1]) * Math.cos(aim.face) < 0;
+    if (!left && Math.hypot(fx - k * vx, fy - k * vy) > EVENT_PASS_NEAR * reach / EVENT_REACH) return false;
+    const cx = Math.round(pos[0] / EVENT_STEP) - Math.round(aim.at[0] / EVENT_STEP); const cy = Math.round(pos[1] / EVENT_STEP) - Math.round(aim.at[1] / EVENT_STEP);
+    return !(Math.abs(cx) === 1 && Math.abs(cy) === 1 && this._evCornerShut(cx, cy));
   },
 
   startEvent(ev, _carry = null) {
@@ -1608,6 +1618,7 @@ export const EngineMixin = {
       this._evHush();
       return;
     }
+    if (this.evAim) { if (this.evAim.seen) this.evAim.past = true; this.evAim.seen = true; }     // (10.0.4: evWalkedUpTo)
     this.evElapsed += dt;
     if (dt > 0) this.evUpdatedAt = performance.now() / 1000;
     this._eventUpdateZones(dt);

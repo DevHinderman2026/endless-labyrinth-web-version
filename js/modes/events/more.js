@@ -987,7 +987,7 @@ export const MoreMixin = {
       this.x.nextAt = this.evElapsed + 0.9;
     }
     for (const th of things) {
-      if (!this.evSteppedOnto([th.x, th.y])) continue;
+      if (!this.evSteppedOnto([th.x, th.y], undefined, false, true)) continue;
       if (th.role === 'odd') {
         if (this._xRoundDone(c.points_per_round, 'event_checkpoint')) return true;
       } else {
