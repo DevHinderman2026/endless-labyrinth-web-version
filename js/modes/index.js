@@ -22,6 +22,7 @@ import toymemory from './toymemory.js';
 import volcanic from './volcanic.js';
 import cursedpark from './cursedpark.js';
 import wizard from './wizard.js';
+import monastery from './monastery.js';
 
 // Web 6.0.1 (Russell, 19 Nov): every mode comes before Events on the main menu:
 // Standard, Battle, Driving, Tower, Island, Find the Voice, Ultimate Mode, Chaos
@@ -42,4 +43,5 @@ import wizard from './wizard.js';
 // is grouped now: game.js _menuGroups; and so is the help: game.js HELP_ORDER).
 // Web 8.4.0 (Russell, 6 December 2026): Wizard, Battle's sub mode, right after Toy Memory (Battle's
 // own menu offers both; no main menu entry of its own).
-export const MODES = [toymemory, wizard, driving, volcanic, tower, island, findvoice, abyss, edge, park, cursedpark, museum, story, ultimate, chaos, events];
+// Web 10.0.0 (Russell, 22 December 2026): The Monastery, a Classic Mode, after the Water Park.
+export const MODES = [toymemory, wizard, driving, volcanic, tower, island, findvoice, abyss, edge, park, monastery, cursedpark, museum, story, ultimate, chaos, events];

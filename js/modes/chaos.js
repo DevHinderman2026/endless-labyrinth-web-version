@@ -33,6 +33,7 @@ import { CHAOS_HEALTH_MAX } from './ultimate.js';
 import { CHAOS_CREDIT_BEACON, CHAOS_CREDIT_CHANCE, CHEST_COINS, chaosCreditCoins, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
 import { CP_CHAOS_RIDES, CP_LIMIT } from './cursedpark.js';
 import { TM_ARENA } from './toymemory.js';
+import { MK_CHAOS_HALF, MK_WINGS } from './monastery.js';
 
 // ------------------------------------------------------------------ constants
 // Driving: the quota of cars to shoot is BASE plus one per driving level so far, and
@@ -107,7 +108,9 @@ export const CHAOS_FV_QUOTA_MAX = 5;
 // (Web 7.2.0: The Museum joins, as often as The Abyss, Russell, 23 November 2026.)
 // (Web 8.0.0: The Edge joins, as often as The Abyss, Russell, 25 November 2026.)
 export const CHAOS_STAGE_WEIGHTS = { standard: 1, battle: 1, tower: 1, drive: 1, island: 1, findvoice: 1, abyss: 1, edge: 1, park: 1, museum: 1, ultimate: 0.5,
-  toymemory: 1, volcanic: 1, cursed: 1, wizard: 1 };
+  toymemory: 1, volcanic: 1, cursed: 1, wizard: 1, monastery: 1 };
+// (Web 10.0.0: The Monastery joins, as often as Find the Voice, Russell, 22 December 2026: three monks to free, one more a step, up to five.)
+export const CHAOS_MK_QUOTA = [3, 1, 5];
 // (Web 8.4.0: Wizard joins, one quick round against him, as often as The Cursed Park, Russell, 6 December 2026.)
 // (Web 8.3.0: The Cursed Park joins, as often as The Edge, Russell, 5 December 2026: no wizard there.)
 // (Web 8.2.0: Toy Memory and Volcanic Caves join, each as often as The Edge, Russell, 27 November 2026.)
@@ -147,6 +150,7 @@ const PARK = 'park';
 const MUSEUM = 'museum';
 const CURSED = 'cursed';            // (8.3.0: cursedpark.js)
 const WIZARD = 'wizard';            // (8.4.0: wizard.js, played by cursedpark.js)
+const MONASTERY = 'monastery';      // (10.0.0: monastery.js)
 const WORLD = 'ultimate';
 const STATE_CHAOS_GAP = 'chaos_gap';
 
@@ -312,7 +316,7 @@ const mixin = {
     // (6.3.7: a Find the Voice or Abyss stage's background now plays on when its exit
     // opens, so here it fades out under the next level's, as every other level's air
     // does, instead of being stopped dead by the stage's own stopAll.)
-    for (const m of [this.fv, this.ab, this.ed, this.pk, this.mu, this.tm]) {   // (8.2.0: a Volcanic cave's air and lava are stopped by its own stopAll, below)
+    for (const m of [this.fv, this.ab, this.ed, this.pk, this.mu, this.tm, this.mk]) {   // (8.2.0: a Volcanic cave's air and lava are stopped by its own stopAll, below)
       const v = m && m.amb ? m.amb.voice : null;
       if (!v) continue;
       m.amb = null;
@@ -339,6 +343,7 @@ const mixin = {
     if (this.mu) { this._muStopAll(); this.mu = null; }
     if (this.vc) { this._vcStopAll(); this.vc = null; }      // (8.2.0: Volcanic Caves)
     if (this.tm) { this._tmStopAll(); this.tm = null; }      // (8.2.0: Toy Memory)
+    if (this.mk) { this._mkStopAll(); this.mk = null; }      // (10.0.0: The Monastery)
     if (this.cp) { this._cpStopAll(); this.cp = null; }      // (8.3.0: The Cursed Park)
     if (this.ut && this.ut.chaos) this._utChaosLeave();
     this.battleExitActive = false;
@@ -422,6 +427,11 @@ const mixin = {
     if (st === ABYSS || st === EDGE) return aliasRecording(this.audio, AB_BACKGROUND, `event_amb_file_${AB_BACKGROUND}`);
     if (st === PARK) return this.audio.has(PK_BACKGROUND) ? PK_BACKGROUND : null;
     if (st === VOLCANIC) return this.audio.has(VC_AIR) ? VC_AIR : null;      // (8.2.0: the volcanic cave's bubbling)
+    if (st === MONASTERY) {      // (10.0.0: a wing chosen now, so its air rises through the doors)
+      this.chaosMkWing = randint(0, MK_WINGS.length - 1);
+      const air = MK_WINGS[this.chaosMkWing].air;
+      return aliasRecording(this.audio, air, `event_amb_file_${air}`);
+    }
     if (st === TOYMEMORY) return this._tmAmbName();      // (8.2.0: its fountain)
     if (st === MUSEUM) {
       // The museum's character is chosen now, so their world rises through the doors.
@@ -477,6 +487,7 @@ const mixin = {
     if (this.state === EDGE) { this._chaosSetupEdge(); return; }
     if (this.state === VOLCANIC) { this._chaosSetupVolcanic(); return; }      // (8.2.0: volcanic.js)
     if (this.state === TOYMEMORY) { this._chaosSetupToyMemory(); return; }   // (8.2.0: toymemory.js)
+    if (this.state === MONASTERY) { this._chaosSetupMonastery(); return; }   // (10.0.0: monastery.js)
     if (this.state === PARK) { this._chaosSetupPark(); return; }
     if (this.state === MUSEUM) { this._chaosSetupMuseum(); return; }
     if (this.state === CURSED) { this._chaosSetupCursed(); return; }
@@ -640,6 +651,17 @@ const mixin = {
     this.chaosFvPreviewStem = null;
     this._fvBegin({ chaos: true, level: this.chaosFvCount, quota: this.chaosFvQuota, lives: this.chaosFvLives,
       background: stem, adopt: adopt && adopt[1] ? adopt[1] : null });
+  },
+
+  // A Monastery level (monastery.js, web 10.0.0): monks to free in one wing, any of the six, then the exit.
+  _chaosSetupMonastery() {
+    const n = this._chaosStep();
+    const adopt = this.chaosAdopt;
+    this.chaosAdopt = null;
+    const wing = this.chaosMkWing ?? randint(0, MK_WINGS.length - 1);
+    this.chaosMkWing = null;
+    this._mkBegin({ chaos: true, quota: Math.min(CHAOS_MK_QUOTA[2], CHAOS_MK_QUOTA[0] + CHAOS_MK_QUOTA[1] * (n - 1)), far: 2 * n - 1, wing,
+      adopt: adopt && adopt[1] ? adopt[1] : null });
   },
 
   // An Abyss stage (abyss.js): its quota of cases, its lives (the run's own three).
@@ -823,6 +845,7 @@ const mixin = {
     // 8.0.0 to 8.0.3 it waited for the whole level.)
     if (st === PARK) return !!(this.pk && this.pk.exit);
     if (st === MUSEUM) return !!(this.mu && this.mu.door);
+    if (st === MONASTERY) return !!(this.mk && this.mk.exit);
     if (st === CURSED || st === WIZARD) return !!(this.cp && this.cp.exit);
     return false;
   },
@@ -887,6 +910,7 @@ const mixin = {
         ok: (p) => mu.pools.every((q) => Math.hypot(p[0] - q.pos[0], p[1] - q.pos[1]) > q.r + 4.0) && (!mu.can || mu.can(p)) };
     }
     if ((st === CURSED || st === WIZARD) && this.cp) return { lim: CP_LIMIT - 4.0, away: [] };
+    if (st === MONASTERY && this.mk) return { lim: MK_CHAOS_HALF - 3.0, away: this.mk.key ? [this.mk.key.pos] : [] };
     if (st === TOYMEMORY && this.tm) return { lim: TM_ARENA - 3.0, away: this.tm.box ? [this.tm.box.pos] : [] };
     return null;
   },
@@ -947,6 +971,7 @@ const mixin = {
     if (st === ABYSS) return this.ab && this.ab.exit ? this.ab.exit.pos : null;
     if (st === PARK) return this.pk && this.pk.exit ? this.pk.exit.pos : null;
     if (st === MUSEUM) return this.mu && this.mu.door ? this.mu.door.pos : null;
+    if (st === MONASTERY) return this.mk && this.mk.exit ? this.mk.exit.pos : null;
     if (st === CURSED || st === WIZARD) return this.cp && this.cp.exit ? this.cp.exit.pos : null;
     return null;
   },

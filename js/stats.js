@@ -25,7 +25,7 @@ function el(tag, attrs = {}, children = []) {
   return e;
 }
 
-export const MODE_NAMES = { standard: 'Standard Mode', battle: 'Battle Mode', toymemory: 'Toy Memory', wizard: 'Wizard', drive: 'Driving Mode', volcanic: 'Volcanic Caves', tower: 'Tower Mode', island: 'Island Mode', chaos: 'Chaos Mode', findvoice: 'Find the Voice', abyss: 'The Abyss', edge: 'The Edge', park: 'Water Park', cursed: 'The Cursed Park', museum: 'The Museum', ultimate: 'World Survival Mode', event: 'Events' };
+export const MODE_NAMES = { standard: 'Standard Mode', battle: 'Battle Mode', toymemory: 'Toy Memory', wizard: 'Wizard', drive: 'Driving Mode', volcanic: 'Volcanic Caves', tower: 'Tower Mode', island: 'Island Mode', chaos: 'Chaos Mode', findvoice: 'Find the Voice', abyss: 'The Abyss', edge: 'The Edge', park: 'Water Park', monastery: 'The Monastery', cursed: 'The Cursed Park', museum: 'The Museum', ultimate: 'World Survival Mode', event: 'Events' };
 
 // The high score boards, in the game's own High Scores order and words.
 export const BOARDS = [
@@ -39,6 +39,7 @@ export const BOARDS = [
   ['abyss', 'The Abyss', (v) => count(v, 'case')],
   ['edge', 'The Edge', (v) => count(v, 'crossing')],
   ['park_attractions', 'Water Park', (v) => count(v, 'attraction')],   // (8.3.0: attractions completed, a new board)
+  ['monastery', 'The Monastery', (v) => count(v, 'key')],   // (10.0.0)
   ['cursed', 'The Cursed Park', (v) => count(v, 'ride')],   // (8.3.0)
   ['museum', 'The Museum', (v) => count(v, 'soul')],
   ['ultimate', 'World Survival Mode', (v) => count(v, 'point')],
