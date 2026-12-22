@@ -447,7 +447,28 @@ export const MoreMixin = {
     }
     Object.assign(this.x, { path, at: 0, replays: c.replays, home: [0.0, edge] });
     this.playerPos = [0.0, edge];
+    this._xStonesClear();
     this._x_stones_play(c);
+  },
+
+  // (9.1.49, Russell, 22 December 2026: every crossing must be possible.) A trap or a teleport lying on the path, or on the
+  // bank where it begins, is set somewhere else in the room: stepped onto rightly, a teleport carried you off the stones and a
+  // trap cost a life. Called when a path is laid, and when a sprung trap is set again. (Nor does ice slide you here:
+  // blocks.js _bAfterStep.)
+  _xStonesClear() {
+    if (!this.ev || this.ev.mission !== 'stones' || !this.x || !this.x.path) return;
+    const path = new Set([sqKey(...this.x.home), ...this.x.path.map((p) => K(...p))]);
+    const things = [...this.bTraps, ...this.bPorts];
+    const n = Math.floor((this.arenaLimit - 2.0) / STEP);
+    for (const th of things) {
+      if (!path.has(sqKey(th.x, th.y))) continue;
+      const used = new Set(this._bTaken().map(([x, y]) => sqKey(x, y)));
+      const free = [];
+      for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) if (!path.has(K(i, j)) && !used.has(K(i, j))) free.push([i, j]);
+      if (!free.length) continue;
+      const [i, j] = choice(free);
+      th.x = i * STEP; th.y = j * STEP;
+    }
   },
 
   // (9.1.26, Russell, 18 December 2026: "I know we modified how stepping stones work. So in the event maker and

@@ -307,6 +307,7 @@ export const BlocksMixin = {
   _bAfterStep() {
     // (6.0.0 fix) no sliding on into the next level during the climb
     if (this.bSliding || !this.ev || this.state !== 'event' || this.evClimbHold > 0) return;
+    if (this.ev.mission === 'stones') return;      // (9.1.49: the stones hold firm; a slide off a right one was a splash)
     if (this._bFloorAt() !== 'ice') return;
     const [dx, dy] = this.evLastStep || [0, -1];
     const nx = this.playerPos[0] + dx * STEP; const ny = this.playerPos[1] + dy * STEP;
@@ -1094,6 +1095,7 @@ export const BlocksMixin = {
         const tr = ev.traps;
         this.audio.play('player_hit');
         [th.x, th.y] = this._eventSpot(9.0, 0);       // sprung: it is set again somewhere else
+        this._xStonesClear();                         // (9.1.49: never on a Stepping Stones path)
         if (tr.cost === 'life') this.bPending.push([this.evElapsed, 'life', null]);
         else if (tr.cost === 'time' && this.evClock) { this.timeLeft -= tr.penalty; this._bClockChanged(); }
         else this.evPoints = Math.max(0, this.evPoints - tr.penalty);
