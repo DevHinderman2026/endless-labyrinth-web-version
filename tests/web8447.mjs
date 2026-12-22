@@ -178,8 +178,7 @@ const one = await page.evaluate(async () => {
   g.startCursedPark();
   await frames(0.3);
   const brk2 = g.cp.brk;
-  g.cp.brk = { t: 0.4 }; g._cpReport(); r.cursed = last(); g.input('clock'); r.clock = last();
-  g.cp.brk = { t: 17.2 }; g._cpReport(); r.many = last();
+  g.cp.brk = { t: 4, gone: 0, charge: 0 }; g._cpReport(); r.cursed = last(); g.input('clock'); r.clock = last(); r.many = r.cursed;     // (10.0.7: no break any more)
   g.cp.brk = brk2;
   await window.__menu();
   g.startIsland();
@@ -193,8 +192,7 @@ const one = await page.evaluate(async () => {
   r.sayable = [r.many, r.clock, r.cursed, r.island].every((t) => window.__el.speech.bella.canSay(t));
   return r;
 });
-check(/^Break, 1 second\.$/.test(one.clock) && / Break, 18 seconds\. /.test(one.many) && / Break, 1 second\. /.test(one.cursed),
-  `a break's last second is "1 second", in the report and on the clock key: ${one.many} | ${one.clock} | ${one.cursed}`);
+check(/ All rides down\. /.test(one.cursed) && !/Break/.test(one.cursed + one.clock), `(10.0.7) as the curse is cast again, the report says all rides are down: ${one.cursed} | ${one.clock}`);
 check(/^1 second of air\. /.test(one.island) && /^12 seconds of air\. /.test(one.islandMany), `the seabed's last second of air is "1 second of air": ${one.island} | ${one.islandMany}`);
 check(one.sayable, 'and Bella has the recordings to say each of them');
 

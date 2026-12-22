@@ -82,35 +82,37 @@ const pistol = await page.evaluate(async () => {
     t.face(x.pos); t.played.length = 0; g.input('space');
     if (x.alive) await t.frames(0.1);
   }
-  out.brk = !!cp.brk && cp.brk.t > 23 && cp.carts.length === 1 && cp.brk.cartsLeft >= 1 && cp.brk.cartsLeft <= 2;     // (8.3.1: one at a time; 8.3.2: two or three in all)
+  // (10.0.7) No break: he casts the curse again in five seconds, and the pistol charges by itself, four shots; no cartridge laid.
+  out.brk = !!cp.brk && cp.brk.t > 4.5 && cp.brk.t <= 5 && cp.carts.length === 0;
   out.brkWhy = JSON.stringify({ brk: cp.brk, carts: cp.carts.length, alive: cp.rides.filter((x) => x.alive).length, queue: cp.lvl && cp.lvl.queue && cp.lvl.queue.length, level: cp.level, shots: cp.shots });
   out.incant = !!(cp.incant && cp.incant.voice) && t.played.some((n) => /ghost_whispers|magic_spell|cp_incantation/.test(n));
-  out.cartNear = cp.carts.every((c) => Math.hypot(c.pos[0] - g.playerPos[0], c.pos[1] - g.playerPos[1]) <= 31);
   out.noHorn = !t.played.some((n) => /horn/.test(n));
-  // A cartridge: walk onto it; the charge-up, not the usual pickup sound.
-  const c = cp.carts[0]; const s0 = cp.shots;
-  g.playerPos = [...c.pos]; t.played.length = 0; t.said.length = 0; await t.frames(0.1);
-  out.cart = cp.shots === s0 + c.shots && c.shots >= 1 && c.shots <= 2 && !t.played.includes('ammo') && t.played.some((n) => n === 'cp_charge' || n === 'evt_power_up' || /power_up/.test(n));
-  out.cartQuiet = !t.said.some((x) => /shots?\.$/.test(x));     // (8.3.2: the voice no longer says your shots)
-  // (8.3.1) Taken: the next of the break's cartridges appears, still one at a time.
-  out.nextCart = cp.carts.length === 1 && cp.carts[0] !== c && Math.hypot(cp.carts[0].pos[0] - g.playerPos[0], cp.carts[0].pos[1] - g.playerPos[1]) <= 31;
+  { cp.speaker = null; const s1 = cp.shots; t.played.length = 0; g.input('space'); out.castClick = cp.shots === s1 && t.played.includes('empty_click'); t.played.length = 0; await t.frames(2); out.charge = [cp.shots - s1, t.played.some((n) => n === 'cp_charge' || /power_up/.test(n))].join(); t.said.length = 0; g._cpReport(); out.castReport = t.said[t.said.length - 1] || ''; }
   // No shots: the click.
   const keep = cp.shots; const brk = cp.brk; cp.brk = null; cp.shots = 0; t.played.length = 0; t.said.length = 0; g.input('space');     // (9.1.32: in a break the pistol is off)
   out.empty = t.played.includes('empty_click') && t.said.includes('No shots.');
   cp.shots = keep; cp.brk = brk;
-  await t.frames(25.5);
+  cp.speaker = null; for (let i = 0; i < 60 && cp.brk; i++) { cp.speaker = null; await t.frames(0.1); }
   out.level2 = cp.level === 2 && cp.rides.length === 1 && cp.lvl.queue.length === 3 && !cp.brk;
   out.crack = t.played.some((n) => /magic_wand|cp_crack/.test(n));
+  // A cartridge, laid while you hold two shots or fewer: walk onto it; the charge-up, not the usual pickup sound. It stays there from one level to the next.
+  cp.grace = 9; cp.shots = 2; g._cpClearCarts(); await t.frames(0.1); const c = cp.carts[0]; cp.shots = 9;
+  { const lv = cp.level; const q = cp.rides; g._cpLevel(); out.cartStays = cp.carts[0] === c; cp.level = lv; for (const x of cp.rides) if (!q.includes(x)) x.alive = false; cp.rides = q.filter((x) => x.alive); }
+  const s0 = cp.shots; cp.grace = 9; g.playerPos = [...c.pos]; t.played.length = 0; t.said.length = 0; await t.frames(0.1);
+  out.cart = cp.shots === s0 + c.shots && c.shots >= 1 && c.shots <= 2 && !t.played.includes('ammo') && t.played.some((n) => n === 'cp_charge' || /power_up/.test(n));
+  out.cartQuiet = !t.said.some((x) => /shots?\.$/.test(x));     // (8.3.2: the voice no longer says your shots)
   return out;
 });
 check(pistol.miss, 'a miss: the crackle alone, and the shot is gone');
 check(pistol.hit, 'a hit: the crackle, then a thunderclap close to you, toward the ride (8.4.1); one hit destroys it');
 check(pistol.queue && pistol.notYet && pistol.next && pistol.oneAtATime, '(8.3.2) level 1 has four rides, one hunting at a time: the next wakes a moment after one is destroyed');
 check(pistol.report, '(8.3.2) a double tap says the rides hunting and the rides still to come');
-check(pistol.brk && pistol.cartNear && pistol.noHorn, 'every ride down: a break of twenty-five seconds (8.3.6), two or three cartridges one at a time, each within about ten steps, no war horn' + (pistol.brk ? '' : ' ' + pistol.brkWhy));
+check(pistol.brk && pistol.noHorn, '(10.0.7) every ride down: no break, he casts the curse again in five seconds, no cartridge laid, no war horn' + (pistol.brk ? '' : ' ' + pistol.brkWhy));
+check(pistol.castClick && pistol.charge === '4,true', '(10.0.7) as he casts, the pistol only clicks, and charges by itself with four shots: ' + pistol.charge);
+check(/^Level 1\. All rides down\. \d+ lives\. \d+ shots\. Score 4\./.test(pistol.castReport), 'and a double tap says all rides are down: ' + pistol.castReport);
+check(pistol.cartStays, '(10.0.7) a cartridge still lying there stays as the next level begins');
 check(pistol.cartQuiet, '(8.3.2) taking a cartridge, the voice does not say your shots');
 check(pistol.cart, 'a cartridge walked onto: its one or two shots, with the charge-up, not the usual pickup sound');
-check(pistol.nextCart, '(8.3.1) a break\'s cartridges come one at a time: take one and the next appears nearby');
 check(pistol.empty, 'no shots: the click, and the voice says so');
 check(pistol.level2 && pistol.incant && pistol.crack, 'the wizard\'s incantation over the break, its crack of magic, then level 2');
 
@@ -195,13 +197,13 @@ const feats = await page.evaluate(async () => {
   await t.frames(0.1);
   out.featSaid = !cp.speaker && t.said.includes(`Extra life, ${cp.lives} lives.`) && t.played.includes('event_pickup_heart');
   // ... and rare now: about one clean level in ten.
-  const { CP_FEATS, CP_FREE_LIFE, CP_CAST_EVERY, CP_BREAK_CARTS, CP_FIGHT_CARTS, CP_CART_SHOTS, CP_BONUS_CHANCE, CP_BONUS, levelRidesFor } = await import('./js/modes/cursedpark.js');
+  const { CP_FEATS, CP_FREE_LIFE, CP_CAST_EVERY, CP_RECAST, CP_RECAST_SHOTS, CP_FIGHT_SHOTS, CP_CART_SHOTS, CP_BONUS_CHANCE, CP_BONUS, levelRidesFor } = await import('./js/modes/cursedpark.js');
   out.odds = JSON.stringify([CP_FEATS.clean, CP_FEATS.nowaste, CP_FEATS.close, CP_FEATS.double, CP_FREE_LIFE]) === JSON.stringify([1 / 25, 1 / 20, 1 / 15, 1 / 15, 1 / 15]);
   // (8.3.3) One extra life a level at most: a second feat in the same level gives nothing.
   { const l1 = cp.lives; let more = false; for (let i = 0; i < 300 && !more; i++) more = g._cpFeat('double'); out.onePerLevel = !more && cp.lives === l1; }
   // (8.3.3) The rides stop growing faster at level 12 (Chaos as before).
   { const lv = cp.level; const sp = []; for (const L of [1, 7, 8, 9, 12, 40]) { cp.level = L; sp.push(+g._cpSpeed().toFixed(2)); } cp.level = lv; out.speedCap = sp.join(); }
-  out.ammo = JSON.stringify([CP_BREAK_CARTS, CP_FIGHT_CARTS, CP_CART_SHOTS, CP_BONUS_CHANCE, CP_BONUS]) === JSON.stringify([[2, 3], [6, 8], [1, 2], 1 / 5, [1, 2]]);     // (8.4.48: 6 to 8 before the wizard; 3 to 4 before)
+  out.ammo = JSON.stringify([CP_RECAST, CP_RECAST_SHOTS, CP_FIGHT_SHOTS, CP_CART_SHOTS, CP_BONUS_CHANCE, CP_BONUS]) === JSON.stringify([5, 4, 10, [1, 2], 1 / 5, [1, 2]]);     // (10.0.7)
   out.cast = CP_CAST_EVERY === 5;     // (8.4.28: two quiet seconds, a steady beat; 4 in 8.4.27, 6 from 8.3.2)
   out.levelRides = [1, 3, 4, 7, 10, 13, 30].map(levelRidesFor).join();
   await t.frames(6);
@@ -218,7 +220,7 @@ check(feats.featFirst && feats.featSaid, '(8.3.4) an extra life: the wizard spea
 check(feats.odds, '(8.4.11) extra lives rarer: 1 in 25, 1 in 20, 1 in 15, 1 in 15; the free park 1 in 15');
 check(feats.onePerLevel, '(8.3.3) never more than one extra life in a level');
 check(feats.speedCap === '3,4.5,4.75,5,5.25,5.25', `(9.1.4) ride speed: from 3, a quarter more each level, no faster from level 10 (level 8 from 8.4.16): ${feats.speedCap}`);
-check(feats.ammo, '(8.3.2) less ammo: two or three cartridges a break (8.4.48: six to eight before the wizard, three or four before), one or two shots each; bonus shots 1 or 2, one ride in five');
+check(feats.ammo, '(10.0.7) ammo: four shots as the curse is cast again, ten before the wizard; one or two in a cartridge; bonus shots 1 or 2, one ride in five');
 check(feats.cast, '(8.4.28) the wizard casts every five seconds');
 check(feats.levelRides === '4,4,5,6,7,8,13', `(8.3.2) rides in a level: four on level 1, one more every three levels: ${feats.levelRides}`);
 check(feats.overQuiet, '(8.3.5) the run over: a wave still on its way is stopped; only the hit is heard');
@@ -230,8 +232,9 @@ const fight = await page.evaluate(async () => {
   t.start('cursed'); await t.frames(0.2);
   const cp = g.cp; cp.lives = 40; cp.shots = 20;
   cp.level = 9; t.clear();
-  out.richBreak = cp.carts.length === 1 && cp.brk.cartsLeft >= 5 && cp.brk.cartsLeft <= 7;     // (8.3.1: one at a time; 8.4.48: six to eight in all, three or four from 8.3.2)
-  await t.frames(40.5);     // (8.4.50: the break before his fight is 40 seconds; 35 in 8.4.49)
+  const s9 = cp.shots; cp.speaker = null; cp.lifeNews = false;
+  await t.frames(2); out.richBreak = cp.shots === s9 + 10 && !!cp.brk;     // (10.0.7)
+  await t.frames(3.5);
   const f = cp.fight;
   if (f) f.distractIn = 1e9;     // (no distracting rides for this part)
   out.fight = cp.level === 10 && !!f && f.need === 10 && f.speed === 3;     // (8.4.48: ten hits; five before)
@@ -281,7 +284,7 @@ const fight = await page.evaluate(async () => {
   out.level11 = cp.level === 11 && cp.rides.length === 3 && !t.said.some((x) => x === 'Level 11.');
   return out;
 });
-check(fight.richBreak, '(8.4.48) the break before his fight has six to eight cartridges, one at a time');
+check(fight.richBreak, '(10.0.7) before his fight the pistol charges by itself with ten shots');
 check(fight.speaking, '(8.4.2) while he speaks before his fight, no aura, and the pistol only clicks');
 check(fight.appearSpell, '(8.4.13) when his line ends, he appears with the shimmering spell');
 check(fight.fight && fight.line && fight.aura, 'level 10: the wizard himself, ten hits (8.4.48), half a walk; he says so; his aura marks him');
