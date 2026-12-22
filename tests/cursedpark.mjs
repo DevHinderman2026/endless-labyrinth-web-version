@@ -117,9 +117,9 @@ check(pistol.level2 && pistol.incant && pistol.crack, 'the wizard\'s incantation
 // ------------------------------------------------------------------ the rides
 const rides = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const out = {};
-  const { ridesFor, speedFor, bucketFillFor } = await import('./js/modes/cursedpark.js');
-  out.table = [1, 3, 4, 6, 7, 9, 10, 12, 13, 14].map(ridesFor).join();
-  out.more = [15, 19, 20, 35, 70, 100].map(ridesFor).join();     // (8.4.48)
+  const { ridesFor, chaosRidesFor, speedFor, bucketFillFor } = await import('./js/modes/cursedpark.js');
+  out.table = [1, 4, 5, 6, 10, 11, 15, 16, 21, 26].map(ridesFor).join();     // (10.0.6: one more after each of his fights)
+  out.more = [1, 3, 4, 6, 7, 12, 13, 15, 20].map(chaosRidesFor).join();     // (its Chaos levels, as before)
   out.speed = [speedFor(1), speedFor(10)];
   out.fill = bucketFillFor(1);
   const cp = g.cp; cp.lives = 40;
@@ -167,8 +167,8 @@ const rides = await page.evaluate(async () => {
   out.swum = !cp.under && cp.lives === l5;
   return out;
 });
-check(rides.table === '1,1,2,2,3,3,4,4,5,5', `rides hunting at once: 1, 2, 3, 4, then 5 on levels 13 and 14: ${rides.table}`);
-check(rides.more === '6,6,7,10,17,23', `(8.4.48) then one more every fifth level, with no limit: 6 from level 15, 7 from 20, 10 from 35, 17 from 70: ${rides.more}`);
+check(rides.table === '1,1,1,2,2,3,3,4,5,6', `(10.0.6) rides hunting at once: one to level 5, then one more after each of the wizard's fights: ${rides.table}`);
+check(rides.more === '1,1,2,2,3,4,5,6,7', `its Chaos levels keep their own table: ${rides.more}`);
 check(rides.speed[0] === 3 && rides.speed[1] === 5.25, `ride speed: 3 on level 1, a quarter more each level (8.4.14), 5.25 at level 10 (9.1.4; 4.75 at level 8 from 8.4.16) (${rides.speed.join(', ')})`);
 check(rides.fill === 12, `the bucket fills at half the regular park's speed at first: ${rides.fill} seconds`);
 check(rides.bells === 3 && rides.dumped, `the bucket counts three bells, a second apart, then dumps: under it, a life (${rides.bells} bells)`);
@@ -270,7 +270,7 @@ const fight = await page.evaluate(async () => {
   // (10.0.6) A hundred and twenty-five seconds (155 from 9.1.29, 85 from 8.4.16); his incantation in its last fifteen, twice as loud as in a break.
   out.freeLong = Math.abs(tl - 125) < 4;
   out.freeSix = g.pk.count === 6 && [...g.pk.attractions.map((a) => a.kind)].sort().join() === 'bucket,coaster,dive,duck,slide,wave';
-  await t.frames(145);
+  await t.frames(115);
   out.freeIncant = !!cp.incant && cp.incant.level === 0.64 && cp.inPark;
   for (let i = 0; i < 400 && g.state === 'park'; i++) await t.frames(1 / 30);     // (to the moment it ends: the page's own frames run between ours)
   out.back = g.state === 'cursed' && !cp.inPark && /^cursed\.wizard\.return\./.test(cp.speaker ? cp.speaker.ln.id : 'x');
@@ -278,7 +278,7 @@ const fight = await page.evaluate(async () => {
   for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 20)); }
   await t.frames(0.2);
   out.l11 = JSON.stringify([out.back, cp.level, cp.rides.length, g.state, !!cp.speaker, !!cp.wait]);
-  out.level11 = cp.level === 11 && cp.rides.length === 4 && !t.said.some((x) => x === 'Level 11.');
+  out.level11 = cp.level === 11 && cp.rides.length === 3 && !t.said.some((x) => x === 'Level 11.');
   return out;
 });
 check(fight.richBreak, '(8.4.48) the break before his fight has six to eight cartridges, one at a time');
@@ -291,7 +291,7 @@ check(fight.freeSix, '(9.1.30) the free park has six attractions, every kind onc
 check(fight.freeLong, '(10.0.6) the free park lasts 125 seconds');
 check(fight.freeIncant, '(8.4.16) the free park\'s incantation rises to twice a break\'s level');
 check(fight.free && fight.freeWhistle && fight.freeReward, 'the free park: the regular Water Park, its air; a mistake only the whistle; an attraction, two shots');
-check(fight.back && fight.level11, 'after a minute he returns, and level 11 begins as soon as his line ends, unsaid: four rides ' + fight.l11);
+check(fight.back && fight.level11, 'after a minute he returns, and level 11 begins as soon as his line ends, unsaid: three rides (10.0.6) ' + fight.l11);
 
 // ------------------------------------------------------------------ (8.4.0) no confession; the wizard for good; the run's end
 const late = await page.evaluate(async () => {

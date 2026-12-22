@@ -82,11 +82,11 @@ const out = await page.evaluate(async () => {
   return r;
 });
 
-check(out.atOnce === '1,5,5,6,6,7,10,17', `rides at once: five to level 14, then one more every fifth level without end: ${out.atOnce}`);
+check(out.atOnce === '1,3,3,3,4,4,7,14', `(10.0.6) rides at once: one more after each of the wizard's fights, without end: ${out.atOnce}`);
 check(out.hits === '10,14,18,20,24,28,44', `the wizard's hits doubled: 10, 14, 18, 20, 24, 28, then four more every fight (9.1.27): ${out.hits}`);
 check(out.trim === '1,1,0.833,0.5,0.294', `a ride's steady sound: as before up to five at once, then five over how many: ${out.trim}`);
-check(out.l14.alive === 5 && out.l14.modeTrim === 1, `level 14: five hunting, the park at its usual level: ${JSON.stringify(out.l14)}`);
-check(out.l71.alive === 17 && out.l71.atOnce === 17 && Math.abs(out.l71.modeTrim - 0.708) < 0.001, `level 71: seventeen hunting, the park about 3 dB quieter: ${JSON.stringify(out.l71)}`);
+check(out.l14.alive === 3 && out.l14.modeTrim === 1, `level 14: three hunting, the park at its usual level: ${JSON.stringify(out.l14)}`);
+check(out.l71.alive === 15 && out.l71.atOnce === 15 && Math.abs(out.l71.modeTrim - 0.708) < 0.001, `level 71: fifteen hunting, the park about 3 dB quieter: ${JSON.stringify(out.l71)}`);
 check(out.fightBreak >= 6 && out.fightBreak <= 8 && out.plainBreak >= 2 && out.plainBreak <= 3, `the break before his fight lays six to eight cartridges, other breaks two or three: ${out.fightBreak}, ${out.plainBreak}`);
 check(out.wizard.need === 8 && out.wizard.modeTrim === 1, `Wizard mode unchanged: 8 hits in round 1, its usual level: ${JSON.stringify(out.wizard)}`);
 check(!out.chaosCrowded && !out.wizCrowded, 'Chaos stages and Wizard are never made quieter');
