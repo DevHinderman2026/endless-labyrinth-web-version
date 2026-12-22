@@ -62,7 +62,7 @@ import { loadCast, castFor, CastVoices, pickStory, noteHeard } from './ultimate/
 import { sayLocatable } from './findvoice-guide.js';
 import { RULES } from '../sound-rules.js';
 import {
-  makeWorld, makeSeabed, CELL, AREA_CELLS, key, cellOf, posOf, isFloor, areaAt, nearestPointOf, leakPoint, echoMix,
+  makeWorld, makeSeabed, CELL, AREA_CELLS, key, cellOf, posOf, isFloor, areaAt, nearestPointOf, leakPoint, gapDistance, throughGap, echoMix,
   randomFloor, routeToward,
 } from './ultimate/world.js';
 import { KIND_NAMES, FIGHTING, OLD_KINDS } from './ultimate/kinds.js';
@@ -340,6 +340,12 @@ export const EVENT_BACKGROUNDS = ['evt_amb_bees', 'evt_amb_blizzard', 'evt_amb_c
   'evt_amb_sizzling_oil', 'evt_amb_space', 'evt_amb_spaceship', 'evt_amb_spooky', 'evt_amb_spring_birds',
   'evt_amb_storm', 'evt_amb_summer', 'evt_amb_tavern', 'evt_amb_train_station', 'evt_amb_underwater', 'evt_amb_water_drip',
   'evt_amb_waterfall', 'evt_amb_wind_trees', 'evt_amb_winter_wind', 'evt_amb_witch'];
+// (10.0.2, Russell, 22 December 2026) The Monastery is a safe zone too, in World Survival Mode and in Chaos's worlds: the
+// monks' chant all round you in a great stone church, with Brother Anselm. It is no event background, and no other mode
+// that draws on those has it. "More often": it is three times as likely as any other place.
+export const MONASTERY_ZONE = 'evt_amb_monastery';     // (tools/monastery/make_zone.py)
+export const MONASTERY_TIMES = 3;
+export const SAFE_ZONE_BACKGROUNDS = [...EVENT_BACKGROUNDS, ...Array(MONASTERY_TIMES).fill(MONASTERY_ZONE)];
 // The arena crowd (Russell, 8 Nov): the stadium crowd is a battle area's, under its
 // drone and drums, not a safe zone's.
 export const BATTLE_CROWD = 'evt_amb_stadium_crowd';
@@ -441,6 +447,7 @@ const LARGE = ['cathedral', 1.2]; const BIG = ['cathedral', 0.9]; const HALL = [
 const MEDIUM = ['battle', 1.0]; const SMALL = ['tower', 0.9]; const TINY = ['tower', 0.7]; const OPEN = ['hall', 0.5];
 const BACKGROUND_ROOMS = {
   evt_amb_cathedral: LARGE, evt_amb_cathedral_organ: LARGE, evt_amb_organ: LARGE, evt_amb_dark_choir: LARGE, evt_amb_ghost_choir: LARGE,
+  evt_amb_monastery: LARGE,
   evt_amb_cave_drips: BIG, evt_amb_ice_cave: BIG, evt_amb_water_drip: BIG, evt_amb_lava: BIG, evt_amb_train_station: BIG,
   evt_amb_haunted_house: HALL, evt_amb_haunted_space: HALL, evt_amb_space: HALL, evt_amb_industrial: HALL, evt_amb_stadium_crowd: HALL,
   evt_amb_spooky: MEDIUM, evt_amb_halloween_strings: MEDIUM, evt_amb_spaceship: MEDIUM, evt_amb_underwater: MEDIUM, evt_amb_witch: MEDIUM,
@@ -862,6 +869,14 @@ const mixin = {
     const u = this.ut;
     const near = Math.max(0, 1 - d / CAST_RANGE);
     if (u.area === a && u.place === 'world') return CAST_LEVEL * Math.max(CAST_FLOOR, near);
+    // (10.0.2) From the next area, by the way their voice comes: through the doorway, where a wall stands between.
+    if (u.area && u.area !== a && u.place === 'world') {
+      const gap = gapDistance(u.area, a, this.playerPos);
+      if (gap === Infinity) return 0;
+      const bd = a.borders.find((b) => b.a === u.area.id || b.b === u.area.id);
+      const way = bd.door ? gap + dist2(bd.door, a.who.pos) : d;
+      return CAST_LEVEL * Math.max(0, 1 - way / CAST_RANGE) * SAFE_OUTSIDE;
+    }
     return CAST_LEVEL * near * SAFE_OUTSIDE;
   },
 
@@ -974,7 +989,7 @@ const mixin = {
       } else if (w.state === 'waiting') {
         if (here && d <= CAST_REACH && !talking) { w.state = 'gift'; continue; }
         w.timer -= dt;
-        if (w.timer <= 0 && !talking && d < HEAR_RANGE) {
+        if (w.timer <= 0 && !talking && d < HEAR_RANGE && level > 0.01) {     // (10.0.2: they call only where you can hear them)
           const ln = w.nextCallback || this._utCastLine(w, 'callback');
           if (this._utCastSay(a, ln)) { w.nextCallback = null; w.timer = uniform(CAST_CALLBACK_EVERY[0], CAST_CALLBACK_EVERY[1]); }
         }
@@ -1189,7 +1204,7 @@ const mixin = {
         a.elevator = [a.x0 + Math.floor(AREA_CELLS / 2), a.y0 + Math.floor(AREA_CELLS / 2)];   // the middle of the island
       }
       else if (a.kind === 'event') {
-        const stem = pick(EVENT_BACKGROUNDS.filter((n) => this.audio.has(n)));
+        const stem = pick(SAFE_ZONE_BACKGROUNDS.filter((n) => this.audio.has(n)));
         a.ambience = aliasRecording(this.audio, stem, `event_amb_file_${stem}`) || 'event_amb_cathedral';
         [a.room, a.stretch] = backgroundRoom(stem);
         a.stretch *= uniform(0.95, 1.08);
@@ -1492,11 +1507,21 @@ const mixin = {
   },
 
   // Keep a placed loop up to date: level by distance, place, behind, echo mix.
-  _utFollow(v, pos, level, height = 0, dull = 0) {
+  // (10.0.2) A thing in the next area is heard by way of the doorway, never through the wall between (_utHeardAt).
+  _utFollow(v, pos, level, height = 0, dull = 0, asIs = false) {     // (asIs: a thrown item, which flies where it flies)
     if (!v) return;
-    const rel = this._utRel(pos);
-    v.setSpatial(level, rel[0], rel[1], Math.max(this._behind(pos), dull), height);
+    const at = asIs ? pos : this._utHeardAt(pos);
+    const rel = this._utRel(at);
+    v.setSpatial(level, rel[0], rel[1], Math.max(this._behind(at), dull), height);
     v.setAreaMix(this._utMixAt(pos));
+  },
+
+  _utHeardAt(pos) {
+    const u = this.ut;
+    if (!pos || !u.world || !u.area || u.place !== 'world') return pos;
+    const id = u.world.cellArea.get(key(...cellOf(pos)));
+    if (id === undefined || id === u.area.id) return pos;
+    return throughGap(u.area, u.world.areas[id], this.playerPos, pos);
   },
 
   // (9.0.0) How well a thing at `pos` in `area` is heard from where you stand: as far as the ear carries
@@ -1507,9 +1532,8 @@ const mixin = {
     if ((u.place !== 'world' && u.place !== 'slide') || !u.area) return 0;
     const d = dist2(pos, this.playerPos);
     if (area === u.area) return Math.max(floor, levelAt(d, range));
-    if (!area.borders.some((b) => b.a === u.area.id || b.b === u.area.id)) return 0;
-    const [, outside] = nearestPointOf(area, this.playerPos);
-    return levelAt(d, range) * levelAt(outside, AMBIENCE_RANGE) * (1 - (1 - SAFE_OUTSIDE) * (u.shSafe || 0));
+    // (10.0.2: a neighbour behind a wall only within that of its doorway; no neighbour, not at all.)
+    return levelAt(d, range) * levelAt(gapDistance(u.area, area, this.playerPos), AMBIENCE_RANGE) * (1 - (1 - SAFE_OUTSIDE) * (u.shSafe || 0));
   },
 
   // The echoes kept ready: the player's area and its neighbours.
@@ -2146,7 +2170,7 @@ const mixin = {
         const gp = this._utItemPos(item);
         if (item.channel) { item.channel.stop(); u.voices.delete(item.channel); }
         u.towerItems.delete(a.id);
-        this._utPlay('enemy_grab', gp, { volume: levelAt(dist2(gp, this.playerPos)) });
+        { const lv = this._utReach(a, gp); if (lv > 0.01) this._utPlay('enemy_grab', this._utHeardAt(gp), { volume: lv }); }     // (10.0.2: never through a wall, from a tower area you are not in)
         this._utSpawnTowerItem(a);
       }
     }
@@ -2221,7 +2245,7 @@ const mixin = {
       if (s.channel) {
         const rx = this.playerPos[0] - now[0]; const ry = this.playerPos[1] - now[1];
         if (here && rx * s.vx + ry * s.vy < 0) { s.channel.stop(); u.voices.delete(s.channel); s.channel = null; }
-        else this._utFollow(s.channel, now, levelAt(dist2(now, this.playerPos)) * 0.75);
+        else this._utFollow(s.channel, now, levelAt(dist2(now, this.playerPos)) * 0.75, 0, 0, true);
       }
       const hit = d < 2.2 && u.hitCooldown <= 0 && u.safe <= 0;
       const atWall = Math.abs(s.x) > ARENA + 0.5 || Math.abs(s.y) > ARENA + 0.5;
@@ -2779,7 +2803,7 @@ const mixin = {
         // From the seabed, or not a neighbour: kept running, unheard.
         level = 0; from = a.centre;
       } else {
-        const [, outside] = nearestPointOf(a, this.playerPos);
+        const outside = gapDistance(u.area, a, this.playerPos);     // (10.0.2: from the doorway, where a wall stands between)
         from = leakPoint(w, u.area, a, this.playerPos);
         const bd = a.borders.find((b) => (b.a === u.area.id && b.b === a.id) || (b.b === u.area.id && b.a === a.id));
         level = AMBIENCE_LEVEL * levelAt(outside, AMBIENCE_RANGE) * (bd && bd.door ? DOOR_LEAK : 1) * outsideGain;
@@ -2843,8 +2867,7 @@ const mixin = {
     const reach = (area, pos) => {
       if (area === u.area) return levelAt(dist2(pos, this.playerPos));
       if (!onWorld) return 0;
-      const [, outside] = nearestPointOf(area, this.playerPos);
-      return levelAt(dist2(pos, this.playerPos)) * levelAt(outside, AMBIENCE_RANGE) * outsideGain;
+      return levelAt(dist2(pos, this.playerPos)) * levelAt(gapDistance(u.area, area, this.playerPos), AMBIENCE_RANGE) * outsideGain;
     };
     for (const p of u.pickups) {
       const d = dist2(p.pos, this.playerPos);

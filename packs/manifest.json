@@ -151,6 +151,14 @@
   "monastery": {
    "file": "monastery-5354e3e057.elpack",
    "bytes": 1244815
+  },
+  "monastery2": {
+   "file": "monastery2-cfb53143d8.elpack",
+   "bytes": 397779
+  },
+  "voice-cast5": {
+   "file": "voice-cast5-bab6e9d196.elpack",
+   "bytes": 1011947
   }
  }
 }

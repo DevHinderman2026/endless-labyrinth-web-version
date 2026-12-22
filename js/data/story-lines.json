@@ -20906,6 +20906,334 @@
    "hint": true,
    "text": "The world rebuilds, but it always keeps its safe places warm. I can see the warmth from up here. Like little campfires, keeping watch.",
    "phonemes": "ðə wˈɜɹld ɹibˈɪldz, bʌt ɪt ˈɔlwˌAz kˈips ɪts sˈAf plˈAsᵻz wˈɔɹm. ˈI kæn sˈi ðə wˈɔɹmθ fɹʌm ˈʌp hˈɪɹ. lˈIk lˈɪɾᵊl kˈæmpfˌIəɹz, kˈipɪŋ wˈɑʧ."
+  },
+  {
+   "id": "monk.greet.001",
+   "character": "monk",
+   "type": "greeting",
+   "hint": false,
+   "text": "Over here, friend. Follow the chant.",
+   "phonemes": "ˈQvə hˈɪə, fɹˈɛnd. fˈɒlQ ðə ʧˈɑːnt."
+  },
+  {
+   "id": "monk.greet.002",
+   "character": "monk",
+   "type": "greeting",
+   "hint": false,
+   "text": "Peace to you, walker. This way.",
+   "phonemes": "pˈiːs tə ju, wˈɔːkə. ðˈɪs wˈA."
+  },
+  {
+   "id": "monk.greet.003",
+   "character": "monk",
+   "type": "greeting",
+   "hint": false,
+   "text": "Ah, footsteps. Come in, come in.",
+   "phonemes": "ˈɑː, fˈʊtstˌɛps. kˈʌm ɪn, kˈʌm ɪn."
+  },
+  {
+   "id": "monk.greet.004",
+   "character": "monk",
+   "type": "greeting",
+   "hint": false,
+   "text": "This way. The stones are cold, but the company is warm.",
+   "phonemes": "ðˈɪs wˈA. ðə stˈQnz ɑː kˈQld, bʌt ðə kˈʌmpəni ɪz wˈɔːm."
+  },
+  {
+   "id": "monk.greet.005",
+   "character": "monk",
+   "type": "greeting",
+   "hint": false,
+   "text": "Hello, walker. I'm beside the old bell rope.",
+   "phonemes": "həlˈQ, wˈɔːkə. ˈIm bəsˈId ði ˈQld bˈɛl ɹˈQp."
+  },
+  {
+   "id": "monk.greet.006",
+   "character": "monk",
+   "type": "greeting",
+   "hint": false,
+   "text": "Over here, if you please. We sing softly for visitors.",
+   "phonemes": "ˈQvə hˈɪə, ɪf ju plˈiːz. wi sˈɪŋ sˈɒftli fɔː vˈɪzətəz."
+  },
+  {
+   "id": "monk.greet.007",
+   "character": "monk",
+   "type": "greeting",
+   "hint": false,
+   "text": "Come closer, friend. Nobody hurries here.",
+   "phonemes": "kˈʌm klˈQsə, fɹˈɛnd. nˈQbədi hˈʌɹiz hˈɪə."
+  },
+  {
+   "id": "monk.greet.008",
+   "character": "monk",
+   "type": "greeting",
+   "hint": false,
+   "text": "This way, walker. I've kept a place for you.",
+   "phonemes": "ðˈɪs wˈA, wˈɔːkə. ˈIv kˈɛpt ə plˈAs fɔː ju."
+  },
+  {
+   "id": "monk.call.001",
+   "character": "monk",
+   "type": "callback",
+   "hint": false,
+   "text": "Walker, you left your gift. It's here with me.",
+   "phonemes": "wˈɔːkə, ju lˈɛft jɔː ɡˈɪft. ɪts hˈɪə wɪð mi."
+  },
+  {
+   "id": "monk.call.002",
+   "character": "monk",
+   "type": "callback",
+   "hint": false,
+   "text": "Come back when you're ready. I'm very good at waiting.",
+   "phonemes": "kˈʌm bˈak wˌɛn jɔː ɹˈɛdi. ˈIm vˈɛɹi ɡˈʊd at wˈAtɪŋ."
+  },
+  {
+   "id": "monk.call.003",
+   "character": "monk",
+   "type": "callback",
+   "hint": false,
+   "text": "Over here again. Follow the chant.",
+   "phonemes": "ˈQvə hˈɪə əɡˈɛn. fˈɒlQ ðə ʧˈɑːnt."
+  },
+  {
+   "id": "monk.call.004",
+   "character": "monk",
+   "type": "callback",
+   "hint": false,
+   "text": "Your gift is still here, friend. So am I.",
+   "phonemes": "jɔː ɡˈɪft ɪz stˈɪl hˈɪə, fɹˈɛnd. sˈQ am ˈI."
+  },
+  {
+   "id": "monk.call.005",
+   "character": "monk",
+   "type": "callback",
+   "hint": false,
+   "text": "This way. I'd bring it to you, but the door sticks.",
+   "phonemes": "ðˈɪs wˈA. ˈId bɹˈɪŋ ɪt tə ju, bʌt ðə dˈɔː stˈɪks."
+  },
+  {
+   "id": "monk.gift.001",
+   "character": "monk",
+   "type": "gift",
+   "hint": false,
+   "text": "Here you are, friend. Carry it gently.",
+   "phonemes": "hˈɪə ju ɑː, fɹˈɛnd. kˈaɹi ɪt ʤˈɛntli."
+  },
+  {
+   "id": "monk.gift.002",
+   "character": "monk",
+   "type": "gift",
+   "hint": false,
+   "text": "For you. We keep very little, and we share all of it.",
+   "phonemes": "fɔː ju. wi kˈiːp vˈɛɹi lˈɪtᵊl, and wi ʃˈɛə ˈɔːl ɒv ɪt."
+  },
+  {
+   "id": "monk.gift.003",
+   "character": "monk",
+   "type": "gift",
+   "hint": false,
+   "text": "Take this. The road is longer than it looks.",
+   "phonemes": "tˈAk ðˈɪs. ðə ɹˈQd ɪz lˈɒŋɡə ðan ɪt lˈʊks."
+  },
+  {
+   "id": "monk.gift.004",
+   "character": "monk",
+   "type": "gift",
+   "hint": false,
+   "text": "A small gift. Walk in peace.",
+   "phonemes": "ə smˈɔːl ɡˈɪft. wˈɔːk ɪn pˈiːs."
+  },
+  {
+   "id": "monk.story.001",
+   "character": "monk",
+   "type": "story",
+   "hint": false,
+   "text": "I'm Brother Anselm. I look after the keys. There are more keys than doors. I try not to think about it.",
+   "phonemes": "ˈIm bɹˈʌðə ˈansɛlm. ˈI lˈʊk ˈɑːftə ðə kˈiːz. ðɛə ɑː mˈɔː kˈiːz ðan dˈɔːz. ˈI tɹˈI nˈɒt tə θˈɪŋk əbˈWt ɪt."
+  },
+  {
+   "id": "monk.story.002",
+   "character": "monk",
+   "type": "story",
+   "hint": false,
+   "text": "We rise before dawn to sing. I have never once seen the dawn. We may be doing it wrong.",
+   "phonemes": "wi ɹˈIz bəfˈɔː dˈɔːn tə sˈɪŋ. ˈI hav nˈɛvə wˈʌns sˈiːn ðə dˈɔːn. wi mˈA bi dˈuːɪŋ ɪt ɹˈɒŋ."
+  },
+  {
+   "id": "monk.story.003",
+   "character": "monk",
+   "type": "story",
+   "hint": false,
+   "text": "The brothers take a vow of silence. We break it every day, all together, in tune.",
+   "phonemes": "ðə bɹˈʌðəz tˈAk ə vˈW ɒv sˈIləns. wi bɹˈAk ɪt ˈɛvɹi dˈA, ˈɔːl təɡˈɛðə, ɪn tjˈuːn."
+  },
+  {
+   "id": "monk.story.004",
+   "character": "monk",
+   "type": "story",
+   "hint": false,
+   "text": "I grow herbs in the garden. The mint is winning.",
+   "phonemes": "ˈI ɡɹˈQ hˈɜːbz ɪn ðə ɡˈɑːdᵊn. ðə mˈɪnt ɪz wˈɪnɪŋ."
+  },
+  {
+   "id": "monk.story.005",
+   "character": "monk",
+   "type": "story",
+   "hint": false,
+   "text": "Somebody put a frog in the crypt. Brother Cuthbert says it was already there.",
+   "phonemes": "sˈʌmbədi pˈʊt ə fɹˈɒɡ ɪn ðə kɹˈɪpt. bɹˈʌðə kˈʌθbət sˈɛz ɪt wɒz ɔːlɹˈɛdi ðɛə."
+  },
+  {
+   "id": "monk.story.006",
+   "character": "monk",
+   "type": "story",
+   "hint": false,
+   "text": "I copy old books by hand. My best work has only four mistakes, and a very handsome drawing of a snail.",
+   "phonemes": "ˈI kˈɒpi ˈQld bˈʊks bI hˈand. mI bˈɛst wˈɜːk haz ˈQnli fˈɔː mɪstˈAks, and ə vˈɛɹi hˈansəm dɹˈɔːɪŋ ɒv ə snˈAl."
+  },
+  {
+   "id": "monk.story.007",
+   "character": "monk",
+   "type": "story",
+   "hint": false,
+   "text": "The bell tower has ninety nine steps going up. Coming down, I always count a hundred.",
+   "phonemes": "ðə bˈɛl tˈWə haz nˈInti nˈIn stˈɛps ɡˈQɪŋ ˈʌp. kˈʌmɪŋ dˈWn, ˈI ˈɔːlwˌAz kˈWnt ə hˈʌndɹəd."
+  },
+  {
+   "id": "monk.story.008",
+   "character": "monk",
+   "type": "story",
+   "hint": false,
+   "text": "Sit a while. Nothing can reach you here. These walls are very old, and very stubborn.",
+   "phonemes": "sˈɪt ə wˈIl. nˈʌθɪŋ kan ɹˈiːʧ ju hˈɪə. ðˈiːz wˈɔːlz ɑː vˈɛɹi ˈQld, and vˈɛɹi stˈʌbən."
+  },
+  {
+   "id": "monk.story.009",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "Each time the world begins again, one cell door is standing open. Never the same door. I go round and lock it, and I wonder who got out.",
+   "phonemes": "ˈiːʧ tˈIm ðə wˈɜːld bəɡˈɪnz əɡˈɛn, wˈʌn sˈɛl dˈɔː ɪz stˈandɪŋ ˈQpən. nˈɛvə ðə sˈAm dˈɔː. ˈI ɡˈQ ɹˈWnd and lˈɒk ɪt, and ˈI wˈʌndə hˈuː ɡˈɒt ˈWt."
+  },
+  {
+   "id": "monk.story.010",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "We have sung the same chant since the first world. I asked the oldest brother who taught it to us. He said, the walker did.",
+   "phonemes": "wi hav sˈʌŋ ðə sˈAm ʧˈɑːnt sˈɪns ðə fˈɜːst wˈɜːld. ˈI ˈɑːskt ði ˈQldəst bɹˈʌðə hˈuː tˈɔːt ɪt tʊ ʌs. hi sˈɛd, ðə wˈɔːkə dɪd."
+  },
+  {
+   "id": "monk.story.011",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "The great bell rings by itself, just before a world ends. I held the rope once, to stop it. It rang anyway, and took me with it.",
+   "phonemes": "ðə ɡɹˈAt bˈɛl ɹˈɪŋz bI ɪtsˈɛlf, ʤʌst bəfˈɔː ə wˈɜːld ˈɛndz. ˈI hˈɛld ðə ɹˈQp wˈʌns, tə stˈɒp ɪt. ɪt ɹˈaŋ ˈɛniwˌA, and tˈʊk mi wɪð ɪt."
+  },
+  {
+   "id": "monk.story.012",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "There is a key on my ring that fits nothing. Each new world, it has one more tooth.",
+   "phonemes": "ðɛə ɪz ə kˈiː ˈɒn mI ɹˈɪŋ ðat fˈɪts nˈʌθɪŋ. ˈiːʧ njˈuː wˈɜːld, ɪt haz wˈʌn mˈɔː tˈuːθ."
+  },
+  {
+   "id": "monk.story.013",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "Ambrose says the world is music. I say music is only how we keep count of it.",
+   "phonemes": "ˈambɹQz sˈɛz ðə wˈɜːld ɪz mjˈuːzɪk. ˈI sˈA mjˈuːzɪk ɪz ˈQnli hˌW wi kˈiːp kˈWnt ɒv ɪt."
+  },
+  {
+   "id": "monk.story.014",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "I found a map of this monastery, drawn before it was built. One room on it has never been found. It's marked, the beginning.",
+   "phonemes": "ˈI fˈWnd ə mˈap ɒv ðˈɪs mˈɒnəstɹi, dɹˈɔːn bəfˈɔː ɪt wɒz bˈɪlt. wˈʌn ɹˈuːm ˈɒn ɪt haz nˈɛvə biːn fˈWnd. ɪts mˈɑːkt, ðə bəɡˈɪnɪŋ."
+  },
+  {
+   "id": "monk.story.015",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "There are eight of us who sing. Some nights, I count nine voices.",
+   "phonemes": "ðɛə ɑː ˈAt ɒv ʌs hˈuː sˈɪŋ. sʌm nˈIts, ˈI kˈWnt nˈIn vˈYsɪz."
+  },
+  {
+   "id": "monk.story.016",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "The candles lean to one side as a world ends, as if a door had opened somewhere. I have walked that way. I have never reached the end of the hall.",
+   "phonemes": "ðə kˈandᵊlz lˈiːn tə wˈʌn sˈId az ə wˈɜːld ˈɛndz, az ɪf ə dˈɔː had ˈQpənd sˈʌmwˌɛə. ˈI hav wˈɔːkt ðat wˈA. ˈI hav nˈɛvə ɹˈiːʧt ði ˈɛnd ɒv ðə hˈɔːl."
+  },
+  {
+   "id": "monk.story.017",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "Prudence sends me books to copy. The last one was about you, walker. I stopped at the page you're on now.",
+   "phonemes": "pɹˈuːdᵊns sˈɛndz mi bˈʊks tə kˈɒpi. ðə lˈɑːst wˈʌn wɒz əbˈWt ju, wˈɔːkə. ˈI stˈɒpt at ðə pˈAʤ jɔː ˈɒn nˈW."
+  },
+  {
+   "id": "monk.story.018",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "My own theory is a simple one. The world is asleep, and turns over now and then. So we sing it something gentle.",
+   "phonemes": "mI ˈQn θˈɪəɹi ɪz ə sˈɪmpᵊl wˈʌn. ðə wˈɜːld ɪz əslˈiːp, and tˈɜːnz ˈQvə nˈW and ðˈɛn. sˈQ wi sˈɪŋ ɪt sˈʌmθɪŋ ʤˈɛntᵊl."
+  },
+  {
+   "id": "monk.story.019",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "A traveller once asked me to keep a key for him. He said he'd come back in the next world. That was a great many worlds ago. He sounded like you.",
+   "phonemes": "ə tɹˈavᵊlə wˈʌns ˈɑːskt mi tə kˈiːp ə kˈiː fɔː hɪm. hi sˈɛd hid kˈʌm bˈak ɪn ðə nˈɛkst wˈɜːld. ðat wɒz ə ɡɹˈAt mˈɛni wˈɜːldz əɡˈQ. hi sˈWndɪd lˈIk ju."
+  },
+  {
+   "id": "monk.story.020",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "When a world falls silent, just before the new one, I can still hear one monk singing. I have asked every brother. It isn't any of us.",
+   "phonemes": "wˌɛn ə wˈɜːld fˈɔːlz sˈIlənt, ʤʌst bəfˈɔː ðə njˈuː wˈʌn, ˈI kan stˈɪl hˈɪə wˈʌn mˈʌŋk sˈɪŋɪŋ. ˈI hav ˈɑːskt ˈɛvɹi bɹˈʌðə. ɪt ˈɪzᵊnt ˈɛni ɒv ʌs."
+  },
+  {
+   "id": "monk.story.021",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "There is writing on the wall of the last cell. It says, not this time. It's in my own hand.",
+   "phonemes": "ðɛə ɪz ɹˈItɪŋ ˈɒn ðə wˈɔːl ɒv ðə lˈɑːst sˈɛl. ɪt sˈɛz, nˈɒt ðˈɪs tˈIm. ɪts ɪn mI ˈQn hˈand."
+  },
+  {
+   "id": "monk.story.022",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "Mortimer tends the graves on the other side of our wall. Some nights, something knocks from inside it. He thinks it's me. I think it's him.",
+   "phonemes": "mˈɔːtəmə tˈɛndz ðə ɡɹˈAvz ˈɒn ði ˈʌðə sˈId ɒv ˈWə wˈɔːl. sʌm nˈIts, sˈʌmθɪŋ nˈɒks fɹɒm ˌɪnsˈId ɪt. hi θˈɪŋks ɪts mi. ˈI θˈɪŋk ɪts hɪm."
+  },
+  {
+   "id": "monk.story.023",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "Every world, I leave a loaf on the step for whoever rebuilds it. Every world, the loaf is gone. So somebody is hungry.",
+   "phonemes": "ˈɛvɹi wˈɜːld, ˈI lˈiːv ə lˈQf ˈɒn ðə stˈɛp fɔː huˈɛvə ɹibˈɪldz ɪt. ˈɛvɹi wˈɜːld, ðə lˈQf ɪz ɡˈɒn. sˈQ sˈʌmbədi ɪz hˈʌŋɡɹi."
+  },
+  {
+   "id": "monk.story.024",
+   "character": "monk",
+   "type": "story-hint",
+   "hint": true,
+   "text": "If you ever find the door that all these keys belong to, walker, knock first. I think someone is in there, starting the worlds.",
+   "phonemes": "ɪf ju ˈɛvə fˈInd ðə dˈɔː ðat ˈɔːl ðˈiːz kˈiːz bəlˈɒŋ tə, wˈɔːkə, nˈɒk fˈɜːst. ˈI θˈɪŋk sˈʌmwˌʌn ɪz ɪn ðɛə, stˈɑːtɪŋ ðə wˈɜːldz."
   }
  ]
 }

@@ -431,6 +431,41 @@ export function leakPoint(world, listenerArea, area, pos) {
   return nearestPointOf(area, pos)[0];
 }
 
+// (10.0.2, Russell, 22 December 2026: "when there's a world on the other side of a wall, the world makes its sound. It's not
+// supposed to unless you find a doorway".) How far a position is from where a neighbouring area can be heard: from the
+// doorway itself where a wall stands between the two, however near that wall is; from the border where it is open; never
+// (Infinity) for an area that is no neighbour. (Until then it was the distance to the area's square, so a place was heard
+// all along the wall between.)
+const borderOf = (la, area) => area.borders.find((b) => (b.a === la.id && b.b === area.id) || (b.b === la.id && b.a === area.id));
+function gapBox(bd) {
+  const xs = bd.cells.map((c) => c[0]); const ys = bd.cells.map((c) => c[1]);
+  return [(Math.min(...xs) - 0.5) * CELL, (Math.min(...ys) - 0.5) * CELL, (Math.max(...xs) + 0.5) * CELL, (Math.max(...ys) + 0.5) * CELL];
+}
+export function gapDistance(listenerArea, area, pos) {
+  const bd = borderOf(listenerArea, area);
+  if (!bd) return Infinity;
+  if (!bd.door) return nearestPointOf(area, pos)[1];
+  const [x0, y0, x1, y1] = gapBox(bd);
+  return Math.hypot(Math.max(x0 - pos[0], 0, pos[0] - x1), Math.max(y0 - pos[1], 0, pos[1] - y1));
+}
+// Where a thing at `to` in a neighbouring area is heard from: itself, where the straight line to it runs through the
+// doorway; otherwise as far off as it is, by way of the side of the doorway nearest that line. (Never through the wall.)
+export function throughGap(listenerArea, area, from, to) {
+  const bd = borderOf(listenerArea, area);
+  if (!bd || !bd.door) return to;
+  const i = bd.axis === 'x' ? 0 : 1; const j = 1 - i;
+  const line = bd.line * CELL;
+  const t = (line - from[i]) / ((to[i] - from[i]) || 1e-9);
+  if (!(t > 0 && t < 1)) return to;
+  const box = gapBox(bd);
+  const at = from[j] + t * (to[j] - from[j]);
+  const by = Math.max(box[j], Math.min(box[j + 2], at));
+  if (by === at) return to;
+  const way = [0, 0]; way[i] = line - from[i]; way[j] = by - from[j];
+  const far = Math.hypot(to[0] - from[0], to[1] - from[1]) / (Math.hypot(way[0], way[1]) || 1);
+  return [from[0] + way[0] * far, from[1] + way[1] * far];
+}
+
 // The echo weights of a position over the areas near it: its own area, and,
 // within BLEND units of a border, the area across that border too.
 export const BLEND = 9.0;

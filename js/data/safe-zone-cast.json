@@ -57,7 +57,8 @@
     "evt_amb_organ",
     "evt_amb_dark_choir",
     "evt_amb_library",
-    "evt_amb_cathedral"
+    "evt_amb_cathedral",
+    "evt_amb_monastery"
    ]
   },
   {
@@ -446,6 +447,19 @@
     "evt_amb_spaceship"
    ],
    "personality": "A cheerful space commander who watches the world from orbit and calls you cadet."
+  },
+  {
+   "id": "monk",
+   "name": "Brother Anselm",
+   "voice": "bm_daniel:0.5+am_santa:0.5",
+   "accent": "gb",
+   "lang": "en-gb",
+   "speed": 0.92,
+   "group": "holy",
+   "backgrounds": [
+    "evt_amb_monastery"
+   ],
+   "personality": "A kindly old monk who keeps the keys, sings with his brothers, and thinks the world is asleep and turning over."
   }
  ],
  "backgroundToCharacter": {
@@ -481,6 +495,7 @@
   "evt_amb_market": "merchant",
   "evt_amb_marsh_frogs": "marsh",
   "evt_amb_medieval_village": "merchant",
+  "evt_amb_monastery": "monk",
   "evt_amb_morning_birds": "birdwatcher",
   "evt_amb_ocean_night": "captain",
   "evt_amb_organ": "organist",

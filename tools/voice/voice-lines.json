@@ -35574,6 +35574,211 @@
 "name": "vc_astronaut.story.076",
 "voice": "af_nova",
 "text": "The world rebuilds, but it always keeps its safe places warm. I can see the warmth from up here. Like little campfires, keeping watch."
+},
+{
+"name": "vc_monk.greet.001",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Over here, friend. Follow the chant."
+},
+{
+"name": "vc_monk.greet.002",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Peace to you, walker. This way."
+},
+{
+"name": "vc_monk.greet.003",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Ah, footsteps. Come in, come in."
+},
+{
+"name": "vc_monk.greet.004",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "This way. The stones are cold, but the company is warm."
+},
+{
+"name": "vc_monk.greet.005",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Hello, walker. I'm beside the old bell rope."
+},
+{
+"name": "vc_monk.greet.006",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Over here, if you please. We sing softly for visitors."
+},
+{
+"name": "vc_monk.greet.007",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Come closer, friend. Nobody hurries here."
+},
+{
+"name": "vc_monk.greet.008",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "This way, walker. I've kept a place for you."
+},
+{
+"name": "vc_monk.call.001",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Walker, you left your gift. It's here with me."
+},
+{
+"name": "vc_monk.call.002",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Come back when you're ready. I'm very good at waiting."
+},
+{
+"name": "vc_monk.call.003",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Over here again. Follow the chant."
+},
+{
+"name": "vc_monk.call.004",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Your gift is still here, friend. So am I."
+},
+{
+"name": "vc_monk.call.005",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "This way. I'd bring it to you, but the door sticks."
+},
+{
+"name": "vc_monk.gift.001",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Here you are, friend. Carry it gently."
+},
+{
+"name": "vc_monk.gift.002",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "For you. We keep very little, and we share all of it."
+},
+{
+"name": "vc_monk.gift.003",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Take this. The road is longer than it looks."
+},
+{
+"name": "vc_monk.gift.004",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "A small gift. Walk in peace."
+},
+{
+"name": "vc_monk.story.001",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "I'm Brother Anselm. I look after the keys. There are more keys than doors. I try not to think about it."
+},
+{
+"name": "vc_monk.story.002",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "We rise before dawn to sing. I have never once seen the dawn. We may be doing it wrong."
+},
+{
+"name": "vc_monk.story.003",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "The brothers take a vow of silence. We break it every day, all together, in tune."
+},
+{
+"name": "vc_monk.story.004",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "I grow herbs in the garden. The mint is winning."
+},
+{
+"name": "vc_monk.story.005",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Somebody put a frog in the crypt. Brother Cuthbert says it was already there."
+},
+{
+"name": "vc_monk.story.006",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "I copy old books by hand. My best work has only four mistakes, and a very handsome drawing of a snail."
+},
+{
+"name": "vc_monk.story.007",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "The bell tower has ninety nine steps going up. Coming down, I always count a hundred."
+},
+{
+"name": "vc_monk.story.008",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Sit a while. Nothing can reach you here. These walls are very old, and very stubborn."
+},
+{
+"name": "vc_monk.story.009",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Each time the world begins again, one cell door is standing open. Never the same door. I go round and lock it, and I wonder who got out."
+},
+{
+"name": "vc_monk.story.010",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "We have sung the same chant since the first world. I asked the oldest brother who taught it to us. He said, the walker did."
+},
+{
+"name": "vc_monk.story.011",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "The great bell rings by itself, just before a world ends. I held the rope once, to stop it. It rang anyway, and took me with it."
+},
+{
+"name": "vc_monk.story.012",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "There is a key on my ring that fits nothing. Each new world, it has one more tooth."
+},
+{
+"name": "vc_monk.story.013",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Ambrose says the world is music. I say music is only how we keep count of it."
+},
+{
+"name": "vc_monk.story.014",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "I found a map of this monastery, drawn before it was built. One room on it has never been found. It's marked, the beginning."
+},
+{
+"name": "vc_monk.story.015",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "There are eight of us who sing. Some nights, I count nine voices."
+},
+{
+"name": "vc_monk.story.016",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "The candles lean to one side as a world ends, as if a door had opened somewhere. I have walked that way. I have never reached the end of the hall."
+},
+{
+"name": "vc_monk.story.017",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Prudence sends me books to copy. The last one was about you, walker. I stopped at the page you're on now."
+},
+{
+"name": "vc_monk.story.018",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "My own theory is a simple one. The world is asleep, and turns over now and then. So we sing it something gentle."
+},
+{
+"name": "vc_monk.story.019",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "A traveller once asked me to keep a key for him. He said he'd come back in the next world. That was a great many worlds ago. He sounded like you."
+},
+{
+"name": "vc_monk.story.020",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "When a world falls silent, just before the new one, I can still hear one monk singing. I have asked every brother. It isn't any of us."
+},
+{
+"name": "vc_monk.story.021",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "There is writing on the wall of the last cell. It says, not this time. It's in my own hand."
+},
+{
+"name": "vc_monk.story.022",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Mortimer tends the graves on the other side of our wall. Some nights, something knocks from inside it. He thinks it's me. I think it's him."
+},
+{
+"name": "vc_monk.story.023",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "Every world, I leave a loaf on the step for whoever rebuilds it. Every world, the loaf is gone. So somebody is hungry."
+},
+{
+"name": "vc_monk.story.024",
+"voice": "bm_daniel:0.5+am_santa:0.5",
+"text": "If you ever find the door that all these keys belong to, walker, knock first. I think someone is in there, starting the worlds."
 }
 ]
 }

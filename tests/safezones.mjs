@@ -37,18 +37,18 @@ const real = await page.evaluate(async () => {
   const list = C.castList();
   const all = (k) => list.every((c) => c.lines[k].length > 0 && c.lines[k].every((l) => l.text && l.phonemes));
   return { n: list.length, groups: [...new Set(list.map((c) => c.group))].sort(), voices: list.every((c) => c.voice),
-    covered: U.EVENT_BACKGROUNDS.filter((s) => !C.castFor(s)), lines: ['greeting', 'callback', 'gift', 'story'].every(all),
+    covered: U.SAFE_ZONE_BACKGROUNDS.filter((s) => !C.castFor(s)), lines: ['greeting', 'callback', 'gift', 'story'].every(all),
     hints: list.every((c) => c.lines.story.some((l) => l.hint)), witch: (C.castFor('evt_amb_witch') || {}).group };
 });
-check(real.n === 26 && JSON.stringify(real.groups) === '[1,2,3,4,5,6,7,8]' && real.voices && real.covered.length === 0 && real.lines && real.hints && real.witch === 1,
-  'the real cast is read: 26 characters in the eight groups, every safe zone background has one, every line has its phonemes, every character has hints: ' + JSON.stringify(real));
+check(real.n === 27 && JSON.stringify(real.groups) === '[1,2,3,4,5,6,7,8]' && real.voices && real.covered.length === 0 && real.lines && real.hints && real.witch === 1,
+  'the real cast is read: 27 characters in the eight groups, every safe zone background has one, every line has its phonemes, every character has hints: ' + JSON.stringify(real));
 
 await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio;
   const C = await import('./js/modes/ultimate/cast.js');
   const U = await import('./js/modes/ultimate.js');
   const mk = (who, kind, n, hint = false) => [...Array(n).keys()].map((i) => ({ id: `${who}-${kind}-${i}`, text: `${who} ${kind} line ${i}.`, phonemes: 'ðɪs', hint }));
-  const stems = U.EVENT_BACKGROUNDS;
+  const stems = [...new Set(U.SAFE_ZONE_BACKGROUNDS)];
   // Eight characters, one for each group, sharing out every background.
   const cast = { characters: [...Array(8).keys()].map((k) => ({ id: `c${k + 1}`, name: `C${k + 1}`, voice: `v${k + 1}`, group: k + 1, backgrounds: stems.filter((_, i) => i % 8 === k) })) };
   const lines = { lines: Object.fromEntries(cast.characters.map((c) => [c.id, { greetings: mk(c.id, 'greet', 3), callbacks: mk(c.id, 'back', 2), gifts: mk(c.id, 'gift', 2), stories: [...mk(c.id, 'story', 2), ...mk(c.id, 'hint', 2, true)] }])) };

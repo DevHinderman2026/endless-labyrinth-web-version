@@ -2,7 +2,7 @@
 // Run from the repository folder:  node tools/check-story.mjs
 //
 // It checks that:
-//  - every one of the 54 safe zone backgrounds has exactly one character, and every
+//  - every one of the 55 safe zone backgrounds has exactly one character, and every
 //    character has its own Kokoro voice (never af_bella or af_heart, which are taken);
 //  - every line has an id (no two the same), a known type and a pronunciation;
 //  - every phoneme is in Kokoro's vocabulary, British lines use only British Misaki
@@ -29,7 +29,7 @@ const GB_ONLY = new Set([...'aQɒː']);   // and only the British ones
 const MAX_TOKENS = 510;
 const BACKGROUNDS = ('bees blizzard cafe campfire cathedral cathedral_organ cave_drips cicadas city_night clock crickets dark_choir ' +
   'desert fast_food fireplace fireworks forest_night ghost_choir graveyard halloween_strings haunted_house haunted_space ' +
-  'howling_wind ice_cave industrial jungle kitchen lava library market marsh_frogs medieval_village morning_birds ' +
+  'howling_wind ice_cave industrial jungle kitchen lava library market marsh_frogs medieval_village monastery morning_birds ' +
   'ocean_night organ rain restaurant_kitchen river ship_creak sizzling_oil space spaceship spooky spring_birds storm ' +
   'summer tavern train_station underwater water_drip waterfall wind_trees winter_wind witch').split(' ').map((b) => 'evt_amb_' + b);
 const VOICES = ('af_alloy af_aoede af_jessica af_kore af_nicole af_nova af_river af_sarah af_sky am_adam am_echo am_eric ' +
@@ -46,7 +46,7 @@ const err = (m) => { if (errors.length < 200) errors.push(m); else if (errors.le
 
 // ------------------------------------------------------------------ the cast
 const chars = new Map(cast.characters.map((c) => [c.id, c]));
-if (cast.characters.length !== 26) err(`cast has ${cast.characters.length} characters, expected 26`);
+if (cast.characters.length !== 27) err(`cast has ${cast.characters.length} characters, expected 27`);
 const owner = new Map();
 for (const c of cast.characters) {
   for (const b of c.backgrounds) {
@@ -54,7 +54,7 @@ for (const c of cast.characters) {
     if (owner.has(b)) err(`${b} has two characters: ${owner.get(b)} and ${c.id}`);
     owner.set(b, c.id);
   }
-  if (c.id !== 'witch' && (c.backgrounds.length < 2 || c.backgrounds.length > 3)) err(`${c.id} lives in ${c.backgrounds.length} backgrounds (2 or 3 expected)`);
+  if (!['witch', 'monk'].includes(c.id) && (c.backgrounds.length < 2 || c.backgrounds.length > 3)) err(`${c.id} lives in ${c.backgrounds.length} backgrounds (2 or 3 expected)`);
   // (8.4.41, Russell: no character may share the wizard's voice, WIZARD_VOICE in js/modes/cursedpark.js.)
   // A voice may be a blend of Kokoro's voices, "bm_george:0.5+am_onyx:0.5" (tools/voice/record.py); its first
   // voice sets its accent. Every voice in it must be one of the cast's, and none may be the wizard's.

@@ -18,7 +18,7 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   const manifest = JSON.parse(readFileSync(join(root, 'packs', 'manifest.json'), 'utf8'));
   const lines = JSON.parse(readFileSync(join(root, 'js', 'data', 'museum-lines.json'), 'utf8')).lines;
-  const cast = JSON.parse(readFileSync(join(root, 'js', 'data', 'safe-zone-cast.json'), 'utf8')).characters;
+  const cast = JSON.parse(readFileSync(join(root, 'js', 'data', 'safe-zone-cast.json'), 'utf8')).characters.filter((c) => c.id !== 'monk');     // (10.0.2: Brother Anselm lives in his safe zone only, and has no museum)
   const pack = (key) => {
     const p = manifest.packs[key];
     const buf = readFileSync(join(root, 'packs', p.file));

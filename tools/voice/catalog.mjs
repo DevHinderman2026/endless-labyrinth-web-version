@@ -494,8 +494,10 @@ const guideClips = guide.phrases.map((p) => ({ name: `g${p.id}`, voice: guide.vo
 // The characters.
 const cast = JSON.parse(readFileSync(join(web, 'js/data/safe-zone-cast.json'), 'utf8'));
 const voiceOf = new Map(cast.characters.map((c) => [c.id, c.voice]));
+// (10.0.2) A character may speak a little slower or faster than the model does (Brother Anselm: 0.92).
+const speedOf = new Map(cast.characters.map((c) => [c.id, c.speed]));
 const story = JSON.parse(readFileSync(join(web, 'js/data/story-lines.json'), 'utf8'));
-const castClips = story.lines.map((l) => ({ name: `c${l.id}`, voice: voiceOf.get(l.character), id: l.id, text: l.text, phonemes: l.phonemes }));
+const castClips = story.lines.map((l) => ({ name: `c${l.id}`, voice: voiceOf.get(l.character), id: l.id, text: l.text, phonemes: l.phonemes, ...(speedOf.get(l.character) ? { speed: speedOf.get(l.character) } : {}) }));
 if (castClips.some((c) => !c.voice)) throw new Error('a story line without a character voice');
 
 // The numbers the model reads (Kokoro's table: js/bella-words.js), for the maker.
