@@ -1173,7 +1173,7 @@ const mixin = {
     if (glass) { this._wzSmash(glass); return; }
     // (9.1.32, Russell: in a break there is nothing to shoot, so the pistol is off, as Battle's laser is: a click, and
     // no shot used. So too once a Chaos level's exit is open.)
-    if (cp.under || cp.inPark || cp.brk || cp.exit || (cp.lull && !this._cpAlive().length) || cp.wait || (cp.fight && cp.fight.starting)) { this.audio.play('empty_click'); return; }     // (9.1.48: nor in cp.wait, as he falls, or while he speaks as the curse returns)     // (8.4.2: not while he speaks before his fight)
+    if (cp.under || cp.inPark || cp.brk || cp.exit || (cp.lull && !this._cpAlive().length) || cp.wait || (cp.fight && cp.fight.starting && !(this._wzMode() && this._cpAlive().length))) { this.audio.play('empty_click'); return; }     // (10.0.8: in Wizard a ride still hunting you can be shot as he speaks)     // (9.1.48: nor in cp.wait, as he falls, or while he speaks as the curse returns)     // (8.4.2: not while he speaks before his fight)
     if (cp.shots <= 0) {
       this.audio.play('empty_click');
       const now = performance.now();
@@ -1188,7 +1188,7 @@ const mixin = {
     if (crackle) this.audio.play(crackle, { volume: 0.9, keep: true });
     // What is in the line of fire: the nearest ride, or the wizard, within the aim.
     const targets = this._cpAlive().map((r) => ({ r, pos: r.pos }));
-    const wz = cp.fight && !cp.fight.hidden && !cp.fight.down ? cp.fight : null;
+    const wz = cp.fight && !cp.fight.hidden && !cp.fight.down && !cp.fight.starting ? cp.fight : null;
     if (wz) targets.push({ wizard: wz, pos: wz.pos });
     let best = null; let bestD = 1e9;
     for (const tg of targets) {
@@ -1535,13 +1535,9 @@ const mixin = {
     cp.fight.pos = this._cpInside(at(this.playerPos, cp.fight.angle, CP_FIGHT_RADIUS));
     // (8.3.4: no level said; his line alone. Wizard: his return lines from the second round.)
     this._cpWizardSay(cp.ult ? 'ultimate' : cp.wz && !cp.chaos && k > 0 ? 'return' : 'fight', { delay: 0.6 });     // (8.4.39: his own lines for World Survival's final round)
-    // (9.1.35, Russell) From Wizard's second round he is back at once, speaking as he fights (he chants once his line is
-    // done), and a ride that was still hunting you is the one he has.
-    if (this._wzMode() && k > 0) {
-      cp.fight.starting = false;
-      cp.fight.ride = this._cpAlive()[0] || null;
-      this._cpShot(this._cpName(CP_CRACK), cp.fight.pos, 0.8, true);
-    }
+    // (9.1.35, Russell) From Wizard's second round, a ride that was still hunting you is the one he has.
+    // (10.0.8, Russell, 22 December 2026: he "speaks the line first and then appears"; he appeared, then spoke, from 9.1.35.)
+    if (this._wzMode() && k > 0) cp.fight.ride = this._cpAlive()[0] || null;
   },
 
   _cpUpdateFight(dt) {

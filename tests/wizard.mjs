@@ -153,14 +153,15 @@ const round = await page.evaluate(async () => {
   { const keep = cp.carts; cp.carts = []; let m = 0; let two = false; let was = false; for (let i = 0; i < 4000; i++) { cp.carts = []; g._cpPlaceCart([9, 21]); const k = cp.carts[0].magic; if (k) m += 1; if (k && was) two = true; was = k; } out.magicShare = !two && Math.abs(m / 4000 - 0.25) < 0.04 ? 'yes' : `${m / 4000}, ${two}`; cp.carts = keep; }
   // Fifteen seconds at most, and he is back with the ride still there, as the one he has.
   cp.lull.t = 3; cp.lull.max = 0.3; const r2 = g._cpWake('slide', 0, true); cp.grace = 9; await t.frames(0.5);
-  out.capped = !cp.lull && cp.level === 2 && r2.alive && cp.fight && cp.fight.ride === r2 && cp.fight.starting === false && cp.carts.length === 1;
+  out.capped = !cp.lull && cp.level === 2 && r2.alive && cp.fight && cp.fight.ride === r2 && cp.fight.starting === true && !(cp.fight.aura && cp.fight.aura.busy) && cp.carts.length === 1;
   r2.alive = false; if (r2.voice) r2.voice.stop(); cp.rides = []; cp.fight.ride = null; cp.fight.distractIn = 1e9;
   out.air2 = !!g.ambienceChannel && g.ambienceChannel !== air1 && g.ambienceChannel.name !== air1.name;
   { const s0 = cp.shots; t.face([cp.fight.pos[0] + 200, cp.fight.pos[1]]); out.fights = !!cp.fight && !cp.fight.down; void s0; }
   out.next = cp.level === 2 && !!cp.fight && cp.fight.need === 22 && cp.fight.speed === 3.5;     // (8.4.28: half again more hits; 8.4.38: doubled from round 2)
   await t.frames(0.1);
-  out.returnLine = /^wizard\.duel\.return\./.test(cp.speaker ? cp.speaker.ln.id : '');
+  out.returnLine = /^wizard\.duel\.return\./.test(cp.speaker ? cp.speaker.ln.id : '') && cp.fight.starting; t.played.length = 0;
   for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 10)); }
+  await t.frames(0.1); out.afterLine = !cp.fight.starting && t.played.some((n) => /magic_wand|cp_crack/.test(n)) && !!cp.fight.aura;     // (10.0.8)
   out.wave = await wave(); cp.score = 1;
   // A life now and then for a round won (one in four).
   const { WZ_LIFE, wzHits, wzSpeed, wzDistract } = await import('./js/modes/cursedpark.js');
@@ -197,6 +198,7 @@ check(round.noCrack, '(9.1.38) beaten, only his scream: no crack of magic after 
 check(round.lull && round.lullClick && /^Round 1\. \d+ lives\. \d+ shots\. 1 round won\./.test(round.brkReport), '(9.1.35) a round won: no break, he is gone for a moment, and the pistol only clicks: ' + round.brkReport);
 check(round.waits && round.shotRide && round.capped, `a ride still hunting you: he waits for it, fifteen seconds at most, and comes back with it there (${[round.waits, round.shotRide, round.capped]})`);
 check(round.air1 === 'true,0.35' && round.air2, `one of Battle's dark drones plays softly, a new one every round (${round.air1}, ${round.air2})`);
+check(round.afterLine, '(10.0.8) beaten, he speaks his line first, and appears only when it is done');
 check(round.next && round.returnLine, '(8.4.38) round 2: twenty-two hits, a little faster, and his return line');
 check(round.sure, '(10.0.6) never more than seven cases running without an extra life: one case in ' + (1 / round.share).toFixed(1));
 check(round.life && round.noFeat && round.caseLives, '(9.1.37) an extra life in one glass case in six (10.0.6), one a round at most; none for winning a round, and no feats (of 400 rounds of ten cases: ' + round.lifeRounds + ')');
