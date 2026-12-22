@@ -225,8 +225,8 @@ if (!fs.existsSync(path.join(repo, 'events'))) {
   asked.length = 0;
   const lp = await open(`${base}/leaderboard.html?api=${API_REAL}`, { harness: w, api: API_REAL, listing: real, now });
   await lp.waitForFunction(() => /loaded|could not/.test(document.getElementById('lb-status').textContent), null, { timeout: 30000 });
-  const shown = await lp.evaluate(() => [...document.querySelectorAll('#lb-events li')].map((li) => li.textContent));
-  check(shown.length === live.length && live.every((e) => shown.some((line) => line.startsWith(`${e.name}: best player `) && / points?\b/.test(line))), `the Leaderboards page, Events on now: ${shown.join(' / ').slice(0, 260)}`);
+  const shown = await lp.evaluate(() => [...document.querySelectorAll('#lb-events > div')].map((d) => `${d.querySelector('h3').textContent}: ${[...d.querySelectorAll('li')].map((li) => li.textContent).join('; ')}`));
+  check(shown.length === live.length && live.every((e) => shown.some((line) => line.startsWith(`${e.name}: `) && / points?\b/.test(line))), `the Leaderboards page, Event boards: ${shown.join(' / ').slice(0, 260)}`);
   await lp.context().close();
   const ep = await open(`${base}/events.html?api=${API_REAL}`, { harness: w, api: API_REAL, listing: real, now });
   await ep.waitForFunction((k) => document.querySelectorAll('.event-best').length >= k, live.length, { timeout: 30000 }).catch(() => {});

@@ -91,7 +91,7 @@ const visit = await page.evaluate(() => ({
 }));
 check(visit.id === null && asked.every((a) => a.method === 'GET'), 'visiting the Leaderboards page makes no identifier and sends nothing');
 check(visit.status === 'The boards are loaded.' && visit.tables === 0, `the page renders, with no tables: ${visit.status}`);
-check(['This week\'s Chaos Mode board', 'Last week', 'Today\'s Daily Challenge board', 'Events on now', 'How it works'].every((h) => visit.h2.includes(h)), 'the page\'s headings: ' + visit.h2.join(', '));
+check(['This week\'s Chaos Mode board', 'Last week', 'Today\'s Daily Challenge board', 'Event boards', 'How it works'].every((h) => visit.h2.includes(h)), 'the page\'s headings: ' + visit.h2.join(', '));
 check(visit.winner === 'The winner will be announced when the developer signs the result.', 'before the result is signed, the page says the winner is to be announced');
 check(visit.nav && visit.navOrder.indexOf('leaderboard.html') === visit.navOrder.indexOf('chat.html') + 1, 'Leaderboards is in the site links, after Chat, marked current');
 

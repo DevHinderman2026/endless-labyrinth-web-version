@@ -1,13 +1,13 @@
 // The Leaderboards page (web 8.9.0): this week's Chaos Mode board, last week's final board with its
 // signed winner (or the note that the developer has not signed it yet), today's Daily Challenge board,
-// the best player of each event on now, and how it all works. Everything is read from the game's
+// each event's top ten (on now, or ended in the last thirty days), and how it all works. Everything is read from the game's
 // leaderboards (js/leaderboard.js); this page sends no score and never makes the browser's identifier:
 // if this browser already has one (and Leaderboards is on), it is sent with the reads, to show its own place.
 
 import * as lb from './leaderboard.js';
 import { KEY as SAVE_KEY } from './storage.js';
 import { EventFeed } from './modes/events/feed.js';
-import { status as eventStatus } from './modes/events/schema.js';
+import { status as eventStatus, describeDuration } from './modes/events/schema.js';
 
 const $ = (id) => document.getElementById(id);
 const TOP = 10;
@@ -69,22 +69,51 @@ async function today(set) {
   $('lb-day-mine').textContent = b.me ? `Your best today, in this browser: ${lb.entryWords(b.me, 'daily')}, place ${b.me.place} of ${b.count}.` : '';
 }
 
+// (10.0.1, Russell: scores should show on the event leaderboard too.) Which events have a board to show: every event on
+// now, then those that have ended or been stopped, for the thirty days their scores are kept, the latest to end first.
+// (Until then only the best player of an event on now was shown, and a board left the page the moment its event ended.)
+export function eventsToShow(all, now) {
+  const kept = lb.KEEP_DAYS * 86400;
+  const live = all.filter((ev) => eventStatus(ev, now) === 'live').sort((a, b) => a._end - b._end || a.name.localeCompare(b.name));
+  const over = all.filter((ev) => ['ended', 'stopped'].includes(eventStatus(ev, now)) && ev._start <= now && now < ev._end + kept)
+    .sort((a, b) => b._end - a._end || a.name.localeCompare(b.name));
+  return { live, over };
+}
+
+function eventBoard(ev, b, now) {
+  const part = el('div');
+  part.append(el('h3', ev.name));
+  const st = eventStatus(ev, now);
+  const until = `Its scores stay here until ${lb.dayWords(lb.dayOf((ev._end + lb.KEEP_DAYS * 86400) * 1000))}.`;
+  const when = st === 'live' ? `On now. Ends in ${describeDuration(ev._end - now)}.`
+    : st === 'stopped' ? `Stopped by the developer. ${until}` : `Ended on ${lb.dayWords(lb.dayOf(ev._end * 1000))}. ${until}`;
+  // (The developer is ranked with everyone, and is not counted as a player, as on the other boards.)
+  const who = !b ? 'The board could not be loaded.' : b.players ? `${b.players} ${b.players === 1 ? 'player has' : 'players have'} a score.`
+    : b.entries.length ? 'Only the developer has a score so far.' : 'No scores yet.';
+  part.append(el('p', `${when} ${who}`));
+  if (b && b.entries.length) {
+    const list = el('ol');
+    for (const e of b.entries.slice(0, TOP)) list.append(el('li', `${e.name}: ${lb.entryWords(e, 'event')}${b.me && b.me.place === e.place ? ' (you, in this browser)' : ''}`));
+    part.append(list);
+    if (b.me) part.append(el('p', `Your best in this event, in this browser: ${lb.entryWords(b.me, 'event')}, place ${b.me.place} of ${b.count}.`));
+  }
+  return part;
+}
+
 async function events(set) {
   const box = $('lb-events');
-  box.replaceChildren();
   const feed = new EventFeed();
   await feed.wait();
   const now = feed.internetNow();
-  if (!feed.reachedGitHub() || now === null) { box.append(el('p', 'The events could not be checked just now.')); return; }
-  const live = Object.values(feed.events).filter((ev) => eventStatus(ev, now) === 'live').sort((a, b) => a.name.localeCompare(b.name));
-  if (!live.length) { box.append(el('p', 'No event is on right now.')); return; }
-  const ul = el('ul');
-  for (const ev of live) {
-    const b = await lb.board('event', ev.id, set);
-    const best = b && b.entries[0];
-    ul.append(el('li', `${ev.name}: ${best ? `best player ${best.name}, ${lb.entryWords(best, 'event')}` : b ? 'no scores yet' : 'the board could not be loaded'}.`));
-  }
-  box.append(ul);
+  if (!feed.reachedGitHub() || now === null) { box.replaceChildren(el('p', 'The events could not be checked just now.')); return; }
+  const { live, over } = eventsToShow(Object.values(feed.events), now);
+  const read = (ev) => lb.board('event', ev.id, set).catch(() => null);
+  const [liveBoards, overBoards] = await Promise.all([Promise.all(live.map(read)), Promise.all(over.map(read))]);
+  box.replaceChildren();
+  if (!live.length) box.append(el('p', 'No event is on right now.'));
+  live.forEach((ev, i) => box.append(eventBoard(ev, liveBoards[i], now)));
+  // (An event that has ended with no scores has nothing to show.)
+  over.forEach((ev, i) => { if (!overBoards[i] || overBoards[i].entries.length) box.append(eventBoard(ev, overBoards[i], now)); });
 }
 
 async function show() {
