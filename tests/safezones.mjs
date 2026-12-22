@@ -318,7 +318,7 @@ const r7 = await page.evaluate(async () => {
 check(r7.full.hp >= 175 && r7.full.hp <= 185 && r7.full.points === 0 && r7.full.words === `You've just received ${r7.full.hp - 150} health.`, 'at 150 health, a meal simply adds, with no limit (8.4.32; until then it became chaos points): ' + JSON.stringify(r7.full));
 check(r7.near.hp > 150 && r7.near.points === 0 && /^You've just received \d+ health\.$/.test(r7.near.words), 'nearly at 150, all of the health is given (8.4.32): ' + JSON.stringify(r7.near));
 check(r7.water.hp > 150 && r7.water.points === 0 && /^You've just received \d+ shots of ammo and \d+ health\.$/.test(r7.water.words), 'a gift of ammo and health at 150: both, the health over 150 (8.4.32): ' + JSON.stringify(r7.water));
-check(r7.dTime === 60 && r7.dClock === 30, 'in a chaos world stage the gift adds sixty seconds to the world (8.4.34) and half a minute to the chaos clock (8.4.32): ' + JSON.stringify(r7));
+check(r7.dTime === 60 && r7.dClock === 0, 'in a chaos world stage the gift adds sixty seconds to the world (8.4.34) and nothing to the chaos clock (10.0.0): ' + JSON.stringify(r7));
 
 check(errors.length === 0, 'no page errors ' + errors.slice(0, 3).join(' | '));
 await browser.close();

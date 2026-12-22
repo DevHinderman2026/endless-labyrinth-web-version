@@ -118,13 +118,13 @@ const time = await page.evaluate(() => {
 });
 check(time.state === 'ultimate' && time.chaos, 'a chaos world stage to test with: ' + JSON.stringify(time));
 // (8.4.47: brought up to 8.4.32's halved chaos time: 10, 15, 5 and a chest's 15; 20, 30, 10 and 30 until then.)
-check(time.chaser === 3, `a chaser shot down in a chaos world puts 3 seconds on the chaos clock, as in a battle (9.1.47): ${time.chaser}`);
-check(time.thrower === 15, `a thrower, 15 seconds: ${time.thrower}`);
+check(time.chaser === 0, `a chaser shot down in a chaos world gives no time (10.0.0): ${time.chaser}`);
+check(time.thrower === 0, `nor a thrower: ${time.thrower}`);
 check(time.ammo === 0 && time.potion === 0, `ammo or a potion picked up, no time (9.1.47): ${time.ammo}, ${time.potion}`);
-check(time.chests.length > 0 && time.chests.every((d) => d >= 15), `a chest's points, 15 seconds with them: ${JSON.stringify(time.chests)}`);
+check(time.chests.length > 0 && time.chests.every((d) => d === 0), `nor a chest: ${JSON.stringify(time.chests)}`);
 check(time.safe === 0, `in a safe zone nothing scores, and nothing goes on the clock: ${time.safe}`);
 check(time.compass === 0, `nor while the compass holds the world frozen: ${time.compass}`);
-check(time.compassMoving === 3, `but with the world moving again and the compass guiding, a chaser shot down puts its 3 seconds on (9.1.47): ${time.compassMoving}`);
+check(time.compassMoving === 0, `with the world moving again and the compass guiding, no time either (10.0.0): ${time.compassMoving}`);
 check(time.ultimate === true, 'World Survival Mode itself has no chaos clock to add to');
 
 // ------------------------------------------------------------------ 2. Footsteps in the open air

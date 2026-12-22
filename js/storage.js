@@ -107,7 +107,8 @@ const FINDVOICE_RESET = Date.UTC(2026, 11, 20, 11, 10, 0);
 const REWARDS_RESET = Date.UTC(2026, 11, 20, 12, 27, 0);
 // (9.1.34, Russell, the same day: smaller time rewards in Chaos, after its clock climbed past eight minutes.) Chaos alone, score only.
 // (9.1.47, Russell, 22 December 2026: Chaos's levels brought in line with the modes; "reset the scores for chaos mode".) Again, score only.
-const CHAOS_RESET = Date.UTC(2026, 11, 22, 14, 16, 0);
+// (10.0.0, Russell, the same day: Chaos earns time only by time credits; asked, he chose "Reset them".) Again, score only.
+const CHAOS_RESET = Date.UTC(2026, 11, 22, 19, 14, 0);
 // (9.1.35, Russell, the same day: no breaks in Wizard any more.) Wizard's board, score only.
 const WIZARD_RESET = Date.UTC(2026, 11, 20, 15, 8, 0);
 export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 14, 16, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: CAVES_RESET,

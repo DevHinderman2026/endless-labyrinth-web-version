@@ -98,7 +98,7 @@ export const DAILY_VOIDS = { '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0), '20
 // (9.1.32, Russell, 20 December 2026: far more time and points in Chaos, and harder with the time played.) The week of
 // Sunday 20 December, begun that night, is cleared from the release.
 // (9.1.47, Russell, 22 December 2026: Chaos's levels brought in line with the modes.) The same week cleared again.
-export const WEEKLY_VOIDS = { '2026-12-06': Date.UTC(2026, 11, 10, 20, 45, 0), '2026-12-13': Date.UTC(2026, 11, 17, 14, 7, 0), '2026-12-20': Date.UTC(2026, 11, 22, 14, 16, 0) };    // 3:45 PM Eastern, 10 December (9.0.0: 7:45 PM Eastern, 9 December)
+export const WEEKLY_VOIDS = { '2026-12-06': Date.UTC(2026, 11, 10, 20, 45, 0), '2026-12-13': Date.UTC(2026, 11, 17, 14, 7, 0), '2026-12-20': Date.UTC(2026, 11, 22, 19, 14, 0) };    // 3:45 PM Eastern, 10 December (9.0.0: 7:45 PM Eastern, 9 December)
 const MEDALS = ['', 'bronze', 'silver', 'gold'];
 
 const SCHEMA = [

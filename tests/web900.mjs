@@ -858,7 +858,7 @@ r = await page.evaluate(async () => {
     if (i === 0) {
       const t0 = g.timeLeft; const p0 = g.chaosPoints || 0;
       const was = u.area; u.area = { kind: 'toys', id: 99, borders: [] };
-      g._uaPay('test:1', [20, 10]); g._uaPay('test:1', [20, 10]);
+      g._uaPay('test:1', 20); g._uaPay('test:1', 20);
       u.area = was;
       out.pay = [(g.chaosPoints || 0) - p0, +(g.timeLeft - t0).toFixed(1)];
     }
@@ -868,7 +868,7 @@ r = await page.evaluate(async () => {
 });
 check(r.bad.length === 0 && Object.keys(r.sizes).every((n) => n >= 8 && n <= 12) && Object.keys(r.starts).join() === 'event', `(9.1.32) a Chaos world is eight to twelve areas and begins in its safe zone (${JSON.stringify(r.sizes)})` + (r.bad.length ? ': ' + r.bad.join('; ') : ''));
 check(r.lens.every((s) => s >= 180 && s <= 300) && r.kinds >= 12, `(9.1.32) Chaos's worlds last three to five minutes, of any kind of area (${r.kinds} kinds met in thirty)`);
-check(r.pay && r.pay[0] === 20 && r.pay[1] === 10, `no multiplier in a Chaos world, and a new area's reward gives its Chaos time, once a world (${r.pay})`);
+check(r.pay && r.pay[0] === 20 && r.pay[1] === 0, `no multiplier in a Chaos world, and a new area's reward gives its points once a world, and no time (10.0.0) (${r.pay})`);
 
 // (EL_CAPTURE=file: the lines said in this run are added to that file, as tools/voice/capture.mjs writes them,
 // for tools/voice/catalog.mjs to record. Used in Claude's workspace.)
