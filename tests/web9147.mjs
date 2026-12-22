@@ -84,8 +84,8 @@ check(r.wave.res && r.wave.res.join() === 'true,true,true,0', `a magic case's wa
 check(r.first.every((x) => x >= 4.9 && x <= 10.2), `in Chaos his first ride comes five to ten seconds into the fight (${r.first})`);
 check(r.range[0] === '16-32' && r.range[5] === '12-28', `then as in Wizard's round of that step (${r.range[0]}, ${r.range[5]})`);
 check(r.glass && r.cases.every((x) => x > 13 && x < 17), `glass cases there, five shots each, the first about fifteen seconds in (${r.cases})`);
-check(r.smash === '5,true,5,20,true,0', `a magic case: five shots, five hits for ten seconds, and his ride destroyed for ten more (${r.smash})`);
-check(r.last === '19,true' && r.exit, `his last two hits by a wave: four seconds and no more, fifteen for his fall, and the exit (${r.last}, ${r.exit})`);
+check(r.smash === '5,true,5,0,true,0', `a magic case: five shots, five hits, his ride destroyed, and no time for any of it (10.0.0) (${r.smash})`);
+check(r.last === '0,true' && r.exit, `his last two hits by a wave: he falls, no time for it (10.0.0), and the exit (${r.last}, ${r.exit})`);
 check(r.health === '115|25 health.|3|true', `a case can hold 25 health, said in Bella's own voice (${r.health})`);
 check(r.empty, 'out of shots, a case comes at once, within five steps');
 check(/^1 ride hunting\. 2 to come\./.test(r.report) && r.canSay, `the cursed park's report: ${r.report}`);

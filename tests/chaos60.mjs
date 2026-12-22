@@ -74,7 +74,7 @@ const weights = await page.evaluate(async () => {
 });
 const share = (k) => weights.n[k] / 40000;
 // (8.2.0: thirteen kinds now, with Toy Memory and Volcanic Caves; was 11. 8.3.0: fourteen, with The Cursed Park. 8.4.0: fifteen, with Wizard.)
-check(Object.keys(weights.n).length === 15 && Math.abs(share('cursed') - share('island')) < 0.02 && Math.abs(share('wizard') - share('island')) < 0.02 && Math.abs(share('abyss') - share('island')) < 0.02 && Math.abs(share('edge') - share('island')) < 0.02 && Math.abs(share('park') - share('island')) < 0.02 && Math.abs(share('museum') - share('island')) < 0.02 && Math.abs(share('findvoice') - share('island')) < 0.02 && share('ultimate') < share('island') * 0.65 && share('ultimate') > 0.03,   // (8.2.12: with thirteen kinds a world's share is 0.04 itself, so 'over 0.04' failed every other time)
+check(Object.keys(weights.n).length === 16 && Math.abs(share('monastery') - share('island')) < 0.02 && Math.abs(share('cursed') - share('island')) < 0.02 && Math.abs(share('wizard') - share('island')) < 0.02 && Math.abs(share('abyss') - share('island')) < 0.02 && Math.abs(share('edge') - share('island')) < 0.02 && Math.abs(share('park') - share('island')) < 0.02 && Math.abs(share('museum') - share('island')) < 0.02 && Math.abs(share('findvoice') - share('island')) < 0.02 && share('ultimate') < share('island') * 0.65 && share('ultimate') > 0.03,   // (8.2.12: with thirteen kinds a world's share is 0.04 itself, so 'over 0.04' failed every other time)
   'every kind comes up; Find the Voice and The Abyss as often as an island, a world the rarest: ' + JSON.stringify(weights.n));
 check(weights.noWorld === 0, 'a kind can be kept from coming next (no world straight after an island\'s ride up)');
 
@@ -199,7 +199,7 @@ const w1 = await page.evaluate(async () => {
   return out;
 });
 check(w1.state === 'ultimate' && w1.chaos && w1.spatial && w1.len >= 180 && w1.len <= 310 && w1.ammo === 5 && w1.items === 7, 'a world stage: a world from World Survival Mode, as long as its own (9.1.32), begun with the run\'s shots and items: ' + JSON.stringify([Math.round(w1.len), w1.ammo, w1.items]));
-check(w1.credits <= 1 && w1.cases.length <= 3 && w1.cases.every((v) => [10, 15, 20].includes(v)), '(9.1.34) its one credit lies in the world, and each glass case holds one: ' + JSON.stringify([w1.credits, w1.cases]));
+check(w1.credits >= 1 && w1.credits <= 4 && w1.cases.length <= 3 && w1.cases.every((v) => [10, 15, 20].includes(v)), '(10.0.0) two or three credits lie in the world, and each glass case holds one: ' + JSON.stringify([w1.credits, w1.cases]));
 check(w1.consts[0] && w1.consts[1] && w1.enemies > 0, 'World Survival\'s enemies and buses come along unchanged: ' + JSON.stringify([w1.enemies, w1.busAt]));
 check(w1.ticks > 0.9, 'the chaos clock runs in a world');
 check(w1.smash && w1.smash.added === w1.smash.value && w1.smash.said === `${w1.smash.value} more seconds.` && w1.smash.points === 0 && w1.smash.coin, 'a case gives its time to the chaos clock, never points: ' + JSON.stringify(w1.smash));

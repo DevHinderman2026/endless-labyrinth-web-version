@@ -993,6 +993,7 @@ export class Game {
       const around = [[0, 1], [1, 0], [0, -1], [-1, 0]].filter(([dx, dy]) => this.grid.has(key(p[0] + dx, p[1] + dy))).length;
       return around <= 4 - openSides;
     });
+    this.labReach = this.chaosMode ? reachable.filter((p) => key(p[0], p[1]) !== exitK) : null;      // (10.0.0: where the level's next credit may lie)
     let openCredits = [];
     for (const [lo, hi, slack, sides] of [[CREDIT_STEPS[0], CREDIT_STEPS[1], 1, 3], [CREDIT_STEPS[0], CREDIT_STEPS[1], 2, 2],
       [CREDIT_STEPS[0] - 1, CREDIT_STEPS[1] + 3, 3, 2], [CREDIT_STEPS[0] - 1, CREDIT_STEPS[1] + 6, 6, 1]]) {
@@ -1068,6 +1069,19 @@ export class Game {
     return false;
   }
 
+  // (10.0.0) A Chaos labyrinth's next credit: an open cell a short walk from where you stand.
+  _labNextCredit() {
+    const at = [Math.round(this.playerPos[0]), Math.round(this.playerPos[1])];
+    const far = labFootSteps(this.grid, this.gridSize, at);
+    const steps = (p) => far.get(key(p[0], p[1]));
+    const cells = (this.labReach || []).filter((p) => { const w = steps(p); return w !== undefined && w >= CREDIT_STEPS[0] && w <= CREDIT_STEPS[1] + 6 && w <= Math.hypot(p[0] - at[0], p[1] - at[1]) + 4; });
+    if (!cells.length) return false;
+    const [cx, cy] = choice(cells);
+    this.timeCredit = new TimeCredit(cx, cy, false, true);
+    this.timeCredit.channel = this.audio.play(this.timeCredit.beaconName, { loops: -1 });
+    return true;
+  }
+
   _updateTimeCredit() {
     // Panning and pickup of an active time credit (standard, chaos labyrinth, chaos
     // battle or chaos tower floor).
@@ -1094,6 +1108,7 @@ export class Game {
       this.audio.play(c.soundName);
       if (c.channel) c.channel.stop();
       this.timeCredit = null;
+      if (this.chaosMode) this._chaosCreditTook();
       // A chaos tower floor's credit was registered as a tower loop: forget that
       // handle too (the tower's state is 'tower', in js/modes/tower.js).
       if (this.state === 'tower' && this.towerLoops) delete this.towerLoops.credit;
@@ -1297,7 +1312,6 @@ export class Game {
       if (hit.channel) hit.channel.stop();
       this.obstacles.splice(this.obstacles.indexOf(hit), 1);
       this.kills += 1;
-      if (this.chaosMode) this._chaosKillTime('enemy');     // (8.5.13) five seconds on the chaos clock
       this._later(minDist * 0.015, 'explosion', [hit.x, hit.y]);
       this._battleCheer(minDist * 0.015);
       this.waveKills += 1;
@@ -2624,7 +2638,7 @@ export class Game {
     else if (this.state === S.BATTLE) this.updateBattleMode(dt);
     else if (md && md.update) md.update(this, dt);
     if (this.chaosMode && this.playing && !this.isPaused) this.chaosPlayed = (this.chaosPlayed || 0) + dt;     // (9.1.32) how hard the next level is goes by it (chaos.js _chaosStep)
-    if (this.chaosMode && this.chaosCredit) this._chaosCreditTick();     // (9.1.32) a credit on any kind of level
+    if (this.chaosMode) this._chaosCreditFrame(dt);     // (9.1.32) a credit on any kind of level (10.0.0: and the next one)
     for (const m of MODES) if (m.tick) m.tick(this, dt);
     if (this.daily) this._dailyTick(dt);    // (8.5.0) the Daily Challenge: done yet?
     this._tickStride(dt);

@@ -56,6 +56,10 @@ For a new version: put its number in `version.json`, run `node tools/stamp-versi
 
 All rights reserved. See [LICENSE.md](LICENSE.md). The recorded sounds come from Pixabay and are credited on the [Credits page](credits.html).
 
+The Monastery (web 10.0.0): `js/modes/monastery.js`, a Classic Mode and a Chaos level: one key at a time, a choir of eight places whose voices all start together unheard and come in as monks are freed (`placeGain`), a wing for every five monks (`MK_WINGS`, `_mkWalk`), its recordings in the `monastery` pack, made by `tools/monastery/make_sounds.py`. `tests/monastery.mjs`.
+
+Time in Chaos Mode (web 10.0.0): only time credits give it. `CHAOS_CREDITS` in `js/modes/chaos-credits.js` says how many each kind of level has; `chaos.js` `_chaosCreditTook` and `_chaosCreditFrame` lay the next one after one is taken. A new kind of Chaos level gives no time of its own and needs an entry there. `tests/web1000.mjs`.
+
 Time credits (web 9.1.50): every mode marks its credits with the same three beacons, `CREDIT_BEACONS` in `js/modes/chaos-credits.js`, the lowest for the smallest credit of the mode and the highest for the largest (`creditBeacon(value, values)`). A new mode with time credits must use them too. An event with more than three values keeps `credit_beacon_event_1` to `_6`. `tests/web9150.mjs` checks every mode.
 
 Version numbers (web 9.1.46): `js/version-words.js`, run by `js/site.js` and the play page, gives screen readers every three-part version number with a space after each dot (9. 1. 45), so it is not announced as a date; the page still shows 9.1.45. In the game, `js/speech.js` has the phone's voice say it as 9 point 1 point 45. Tests that compare a page's words should leave out the `.sr-hint` spans.

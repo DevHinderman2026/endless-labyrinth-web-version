@@ -22,6 +22,7 @@ export const MODES = [
   { name: 'The Abyss', level: 'Hard', clock: true, kinds: ['explore', 'puzzle'], creatures: true, where: 'inside Dark Modes', about: 'Smash a glass case every fifteen seconds while blind creatures hunt you whenever you move.' },
   { name: 'The Edge', level: 'Hard', clock: true, kinds: ['puzzle'], creatures: false, where: 'inside The Abyss', about: 'Cross a ledge one step wide by throwing glass ahead; one fall ends the run.' },
   { name: 'Water Park', level: 'Easy', clock: true, kinds: ['explore'], creatures: false, where: 'inside Classic Modes', about: 'Win a token at every attraction before closing time.' },
+  { name: 'The Monastery', level: 'Easy', clock: true, kinds: ['explore'], creatures: false, where: 'inside Classic Modes', about: 'Find keys by ear in a dark monastery, each freeing a monk who joins the choir.' },
   { name: 'The Cursed Park', level: 'Hard', clock: false, kinds: ['fight'], creatures: true, where: 'inside Dark Modes', about: 'The rides hunt you in silence; shoot them down with a lightning pistol.' },
   { name: 'The Museum', level: 'Medium', clock: true, kinds: ['puzzle', 'explore'], creatures: true, where: 'inside Dark Modes', about: 'Free a character\'s soul by finding every memory by its tune, past bottomless pools.' },
   { name: 'World Survival', level: 'Very hard', clock: false, kinds: ['explore', 'fight'], creatures: true, where: 'on the main menu', about: 'Survive in one huge world that regenerates at random, without warning.' },

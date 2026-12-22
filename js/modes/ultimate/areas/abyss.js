@@ -61,7 +61,7 @@ export default {
   // One of its cases, smashed: its points, once; and the creatures that hear it.
   smashed(g, a, c) {
     const paid = g._uaPay(`abyss:${a.id}:${c.id}`, PAY.abyssCase);
-    const got = Math.round(PAY.abyssCase[0] * g._utMultiplier());
+    const got = Math.round(PAY.abyssCase * g._utMultiplier());
     g.ut.lastCase = { kind: 'abyss', came: 0 };
     // The voice says what it gave: its points. (9.1.48: in a Chaos world nothing, as in Chaos's abyss levels since 9.1.47.)
     if (paid && !g.ut.chaos) g.tts.speak(`${got} ${got === 1 ? 'point' : 'points'}.`, { interrupt: true });

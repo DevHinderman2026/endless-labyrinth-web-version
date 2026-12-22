@@ -936,7 +936,8 @@ const mixin = {
     if (this.chaosMode) {
       if (this.islandSeabedCredit === null || this.islandSeabedCredit === undefined) {
         // Decided at the first dive: a value, or 0 for none.
-        this.islandSeabedCredit = this._chaosCreditHere() ? pickChaosCredit(rand()) : 0;
+        // (10.0.0: always one, beside those on the sand.)
+        this.islandSeabedCredit = typeof window !== 'undefined' && window.__elNoChests ? 0 : pickChaosCredit(rand());
       }
       if (this.islandSeabedCredit) {
         // Still there until it is collected, at a new spot each dive.
@@ -961,6 +962,13 @@ const mixin = {
     const pickup = new AmmoCartridge(this.playerPos, avoid, far, shots, near, this.ammoPickups.map((q) => [q.x, q.y]));
     pickup.channel = this.audio.play('ammo_beacon', { loops: -1, volume: 0.0 });
     this.ammoPickups.push(pickup);
+  },
+
+  // (10.0.0) The sand's next credit, once you stand on it (false: not now).
+  _islandNextCredit() {
+    if (this.islandPhase !== 'island' || this.islandRide) return false;
+    this._islandMaybeCredit(1.0, 12.0, 38.0, ISLAND_ARENA, [[...this.playerPos], ...this.islandItems.map((it) => it.pos)]);
+    return true;
   },
 
   _islandMaybeCredit(chance, lo, hi, limit, avoid, value = null, seabed = false) {
@@ -996,6 +1004,7 @@ const mixin = {
     } else if (kind === 'credit') {
       this.timeLeft += it.value;
       if (it.seabed) this.islandSeabedCredit = 0;        // collected: this seabed has no more
+      else if (this.chaosMode) this._chaosCreditTook();
       this.thirtySecAnnounced = this.timeLeft <= 30.0;
       const step = this._announceStep();
       this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
@@ -1291,7 +1300,6 @@ const mixin = {
       if (hit.channel) hit.channel.stop();
       this.obstacles.splice(this.obstacles.indexOf(hit), 1);
       this.islandPoints += ISLAND_POINTS_GUARDIAN;
-      if (this.chaosMode) this._chaosKillTime('guardian');     // (9.1.32, Russell) thirty seconds on the chaos clock; nothing until then
       this._later(d * 0.015, 'guardian_down', [hit.x, hit.y]);
       return;
     }
@@ -1300,7 +1308,6 @@ const mixin = {
     this.kills += 1;
     this.islandKillsHere += 1;
     this.islandPoints += ISLAND_POINTS_ENEMY;
-    if (this.chaosMode) this._chaosKillTime('enemy');     // (8.5.13) five seconds on the chaos clock
     this._later(d * 0.015, 'explosion', [hit.x, hit.y]);
   },
 

@@ -109,7 +109,7 @@ const CLIMB_SAY_BEFORE = 0.5;
 const ZONE_LEVEL = 0.75;              // the background zones together, at their loudest
 const ZONE_BASE_LEVEL = 0.45;         // the event's main background, when it has zones over it
 const ZONE_REACH = 1.1;               // a zone fades out this many half-widths of the room from its spot
-const ZONE_PAN = 0.4;                 // how far a zone leans toward its side of the room
+const ZONE_NEAR = 3.0;                // units: this close to a zone's spot its way from you is held (10.0.0)
 const ZONE_SMOOTH = 0.6;              // seconds the air takes to settle after a step
 const EVENT_HAZARD_REACH = 2.5;       // a hazard this close has reached you
 const EVENT_HAZARD_COOLDOWN = 2.0;    // after reaching you, a creature cannot again for this long
@@ -1109,7 +1109,6 @@ export const EngineMixin = {
       const th = new Thing(x, y);
       th.channel = this.audio.play(name, { loops: -1, volume: 0.0, fadeMs: 400 });
       th.value = 0.0;
-      th.age = 0.0;
       this.evZones.push(th);
     });
     this._eventUpdateZones(10.0);
@@ -1126,26 +1125,18 @@ export const EngineMixin = {
     zones.forEach((th, i) => {
       const target = Math.min(1.0, ZONE_LEVEL * (this.ev.zones_volume === undefined ? 1.0 : this.ev.zones_volume) * weights[i] / norm);
       th.value += (target - th.value) * a;
+      // (10.0.0, Russell, 22 December 2026) A zone is heard from its own spot in the room, all the way round you, and
+      // sweeps round as you turn. Until then it always sounded in front of you, leaning a little to its side. Its way from
+      // you is eased, so that walking through the middle of one does not make it jump from one side to the other.
       const dx = th.x - px; const dy = th.y - py;
       const d = Math.hypot(dx, dy);
-      // (9.1.0: in an event that turns, the lean is toward the zone's side of you, by the way you face.)
-      const turns = this._evTurns();
-      const pan = d > 1e-6 ? (turns ? this._rel([th.x, th.y])[0] : dx) / d : 0.0;
-      th.age += (pan - th.age) * a;
-      const left = th.value * (1.0 - ZONE_PAN * Math.max(0.0, th.age));
-      const right = th.value * (1.0 - ZONE_PAN * Math.max(0.0, -th.age));
-      if (th.channel && turns) {
-        // A zone has always been heard in front of you, leaning a little toward its side of the
-        // room (the sound engine read north as ahead). Where you turn, the same gentle lean is
-        // given as a way in the world, in front of the way you face, so it stays in front and
-        // leans to its side of you as you turn, as it did when north was always ahead.
-        const lv = Math.max(left, right);
-        const soft = lv > 1e-6 ? Math.max(-1, Math.min(1, (right - left) / lv)) : 0.0;
-        const f = forwardOf(this.tn.face);
-        const c = Math.sqrt(Math.max(0, 1 - soft * soft));
-        th.channel.atRel = [f[0] * c - f[1] * soft, f[1] * c + f[0] * soft];
-      } else if (th.channel && th.channel.atRel) th.channel.atRel = null;
-      if (th.channel) th.channel.setVolume(left, right);
+      if (d > ZONE_NEAR || !th.way) {
+        const to = d > 1e-6 ? [dx / d, dy / d] : [0, -1];
+        const w = th.way ? [th.way[0] + (to[0] - th.way[0]) * a, th.way[1] + (to[1] - th.way[1]) * a] : to;
+        const n = Math.hypot(w[0], w[1]);
+        th.way = n > 0.05 ? [w[0] / n, w[1] / n] : to;
+      }
+      if (th.channel) { th.channel.atRel = th.way; th.channel.setVolume(th.value, th.value); }
     });
   },
 

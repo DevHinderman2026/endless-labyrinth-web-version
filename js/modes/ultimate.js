@@ -546,30 +546,9 @@ export const CHAOS_WORLD_ENEMIES = true;
 export const CHAOS_WORLD_BUSES = true;
 // (8.4.34) A Chaos world's seabed credit sounds as the chaos credits of its worth do everywhere (game.js CHAOS_CREDIT_BEACON).
 // (9.1.32: their values and their beacons are in chaos-credits.js, for every kind of level.)
-export const CHAOS_SLIDE_TIME = 15;               // (8.4.32: halved, with its step and floor; 30, 5, 10)
-// (Web 6.3.7, Russell, 22 November 2026: "I actually don't want the player to keep banking
-// time" on the slide, which could be ridden again and again for 30 s each.) The first ride in
-// a chaos world gives CHAOS_SLIDE_TIME, each one after it CHAOS_SLIDE_STEP less, never below
-// CHAOS_SLIDE_FLOOR: 30, 25, 20, 15, then 10 every ride. Every slide in the world counts
-// together (u.slideRides), and a new world starts again at 30. The clock runs during a ride,
-// so from about the fifth ride riding again no longer gains time.
-export const CHAOS_SLIDE_STEP = 2.5;
-export const CHAOS_SLIDE_FLOOR = 5;
-export function chaosSlideTime(ridesBefore) {
-  return Math.max(CHAOS_SLIDE_FLOOR, CHAOS_SLIDE_TIME - CHAOS_SLIDE_STEP * Math.max(0, ridesBefore || 0));
-}
-// (Web 6.3.0, Russell, 20 November 2026: the time in a chaos world stage was not fair
-// beside the rest of chaos, where most things you do earn time.) Everything that
-// scores points in a chaos world stage now puts time on the chaos clock as well:
-// only when it scores (not in a safe zone, not while the compass holds the world
-// frozen), as the points.
-// (9.1.32, Russell, 20 December 2026: every Chaos reward gone through with him, one at a time. Chaser 15, was 10;
-// thrower 15, as it was; ammo or a potion 15, was 5; a chest 30, was 15. The areas' own are PAY, areas/common.js.)
-// (9.1.47, Russell, 22 December 2026: the same act gives the same time as on every other Chaos level.) A chaser 3, as an
-// enemy of a battle; a thrower 15, as a tower's rival; ammo or a potion nothing, as anywhere else.
-export const CHAOS_KILL_TIME = { chaser: 3, thrower: 15 };   // seconds a kill
-export const CHAOS_PICKUP_TIME = 0;            // seconds: ammo or a potion picked up
-export const CHAOS_CHEST_TIME = 30;             // seconds: a chest's points
+// (10.0.0, Russell, 22 December 2026: "you earn time through time credits in chaos mode".) In a chaos world only the time
+// credits give time: those lying about, which come back elsewhere as World Survival Mode's do, and one in every glass
+// case. Points are earned as ever. (From 6.3.0 everything that scored points there gave seconds too.)
 // The safe zones' characters (web 6.0.0, Russell, 19 Nov; the cast and their lines
 // in js/data, see ultimate/cast.js). Each safe zone has its character standing
 // somewhere in it. While you are in the zone they greet you now and then, from
@@ -607,7 +586,6 @@ export const GIFT_ITEMS = [3, 5];
 export const GIFT_BUNDLE = { shots: [3, 5], health: [10, 15], items: [1, 2] };
 export const GIFT_RARE_CHANCE = 0.1;            // in every group: sixty more seconds in this world, or a treasure chest (half each)
 export const GIFT_MINUTES = 60;                 // (8.4.34, Russell: with the shorter worlds; two minutes until then)
-export const GIFT_CHAOS_CLOCK = 30;             // a chaos world stage: and half a minute on the chaos clock (8.4.32: halved; 60 from 8.1.5; was three and a half)
 // The world's mercy: only after a story line that is a hint, by luck, once the
 // character has finished talking.
 export const MERCY_CHANCE = 0.3;
@@ -1037,8 +1015,7 @@ const mixin = {
         u.lastCount = -1;
         sound = 'credit_chaos';
         // (8.4.34: sixty seconds, said in seconds, as Bella's recordings say it.)
-        if (u.chaos) { this._utChaosTime(GIFT_CHAOS_CLOCK); words = `You've just received ${GIFT_MINUTES} more seconds in this world, and 30 seconds on the clock.`; }
-        else words = `You've just received ${GIFT_MINUTES} more seconds in this world.`;
+        words = `You've just received ${GIFT_MINUTES} more seconds in this world.`;
       } else {
         // A treasure chest, put straight into your hands and opened there (7.2.17,
         // Russell: until then it was placed nearby, to walk to).
@@ -1145,19 +1122,15 @@ const mixin = {
 
   // Points earned now: nothing in a safe zone, nothing while the compass has the world
   // frozen (web 6.3.3: with the world moving again, the guide on, points are earned).
-  // In a chaos world stage, `time` seconds go on the chaos clock with the points.
   // (9.0.0, Russell) `fight`: points from an enemy or a cursed ride. Only those count toward a world
   // done well (WELL_POINTS); until then every point did.
-  _utScore(base, { safeOk = false, time = 0, fight = false } = {}) {
+  _utScore(base, { safeOk = false, fight = false } = {}) {
     const u = this.ut;
     if (u.compass.frozen || (this._utInSafeZone() && !safeOk)) return;
     const got = Math.round(base * this._utMultiplier());
     u.points += got;
     if (fight) u.worldPoints += base;
-    if (u.chaos) {
-      this.chaosPoints = (this.chaosPoints || 0) + got;
-      if (time > 0) this._utChaosTime(time);
-    }
+    if (u.chaos) this.chaosPoints = (this.chaosPoints || 0) + got;
   },
 
   _utInSafeZone() {
@@ -1281,7 +1254,7 @@ const mixin = {
       for (const a of shuffle(dangerous.filter((x) => x !== order[i]))) if (this._utSpawnPickup('ammo', a)) break;
     }
     for (const a of w.areas.filter((x) => x.kind === 'event')) this._utSpawnPickup('ammo', a, { safe: true });
-    const credits = u.chaos ? 1 : randint(CREDITS_AT_ONCE[0], CREDITS_AT_ONCE[1]);     // (9.1.34, Russell: credits rarer in Chaos; one lies in a world there, and once taken no other comes)
+    const credits = randint(CREDITS_AT_ONCE[0], CREDITS_AT_ONCE[1]);     // (10.0.0: in Chaos too, where they are all the time there is; one, from 9.1.34)
     // (9.1.32, Russell: "in the ultimate mode portion of chaos, the point credits are just time credits". They lie
     // in a Chaos world just as here, worth time there. Until then its credits were in glass cases only.)
     { const lie = w.areas.filter((a) => a.kind === 'event' || PICKUP_KINDS.includes(a.kind)); for (let i = 0; i < credits; i++) this._utSpawnPickup('credit', choice(lie)); }
@@ -1598,7 +1571,7 @@ const mixin = {
     if (e.voice) { e.voice.stop(); u.voices.delete(e.voice); e.voice = null; }
     u.enemies.splice(u.enemies.indexOf(e), 1);
     u.kills += 1;
-    this._utScore(POINTS[e.kind], { time: CHAOS_KILL_TIME[e.kind] || CHAOS_KILL_TIME.chaser, fight: true });
+    this._utScore(POINTS[e.kind], { fight: true });
     const d = dist2(pos, this.playerPos);
     const bang = Math.min(0.5, d * 0.015);
     this._utLater(bang, 'explosion', pos);
@@ -1723,7 +1696,7 @@ const mixin = {
     if (p.kind === 'ammo') {
       u.ammo += p.shots;
       this.audio.play('ammo');
-      if (!safe) this._utScore(POINTS.ammo, { time: CHAOS_PICKUP_TIME });
+      if (!safe) this._utScore(POINTS.ammo);
       if (p.safe) u.timers.push({ at: SAFE_AMMO_EVERY, kind: 'ammo', area: p.area, safe: true });
       else u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'ammo' });
     } else if (p.kind === 'chest') {
@@ -1734,14 +1707,14 @@ const mixin = {
       if (p.chaosTime) { this._utChaosTime(p.value); this.tts.speak(`${p.value} more seconds.`, { interrupt: true }); }
       else this._utScore(p.value);
       // A credit taken in a safe zone comes back out in a dangerous area.
-      if (!p.chaosTime) u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'credit', danger: true });
+      u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'credit', danger: true });
     } else {
       // A potion fills you to 100 and never takes away what you have over it
       // (web 6.0.0; potions only appear under POTION_BELOW in any case).
       u.hp = Math.max(u.hp, START_HP);
       u.lowWarned = false;
       this.audio.play('potion_drink');
-      if (!safe) this._utScore(POINTS.potion, { time: CHAOS_PICKUP_TIME });
+      if (!safe) this._utScore(POINTS.potion);
       u.potionDue.set(p.area.id, POTION_REFILL);   // this zone's next, if health is low again by then
     }
   },
@@ -2659,7 +2632,7 @@ const mixin = {
       if (dist2(p.pos, this.playerPos) < PICKUP_REACH) {
         if (p.voice) { p.voice.stop(); u.voices.delete(p.voice); }
         s.pickups.splice(s.pickups.indexOf(p), 1);
-        if (p.kind === 'ammo') { u.ammo += p.shots; this.audio.play('ammo'); this._utScore(POINTS.ammo, { time: CHAOS_PICKUP_TIME }); }
+        if (p.kind === 'ammo') { u.ammo += p.shots; this.audio.play('ammo'); this._utScore(POINTS.ammo); }
         else if (p.kind === 'chest') this._utOpenChest();
         else if (p.chaosTime) {
           // (8.4.34) A Chaos world's seabed credit: its seconds onto the chaos clock, said as a glass case's are.
@@ -2709,7 +2682,7 @@ const mixin = {
       else if (kind === 'points') {
         const got = Math.round(CHEST_POINTS * this._utMultiplier());
         u.points += got;
-        if (u.chaos) { this.chaosPoints = (this.chaosPoints || 0) + got; this._utChaosTime(CHAOS_CHEST_TIME); }
+        if (u.chaos) this.chaosPoints = (this.chaosPoints || 0) + got;
         words.push(`${got} points`);
       } else if (kind === 'items') { const got = randint(CHEST_ITEMS[0], CHEST_ITEMS[1]); u.items += got; words.push(`${got} tower items`); }
       else if (kind === 'health') {

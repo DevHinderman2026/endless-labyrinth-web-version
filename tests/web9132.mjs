@@ -31,7 +31,7 @@ await page.evaluate(() => {
   // A Chaos run, at a level of this kind; `credit`: whether it has a time credit.
   t.level = async (kind, credit) => {
     t.menu(); g.startChaos(); await t.frames(0.1);
-    g.chaosPreview = null; g._chaosClearEverything(); g._chaosCreditHere = () => credit;
+    g.chaosPreview = null; g._chaosClearEverything(); g._chaosCreditHere = () => credit; window.__elNoChests = !credit;
     g.timeLeft = 1000; g.chaosNext = kind; g._setupChaosLevel(); g.timeLeft = 1000; g.towerHp = 1e6;
   };
 });
@@ -43,32 +43,22 @@ let r = await page.evaluate(async () => {
   const P = (await import('./js/modes/ultimate/areas/common.js')).PAY; const U = await import('./js/modes/ultimate.js');
   const ab = await import('./js/modes/abyss.js'); const ed = await import('./js/modes/edge.js'); const pk = await import('./js/modes/park.js');
   const mu = await import('./js/modes/museum.js'); const vc = await import('./js/modes/volcanic.js'); const cp = await import('./js/modes/cursedpark.js');
-  out.levels = [pk.PK_CHAOS_TOKEN, ed.ED_CHAOS_DONE_TIME, ed.ED_CHAOS_DONE_AFTER_FALL, mu.MU_CHAOS_DONE_TIME, ab.AB_CHAOS_REWARDS[0][0], cp.CP_CHAOS_TIME, cp.CP_CHAOS_HIT_TIME, vc.holeBonusFor(3, true)].join();
-  out.kills = JSON.stringify(K.CHAOS_KILL_SECONDS);
-  out.chest = [K.CHAOS_CHEST_TIME, K.CHAOS_CHEST_HEALTH, K.CHAOS_CHEST_POINTS, K.CHAOS_HEALTH_LEVEL].join();
-  out.pay = Object.entries(P).map(([k, v]) => `${k}:${v[1]}`).join(' ');
-  out.world = [U.CHAOS_KILL_TIME.chaser, U.CHAOS_KILL_TIME.thrower, U.CHAOS_PICKUP_TIME, U.CHAOS_CHEST_TIME, U.GIFT_CHAOS_CLOCK].join();
+  out.chest = [K.CHAOS_CHEST_HEALTH, K.CHAOS_CHEST_POINTS, K.CHAOS_HEALTH_LEVEL].join(); out.hole = vc.holeBonusFor(3, true);
   const n = { 10: 0, 15: 0, 20: 0 }; for (let i = 0; i < 20000; i++) n[C.pickChaosCredit((i + 0.5) / 20000)] += 1;
   out.share = [n[10], n[15], n[20]].join(); out.beacons = [10, 15, 20].map((v) => window.__el.audio.has(C.CHAOS_CREDIT_BEACON[v])).join();
-  out.chance = C.CHAOS_CREDIT_CHANCE;
-  // A level finished: 20 points, 5 health; a labyrinth 15 seconds more, another kind none.
+  // A level finished: 20 points, 5 health, no time (10.0.0).
   const fin = async (kind) => { await t.level(kind, false); const b = [g.chaosPoints, g.towerHp, g.timeLeft]; g.nextLevel(); return [g.chaosPoints - b[0], g.towerHp - b[1], Math.round(g.timeLeft - b[2])].join(); };
   out.lab = await fin('standard'); out.battle = await fin('battle');
   // A voice found.
   await t.level('findvoice', false); let c = g.timeLeft; g._fvFound(); out.voice = Math.round(g.timeLeft - c);
   // The wizard: a hit, and his fall on top of the last one.
   await t.level('wizard', false); await t.frames(0.2);
-  c = g.timeLeft; g._cpChaosDestroyed(5); out.hit = Math.round(g.timeLeft - c);
   return out;
 });
-check(r.levels === '10,30,60,60,8,10,2,10', `(9.1.47) water park 10, the Edge 30 or 60 after a fall, museum 60, abyss case 8, cursed ride 10, wizard hit 2, cave hole 10 (${r.levels})`);
-check(r.kills === '{"enemy":3,"car":5,"rival":15,"toy":10,"wizard":15,"guardian":30,"voice":5,"labyrinth":15}', `(9.1.47) enemy 3, car 5, rival 15, toy box 10, wizard beaten 15, guardian 30, voice 5, labyrinth 15 (${r.kills})`);
-check(r.chest === '30,25,50,5', `the chest: 30 seconds, 25 health, 50 points; 5 health a level (${r.chest})`);
-check(r.pay === 'abyssCase:8 edgeBuzzer:30 memory:0 soul:60 roadCar:5 drive:15 caveHole:10 attraction:10 ride:10 toyBox:10 find:5 thirdFind:0', `a world's areas (${r.pay})`);
-check(r.world === '3,15,0,30,30', `(9.1.47) a world's chaser 3, thrower 15, pickup nothing, chest 30, gift 30 (${r.world})`);
-check(r.share === '8000,8000,4000' && r.beacons === 'true,true,true' && Math.abs(r.chance - 1 / 6) < 1e-9, `(9.1.34) credits of 10, 15 and 20, the 20 one in five; one level in six (${r.share}; ${r.chance})`);
-check(r.lab === '20,5,15' && r.battle === '20,5,0', `a finished labyrinth 20 points, 5 health and 15 seconds; a battle no seconds (${r.lab}; ${r.battle})`);
-check(r.voice === 5 && r.hit === 5, `a voice found 5, a hit on the wizard 5 (${r.voice}, ${r.hit})`);
+check(r.chest === '25,50,5' && r.hole === 0, `the chest: 25 health and 50 points, no time (10.0.0); 5 health a level (${r.chest})`);
+check(r.share === '8000,8000,4000' && r.beacons === 'true,true,true', `(9.1.34) credits of 10, 15 and 20, the 20 one in five (${r.share})`);
+check(r.lab === '20,5,0' && r.battle === '20,5,0', `a finished level 20 points and 5 health, no seconds (${r.lab}; ${r.battle})`);
+check(r.voice === 0, `a voice found gives no time (${r.voice})`);
 
 // ---------------------------------------------------------------- a credit on every kind of level, there until taken
 for (const kind of ['standard', 'battle', 'tower', 'findvoice', 'abyss', 'park', 'museum', 'cursed', 'wizard', 'toymemory', 'edge', 'volcanic', 'island', 'drive']) {
@@ -196,7 +186,7 @@ r = await page.evaluate(async () => {
   return out;
 });
 check(r.len.every((x) => x >= 179 && x <= 301) && r.areas.every((x) => x >= 8 && x <= 12) && r.start === 'event', `three to five minutes, 8 to 12 areas, begun in a safe zone (${r.len}; ${r.areas})`);
-check(!r.bad && r.credits.some((x) => x > 0) && r.credits.every((x) => x <= 1) && !r.back && r.took === '0,0,true', `its point credits are time credits (${r.credits}; ${r.took}; cases ${r.cases})`);
+check(!r.bad && r.credits.some((x) => x > 0) && r.credits.every((x) => x >= 2 && x <= 3) && r.back && r.took === '0,0,true', `its point credits are time credits, two or three, and one taken comes back (10.0.0) (${r.credits}; ${r.took}; cases ${r.cases})`);
 check(r.danger === '9,true,1', `its danger rises as World Survival Mode's, with no multiplier (${r.danger})`);
 
 check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

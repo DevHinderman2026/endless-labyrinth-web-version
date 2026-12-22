@@ -79,7 +79,8 @@ const setup = await page.evaluate(async () => {
 // Voice and Ultimate Mode, which come after Events and Event High Scores.
 // (6.0.1: every mode comes before Events and Event High Scores.)
 check(setup.menu.indexOf('Water Park') === setup.menu.indexOf('Island Mode') + 1
-  && setup.menu.indexOf('Find the Voice') === setup.menu.indexOf('Water Park') + 1
+  && setup.menu.indexOf('The Monastery') === setup.menu.indexOf('Water Park') + 1
+  && setup.menu.indexOf('Find the Voice') === setup.menu.indexOf('The Monastery') + 1
   && setup.menu.indexOf('The Abyss') === setup.menu.indexOf('Find the Voice') + 1
   && setup.menu.indexOf('The Cursed Park') === setup.menu.indexOf('The Abyss') + 1
   && setup.menu.indexOf('The Museum') === setup.menu.indexOf('The Cursed Park') + 1
@@ -454,8 +455,8 @@ check(run.opening.includes('Chaos Mode. Five minutes.') && run.startClock === 30
 check(kinds.length >= 8 && ['standard', 'battle', 'tower', 'drive', 'island'].every((k) => kinds.includes(k)),
   `${kinds.length} levels finished, every kind among them: ${kinds.join(', ')}`);
 check(run.clockUps.length === 0, 'the clock never resets or rises between levels, only by a credit' + (run.clockUps.length ? ': ' + JSON.stringify(run.clockUps.slice(0, 3)) : ''));
-check(run.starts.length >= run.done.length && run.done.every((d, i) => !run.starts[i + 1] || Math.abs(run.starts[i + 1].time - d.time - (d.kind === 'standard' ? 15 : 0)) < 1e-6),
-  'each level starts on exactly what the last one left on the clock, and 15 seconds for a labyrinth (9.1.32): ' + run.starts.map((s) => s.time.toFixed(1)).join(', '));
+check(run.starts.length >= run.done.length && run.done.every((d, i) => !run.starts[i + 1] || Math.abs(run.starts[i + 1].time - d.time) < 1e-6),
+  'each level starts on exactly what the last one left on the clock (10.0.0: a labyrinth too): ' + run.starts.map((s) => s.time.toFixed(1)).join(', '));
 check(run.gapTicks.length === 0, 'the clock waits through the silence between levels');
 const gapTimes = run.done.filter((d) => d.gap !== null).map((d) => d.gap);
 check(gapTimes.length > 0 && gapTimes.every((x) => x === 0.1) && run.done.filter((d) => d.kind === 'island').every((d) => d.gap === null)

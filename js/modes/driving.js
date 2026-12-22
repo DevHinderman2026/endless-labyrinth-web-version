@@ -589,7 +589,7 @@ const mixin = {
           const step = this._announceStep();
           this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
           this.lastBeepSecond = -1;
-          if (t.chaos) { this.chaosRoadCredit = 0; this.driveNextCredit = Infinity; }
+          if (t.chaos) { this.chaosRoadCredit = 0; this.driveNextCredit = Infinity; this._chaosCreditTook(); }
           // (The road's own names for the three coin sounds, which ring in a tunnel. 10.0.0: a chaos road's too.)
           this.audio.play(`credit_drive_${DRIVE_CREDIT_VALUES[creditTier(t.value, t.chaos ? CHAOS_CREDIT_VALUES : DRIVE_CREDIT_VALUES)]}`);
         }
@@ -682,7 +682,6 @@ const mixin = {
     this.audio.play('explosion');
     this.driveKills += 1;
     if (!this.chaosMode) this.level = this.driveKills;
-    else this._chaosKillTime('car');     // (8.5.13) two seconds on the chaos clock
   },
 
   driveChangeLane(delta) {

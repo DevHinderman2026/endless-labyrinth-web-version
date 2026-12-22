@@ -399,10 +399,10 @@ check(chaos.fallWind0 > 0.05 && chaos.fallWindGone === 0, `in Chaos too the abys
 check(chaos.fallVoices === 2 && chaos.fallBusy === 2 && chaos.fallFading === 2, `the rushing air and what is left of the scream play to the landing, and fade out there (8.2.15): ${chaos.fallBusy} playing, then ${chaos.fallFading} fading`);
 check(chaos.windSame && chaos.windLanding < chaos.fallWind0 * 0.6 && chaos.windRising > chaos.windLanding && chaos.windRising < chaos.fallWind0 && Math.abs(chaos.windBack - chaos.fallWind0) < 0.001,
   `as you land the same wind comes back, in ${chaos.windFull} seconds (8.2.15): ${chaos.windLanding.toFixed(3)}, ${chaos.windRising.toFixed(3)}, then ${chaos.windBack.toFixed(3)}`);
-check(chaos.hp1 === chaos.hp0 - 35 && Math.abs(chaos.clock1 - chaos.clock2 - 75) < 0.75, `a fall costs 35 health and 75 seconds (8.1.4: ${chaos.hp0} to ${chaos.hp1}, ${chaos.clock1.toFixed(1)} to ${chaos.clock2.toFixed(1)})`);
+check(chaos.hp1 === chaos.hp0 - 35 && Math.abs(chaos.clock1 - chaos.clock2 - 45) < 0.75, `a fall costs 35 health and 45 seconds (8.1.4: ${chaos.hp0} to ${chaos.hp1}, ${chaos.clock1.toFixed(1)} to ${chaos.clock2.toFixed(1)})`);
 check(chaos.state2 === 'abyss' && chaos.below && chaos.edKept, 'you land on the glass floor of the abyss below, the crossing waiting above');
 check(chaos.landed === 1 && !chaos.thunderAtLanding && chaos.thunderSoon, 'you land with a thud on the glass (8.1.1), and the first strike comes a moment later, not on top of it');
-check(chaos.said.some((s) => /^Lost 75 seconds\. 65 health\.$/.test(s)), 'the voice says the time lost and your health as you land: ' + chaos.said.join(' | '));
+check(chaos.said.some((s) => /^Lost 45 seconds\. 65 health\.$/.test(s)), 'the voice says the time lost and your health as you land: ' + chaos.said.join(' | '));
 check(chaos.quota === 3 && JSON.stringify(chaos.quotas) === JSON.stringify([3, 4, 5, 6, 7, 8, 9, 12, 15, 15]), 'three cases in the first Edge level of a run, one more each Edge level after, at most fifteen (8.1.2): ' + JSON.stringify(chaos.quotas));
 check(chaos.creatures === 10 && chaos.cases === 3 && chaos.wind, 'The Abyss\'s rules below: ten creatures (8.4.36), three cases, the wind playing on');
 check(chaos.clockRuns > 1.9 && chaos.clockRuns < 2.1, 'below, the chaos clock keeps running: ' + chaos.clockRuns.toFixed(2));
@@ -458,8 +458,8 @@ const chaos2 = await page.evaluate(async () => {
 });
 check(chaos2.east, 'in chaos the crossing lies ahead of the way you face (east, here)');
 check(chaos2.st !== 'edge' && chaos2.pts1 === chaos2.pts0 + 20, `reaching the buzzer in chaos goes on to the next level, for twenty points (${chaos2.st})`);
-check(chaos2.gained === 30 && chaos2.said.includes('30 more seconds.'), `(9.1.32) with no fall, the buzzer puts thirty seconds on the chaos clock, and says so: ${chaos2.gained} ${chaos2.said.join(' | ')}`);
-check(chaos2.gainedAfterFall === 60 && chaos2.saidAfterFall.includes('60 more seconds.'), `(9.1.32) after a fall in that crossing, sixty: ${chaos2.gainedAfterFall} ${chaos2.saidAfterFall.join(' | ')}`);
+check(chaos2.gained === 0 && !chaos2.said.some((x) => /more seconds/.test(x)), `(10.0.0) with no fall, the buzzer gives no time: ${chaos2.gained} ${chaos2.said.join(' | ')}`);
+check(chaos2.gainedAfterFall === 0 && !chaos2.saidAfterFall.some((x) => /more seconds/.test(x)), `(10.0.0) nor after a fall in that crossing: ${chaos2.gainedAfterFall} ${chaos2.saidAfterFall.join(' | ')}`);
 
 // ------------------------------------------------------------------ time up (8.0.4)
 const tup = await page.evaluate(() => {

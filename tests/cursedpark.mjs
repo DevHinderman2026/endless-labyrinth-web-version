@@ -370,7 +370,7 @@ const chaos = await page.evaluate(async () => {
   out.stage = g.state === 'cursed' && cp.chaos && cp.rides.length === 1 && g._cpToCome() === 2 && cp.shots === 20 && cp.wizard === 'none';
   const hp = g.towerHp; cp.grace = 0; g._cpHurt(null); out.hurt = g.towerHp === hp - 25;
   const r = cp.rides[0]; t.face(r.pos); const tl = g.timeLeft; g.input('space'); g.frame(1 / 30);
-  out.time = Math.round(g.timeLeft - tl) === 10 && g.ammo === cp.shots && cp.shots >= 19;     // (a destroyed ride may leave shots; 8.4.32: five seconds, halved)
+  out.time = Math.round(g.timeLeft - tl) === 0 && g.ammo === cp.shots && cp.shots >= 19;     // (a destroyed ride may leave shots; 8.4.32: five seconds, halved)
   // (9.1.47) The next comes a moment later, one at a time, until all three are down.
   out.turns = [];
   for (let i = 0; i < 60 && !cp.exit; i++) { cp.grace = 9; out.turns.push(g._cpAlive().length); const x = g._cpAlive()[0]; if (x) { x.phase = 'held'; x.pos = [g.playerPos[0], g.playerPos[1] - 20]; t.face(x.pos); g.input('space'); } await t.frames(0.2); }
@@ -388,7 +388,7 @@ const chaos = await page.evaluate(async () => {
 check(chaos.stage, '(9.1.47) a Chaos stage: silence, three rides the first time, one at a time, the run\'s own twenty shots (9.1.32), no wizard ' + chaos.stageWhy);
 check(chaos.hurt, 'a hit costs 25 health');
 check(chaos.one && chaos.fourth === '6,2', `(9.1.47) its rides come one after another; from six minutes, two at once (${chaos.one}, ${chaos.fourth})`);
-check(chaos.time && chaos.exit && chaos.waits, '(9.1.34) a destroyed ride gives ten seconds; the last one down opens the exit, and the chaos clock waits');
+check(chaos.time && chaos.exit && chaos.waits, '(10.0.0) a destroyed ride gives no time; the last one down opens the exit, and the chaos clock waits');
 check(chaos.next && chaos.second, 'through the exit: the next level; the next Cursed Park stage has one more ride, and the shots left over');
 
 check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

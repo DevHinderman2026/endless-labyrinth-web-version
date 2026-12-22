@@ -12,7 +12,17 @@ import { RULES } from '../sound-rules.js';
 
 export const CHAOS_CREDIT_VALUES = [10, 15, 20];
 export const CHAOS_CREDIT_WEIGHTS = [40, 40, 20];
-export const CHAOS_CREDIT_CHANCE = 1 / 6;
+// (10.0.0, Russell, 22 December 2026: "everything gets a few seconds ... let's just convert it all to time credits ...
+// you earn time through time credits in chaos mode".) Nothing else in Chaos Mode gives time any more: not an enemy, a
+// car, a case, a ride, a chest or a finished level. Every level has time credits lying in it from its start (his choice),
+// this many of them, one more on every kind from the third step of the run and another from the fifth. They are heard one
+// at a time: take one, and a moment later the next is heard, so two beacons never spin at once. Until then a level gave
+// 15 to 30 seconds in small rewards (a museum 60), which is about what its credits are worth.
+export const CHAOS_CREDITS = { standard: 2, battle: 2, tower: 2, drive: 2, island: 2, findvoice: 2, abyss: 2, edge: 2, park: 2, museum: 4,
+  toymemory: 2, cursed: 2, wizard: 2, monastery: 2 };
+export const CHAOS_CREDIT_MORE_AT = [3, 5];      // the run's steps (two minutes each) from which every level has one more
+export const CHAOS_CREDIT_NEXT = 1.0;            // seconds of quiet between taking one and hearing the next
+export function chaosCreditsFor(kind, step) { return CHAOS_CREDITS[kind] ? CHAOS_CREDITS[kind] + CHAOS_CREDIT_MORE_AT.filter((s) => step >= s).length : 0; }
 // The three spinning beacons, lowest and slowest for the smallest (their names are from their first worth).
 // (9.1.50, Russell, 22 December 2026: "have those same sound signatures applied, the same beacons applied to every
 // mode that has credits, so that a player can tell the time that they're getting before they find one".) Every mode's

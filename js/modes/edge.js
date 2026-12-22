@@ -118,17 +118,9 @@ export const ED_CREDIT_PICKUPS = CREDIT_COINS;
 export const ED_CREDIT_GAIN = 0.8;
 export const ED_CREDIT_RANGE = 60.0;
 export const ED_CREDIT_FLOOR = 0.15;          // heard, faintly, from anywhere on the crossing
-// Chaos (8.0.4): the chaos clock runs through an Edge level, and reaching the buzzer puts
-// time on it: sixty seconds (8.1.2, Russell, 26 November 2026: the time is for making it
-// across, not for climbing out of the abyss below; 8.0.4 to 8.1.1: thirty). (8.0.0 to
-// 8.0.3: the clock waited for the whole level.)
-// (8.1.4, Russell, 26 November 2026: a fall must cost a little more than it can win back.)
-// A crossing with no fall in it: 30 seconds at the buzzer. A crossing with a fall in it:
-// the fall costs ED_CHAOS_FALL_TIME (75 seconds, on landing below), and the buzzer gives
-// 60. (8.1.2 and 8.1.3: 60 at the buzzer always, and a fall cost no time.)
-export const ED_CHAOS_DONE_TIME = 30;            // (9.1.32, Russell; 15 from 8.4.32)
-export const ED_CHAOS_DONE_AFTER_FALL = 60;      // (9.1.32, Russell; 30 from 8.4.32)
-export const ED_CHAOS_FALL_TIME = 75;
+// Chaos (8.0.4): the chaos clock runs through an Edge level. (10.0.0: the buzzer gives no time; the credits on the
+// path do. It gave 30 seconds, or 60 after a fall, from 8.1.4.) A fall costs ED_CHAOS_FALL_TIME, on landing below.
+export const ED_CHAOS_FALL_TIME = 45;           // (10.0.0: 75 until then, when the buzzer gave 30 seconds more after a fall)
 // Chaos (Russell, 25 November 2026; 8.1.0, 26 November 2026).
 export const ED_CHAOS_FALL_HEALTH = 35;         // a fall's cost in health (and ED_CHAOS_FALL_TIME)
 export const ED_BELOW_QUOTA = [3, 1, 15];       // cases to smash below: in the run's first Edge level, more each Edge level, at most (8.1.2: 15)
@@ -261,14 +253,14 @@ const mixin = {
       credit = { cell, value: ED_CREDIT_VALUES[i], beacon: ED_CREDIT_BEACONS[i], pickup: ED_CREDIT_PICKUPS[i], voice: null };
     } else if (chaos && lay.ledge.length > 1 && this._chaosCreditHere()) {
       const value = pickChaosCredit(rand());
-      credit = { cell: turnCell(lay.ledge[randint(1, lay.ledge.length - 1)], k), value, beacon: CHAOS_CREDIT_BEACON[value], pickup: chaosCreditCoins(value), voice: null };
+      credit = { cell: turnCell(lay.ledge[randint(1, Math.max(1, Math.floor(lay.ledge.length / 2)))], k), value, beacon: CHAOS_CREDIT_BEACON[value], pickup: chaosCreditCoins(value), voice: null };
     }
     this.playerPos = [0.0, 0.0];
     this.arenaLimit = 1e9;
     this.stride = null;
     const ed = this.ed = {
       run: this.runId, chaos, crossing, crossed, bends, along: k,
-      stones, exit, cell: [0, 0], loose: new Map(),
+      stones, exit, ledge: lay.ledge.map((c) => turnCell(c, k)), cell: [0, 0], loose: new Map(),
       throwT: 0, drops: [], falling: null, next: null, done: false,
       buzz: { voice: null, t: 0.4 }, amb: keepAir, throws: 0, credit,
     };
@@ -441,7 +433,6 @@ const mixin = {
     // too little time, the run ends there); then you land on the abyss's glass floor.
     const warned = this.towerLowWarned;
     if (this._chaosHurt(ED_CHAOS_FALL_HEALTH, 'fall')) return;
-    ed.fell = true;      // (this crossing's buzzer now gives ED_CHAOS_DONE_AFTER_FALL)
     this.timeLeft -= ED_CHAOS_FALL_TIME;
     if (this.timeLeft <= 0) { this.timeLeft = 0; this.triggerGameOver(); return; }
     this.thirtySecAnnounced = this.timeLeft <= 30.0;
@@ -525,6 +516,20 @@ const mixin = {
     const step = this._announceStep();
     this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
     this.lastBeepSecond = -1;
+    if (ed.chaos) this._chaosCreditTook();
+  },
+
+  // (10.0.0) A Chaos crossing's next credit: on a stone of the ledge ahead of you, never behind (false: not now).
+  _edNextCredit() {
+    const ed = this.ed;
+    if (!ed || ed.falling || ed.done || ed.credit) return false;
+    let at = 0; let near = Infinity;
+    ed.ledge.forEach((c, i) => { const d = Math.hypot(c[0] - ed.cell[0], c[1] - ed.cell[1]); if (d < near) { near = d; at = i; } });
+    const ahead = ed.ledge.slice(at + 2);
+    if (!ahead.length) { this.chaosCreditsLeft = 0; return true; }      // (the far side: no more on this crossing)
+    const value = pickChaosCredit(rand());
+    ed.credit = { cell: ahead[randint(0, ahead.length - 1)], value, beacon: CHAOS_CREDIT_BEACON[value], pickup: chaosCreditCoins(value), voice: null };
+    return true;
   },
 
   // ---------------------------------------------------------------- the exit
@@ -551,15 +556,7 @@ const mixin = {
     this._edStopCredit();
     ed.crossed += 1;
     if (ed.chaos) {
-      // Thirty seconds on the chaos clock, or sixty for a crossing you fell from (8.1.4), its
-      // announcements put right as every chaos credit does.
-      const gain = ed.fell ? ED_CHAOS_DONE_AFTER_FALL : ED_CHAOS_DONE_TIME;
-      this.timeLeft += gain;
-      this.thirtySecAnnounced = this.timeLeft <= 30.0;
-      const step = this._announceStep();
-      this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
-      this.lastBeepSecond = -1;
-      this.tts.speak(`${gain} more seconds.`, { interrupt: true });
+      // (10.0.0: no time for the buzzer; the credits on the path give it.)
       ed.done = true; this.nextLevel(); return;
     }
     ed.next = { t: ED_NEXT_HOLD };
@@ -634,7 +631,7 @@ const HELP_SECTIONS = [
     { title: 'The Edge The Ledge', sound: null, desc: 'You always begin in the middle of a small square of gravel, five steps across, so you are two steps from the edge on every side: walk about, get your bearings and throw some glass before you set out. The ledge leaves from the middle of the side ahead of you. It runs straight for one or two steps, never more, then bends a quarter turn to the left or the right: three flicks, and the ticks for north, east, south and west help you count. It only ever goes forward or sideways, never back, so the buzzer is always somewhere ahead of where you started: after a stretch forward, the way on is to your left or your right; after a stretch sideways, the way on is forward again, toward the buzzer. Near the far side it opens out, three steps wide and three deep, and the buzzer is at its far end, so you can walk straight in.' },
     { title: 'The Edge Loose Stones', sound: null, desc: 'Every time a step brings you to the edge, with the edge straight ahead of you, your foot kicks a stone off it, and you hear it tumble away: do not step forward again. Since 9.1.12 you always hear it straight in front of you, as you hear the glass, even when you are turned a little off north, east, south or west; if you back up to an edge behind you, you hear it go behind you. Turn, throw glass, and find the way on. The warning comes only for the edge straight ahead, the way you walked; the edge beside you is found with the glass.' },
     { title: 'The Edge Clock, Falling and Score', sound: null, desc: 'You have five minutes for the whole run: finish as many crossings as you can before the clock runs out. On about half the crossings a time credit lies on a stone of the path, marked by the spinning credit beacon, higher and faster the more it is worth: 20 seconds most often, 30 sometimes, and 40 rarely. Step onto its stone to take it, and the coins tell you which you got. The clock stops while you fall, and for the moment between one crossing and the next. Step off the path and you fall, screaming, and the run is over at once: there are no lives. Each crossing you finish counts: the next one begins a moment after the buzzer, on a new path with two more bends than the last, up to thirty. Your score is the number of crossings you finish, and The Edge has its own high score board.' },
-    { title: 'The Edge in Chaos Mode', sound: null, desc: 'Chaos Mode has Edge levels too, one crossing to a level: you know one by the gravel underfoot, the wind of the abyss and the buzzer. You begin in the middle of a square of gravel, two steps from the edge on every side, and the path leaves from the side you happen to be facing. A crossing in chaos has six bends at the start of a run, and two more for every two minutes played, up to twelve. The chaos clock keeps running while you cross, and reaching the buzzer puts thirty seconds on it, or sixty if you fell during that crossing. On about one crossing in six a time credit lies on the path, and it is still there after a fall. A fall costs 35 health and 75 seconds, a little more than the buzzer can give back, and it is a long one: you fall the whole way, screaming, and land with a heavy thud on the broken glass floor of the abyss below. The first lightning strike comes a moment after you land. There The Abyss\'s own rules hold (see The Abyss): listen for the lightning, as for five seconds after a strike your steps are not heard; the creatures hunt by sound; the glass cases hum, and the nearest one knocks. You must smash a number of cases before you can leave: three at the start of a run, one more for every two minutes played, up to fifteen, and every fall in the same level asks the same, so a fall late in a run costs you far more time than one early on. Smashing a case says nothing; a double tap tells you how many you have smashed and how many you need. They give no time, and the chaos clock keeps running while you are down there. A creature that catches you costs 25 health and 10 seconds. When the last case breaks, the creatures and the lightning go, and an elevator calls you, with its hum and a single note, as on an island\'s seabed. Walk into it: the ride up stops the clock, and it carries you back onto the spot you fell from, and the crossing goes on, the buzzer still ahead. Climbing out gives no time: only reaching the buzzer does. If a fall, or anything below, leaves you with no health, or the chaos clock with no time, the run is over. Double tap for your health, the clock and the points; below, for the cases smashed and wanted first.' },
+    { title: 'The Edge in Chaos Mode', sound: null, desc: 'Chaos Mode has Edge levels too, one crossing to a level: you know one by the gravel underfoot, the wind of the abyss and the buzzer. You begin in the middle of a square of gravel, two steps from the edge on every side, and the path leaves from the side you happen to be facing. A crossing in chaos has six bends at the start of a run, and two more for every two minutes played, up to twelve. The chaos clock keeps running while you cross, and time credits lie on the path, the next one always ahead of you. On about one crossing in six a time credit lies on the path, and it is still there after a fall. A fall costs 35 health and 45 seconds, and it is a long one: you fall the whole way, screaming, and land with a heavy thud on the broken glass floor of the abyss below. The first lightning strike comes a moment after you land. There The Abyss\'s own rules hold (see The Abyss): listen for the lightning, as for five seconds after a strike your steps are not heard; the creatures hunt by sound; the glass cases hum, and the nearest one knocks. You must smash a number of cases before you can leave: three at the start of a run, one more for every two minutes played, up to fifteen, and every fall in the same level asks the same, so a fall late in a run costs you far more time than one early on. Smashing a case says nothing; a double tap tells you how many you have smashed and how many you need. They give no time, and the chaos clock keeps running while you are down there. A creature that catches you costs 25 health and 10 seconds. When the last case breaks, the creatures and the lightning go, and an elevator calls you, with its hum and a single note, as on an island\'s seabed. Walk into it: the ride up stops the clock, and it carries you back onto the spot you fell from, and the crossing goes on, the buzzer still ahead. Climbing out gives no time: only reaching the buzzer does. If a fall, or anything below, leaves you with no health, or the chaos clock with no time, the run is over. Double tap for your health, the clock and the points; below, for the cases smashed and wanted first.' },
   ]],
 ];
 

@@ -240,7 +240,7 @@ const chaos = await page.evaluate(async () => {
   const f = cp.fight; out.rides = [f.distractIn > 2 && f.distractIn <= 10, f.distractRange.join()].join('|'); f.distractIn = 1e9;     // (the rides and the cases: tests/web9147.mjs)
   const hp = g.towerHp; cp.grace = 0; g._cpHurt(null); out.hurt = g.towerHp === hp - 25;
   for (let i = 0; i < 120 && f.hidden > 0; i++) await t.frames(0.1);
-  const tl = g.timeLeft; t.face(f.pos); g.input('space'); out.time = Math.round(g.timeLeft - tl) === 2 && cp.shots === 19 && g.ammo === 19;     // (9.1.32: ten seconds, and the run's own twenty shots)
+  const tl = g.timeLeft; t.face(f.pos); g.input('space'); out.time = Math.round(g.timeLeft - tl) === 0 && cp.shots === 19 && g.ammo === 19;     // (9.1.32: ten seconds, and the run's own twenty shots)
   for (let k = 0; k < 20 && !f.down; k++) { g.towerHp = 100; f.distractIn = 1e9; for (let i = 0; i < 120 && f.hidden > 0; i++) await t.frames(0.1); t.face(f.pos); g.input('space'); }
   out.down = f.down; out.why = [f.hits, f.need, g.state, cp.shots, g.towerHp].join();
   await t.frames(3.0);
@@ -254,7 +254,7 @@ const chaos = await page.evaluate(async () => {
 check(chaos.air && chaos.airGone, `(9.1.36) a Chaos stage has Wizard's soft dark drone, gone with the stage (${chaos.air}, ${chaos.airGone})`);
 check(chaos.stage && chaos.rides === 'true|16,32', `(9.1.47) a Chaos stage: one round, eight hits the first time, the run's own twenty shots, his first ride within ten seconds, then as in round one (${chaos.rides})`);
 check(chaos.hurt, 'his bolt costs 25 health');
-check(chaos.time, '(9.1.47) every hit on him gives two seconds');
+check(chaos.time, '(10.0.0) a hit on him gives no time');
 check(chaos.down && chaos.exit, `when he falls, the exit opens (${chaos.why})`);
 check(chaos.next && chaos.second, 'through the exit; the next Wizard stage needs two more hits');
 

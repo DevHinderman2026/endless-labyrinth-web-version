@@ -131,12 +131,12 @@ export const areaMixin = {
     return a.chasm.has(k) || a.gravel.has(k);
   },
 
-  // Points (and, in a Chaos world, time) for something in a new area: once a world for each `id`
+  // Points for something in a new area: once a world for each `id`
   // (Russell: everything in the new areas pays once a world); `again`: every time (a cursed ride).
   _uaPay(id, pay, { fight = false, again = false } = {}) {
     const u = this.ut;
     if (!again) { if (u.paid.has(id)) return false; u.paid.add(id); }
-    this._utScore(pay[0], { safeOk: true, time: pay[1], fight });
+    this._utScore(pay, { safeOk: true, fight });
     return true;
   },
 

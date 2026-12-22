@@ -908,7 +908,6 @@ const mixin = {
         this.towerItem = null;
         this._towerClearProjectiles();
         this._later(Math.min(0.5, dist * 0.015), 'explosion', [enemy.x, enemy.y]);
-        if (this.chaosMode) this._chaosKillTime('rival');     // (8.5.16) the rival's time on the chaos clock
         this._towerSpawnStairs();
       } else {
         // No speech - the impact sound says it landed.
