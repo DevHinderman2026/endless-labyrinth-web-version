@@ -34,7 +34,7 @@ export const LB_HOW = 'How it works. Every Chaos Mode score counts. Each week ru
 export const LB_REWARD_LINES = [
   'Extra health weeks: 25 percent more health at the start in Tower Mode, World Survival Mode and Chaos Mode, and one extra life in Find the Voice, The Abyss, The Cursed Park, Wizard and Toy Memory. Other modes play as usual that week.',
   'Extra ammo weeks: 50 percent more ammo at the start in Battle Mode, Driving Mode, Island Mode, World Survival Mode and Chaos Mode, and 50 percent more lightning shots in The Cursed Park and Wizard. Other modes play as usual that week.',
-  'Extra time weeks: 30 extra seconds on the starting clock in Standard Mode, Battle Mode, Driving Mode, Volcanic Caves, The Edge and Chaos Mode, and on the first clock of a run in Tower Mode (its first floor), Water Park (its first park), The Abyss (its first case) and The Museum (its first museum). Other modes play as usual that week.',
+  'Extra time weeks: 30 extra seconds on the starting clock in Standard Mode, Battle Mode, Driving Mode, Volcanic Caves, The Edge and Chaos Mode, and on the first clock of a run in Tower Mode (its first floor), Water Park (the one clock of your visit), The Abyss (its first case) and The Museum (its first museum). Other modes play as usual that week.',
 ];
 
 export const mixin = {
@@ -166,7 +166,7 @@ export const mixin = {
     else {
       add(`This week, from ${lb.weekWords(week)}: ${now.players} ${now.players === 1 ? 'player' : 'players'}.`);
       now.entries.slice(0, TOP).forEach((e, i) => add(place(e, i, now.me)));
-      if (now.me) add(`Your best this week: ${lb.pts(now.me.points || 0)}, place ${now.me.place} of ${now.players}.`);
+      if (now.me) add(`Your best this week: ${lb.pts(now.me.points || 0)}, place ${now.me.place} of ${now.count}.`);
       else add('You have no Chaos Mode score this week yet. Play Chaos Mode to be on the board.');
     }
     if (!this._lbOn()) add('Leaderboards are off in Settings, so your scores are not sent.');

@@ -31,9 +31,9 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
   check(head.entries.every((e) => e.kind === 'voice' && buf.slice(12 + n + e.offset, 12 + n + e.offset + 4).toString() === 'OggS'), 'all of them Ogg recordings of kind voice');
   // (8.3.0: twenty-seven chapters. The Cursed Park's chapter's lines are story.cursed.*; four rewritten
   // lines have new names, story.<n>.story.b, so their old recordings are never played over the new words.)
-  const renamed = new Set([1, 4, 19, 26]);
+  const renamed = new Set([1, 4, 19, 26, 24]);
   const want = [];
-  for (let c = 1; c <= 25; c++) want.push(renamed.has(c) ? `story.${c}.story.b` : `story.${c}.story`, `story.${c}.task`, `story.${c}.done`);
+  for (let c = 1; c <= 25; c++) want.push(c === 19 ? 'story.19.story.c' : renamed.has(c) ? `story.${c}.story.b` : `story.${c}.story`, `story.${c}.task`, `story.${c}.done`);
   want.push('story.cursed.story', 'story.cursed.task', 'story.cursed.done');
   want.push('story.2.task2', 'story.5.task2', 'story.11.task2');
   want.push('story.26.story.b', 'story.26.end', 'story.twist.twist', 'story.twist.back');
@@ -41,7 +41,7 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
   for (let c = 1; c <= 5; c++) want.push(`story.16.call.${c}`);
   check(want.every((id) => STORY_LINES[id]) && want.length === ids.length, `the lines (8.3.0: twenty-seven chapters): a story, a task and a done line for chapters 1 to 25 and The Cursed Park, second tasks for chapters 2, 5 and 11, chapter 26's story and end, the twist, its three areas, and Bella's five calls: ${ids.length}`);
   check(/over twenty-seven chapters/.test(STORY_LINES['story.1.story.b']) && /^Now, walking\./.test(STORY_LINES['story.4.story.b']) && /^The Cursed Park is /.test(STORY_LINES['story.cursed.story']) && /^Toy Memory is /.test(STORY_LINES['story.11.story']) && /^Volcanic Caves is /.test(STORY_LINES['story.13.story']) && /^The Edge is /.test(STORY_LINES['story.18.story'])
-    && /forty to fifty-five seconds/.test(STORY_LINES['story.14.story']) && /the edge of an abyss,.* a volcanic cave, a toy memory floor/.test(STORY_LINES['story.24.story']),
+    && /forty to fifty-five seconds/.test(STORY_LINES['story.14.story']) && /the edge of an abyss,.* a volcanic cave, a toy memory floor/.test(STORY_LINES['story.24.story.b']),
     '8.3.0: chapter 1 says twenty-seven chapters, Walking is explained anew, The Cursed Park has its chapter; 8.2.27: Toy Memory is chapter 11, Volcanic Caves 13, The Edge 18; the Tower chapter names its floor clock, and the Chaos chapter the three new kinds of level');
   check(/headphones/.test(STORY_LINES['story.1.story.b']) && !/Gemini|Claude/.test(Object.values(STORY_LINES).join(' ')), 'the story is how the game works, not how it was made: chapter 1 is about headphones, and no line names Gemini or Claude');
 }

@@ -320,7 +320,8 @@ function showState(body) {
     }
     notice += st.devKey ? ' You can still post as the developer.' : body.hidden ? '' : ' You can read, but not post.';
   }
-  if ($('chat-notice').textContent !== notice) say('chat-notice', notice);
+  // (Compared with the words last given: since 9.1.46 a version number in them is taken apart on the page.)
+  if (st.notice !== notice) { st.notice = notice; say('chat-notice', notice); }
   if (body.keepWords && $('chat-keep')) put('chat-keep', `Messages are kept for ${body.keepWords}.`);
   if ($('dev-state')) {
     put('dev-state', body.open ? 'The chat is open to everyone.'
@@ -428,9 +429,11 @@ async function send(e) {
   if (out.ok) {
     box.value = '';
     say('chat-result', '');
-    addMessages([out.message], false);
+    // (9.1.48) It is shown by asking for everything new at once. Shown by itself, as until then, its number was taken as the
+    // newest seen, and a message someone else had posted since the last look was never fetched.
     st.lastNew = Date.now();
-    schedule();
+    clearTimeout(st.timer);
+    await poll();
   } else {
     // (Emptied first, so the same words are said again if the same thing is refused twice.)
     say('chat-result', '');

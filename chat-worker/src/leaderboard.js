@@ -269,6 +269,8 @@ export class Boards {
     const board = body.board;
     if (!BOARDS.includes(board)) return refuse(400, 'board', 'There is no such leaderboard.');
     const now = this.now();
+    // (9.1.48: the pace first, before an event is looked up: every unknown name costs a fetch from GitHub.)
+    if (!this._pace('start', dh, ih, LIMITS.STARTS, LIMITS.IP_STARTS)) return refuse(429, 'fast', 'A lot of runs have been started from here. Wait a while.');
     let scope = '';
     if (board === 'daily') {
       const today = easternDay(now);
@@ -285,7 +287,6 @@ export class Boards {
     const ticket = hex(bytes);
     // (Nothing is awaited from here on.)
     this.prune();
-    if (!this._pace('start', dh, ih, LIMITS.STARTS, LIMITS.IP_STARTS)) return refuse(429, 'fast', 'A lot of runs have been started from here. Wait a while.');
     const issued = now;     // (the moment the start arrived: a slow look at an event's file never shortens a run)
     this.sql('INSERT INTO lb_tickets (ticket, dh, board, scope, issued) VALUES (?, ?, ?, ?, ?)', ticket, dh, board, scope, issued);
     return reply(200, { ok: true, ticket, issued });
@@ -342,6 +343,7 @@ export class Boards {
       if (!k.ok) return this.room._keyRefusal(k.why);
       dev = true;
     }
+    if (!this._pace('score', dh, ih, LIMITS.SCORES, LIMITS.IP_SCORES)) return refuse(429, 'fast', 'A lot of scores have come from here. Wait a while.');     // (9.1.48: before an event is looked up)
     const now0 = this.now();
     const week = weekOf(now0);
     const tag = board === 'chaos' ? await weeklyTag(week, body.d) : '';
@@ -351,7 +353,6 @@ export class Boards {
     // (Nothing is awaited from here on: what is read and what is written belong together.)
     const now = this.now();
     this.prune();
-    if (!this._pace('score', dh, ih, LIMITS.SCORES, LIMITS.IP_SCORES)) return refuse(429, 'fast', 'A lot of scores have come from here. Wait a while.');
     const t = this.sql('SELECT * FROM lb_tickets WHERE ticket = ?', ticket)[0];
     if (!t || t.dh !== dh || t.board !== board) return refuse(403, 'ticket', 'That ticket is not for this run.');
     if (t.used) return refuse(403, 'used', 'That run has already been scored.');

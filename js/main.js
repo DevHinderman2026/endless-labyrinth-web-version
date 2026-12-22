@@ -432,13 +432,13 @@ function showDailyBoard(info, day) {
   lbBoard('daily', day, store.settings).then((b) => {
     if (!box.isConnected) return;
     if (!b) { note.textContent = 'Today\'s board could not be loaded.'; return; }
-    note.textContent = b.entries.length ? `The top ${Math.min(5, b.entries.length)} of ${b.players} with a medal today:` : 'Nobody has a medal today yet.';
+    note.textContent = b.entries.length ? `The top ${Math.min(5, b.entries.length)} of ${b.count} with a medal today:` : 'Nobody has a medal today yet.';
     if (b.entries.length) {
       const ol = el('ol');
       for (const e of b.entries.slice(0, 5)) ol.append(el('li', `${e.name}: ${lbWords(e, 'daily')}${b.me && b.me.place === e.place ? ' (you)' : ''}`));
       box.append(ol);
     }
-    box.append(el('p', b.me ? `Your place today: ${b.me.place} of ${b.players}.` : store.settings.leaderboards === false ? 'Leaderboards are off in the game\'s Settings, so your tries are not sent.' : 'You are not on today\'s board yet: a try that earns a medal puts you on it.'));
+    box.append(el('p', b.me ? `Your place today: ${b.me.place} of ${b.count}.` : store.settings.leaderboards === false ? 'Leaderboards are off in the game\'s Settings, so your tries are not sent.' : 'You are not on today\'s board yet: a try that earns a medal puts you on it.'));
   }).catch(() => { note.textContent = 'Today\'s board could not be loaded.'; });
 }
 

@@ -685,7 +685,8 @@ const mixin = {
       if (sp.after && sp.after.line === said) { const f = sp.after.f; sp.after = null; f(); }
     }
     // (8.4.42) After a fall in Chaos: the line they were saying carries on from where it was paused.
-    if (sp.resume) {
+    // (9.1.48: a pool's warning waiting its turn is said first, while it is still true.)
+    if (sp.resume && !(sp.queue.length && !/\.(memory|intro)\./.test(sp.queue[0].id || ''))) {
       sp.resume = false;
       const h = sp.held; sp.held = null;
       if (h && h.voice) { try { h.voice.resume(); sp.voice = h.voice; sp.line = h.line; this._muLevelSpeaker(); return; } catch (e) { /* gone: told again below */ } }
@@ -709,6 +710,14 @@ const mixin = {
   _muSayNow(ln) {
     const sp = this.mu.speaker;
     if (!ln) return;
+    // (9.1.48) The cry of a fall in Chaos is never cut off: what follows it (the health, the story carried on, then the next
+    // memory or the door) hangs on that very line, and a pool's warning in the middle of it left the museum with no way out.
+    // The warning comes straight after it.
+    if (sp.after && sp.after.cry) {
+      sp.queue = sp.queue.filter((q) => q !== ln);
+      sp.queue.splice(sp.queue.indexOf(sp.after.line) + 1, 0, ln);
+      return;
+    }
     const cut = sp.line && sp.line.id && /\.memory\.|\.intro\./.test(sp.line.id) && this._muTalking() ? sp.line : null;
     this._muHush(80);
     sp.queue = sp.queue.filter((q) => q !== ln);
@@ -1007,11 +1016,12 @@ const mixin = {
     // memory, or the door: _muAfterStory). The cry took that place and never gave it back, so once the
     // story was heard out nothing followed: no next memory, no door, until the chaos clock ran out.
     // Now the story's follow-up is put back when the cry is over.
-    const before = sp.after;
+    // (9.1.48: a second fall during the cry of the first: the follow-up that cry was keeping, not the cry's own.)
+    const before = sp.after && sp.after.cry ? sp.after.before : sp.after;
     const after = () => { this.tts.speak(words, { interrupt: true }); sp.until = Math.max(sp.until, 0.8 + words.length * 0.06); sp.resume = true; if (before && !sp.after) sp.after = before; };
     // (Said first of anything waiting, as soon as its recording is ready; the game's voice follows it.)
     const gasp = this._muLine('fell');
-    if (gasp) { sp.queue = sp.queue.filter((q) => q !== gasp); sp.queue.unshift(gasp); sp.after = { line: gasp, f: after }; }
+    if (gasp) { sp.queue = sp.queue.filter((q) => q !== gasp); sp.queue.unshift(gasp); sp.after = { line: gasp, f: after, cry: true, before }; }
     else after();
     return true;
   },
@@ -1573,8 +1583,9 @@ function input(game, g) {
   const mu = game.mu;
   if (!mu) return;
   if (g === 'clock') {
-    // No clock in this mode; a chaos stage answers with the chaos clock.
+    // (9.1.48) The museum's own clock (8.4.43), as its report says it; a chaos stage answers with the chaos clock.
     if (mu.chaos) { const secs = Math.trunc(game.timeLeft); game.tts.speak(`${secs} second${secs === 1 ? '' : 's'} remaining.`, { interrupt: true }); }
+    else game.tts.speak(`${spokenTime(Math.ceil(mu.clock))} left.`, { interrupt: true });
     return;
   }
   if (g === 'enter') { game._muReport(); return; }

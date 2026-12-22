@@ -1907,12 +1907,13 @@ const mixin = {
     this._utUpdateSounds(dt);
   },
 
-  // (9.0.0) Whether a character is telling you a story line now, from within three steps.
+  // (9.0.0) Whether a character is telling you a story line now, from within three steps. (9.1.48: a line heard out is over,
+  // also while the compass holds the world frozen, when nothing else noticed it, and the clocks stood still until it thawed.)
   _utStoryNear() {
     const u = this.ut;
     if (!u.world || u.place !== 'world' || !u.area) return false;
     const w = u.area.who;
-    if (w && w.state === 'telling' && (w.voice || w.until > 0) && dist2(w.pos, this.playerPos) <= STORY_NEAR) return true;
+    if (w && w.state === 'telling' && ((w.voice && w.voice.busy) || w.until > 0) && dist2(w.pos, this.playerPos) <= STORY_NEAR) return true;
     const m = AREAS[u.area.kind];
     return !!(m && m.telling && m.telling(this, u.area));
   },
@@ -2740,7 +2741,7 @@ const mixin = {
     const w = u.world;
     if (!w) return;
     this._utPruneShots();
-    const onWorld = u.place === 'world' || u.place === 'slide';
+    const onWorld = u.place === 'world' || u.place === 'slide' || u.place === 'coaster';     // (9.1.48: aboard the roller coaster the park is heard, as on the slide)
     const ride = u.rideMix;
     const seabed = u.place === 'seabed';
     const inBus = u.place === 'bus';
@@ -3418,6 +3419,7 @@ const mixin = {
         c.goal = t.name; c.goalArea = t.area || null; c.goalCell = t.goalCell || null;
         this.tts.speak(this._utCompassGoal().words, { interrupt: true });
       }
+      c.goalCell = t.goalCell || null;     // (9.1.48: the Edge has four paths of one name, and the nearest can change on the way)
     }
     c.t += dt;
     if (c.t < (u.turn ? COMPASS_BEEP_TURNING : COMPASS_BEEP_EVERY)) return;
@@ -3759,7 +3761,9 @@ export default {
   // Sliding left or right and holding, or holding an arrow key, turns you until
   // it is let go; on a keyboard, holding up or down runs or walks back (web
   // 4.0.0; gestures.js does these only when asked).
-  turnGesture(game) { return !!game.ut; },
+  // (9.1.48: not on a road or the roller coaster, which do not turn: a slide or an arrow held a moment too long was taken
+  // for a held turn, refused, and the lane change or the lean never came. As in Driving, it counts at once now.)
+  turnGesture(game) { const u = game.ut; return !!u && !(u.sub && !u.sub.turns); },
   // The start and the end of a held turn. The end is taken whatever else is
   // going on (a finger may lift during a pause); a start only in play.
   turnInput(game, g) {
@@ -3828,7 +3832,7 @@ export default {
     if (!u) return 'World Survival Mode.';
     if (u.final) {
       const f = game.cp && game.cp.fight; const shots = game.cp ? game.cp.shots : u.ammo;
-      return `World Survival Mode. The wizard. ${Math.min(u.final.hits, FINAL_HITS)} of ${FINAL_HITS} hits. Health ${u.hp}. ${u.points} ${plural(u.points, 'point')}. ${shots} ${plural(shots, 'shot')}.${f && f.down ? ' He is down.' : ''}`;
+      return `World Survival Mode. The wizard. ${Math.min(u.final.hits, FINAL_HITS)} of ${FINAL_HITS} hits. Health ${u.hp}. ${u.points} ${plural(u.points, 'point')}. ${shots} ${plural(shots, 'shot')}.${f && f.down ? ' The wizard is down.' : ''}`;
     }
     const bits = [`World Survival Mode. World ${u.worldNo}.`, ...(u.chaos ? [] : [`${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left.`]), `Health ${u.hp}.`, `${u.points} ${plural(u.points, 'point')}.`, `${u.ammo} ${plural(u.ammo, 'shot')}.`, `${u.items} ${plural(u.items, 'item')}.`, `Facing ${game._utFacingWord()}.`];
     if (u.place === 'seabed') bits.push('Seabed.');

@@ -28,7 +28,7 @@ import { NAMES as MORE_NAMES } from './modes/events/more-spec.js';
 // The Windows game reads daily-rules.json when its Daily Challenge menu opens; if the website's number is higher
 // than its own, it tells its player that today's challenge there may differ and to update the game.
 // (tests/web914.mjs checks that the file and this number agree.)
-export const DAILY_RULES = 8;     // (8, 9.1.24: each Stepping Stones note one step away, the way to step)
+export const DAILY_RULES = 9;     // (9, 9.1.48: a Chaos day's silver time 65 seconds a level)     // (8, 9.1.24: each Stepping Stones note one step away, the way to step)
                                   // 7, 9.1.23: a Stepping Stones path three stones at a time, back to where the three began
                                   // 6, 9.1.17: a Lure day's clock thirty seconds a gem, its target eighteen
                                   // 5, 9.1.16: the audit's fixes (creatures that do what the task says, Herding's
@@ -44,7 +44,7 @@ export const TRIES = 3;
 export const STREAK_TRIES = [[100, 5], [30, 4]];
 export const MOST_TRIES = 5;
 export const MEDALS = ['', 'bronze', 'silver', 'gold'];
-const KEEP_DAYS = 400;                 // the days of results kept on the device
+export const KEEP_DAYS = 400;                 // the days of results kept on the device
 
 // ------------------------------------------------------------------ days, Eastern time
 // 'YYYY-MM-DD' for the day it is in Eastern time (New York), whatever the device's own zone.
@@ -148,14 +148,15 @@ export const MODE_TASKS = [
   { key: 'edge', name: 'The Edge', level: 'Hard', range: [1, 2], par: 100, goldPar: 70,
     task: (n) => `Make ${plural(n, 'crossing', 'crossings')}.`, mistake: null, bonus: 'time' },
   { key: 'park', name: 'Water Park', level: 'Easy', range: [3, 5], par: 50,
-    task: (n) => `Win ${plural(n, 'token', 'tokens')}.`, mistake: 'any mistake at an attraction, the kind that brings the whistle', bonus: 'time' },
+    task: (n) => `Win ${plural(n, 'token', 'tokens')} at the attractions. The five you start with do not count.`, mistake: 'any mistake at an attraction, the kind that brings the whistle', bonus: 'time' },
   { key: 'cursed', name: 'The Cursed Park', level: 'Hard', range: [8, 15], par: 12,
     task: (n) => `Destroy ${plural(n, 'ride', 'rides')}.`, mistake: 'losing a life', bonus: 'life' },
   { key: 'museum', name: 'The Museum', level: 'Medium', range: [1, 2], par: 160,
     task: (n) => `Free ${plural(n, 'soul', 'souls')}.`, mistake: 'a creature reaching you and knocking you toward a pool', bonus: 'time' },
   { key: 'ultimate', name: 'World Survival', level: 'Very hard', range: [2, 4], survive: true,
     task: (n) => `Survive ${plural(n, 'minute', 'minutes')} outside the safe zones.`, mistake: 'taking any hit', bonus: 'health' },     // (9.1.16: time in a safe zone does not count)
-  { key: 'chaos', name: 'Chaos', level: 'Hardest', range: [4, 6], par: 50,
+  // (9.1.48, Russell: 65 seconds a level, 50 until then: its battles, cursed park and wizard take longer since 9.1.47.)
+  { key: 'chaos', name: 'Chaos', level: 'Hardest', range: [4, 6], par: 65,
     task: (n) => `Clear ${plural(n, 'level', 'levels')}.`, mistake: 'losing any health', bonus: 'time' },
 ];
 
@@ -484,9 +485,14 @@ export function movesFor(ch) {
   }
   const words = MODE_MOVES[ch.key] || TURN_WORDS;
   // (9.1.15, audit) A task that needs the laser says how to fire it.
-  return SHOOTING_TASKS.includes(ch.key) ? words + SHOOT_WORDS : words;
+  return SHOOTING_TASKS.includes(ch.key) ? words + SHOOT_WORDS : words + (ATTACK_WORDS[ch.key] || '');
 }
-const SHOOTING_TASKS = ['battle', 'toymemory', 'wizard', 'drive', 'tower', 'island'];
+const SHOOTING_TASKS = ['battle', 'toymemory', 'wizard', 'drive', 'tower', 'island', 'cursed', 'chaos'];     // (9.1.48: the last two)
+// (9.1.48) What the same tap does where there is nothing to shoot, or not only.
+const ATTACK_WORDS = {
+  abyss: ' Beside a glass case and facing it, tap with two fingers to smash it, or press the spacebar on a computer.',
+  park: ' At the duck stand, tap with two fingers to shoot, or press the spacebar on a computer.',
+};
 const SHOOT_WORDS = ' Tap with two fingers to shoot, or press the spacebar on a computer.';
 
 // (8.9.7) A note from the developer on a day, shown with that day's challenge on its screen and on the
@@ -843,7 +849,10 @@ export function dayResult(settings, day) {
 // The tries a day allows: three, or more for a streak that reached the day unbroken (counted up to
 // the day before, so a streak earns them from the day after it reaches thirty or one hundred).
 export function triesAllowed(settings, day) {
-  const run = streak(settings, shiftDay(day, -1));
+  // (9.1.48: only when the day before has a medal. streak() passes over a day without one, which is right for a day still
+  // going on, but here it kept the extra tries for one day after the streak was broken.)
+  const before = shiftDay(day, -1);
+  const run = dayResult(settings, before).medal > 0 ? streak(settings, before) : 0;
   const extra = STREAK_TRIES.find(([n]) => run >= n);
   return extra ? extra[1] : TRIES;
 }

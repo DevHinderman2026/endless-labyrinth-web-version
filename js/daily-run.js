@@ -205,7 +205,8 @@ export const DailyRun = {
       for (const name of MISTAKE_METHODS[ch.key] || []) {
         const own = this[name];
         if (typeof own !== 'function') continue;
-        this[name] = function wrapped(...args) { if (d.secs > 0 || d.started) d.mistakes += 1; return own.apply(this, args); };
+        // (9.1.48, Russell: a mistake forgiven at the Water Park's token machine keeps the gold.)
+        this[name] = function wrapped(...args) { if ((d.secs > 0 || d.started) && !(name === '_pkWhistle' && this.pk && this.pk.forgive > 0)) d.mistakes += 1; return own.apply(this, args); };
         d.wrapped.push(name);
       }
       if (ch.key === 'volcanic') {
@@ -386,6 +387,7 @@ export const DailyRun = {
   _dailyWaiting(ch) {
     if (ch.key === 'battle') return !!this.inWaveBreak;
     if (ch.key === 'cursed') return !!(this.cp && this.cp.brk);
+    if (ch.key === 'park') return this.state === 'park_machine';     // (9.1.48: the park's own clock stops at the token machine)
     if (ch.key === 'abyss') { const ab = this.ab; return !!(ab && (ab.hold || (!ab.chaos && !ab.below && ab.grace > 0))); }
     if (ch.key === 'ultimate') { try { return this.state === 'ultimate' && !!this._utInSafeZone(); } catch (e) { return false; } }
     return false;

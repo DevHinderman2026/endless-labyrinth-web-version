@@ -543,7 +543,9 @@ export const MissionsMixin = {
     }
     // No clock, no shots left, no ammo to come or to find, and no creature whose touch
     // could end it: nothing more can happen, so the run ends here and is saved.
-    if (!this.evClock && this.evShots <= 0 && !this.evUnlimited() && !hu.ammo_every_seconds && !this.mAmmo.length && hz.on_touch !== 'end_run') {
+    // (9.1.48: nor any from the event's supplies, or from a glass case or a chest still standing.)
+    const more = !!(this.bSupplyTimers && this.bSupplyTimers.ammo) || (this.bSupplies || []).some((t) => t.role === 'ammo') || (this.evItems || []).some((t) => t.cased) || (this.bChests || []).length > 0;
+    if (!this.evClock && this.evShots <= 0 && !this.evUnlimited() && !hu.ammo_every_seconds && !this.mAmmo.length && !more && hz.on_touch !== 'end_run') {
       this._eventFinish('no_shots');
       return true;
     }

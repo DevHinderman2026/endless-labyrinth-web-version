@@ -9,7 +9,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0c0f14">
-  <link rel="stylesheet" href="css/site.css?v=9.1.47">
+  <link rel="stylesheet" href="css/site.css?v=9.1.48">
 </head>
 <body>
   <header class="site">
@@ -67,7 +67,7 @@
       <li><strong>Island</strong> came from an idea I had on 28 October: cross a chain of islands, clear each one, and dive to the seabed for the key and the ammo before your air runs out. It grew elevators that carry you down and up, guardians, trapped divers and treasure, and the sounds of water and the seabed.</li>
       <li><strong>Chaos</strong> started as a mode of its own and was rebuilt into what it is now: every other mode mixed together, one random level after another, against a single five-minute clock, with no warning of what comes next.</li>
     </ul>
-    <p>As the modes grew, I set rules so they would always feel like one game. Space is always the attack and Enter is always the report, in every mode that attacks. In chaos, each kind of level keeps its own ammo. And anything that changes in a mode has to change in chaos too.</p>
+    <p>As the modes grew, I set rules so they would always feel like one game. Space is always the attack and Enter is always the report, in every mode that attacks. In chaos, one supply of shots goes with you from level to level. And anything that changes in a mode has to change in chaos too.</p>
     <p>Because I test on a BrailleNote, a notetaker with a Braille display, the Windows version also learned to show everything it says on a Braille display, and to work with the BrailleNote's own keys.</p>
 
     <h2 id="sound">Building a world out of sound</h2>
@@ -87,12 +87,12 @@
     <h2 id="release">Release</h2>
     <p>On 1 November 2026 I put Endless Labyrinth on GitHub, under the name DevHinderman2026, and released version 1.0.0 for Windows. I chose to keep the game's code private and all rights reserved: players download and play. The sounds travel only inside the game, and events reach players straight from the repository, so a new event never needs a new download.</p>
     <p>The next day I released 1.0.1. Before it, I decided to fix every known problem in one release. The game went through eighteen review rounds, many of them by independent reviewers that had never seen the code, and hundreds of fixes, from how hits are counted to how events save. I consider the Windows game complete at 1.0.1.</p>
-    <p>The Windows version is still the full game on a computer, with Braille display support and the voice in the room. You can <a href="https://github.com/DevHinderman2026/Endless-Labyrinth/releases/latest">download it from the Releases page</a>, and read what each Windows version changed in its <a href="https://github.com/DevHinderman2026/Endless-Labyrinth/blob/main/Credits%20and%20Version%20History/CHANGELOG.md">changelog</a>.</p>
+    <p>The Windows version is retired. Version 4.0.0 is its last, and the website is the game from here on. You can still <a href="https://github.com/DevHinderman2026/Endless-Labyrinth/releases/latest">download it from the Releases page</a>, and read what each Windows version changed in its <a href="https://github.com/DevHinderman2026/Endless-Labyrinth/blob/main/Credits%20and%20Version%20History/CHANGELOG.md">changelog</a>.</p>
 
     <h2 id="web">Phones, tablets and computers</h2>
     <p>On 2 November I wanted to play Endless Labyrinth on my phone. I designed the touch controls myself: swipes are the arrow keys, a double tap is Enter, a two-finger tap is the attack, and in driving you slide a finger up and hold it to accelerate. The game speaks with your phone's own voice while the screen reader is off, and since web version 6.0.0, during a run, with a voice of its own.</p>
     <p>The first web version had only Standard and Battle. I tested them on my phone, they worked well, and the same day I decided to bring over everything: all six modes and the events. Every mode was converted from the Windows code line by line and checked against it in two rounds of review, with the same rules, timings and sounds.</p>
-    <p>Playing on a real iPhone found what reviews could not. In Chaos, the sound could disappear a few levels into a run, so the way the game builds its room echoes was rebuilt to suit iPhones; that was version 1.0.2. With 1.0.3 the web version also plays on Chromebooks, Macs and Linux computers, with the keyboard. Windows players keep the full Windows version, and since web 5.0.0 a Windows computer can also play the whole game on the website. The main changes are in the <a href="history.html">Update History</a>, with every web version on <a href="history-full.html">a page of its own</a>, and <a href="about.html">About and how to play</a> explains every mode, gesture and key.</p>
+    <p>Playing on a real iPhone found what reviews could not. In Chaos, the sound could disappear a few levels into a run, so the way the game builds its room echoes was rebuilt to suit iPhones; that was version 1.0.2. With 1.0.3 the web version also plays on Chromebooks, Macs and Linux computers, with the keyboard. Since web 5.0.0 a Windows computer can also play the whole game on the website. The main changes are in the <a href="history.html">Update History</a>, with every web version on <a href="history-full.html">a page of its own</a>, and <a href="about.html">About and how to play</a> explains every mode, gesture and key.</p>
 
     <h2 id="ultimate">World Survival Mode</h2>
     <p>This mode was called Ultimate Mode until December 2026, and it was Ultimate Mode when I built it.</p>
@@ -216,103 +216,103 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/accessibility.js": "./js/accessibility.js?v=9.1.47",
-      "./js/achievements.js": "./js/achievements.js?v=9.1.47",
-      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=9.1.47",
-      "./js/audio.js": "./js/audio.js?v=9.1.47",
-      "./js/backup.js": "./js/backup.js?v=9.1.47",
-      "./js/backups-page.js": "./js/backups-page.js?v=9.1.47",
-      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=9.1.47",
-      "./js/bella-words.js": "./js/bella-words.js?v=9.1.47",
-      "./js/braille.js": "./js/braille.js?v=9.1.47",
-      "./js/calendar.js": "./js/calendar.js?v=9.1.47",
-      "./js/chat-config.js": "./js/chat-config.js?v=9.1.47",
-      "./js/chat-page.js": "./js/chat-page.js?v=9.1.47",
-      "./js/daily-page.js": "./js/daily-page.js?v=9.1.47",
-      "./js/daily-run.js": "./js/daily-run.js?v=9.1.47",
-      "./js/daily.js": "./js/daily.js?v=9.1.47",
-      "./js/device.js": "./js/device.js?v=9.1.47",
-      "./js/display.js": "./js/display.js?v=9.1.47",
-      "./js/game.js": "./js/game.js?v=9.1.47",
-      "./js/gestures.js": "./js/gestures.js?v=9.1.47",
-      "./js/help-data.js": "./js/help-data.js?v=9.1.47",
-      "./js/help-page.js": "./js/help-page.js?v=9.1.47",
-      "./js/keywords.js": "./js/keywords.js?v=9.1.47",
-      "./js/leaderboard-menu.js": "./js/leaderboard-menu.js?v=9.1.47",
-      "./js/leaderboard-page.js": "./js/leaderboard-page.js?v=9.1.47",
-      "./js/leaderboard.js": "./js/leaderboard.js?v=9.1.47",
-      "./js/main.js": "./js/main.js?v=9.1.47",
-      "./js/modefinder.js": "./js/modefinder.js?v=9.1.47",
-      "./js/modes/abyss.js": "./js/modes/abyss.js?v=9.1.47",
-      "./js/modes/chaos-credits.js": "./js/modes/chaos-credits.js?v=9.1.47",
-      "./js/modes/chaos.js": "./js/modes/chaos.js?v=9.1.47",
-      "./js/modes/coaster.js": "./js/modes/coaster.js?v=9.1.47",
-      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=9.1.47",
-      "./js/modes/driving.js": "./js/modes/driving.js?v=9.1.47",
-      "./js/modes/edge-rules.js": "./js/modes/edge-rules.js?v=9.1.47",
-      "./js/modes/edge.js": "./js/modes/edge.js?v=9.1.47",
-      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=9.1.47",
-      "./js/modes/events/clock.js": "./js/modes/events/clock.js?v=9.1.47",
-      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=9.1.47",
-      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=9.1.47",
-      "./js/modes/events/help.js": "./js/modes/events/help.js?v=9.1.47",
-      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=9.1.47",
-      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=9.1.47",
-      "./js/modes/events/more.js": "./js/modes/events/more.js?v=9.1.47",
-      "./js/modes/events/py.js": "./js/modes/events/py.js?v=9.1.47",
-      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=9.1.47",
-      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=9.1.47",
-      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=9.1.47",
-      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=9.1.47",
-      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=9.1.47",
-      "./js/modes/events.js": "./js/modes/events.js?v=9.1.47",
-      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=9.1.47",
-      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=9.1.47",
-      "./js/modes/index.js": "./js/modes/index.js?v=9.1.47",
-      "./js/modes/island.js": "./js/modes/island.js?v=9.1.47",
-      "./js/modes/museum.js": "./js/modes/museum.js?v=9.1.47",
-      "./js/modes/park.js": "./js/modes/park.js?v=9.1.47",
-      "./js/modes/story.js": "./js/modes/story.js?v=9.1.47",
-      "./js/modes/tower.js": "./js/modes/tower.js?v=9.1.47",
-      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=9.1.47",
-      "./js/modes/ultimate/areas/abyss.js": "./js/modes/ultimate/areas/abyss.js?v=9.1.47",
-      "./js/modes/ultimate/areas/cave.js": "./js/modes/ultimate/areas/cave.js?v=9.1.47",
-      "./js/modes/ultimate/areas/common.js": "./js/modes/ultimate/areas/common.js?v=9.1.47",
-      "./js/modes/ultimate/areas/creatures.js": "./js/modes/ultimate/areas/creatures.js?v=9.1.47",
-      "./js/modes/ultimate/areas/cursed.js": "./js/modes/ultimate/areas/cursed.js?v=9.1.47",
-      "./js/modes/ultimate/areas/edge.js": "./js/modes/ultimate/areas/edge.js?v=9.1.47",
-      "./js/modes/ultimate/areas/museum.js": "./js/modes/ultimate/areas/museum.js?v=9.1.47",
-      "./js/modes/ultimate/areas/park.js": "./js/modes/ultimate/areas/park.js?v=9.1.47",
-      "./js/modes/ultimate/areas/road.js": "./js/modes/ultimate/areas/road.js?v=9.1.47",
-      "./js/modes/ultimate/areas/toys.js": "./js/modes/ultimate/areas/toys.js?v=9.1.47",
-      "./js/modes/ultimate/areas/voice.js": "./js/modes/ultimate/areas/voice.js?v=9.1.47",
-      "./js/modes/ultimate/areas.js": "./js/modes/ultimate/areas.js?v=9.1.47",
-      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=9.1.47",
-      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=9.1.47",
-      "./js/modes/ultimate/kinds.js": "./js/modes/ultimate/kinds.js?v=9.1.47",
-      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=9.1.47",
-      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=9.1.47",
-      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=9.1.47",
-      "./js/modes/wizard.js": "./js/modes/wizard.js?v=9.1.47",
-      "./js/packs.js": "./js/packs.js?v=9.1.47",
-      "./js/play-guard.js": "./js/play-guard.js?v=9.1.47",
-      "./js/site.js": "./js/site.js?v=9.1.47",
-      "./js/sound-rules.js": "./js/sound-rules.js?v=9.1.47",
-      "./js/speech.js": "./js/speech.js?v=9.1.47",
-      "./js/stats.js": "./js/stats.js?v=9.1.47",
-      "./js/storage.js": "./js/storage.js?v=9.1.47",
-      "./js/storymode-lines.js": "./js/storymode-lines.js?v=9.1.47",
-      "./js/turning.js": "./js/turning.js?v=9.1.47",
-      "./js/update-alert.js": "./js/update-alert.js?v=9.1.47",
-      "./js/version-words.js": "./js/version-words.js?v=9.1.47",
-      "./js/version.js": "./js/version.js?v=9.1.47",
-      "./js/voice-text.js": "./js/voice-text.js?v=9.1.47",
-      "./js/voice.js": "./js/voice.js?v=9.1.47",
-      "./js/wetworker.js": "./js/wetworker.js?v=9.1.47"
+      "./js/accessibility.js": "./js/accessibility.js?v=9.1.48",
+      "./js/achievements.js": "./js/achievements.js?v=9.1.48",
+      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=9.1.48",
+      "./js/audio.js": "./js/audio.js?v=9.1.48",
+      "./js/backup.js": "./js/backup.js?v=9.1.48",
+      "./js/backups-page.js": "./js/backups-page.js?v=9.1.48",
+      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=9.1.48",
+      "./js/bella-words.js": "./js/bella-words.js?v=9.1.48",
+      "./js/braille.js": "./js/braille.js?v=9.1.48",
+      "./js/calendar.js": "./js/calendar.js?v=9.1.48",
+      "./js/chat-config.js": "./js/chat-config.js?v=9.1.48",
+      "./js/chat-page.js": "./js/chat-page.js?v=9.1.48",
+      "./js/daily-page.js": "./js/daily-page.js?v=9.1.48",
+      "./js/daily-run.js": "./js/daily-run.js?v=9.1.48",
+      "./js/daily.js": "./js/daily.js?v=9.1.48",
+      "./js/device.js": "./js/device.js?v=9.1.48",
+      "./js/display.js": "./js/display.js?v=9.1.48",
+      "./js/game.js": "./js/game.js?v=9.1.48",
+      "./js/gestures.js": "./js/gestures.js?v=9.1.48",
+      "./js/help-data.js": "./js/help-data.js?v=9.1.48",
+      "./js/help-page.js": "./js/help-page.js?v=9.1.48",
+      "./js/keywords.js": "./js/keywords.js?v=9.1.48",
+      "./js/leaderboard-menu.js": "./js/leaderboard-menu.js?v=9.1.48",
+      "./js/leaderboard-page.js": "./js/leaderboard-page.js?v=9.1.48",
+      "./js/leaderboard.js": "./js/leaderboard.js?v=9.1.48",
+      "./js/main.js": "./js/main.js?v=9.1.48",
+      "./js/modefinder.js": "./js/modefinder.js?v=9.1.48",
+      "./js/modes/abyss.js": "./js/modes/abyss.js?v=9.1.48",
+      "./js/modes/chaos-credits.js": "./js/modes/chaos-credits.js?v=9.1.48",
+      "./js/modes/chaos.js": "./js/modes/chaos.js?v=9.1.48",
+      "./js/modes/coaster.js": "./js/modes/coaster.js?v=9.1.48",
+      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=9.1.48",
+      "./js/modes/driving.js": "./js/modes/driving.js?v=9.1.48",
+      "./js/modes/edge-rules.js": "./js/modes/edge-rules.js?v=9.1.48",
+      "./js/modes/edge.js": "./js/modes/edge.js?v=9.1.48",
+      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=9.1.48",
+      "./js/modes/events/clock.js": "./js/modes/events/clock.js?v=9.1.48",
+      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=9.1.48",
+      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=9.1.48",
+      "./js/modes/events/help.js": "./js/modes/events/help.js?v=9.1.48",
+      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=9.1.48",
+      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=9.1.48",
+      "./js/modes/events/more.js": "./js/modes/events/more.js?v=9.1.48",
+      "./js/modes/events/py.js": "./js/modes/events/py.js?v=9.1.48",
+      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=9.1.48",
+      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=9.1.48",
+      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=9.1.48",
+      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=9.1.48",
+      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=9.1.48",
+      "./js/modes/events.js": "./js/modes/events.js?v=9.1.48",
+      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=9.1.48",
+      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=9.1.48",
+      "./js/modes/index.js": "./js/modes/index.js?v=9.1.48",
+      "./js/modes/island.js": "./js/modes/island.js?v=9.1.48",
+      "./js/modes/museum.js": "./js/modes/museum.js?v=9.1.48",
+      "./js/modes/park.js": "./js/modes/park.js?v=9.1.48",
+      "./js/modes/story.js": "./js/modes/story.js?v=9.1.48",
+      "./js/modes/tower.js": "./js/modes/tower.js?v=9.1.48",
+      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=9.1.48",
+      "./js/modes/ultimate/areas/abyss.js": "./js/modes/ultimate/areas/abyss.js?v=9.1.48",
+      "./js/modes/ultimate/areas/cave.js": "./js/modes/ultimate/areas/cave.js?v=9.1.48",
+      "./js/modes/ultimate/areas/common.js": "./js/modes/ultimate/areas/common.js?v=9.1.48",
+      "./js/modes/ultimate/areas/creatures.js": "./js/modes/ultimate/areas/creatures.js?v=9.1.48",
+      "./js/modes/ultimate/areas/cursed.js": "./js/modes/ultimate/areas/cursed.js?v=9.1.48",
+      "./js/modes/ultimate/areas/edge.js": "./js/modes/ultimate/areas/edge.js?v=9.1.48",
+      "./js/modes/ultimate/areas/museum.js": "./js/modes/ultimate/areas/museum.js?v=9.1.48",
+      "./js/modes/ultimate/areas/park.js": "./js/modes/ultimate/areas/park.js?v=9.1.48",
+      "./js/modes/ultimate/areas/road.js": "./js/modes/ultimate/areas/road.js?v=9.1.48",
+      "./js/modes/ultimate/areas/toys.js": "./js/modes/ultimate/areas/toys.js?v=9.1.48",
+      "./js/modes/ultimate/areas/voice.js": "./js/modes/ultimate/areas/voice.js?v=9.1.48",
+      "./js/modes/ultimate/areas.js": "./js/modes/ultimate/areas.js?v=9.1.48",
+      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=9.1.48",
+      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=9.1.48",
+      "./js/modes/ultimate/kinds.js": "./js/modes/ultimate/kinds.js?v=9.1.48",
+      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=9.1.48",
+      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=9.1.48",
+      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=9.1.48",
+      "./js/modes/wizard.js": "./js/modes/wizard.js?v=9.1.48",
+      "./js/packs.js": "./js/packs.js?v=9.1.48",
+      "./js/play-guard.js": "./js/play-guard.js?v=9.1.48",
+      "./js/site.js": "./js/site.js?v=9.1.48",
+      "./js/sound-rules.js": "./js/sound-rules.js?v=9.1.48",
+      "./js/speech.js": "./js/speech.js?v=9.1.48",
+      "./js/stats.js": "./js/stats.js?v=9.1.48",
+      "./js/storage.js": "./js/storage.js?v=9.1.48",
+      "./js/storymode-lines.js": "./js/storymode-lines.js?v=9.1.48",
+      "./js/turning.js": "./js/turning.js?v=9.1.48",
+      "./js/update-alert.js": "./js/update-alert.js?v=9.1.48",
+      "./js/version-words.js": "./js/version-words.js?v=9.1.48",
+      "./js/version.js": "./js/version.js?v=9.1.48",
+      "./js/voice-text.js": "./js/voice-text.js?v=9.1.48",
+      "./js/voice.js": "./js/voice.js?v=9.1.48",
+      "./js/wetworker.js": "./js/wetworker.js?v=9.1.48"
     }
   }
   </script>
   <!-- end of versions -->
-  <script type="module" src="js/site.js?v=9.1.47"></script>
+  <script type="module" src="js/site.js?v=9.1.48"></script>
 </body>
 </html>

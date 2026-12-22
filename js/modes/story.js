@@ -197,7 +197,7 @@ export const SM_SAY_AFTER_DOOR = 2.0;
 export const SM_QUIET_AFTER_DOOR = 3.0;
 // (8.3.0) Lines rewritten since they were recorded have new names, so the old recording is not
 // played over the new words (the device's voice says them until they are recorded).
-export const LINE_IDS = { 'story.1.story': 'story.1.story.b', 'story.4.story': 'story.4.story.b', 'story.19.story': 'story.19.story.b', 'story.26.story': 'story.26.story.b' };
+export const LINE_IDS = { 'story.1.story': 'story.1.story.b', 'story.4.story': 'story.4.story.b', 'story.19.story': 'story.19.story.c', 'story.24.story': 'story.24.story.b', 'story.26.story': 'story.26.story.b' };
 export const SM_CHAPTERS = CHAPTERS.length;
 export const SM_TWIST_AFTER = 13;               // the twist comes after this chapter's door (Volcanic Caves, midway; until 8.2.27, Driving's): its place in the story
 // The setting that says the story has been walked to its end. (7.4.0: a new one, so

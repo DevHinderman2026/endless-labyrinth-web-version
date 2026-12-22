@@ -267,7 +267,7 @@ const mixin = {
     this.arenaLimit = 1e9;
     this.stride = null;
     const ed = this.ed = {
-      run: this.runId, chaos, crossing, crossed, bends,
+      run: this.runId, chaos, crossing, crossed, bends, along: k,
       stones, exit, cell: [0, 0], loose: new Map(),
       throwT: 0, drops: [], falling: null, next: null, done: false,
       buzz: { voice: null, t: 0.4 }, amb: keepAir, throws: 0, credit,
@@ -493,6 +493,8 @@ const mixin = {
     const back = this._edStone(ed.cell) ? ed.cell : [0, 0];
     ed.cell = [...back];
     this.playerPos = this._edPos(back);
+    // (9.1.48, Russell) Out of the elevator facing along the crossing, the way you faced as it began, not north.
+    this._face((ed.along || 0) * Math.PI / 2, true);
     ed.buzz.t = 0.6;
     this.tts.speak(`${this.towerHp} health.`, { interrupt: true });
   },
@@ -699,7 +701,8 @@ export default {
   // and the run could only be quit (as Island Mode's rides: js/modes/island.js).
   blockPause(game) { return !!(game.ed && game.ed.falling) && !game.isPaused; },
   // (Between crossings you keep the way you face: the next crossing is laid out ahead of it.)
-  keepFacing(game) { return !!(game.ed && game.ed.next); },
+  // (9.1.48, Russell: and as you fall, in Chaos: you landed below facing north, whatever way you had faced.)
+  keepFacing(game) { return !!(game.ed && (game.ed.next || game.ed.falling)); },
   // A fall's sounds wait with it: through a pause the page made (the three-finger tap lets them go) and
   // through the quit question a keyboard's Escape opens (No lets them go, unless the game was paused already).
   paused(game, on) { game._edHoldFall(on); },

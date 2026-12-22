@@ -520,7 +520,14 @@ function sameSides(buf, frames) {
 const PAUSE_BEEP_PARTS = ['beacon', 'prox_', 'elevator_arrive'];
 const PAUSE_BEEP_NAMES = new Set(['countdown', 'countdown_high', 'exit_morse', 'health_low', 'diver_tap', 'vent',
   'vent_hint', 'elevator_ding', 'event_pad', 'event_bomb_tick', 'event_falling']);
+// (9.1.48, Russell, 22 December 2026: "yes, pause them") What a character is saying waits too, and carries on where it stopped:
+// Bella in Story Mode, the museum's characters, the wizard and the characters of World Survival's safe zones.
+// And so does an attack or a ride whose sound is all you have to go by, and which stands still with the game: a slide's
+// rush, a roller coaster's curve and drop, a wave. (They played out during the pause, and afterwards struck in silence.)
+const PAUSE_LINES = ['mu_line_', 'ut_cast_', 'ua_'];
+const PAUSE_HELD = new Set(['sm_line', 'cp_wizard_line', 'ut_slide', 'wp_wave', 'wp_coaster_curve_1', 'wp_coaster_curve_2', 'wp_coaster_drop']);
 export function isPauseBeep(name) {
+  if (PAUSE_HELD.has(name) || PAUSE_LINES.some((k) => name.startsWith(k))) return true;
   if (name.startsWith('event_beacon_hazard_')) return false;
   return PAUSE_BEEP_NAMES.has(name) || PAUSE_BEEP_PARTS.some((k) => name.includes(k));
 }
@@ -2236,6 +2243,9 @@ export class Voice {
     const w = this.wet;
     if (!w || !w.taps) return;
     const a = this.audio;
+    // (9.1.48) A one-shot still sounding in the engine before this one (a line, a buzzer, a bus) keeps the echo it has: joined to
+    // the new engine's areas, every frame failed until it ended, up to eight seconds, and a held run stopped.
+    if (this.ctx !== a.ctx) return;
     const now = this.ctx.currentTime;
     // Areas no longer in the mix fade out of it.
     // (6.3.0: a tap's level is sent only when it changes, not in every frame.)

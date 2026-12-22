@@ -63,8 +63,8 @@ export default {
     const paid = g._uaPay(`abyss:${a.id}:${c.id}`, PAY.abyssCase);
     const got = Math.round(PAY.abyssCase[0] * g._utMultiplier());
     g.ut.lastCase = { kind: 'abyss', came: 0 };
-    // The voice says what it gave, as for every case: its points, or in a Chaos world its seconds.
-    if (paid) g.tts.speak(g.ut.chaos ? `${PAY.abyssCase[1]} more seconds.` : `${got} ${got === 1 ? 'point' : 'points'}.`, { interrupt: true });
+    // The voice says what it gave: its points. (9.1.48: in a Chaos world nothing, as in Chaos's abyss levels since 9.1.47.)
+    if (paid && !g.ut.chaos) g.tts.speak(`${got} ${got === 1 ? 'point' : 'points'}.`, { interrupt: true });
     fieldSmash(g, a.x.field, c.pos, (pos) => g._utReach(a, pos, 120));
   },
 

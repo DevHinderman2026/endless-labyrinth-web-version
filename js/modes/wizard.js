@@ -89,6 +89,10 @@ export default {
   input: cpInput,
   stopAll(game) { if (game.cp && game.cp.wz) game._cpStopAll(); },
   paused(game, on) { game._cpPaused(on); },     // (8.4.30: his spell is cancelled, his chant silenced)
+  // (9.1.48) The quit question and the Help, on a keyboard, do as a pause does: his spell is cancelled and his chant silenced.
+  // (It went on, and the bolt struck just after you came back.) What was held carries on once the game does.
+  hold(game, on) { if (on || !game.isPaused) game._cpPaused(on); },
+  interrupted(game) { game._cpPaused(true); },
   finish(game) {
     const cp = game.cp;
     const n = cp ? cp.score : 0;

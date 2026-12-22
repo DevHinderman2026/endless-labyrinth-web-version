@@ -380,5 +380,9 @@ export default {
     const names = { bucket: 'the tipping bucket', wave: 'the wave pool', dive: 'the diving board', duck: 'the duck stand', coaster: 'the roller coaster' };
     return a.x.atts.filter((o) => !o.done && names[o.kind]).map((o) => ({ name: names[o.kind], pos: o.pos }));
   },
+  // (9.1.48) Kept clear of when a new world sets you down: every attraction, the slide's pool, and a wave pool all the way across.
+  dangers(g, a) {
+    return a.x.atts.flatMap((o) => (o.kind === 'wave' && o.far ? [0, 0.25, 0.5, 0.75, 1].map((k) => [[o.pos[0] + (o.far[0] - o.pos[0]) * k, o.pos[1] + (o.far[1] - o.pos[1]) * k], 2.0]) : [[o.pos, 2.0]]));
+  },
   stop(g, a) { for (const at of a.x.atts) at.round = null; },
 };

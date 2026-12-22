@@ -217,7 +217,7 @@ export default {
     sp.queue.unshift(item);
     if (cut) sp.queue.splice(1, 0, cut);
   },
-  _talking(x) { return !!x.sp.voice || x.sp.until > 0; },
+  _talking(x) { return !!(x.sp.voice && x.sp.voice.busy) || x.sp.until > 0; },
   _storyHeld(x) { const sp = x.sp; return (sp.cur && sp.cur.story && this._talking(x)) || sp.queue.some((q) => q.story) || x.storyIn > 0 || !!x.pendingStory || !!(x.takenTune && x.takenTune.busy); },
   telling(g, a) { const sp = a.x.sp; return !!(sp.cur && sp.cur.story && this._talking(a.x) && dist2(sp.cur.pos, g.playerPos) <= MUSEUM_STORY_NEAR); },
 

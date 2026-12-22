@@ -236,10 +236,13 @@ function boardOf(out) {
   const meRaw = out.me || out.mine || out.you || null;
   const me = meRaw ? entryOf(meRaw, (Number(meRaw.place) || 1) - 1) : null;
   const players = Number.isFinite(Number(out.players)) ? Math.trunc(Number(out.players)) : (Number.isFinite(Number(out.count)) ? Math.trunc(Number(out.count)) : entries.length);
-  return { entries, me, players };
+  // (9.1.48) `count`: everyone who has a place, the developer too, who is ranked but not counted as a player. A place is said
+  // out of these ("place 2 of 1" until then, for the only player below him).
+  const count = Math.max(players, Number.isFinite(Number(out.count)) ? Math.trunc(Number(out.count)) : 0, me ? me.place : 0, entries.length);
+  return { entries, me, players, count };
 }
 // GET /lb/chaos?week=, /lb/daily?day=, /lb/event?event=. With this browser's identifier, if it has
-// one and the setting is on, to find its own entry. Returns { entries, me, players }, or null.
+// one and the setting is on, to find its own entry. Returns { entries, me, players, count }, or null.
 export async function board(kind, value, settings = null) {
   const q = new URLSearchParams();
   if (kind === 'chaos' && value) q.set('week', value);
@@ -247,7 +250,10 @@ export async function board(kind, value, settings = null) {
   if (kind === 'event') q.set('event', value);
   const id = enabled(settings) ? existingId() : '';
   if (id) q.set('d', id);
-  return boardOf(await ask(`/lb/${kind}?${q}`));
+  const b = boardOf(await ask(`/lb/${kind}?${q}`));
+  // (9.1.48) The developer's scores are kept under his own name, not this browser's: his browser finds him there.
+  if (b && !b.me && devKey()) b.me = b.entries.find((e) => e.dev) || null;
+  return b;
 }
 
 // '240 points', 'gold, 2 minutes 5 seconds'

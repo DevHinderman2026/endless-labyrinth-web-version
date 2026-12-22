@@ -67,8 +67,9 @@ function finish(how) {
   pending = null;
   $('restore-file').value = '';
   say(how === 'combine'
-    ? 'Done. The backup has been combined with the play saved on this device: the better best on every board, the larger total of every stat, and the better run in every event. Your settings are unchanged.'
+    ? 'Done. The backup has been combined with the play saved on this device: the better best on every board, the larger total of every stat, the better run in every event, and the best medal of every Daily Challenge. Your other settings are unchanged.'
     : 'Done. The play saved on this device has been replaced with the backup, settings included.');
+  toStatus();
 }
 
 function cancel() {
@@ -76,7 +77,12 @@ function cancel() {
   $('restore-choice').hidden = true;
   $('restore-file').value = '';
   say('Cancelled. Nothing was changed.');
+  toStatus();
 }
+
+// (9.1.48) The button pressed has gone with its box, which took a screen reader back to the top of the page:
+// the focus goes to the Restore heading, and the status, a live region, says what happened.
+function toStatus() { const h = $('restore-heading'); if (h) h.focus(); }
 
 if (typeof document !== 'undefined' && $('backup-status')) {
   $('back-up').addEventListener('click', () => backUp(false));

@@ -252,6 +252,7 @@ export class Room {
     const announcements = this._news();
     const state = this._state();
     if (state.hidden && !asDev) return reply(200, { ok: true, ...state, messages: [], announcements });
+    this._prune();     // (9.1.48: old messages are deleted by reading too, at most once a minute, not only when somebody posts)
     const from = Math.max(0, Math.floor(Number(since) || 0));
     const cut = this.now() - this.keepMs;
     let rows;

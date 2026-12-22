@@ -36,7 +36,7 @@ async function thisWeek(set) {
   if (!b) { $('lb-week-note').textContent = 'The scores could not be loaded. Check your connection, and open this page again.'; return; }
   $('lb-week-note').textContent = b.entries.length ? `${b.players} ${b.players === 1 ? 'player has' : 'players have'} a Chaos Mode score this week.` : 'No Chaos Mode scores yet this week.';
   fillList('lb-week-list', b.entries, 'chaos', b.me);
-  $('lb-week-mine').textContent = b.me ? `Your best this week, in this browser: ${lb.pts(b.me.points || 0)}, place ${b.me.place} of ${b.players}.`
+  $('lb-week-mine').textContent = b.me ? `Your best this week, in this browser: ${lb.pts(b.me.points || 0)}, place ${b.me.place} of ${b.count}.`
     : 'This browser has no Chaos Mode score this week.';
 }
 
@@ -66,7 +66,7 @@ async function today(set) {
   if (!b) { $('lb-day-note').textContent = 'The Daily Challenge board could not be loaded.'; return; }
   $('lb-day-note').textContent = b.entries.length ? `${b.players} ${b.players === 1 ? 'player has' : 'players have'} a medal today.` : 'Nobody has a medal today yet.';
   fillList('lb-day-list', b.entries, 'daily', b.me);
-  $('lb-day-mine').textContent = b.me ? `Your best today, in this browser: ${lb.entryWords(b.me, 'daily')}, place ${b.me.place} of ${b.players}.` : '';
+  $('lb-day-mine').textContent = b.me ? `Your best today, in this browser: ${lb.entryWords(b.me, 'daily')}, place ${b.me.place} of ${b.count}.` : '';
 }
 
 async function events(set) {

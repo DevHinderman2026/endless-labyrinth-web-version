@@ -14,6 +14,7 @@
 
 import { KEY, FORMAT, readStats, mergeStats, SCORES_RESET_AT, BOARD_RESETS, staleBoards, clearBoards, newerMarks } from './storage.js';
 import { EVENT_SCORES_KEY } from './modes/events/feed.js';
+import { dailyData, KEEP_DAYS } from './daily.js';
 
 export const BACKUP_FORMAT = 1;
 const SEAL_KEY = 'endless-labyrinth-web-backup-seal-2026';   // the web version's own, never the Windows secret
@@ -105,6 +106,19 @@ export function describe(backup) {
   return `Backup made on ${when}: ${scores} high score${scores === 1 ? '' : 's'}, ${runs} run${runs === 1 ? '' : 's'} counted, ${events} event${events === 1 ? '' : 's'} played.`;
 }
 
+// (9.1.48) The Daily Challenge of two copies as one, day by day: the best medal, and the most tries, so that combining
+// never gives a try back. It is kept in the settings, which stay this device's own, so until then a backup's medals,
+// streak and title were lost without a word. dailyData first clears any day since reset for everyone.
+function mergeDaily(a, b) {
+  const x = dailyData({ daily: a }); const y = dailyData({ daily: b });
+  const days = {};
+  for (const day of [...new Set([...Object.keys(x.days), ...Object.keys(y.days)])].sort().slice(-KEEP_DAYS)) {
+    const p = x.days[day] || {}; const q = y.days[day] || {};
+    days[day] = { tries: Math.max(num(p.tries), num(q.tries)), medal: Math.max(num(p.medal), num(q.medal)) };
+  }
+  return { ...y, ...x, days };
+}
+
 function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
 
 // This browser's play and a backup as one: the better of everything, with this
@@ -112,6 +126,7 @@ function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
 export function combine(mine, backup) {
   const game = { format: FORMAT, scores: {}, settings: { ...((mine.game && mine.game.settings) || backup.game.settings || {}) }, resetAt: Math.max(num(mine.game && mine.game.resetAt), SCORES_RESET_AT),
     boardResets: newerMarks(mine.game && mine.game.boardResets, backup.game.boardResets), stats: null };
+  if (backup.game.settings && backup.game.settings.daily) game.settings.daily = mergeDaily(game.settings.daily, backup.game.settings.daily);
   // (6.3.5) Scores from before the site-wide reset are not brought back by a backup; nor
   // (8.1.0) The Abyss's score and stats from before its own reset.
   const a = freshScores(mine.game); const b = freshScores(backup.game);

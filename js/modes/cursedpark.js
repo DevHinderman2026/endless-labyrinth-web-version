@@ -1160,7 +1160,7 @@ const mixin = {
     if (glass) { this._wzSmash(glass); return; }
     // (9.1.32, Russell: in a break there is nothing to shoot, so the pistol is off, as Battle's laser is: a click, and
     // no shot used. So too once a Chaos level's exit is open.)
-    if (cp.under || cp.inPark || cp.brk || cp.exit || (cp.lull && !this._cpAlive().length) || (cp.fight && cp.fight.starting)) { this.audio.play('empty_click'); return; }     // (8.4.2: not while he speaks before his fight)
+    if (cp.under || cp.inPark || cp.brk || cp.exit || (cp.lull && !this._cpAlive().length) || cp.wait || (cp.fight && cp.fight.starting)) { this.audio.play('empty_click'); return; }     // (9.1.48: nor in cp.wait, as he falls, or while he speaks as the curse returns)     // (8.4.2: not while he speaks before his fight)
     if (cp.shots <= 0) {
       this.audio.play('empty_click');
       const now = performance.now();
@@ -2196,6 +2196,10 @@ export default {
   input: cpInput,
   stopAll(game) { if (game.cp) game._cpStopAll(); },
   paused(game, on) { game._cpPaused(on); },     // (8.4.30)
+  // (9.1.48) The quit question and the Help, on a keyboard, do as a pause does: his spell is cancelled and his chant silenced.
+  // (It went on, and the bolt struck just after you came back.) What was held carries on once the game does.
+  hold(game, on) { if (on || !game.isPaused) game._cpPaused(on); },
+  interrupted(game) { game._cpPaused(true); },
   // (The free park and the finale are the Water Park's own state: the run is still this mode's.)
   ownsRun(game) { return !!(game.cp && game.cp.inPark && !game.cp.chaos); },
   finish(game) {

@@ -626,6 +626,8 @@ const mixin = {
     // Clear only the pile-up you are sitting in, not the road.
     for (const t of [...this.driveThings]) {
       if (Math.abs(t.dist - this.driveDist) < 30.0) {
+        // (9.1.48: a Chaos road's credit cleared with it comes again further on, as one driven past does; it was gone for good.)
+        if (t.kind === 'credit' && t.chaos && this.chaosRoadCredit) this.driveNextCredit = this.driveDist + uniform(CHAOS_CREDIT_AGAIN[0], CHAOS_CREDIT_AGAIN[1]);
         if (t.channel) t.channel.stop();
         this.driveThings.splice(this.driveThings.indexOf(t), 1);
       }

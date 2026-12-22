@@ -152,7 +152,7 @@ export default {
         if (pointToSegment(o.pos, from, to) >= CAVE_BOMB_HIT) continue;
         sub.bombs.splice(sub.bombs.indexOf(o), 1);
         g._uaShot(VC_BOOM, o.pos, 1.0, { keep: true }) || g.audio.play('explosion');
-        sub.speed = 0; sub.throttle = false; sub.hold = CAVE_BOOM_HOLD;
+        sub.speed = 0; sub.hold = CAVE_BOOM_HOLD;     // (9.1.48: the throttle stays as the finger or the arrow has it, as in Volcanic Caves)
         if (!g._uaHurt('bomb', { say: true })) return;
         return;
       }

@@ -20,6 +20,10 @@ const WORDS = ['ass', 'arse', 'dick', 'dicks', 'cock', 'cocks', 'cunt', 'cunts',
 // Found even when its letters are spaced or dotted apart.
 const SPACED = ['fuck', 'nigger', 'nigga'];
 
+// Innocent words that have a stem in them (9.1.48: "pistol", the weapon of The Cursed Park and Wizard, was refused as swearing).
+const INNOCENT = new Set(['pistol', 'pistols', 'epistle', 'episode', 'episodes', 'episodic', 'therapist', 'therapists', 'physiotherapist', 'psychotherapist',
+  'saltwater', 'wristwatch', 'wristwatches', 'nightwatch', 'nigeria', 'nigerian', 'nigerians', 'niger', 'snigger', 'sniggered', 'retardant']);
+
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i' };
 const squeeze = (w) => w.replace(/([a-z])\1+/g, '$1');     // every run of one letter drawn in to one
 
@@ -46,6 +50,7 @@ export function hasBadWord(text, extra = []) {
   const plainWords = new Set([...words].filter((w) => squeeze(w) === w));
   const stems = STEMS.map(squeeze);
   for (const t of tokens) {
+    if (INNOCENT.has(t) && !words.has(t)) continue;     // (unless the developer has added that very word)
     const s = squeeze(t);
     if (words.has(t) || (s !== t && plainWords.has(s))) return true;
     for (const stem of stems) if (s.includes(stem)) return true;
@@ -61,6 +66,7 @@ export function hasBadWord(text, extra = []) {
 
 const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com|net|org|io|gg|ly|co|me|tv|info|xyz|app|dev|uk|us|ca|de|fr|ru|cn|biz|online|site|link|chat)\b)/i;
 const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
+const DATE_OR_VERSION = /(?<![\d.+-])(?:(?:19|20)\d\d-\d{1,2}-\d{1,2}|\d{1,2}\.\d{1,2}\.\d{1,2})(?![.-]?\d)/g;
 const PHONE = /(\d[\s().+-]*){7,}/;
 
 // The message as it will be kept (spaces tidied), or why it is refused.
@@ -69,7 +75,9 @@ export function checkMessage(raw, extra = []) {
   const text = String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁩﻿]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!text) return { ok: false, why: 'empty', say: 'Type a message first.' };
   if ([...text].length > TEXT_MAX) return { ok: false, why: 'long', say: `That message is too long. Keep it to ${TEXT_MAX} characters.` };
-  if (EMAIL.test(text) || PHONE.test(text)) return { ok: false, why: 'personal', say: 'Email addresses and phone numbers are not allowed in the chat. Keep personal details out of it.' };
+  // (9.1.48: a date, such as 2026-12-22, or a version, such as 9.1.47, is not part of a telephone number.)
+  const noDates = text.replace(DATE_OR_VERSION, ' x ');
+  if (EMAIL.test(text) || PHONE.test(noDates)) return { ok: false, why: 'personal', say: 'Email addresses and phone numbers are not allowed in the chat. Keep personal details out of it.' };
   if (LINK.test(text)) return { ok: false, why: 'link', say: 'Links and web addresses are not allowed in the chat.' };
   if (hasBadWord(text, extra)) return { ok: false, why: 'word', say: 'That message has a word that is not allowed here. Please keep the chat friendly.' };
   return { ok: true, text };
