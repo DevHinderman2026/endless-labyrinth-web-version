@@ -56,7 +56,7 @@ const fight = await page.evaluate(async () => {
   const g = window.__el.game; const cp = g.cp; const u = g.ut; const f = cp.fight; const out = {};
   // A laser shot: Ultimate's own sound and ammo.
   const played = []; const a = window.__el.audio; const play = a.play.bind(a); a.play = (n, o) => { played.push(n); return play(n, o); };
-  f.distractIn = 1e9;
+  f.places = [{ ride: null, wait: 1e9 }];     // (10.0.3: no ride comes during these checks)
   g._cpFire();
   out.laser = played.includes('laser') && cp.shots === 11 && u.ammo === 11;
   // Five hits: 25 points each, times the multiplier.
@@ -95,11 +95,11 @@ check(fight.laser, 'the laser fires with World Survival\'s sound and spends the 
 check(fight.hits === 5 && fight.points === 5 * 25 * 3, `every hit is worth 25 points times the multiplier (${fight.points} for five)`);
 check(fight.afterBolt === 75 && fight.afterRide === 60, `his bolt costs 25 health, a ride 15 (${fight.afterBolt}, ${fight.afterRide})`);
 check(fight.cart, 'running low, a cartridge of three to six shots appears');
-check(new RegExp(`^The wizard\\. ${50 - fight.total} hits to go\\. 60 health\\. 1 shot\\. \\d+ points\\. Facing`).test(fight.report), 'the report: ' + fight.report);
+check(new RegExp(`^The wizard\\. ${100 - fight.total} hits to go\\. 60 health\\. 1 shot\\. \\d+ points\\. Facing`).test(fight.report), 'the report: ' + fight.report);
 check(/^World Survival Mode\. The wizard\./.test(fight.status), 'the status line: ' + fight.status);
 check(fight.stillOn && fight.saidLeft.length === 0 && fight.beeps === 0, `(8.4.39) no clock: two minutes on the fight goes on, with no time said (${fight.saidLeft.length}) and no beeps (${fight.beeps})`);
 check(fight.taunts.length >= 8 && fight.taunts.every(([t, n]) => t === 'taunt' && n !== 2), `(8.4.39) he taunts now and then (${fight.taunts.length} of 60 hits), never about lives`);
-check(fight.state === 'game_over' && new RegExp(`^The wizard has won\\. ${fight.total} of 50 hits\\. You scored \\d+ points, survived 10 minutes`).test(fight.over), 'health gone: ' + fight.over.slice(0, 120));
+check(fight.state === 'game_over' && new RegExp(`^The wizard has won\\. ${fight.total} of 100 hits\\. You scored \\d+ points, survived 15 minutes`).test(fight.over), 'health gone: ' + fight.over.slice(0, 120));
 check(fight.board === fight.score, `the score is on the World Survival board (${fight.board})`);
 
 // (8.4.41) His rides grow with the fight: one at once at first, then one more each minute, up to five kinds.
@@ -122,11 +122,11 @@ await toFinal();
 const win = await page.evaluate(async () => {
   const g = window.__el.game; const cp = g.cp; const u = g.ut; const f = cp.fight;
   const p0 = u.points;
-  for (let i = 0; i < 60 && !f.down; i++) { f.hidden = 0; f.cast = null; g._cpWizardHit(); }
+  for (let i = 0; i < 120 && !f.down; i++) { f.hidden = 0; f.cast = null; g._cpWizardHit(); }
   for (let i = 0; i < 30 * 4 && g.state === 'wizard'; i++) g.frame(1 / 30);
   return { state: g.state, gained: u.points - p0, over: window.__said.find((t) => /^You defeated the wizard!/.test(t)) || '' };
 });
-check(win.state === 'game_over' && win.gained === (50 * 25 + 500) * 3 && /^You defeated the wizard! You scored/.test(win.over), `beating him: 500 times the multiplier on top of the hits (${win.gained}), and the run ends in triumph`);
+check(win.state === 'game_over' && win.gained === (100 * 25 + 500) * 3 && /^You defeated the wizard! You scored/.test(win.over), `beating him: 500 times the multiplier on top of the hits (${win.gained}), and the run ends in triumph`);
 
 // Losing to him.
 await toFinal();
@@ -135,7 +135,7 @@ const lose = await page.evaluate(async () => {
   u.hp = 20; cp.grace = 0; g._cpHurt(null);
   return { state: g.state, over: window.__said.find((t) => /^The wizard has won\./.test(t)) || '' };
 });
-check(lose.state === 'game_over' && /^The wizard has won\. 0 of 50 hits\. You scored/.test(lose.over), 'his bolt takes your last health: ' + lose.over.slice(0, 80));
+check(lose.state === 'game_over' && /^The wizard has won\. 0 of 100 hits\. You scored/.test(lose.over), 'his bolt takes your last health: ' + lose.over.slice(0, 80));
 
 // (8.4.40) Ultimate 2.5 times harder by ten minutes: chasers at once 3 to 7, speed up to 60%; Chaos unchanged.
 const harder = await page.evaluate(() => {

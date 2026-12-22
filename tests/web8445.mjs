@@ -63,7 +63,7 @@ const r = await page.evaluate(async (closestSrc) => {
   // Ultimate's final round: out of shots, the rides hold back until you reload.
   const f = cp.fight;
   for (let i = 0; i < 200 && cp.speaker; i++) { g.frame(1 / 30); await new Promise((res) => setTimeout(res, 5)); }
-  f.distractIn = 0;
+  f.places[0].wait = 0;     // (10.0.3: each ride has its own countdown)
   for (let i = 0; i < 30 * 8 && !g._cpAlive().length; i++) { g.ut.hp = 100; g.frame(1 / 30); }
   cp.shots = 0; g.ut.ammo = 0;
   g._cpClearCarts();

@@ -77,6 +77,8 @@ export const EVENT_SQUARE_HALF = 1.5;
 // false bell, the exit of the dead), and so does anything you merely pass, a step back or a sidestep.
 export const EVENT_NEAR = 2.5;
 export const EVENT_NEAR_CONE = Math.PI / 4;
+// (10.0.3) A thing as big as a shelter is reached by a forward step that passes this near it: see evWalkedUpTo.
+export const EVENT_PASS_NEAR = 3.5;
 const EVENT_CREDIT_GAIN = 0.7;        // credits a little quieter than the items, like battle mode
 const EVENT_ITEM_SPACING = 8.0;       // items and credits never appear closer than this to each other
 // How much louder the echo is in each event room than the game's usual slight echo.
@@ -606,6 +608,23 @@ export const EngineMixin = {
     if (Math.hypot(fx, fy) < 1e-6) return true;
     const off = Math.abs(wrapAngle(Math.atan2(fx, -fy) - aim.face + Math.PI) - Math.PI);
     return off <= EVENT_NEAR_CONE;
+  },
+
+  // (10.0.3, Russell, 22 December 2026: in Storm Chase "sometimes the shelter does not collect if you're facing it".)
+  // evSteppedOnto asks only where a step ends. A step goes one of eight ways, not exactly the way you face, and a slanting
+  // one is longer (four and a quarter units, not three), so with a shelter close by and in front of you, a little to one
+  // side, a forward step could go past it: it was not taken, and then lay behind you (about one shelter in ten for a
+  // player who faces it roughly). Whether the forward step just taken, with the thing within EVENT_NEAR_CONE of the way
+  // you faced, came within EVENT_PASS_NEAR of it anywhere on its way.
+  evWalkedUpTo(pos) {
+    const aim = this.evAim;
+    if (!aim || !this._evTurns() || aim.at[0] !== this.playerPos[0] || aim.at[1] !== this.playerPos[1]) return false;
+    const fx = pos[0] - aim.from[0]; const fy = pos[1] - aim.from[1];
+    if (Math.hypot(fx, fy) < 1e-6) return true;
+    if (Math.abs(wrapAngle(Math.atan2(fx, -fy) - aim.face + Math.PI) - Math.PI) > EVENT_NEAR_CONE) return false;
+    const vx = aim.at[0] - aim.from[0]; const vy = aim.at[1] - aim.from[1];
+    const k = Math.max(0, Math.min(1, (fx * vx + fy * vy) / (vx * vx + vy * vy || 1)));
+    return Math.hypot(fx - k * vx, fy - k * vy) <= EVENT_PASS_NEAR;
   },
 
   startEvent(ev, _carry = null) {

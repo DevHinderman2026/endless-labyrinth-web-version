@@ -28,7 +28,7 @@ import { NAMES as MORE_NAMES } from './modes/events/more-spec.js';
 // The Windows game reads daily-rules.json when its Daily Challenge menu opens; if the website's number is higher
 // than its own, it tells its player that today's challenge there may differ and to update the game.
 // (tests/web914.mjs checks that the file and this number agree.)
-export const DAILY_RULES = 9;     // (9, 9.1.48: a Chaos day's silver time 65 seconds a level)     // (8, 9.1.24: each Stepping Stones note one step away, the way to step)
+export const DAILY_RULES = 10;     // (10, 10.0.3: a Storm Chase shelter in front of you is never stepped past)     // (9, 9.1.48: a Chaos day's silver time 65 seconds a level)     // (8, 9.1.24: each Stepping Stones note one step away, the way to step)
                                   // 7, 9.1.23: a Stepping Stones path three stones at a time, back to where the three began
                                   // 6, 9.1.17: a Lure day's clock thirty seconds a gem, its target eighteen
                                   // 5, 9.1.16: the audit's fixes (creatures that do what the task says, Herding's
@@ -527,6 +527,10 @@ export const DAY_NOTES = {
     + 'the notes were heard still wrong, and changed it: each note now tells you one step, from where you stand. A '
     + 'note in front of you is a step forward, a note on your left a step left, and a note on your right a step right. '
     + 'The tries, medals and leaderboard were cleared again, so everyone has fresh tries.',
+  // (10.0.3) A shelter in front of you could be stepped past.
+  '2026-12-22': 'A note from the developer: today\'s challenge has been fixed. In Storm Chase, a shelter right in front '
+    + 'of you was sometimes stepped past without counting. Now a step forward at a shelter always reaches it. Every try, '
+    + 'medal and leaderboard score from before the fix has been cleared, so everyone has fresh tries today.',
 };
 
 // (9.1.15) A target's seconds at a good pace, by mission (the clock is two and a half times the day's total).
@@ -816,7 +820,10 @@ export function medalFor(ch, { done, secs = 0, mistakes = 0, halfHealth = false,
 // invalid; with twists gone the day starts afresh for everyone. Its board is cleared the same way (DAILY_VOIDS).
 export const DAY_RESETS = { '2026-12-07': Date.UTC(2026, 11, 8, 4, 40, 0), '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0),
   '2026-12-14': Date.UTC(2026, 11, 14, 17, 0, 0), '2026-12-15': Date.UTC(2026, 11, 15, 13, 6, 0),
-  '2026-12-16': Date.UTC(2026, 11, 16, 13, 21, 0), '2026-12-17': Date.UTC(2026, 11, 17, 13, 43, 0) };
+  '2026-12-16': Date.UTC(2026, 11, 16, 13, 21, 0), '2026-12-17': Date.UTC(2026, 11, 17, 13, 43, 0),
+  '2026-12-22': Date.UTC(2026, 11, 22, 21, 53, 0) };
+// (10.0.3, Russell, 22 December 2026: Storm Chase's shelter was sometimes stepped past; "reset all the tries back to
+// zero".) Every try, medal and board score of 22 December from before the fix is cleared (DAILY_VOIDS too).
 // (9.1.23, Russell, 17 December 2026: Stepping Stones played its whole path at once, too many stones; it now gives
 // three at a time, and "we're gonna have to reset all the tries too".) Every try and medal of 17 December from before
 // the change is cleared (DAILY_VOIDS too). 9.1.24: how the notes were heard was still wrong (each now one step

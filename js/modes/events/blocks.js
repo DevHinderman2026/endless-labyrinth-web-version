@@ -1328,7 +1328,7 @@ export const BlocksMixin = {
         const far = 12.0 + 70.0 * frac;
         this._bShotAt(this.bSnd.thunder, [this.playerPos[0] + this.bStormFrom[0] * far, this.playerPos[1] + this.bStormFrom[1] * far], 0.6 + 0.9 * (1.0 - frac));
       }
-      if (this._mReached(this.bShelter, 0.9)) {
+      if (this._mReached(this.bShelter, 0.9) || this.evWalkedUpTo([this.bShelter.x, this.bShelter.y])) {     // (10.0.3: a shelter you walk up to is never stepped past)
         this.evPoints += sm.points_per_shelter;
         this.bShelters += 1;
         this.audio.play('event_checkpoint');
