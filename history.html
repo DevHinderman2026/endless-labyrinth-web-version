@@ -8,7 +8,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0c0f14">
-  <link rel="stylesheet" href="css/site.css?v=9.1.46">
+  <link rel="stylesheet" href="css/site.css?v=9.1.47">
 </head>
 <body data-update-alert="history">
   <header class="site">
@@ -22,6 +22,23 @@
     <p>The game updates by itself: the next time you open it, you have the latest version. Only a sound pack that has changed is downloaded again, and your high scores are kept. Events are not listed here: they appear in the Events menu as they open.</p>
 
     <!-- newest: written by tools/short-history.mjs from history-full.html -->
+    <h2>9.1.47 (22 December 2026)</h2>
+    <ul>
+      <li><strong>The roller coaster joins the wizard battles.</strong> The wizard can throw the roller coaster at you now, in Battle Mode&rsquo;s Wizard and in the final round of World Survival Mode. It circles you, its chain clacking as it climbs. When the clacking stops, walk two steps aside: a second later the train charges through the spot where you stood. Or shoot it while it climbs. He throws no more rides at once than before.</li>
+      <li><strong>Chaos Mode plays by each mode&rsquo;s own rules again.</strong> Several modes had grown better while their levels in Chaos kept the old rules. Now they match:
+        <ul>
+          <li><strong>The wizard</strong> takes eight hits, as in his own first round, and two more for every two minutes played, up to sixteen. He throws his rides at you, your shots are in glass cases, magic ones among them, and a case can hold 25 health. A hit gives two seconds and beating him fifteen.</li>
+          <li><strong>The cursed park&rsquo;s</strong> rides come one after another: three at the start of a run, up to seven.</li>
+          <li><strong>The abyss</strong> has lightning at least every twelve seconds, its glass cases no longer move further away, and the voice does not say the seconds a case gives.</li>
+          <li><strong>A battle</strong> starts with six enemies, as Battle Mode does, instead of three.</li>
+          <li><strong>Find the Voice</strong> asks for three finds at the start, and never more than five.</li>
+          <li><strong>A water park attraction</strong> gives ten seconds, as in the Water Park.</li>
+          <li><strong>In a world,</strong> everything gives the same time as on the other levels of Chaos.</li>
+        </ul>
+      </li>
+      <li><strong>Chaos Mode&rsquo;s scores are reset for every player,</strong> and this week&rsquo;s leaderboard starts again, since the rules have changed. Your runs and play time are kept.</li>
+    </ul>
+
     <h2>9.1.46 (20 December 2026)</h2>
     <ul>
       <li><strong>Version numbers are read as numbers, not dates.</strong> A screen reader used to announce a version such as 8.4.5 as a date. On every page of the website it is still shown as 8.4.5, but a screen reader is now given it with a space after each dot, so it reads 8, 4, 5. In the game, the phone&rsquo;s voice says it as 8 point 4 point 5.</li>
@@ -41,18 +58,13 @@
     <ul>
       <li><strong>Wizard: no shots for winning a round.</strong> Beating the wizard used to give you two shots. Now your shots come only from the glass cases.</li>
     </ul>
-
-    <h2>9.1.42 (20 December 2026)</h2>
-    <ul>
-      <li><strong>Wizard: an extra life you can count on.</strong> If four glass cases running have held no extra life, the fifth one does, so bad luck can no longer leave you without any. Still at most one in a round.</li>
-    </ul>
     <!-- end of newest -->
 
-    <h2>Version 9.1: the main changes (11 to 20 December 2026)</h2>
+    <h2>Version 9.1: the main changes (11 to 22 December 2026)</h2>
     <ul>
       <li><strong>The events turn with you.</strong> Flick to turn and walk the way you face in an event, as in the walking modes, with a two-finger sidestep. Backgrounds are heard from four speakers round you, so they turn with you too.</li>
-      <li><strong>Chaos Mode, rebalanced.</strong> It gets harder with the time you play, with one supply of shots and one of tower items, time for what you achieve, and time credits that never disappear.</li>
-      <li><strong>The Wizard battle never stops.</strong> No more breaks between rounds: he is back in three seconds. Your shots are in glass cases, some of which blast out a wave of magic, and he has many new lines.</li>
+      <li><strong>Chaos Mode, rebalanced.</strong> It gets harder with the time you play, with one supply of shots and one of tower items, time for what you achieve, and time credits that never disappear. Its levels follow each mode&rsquo;s own rules more closely, the wizard&rsquo;s most of all.</li>
+      <li><strong>The Wizard battle never stops.</strong> No more breaks between rounds: he is back in three seconds. Your shots are in glass cases, some of which blast out a wave of magic, and he has many new lines. He throws the roller coaster at you now, too.</li>
       <li><strong>Water Park.</strong> A sixth attraction, the roller coaster; one five-minute clock for the whole visit; and a token machine in every park.</li>
       <li><strong>The Cursed Park.</strong> Beating the wizard gives two extra lives, and he grows stronger without end.</li>
       <li><strong>World Survival Mode</strong> is the new name of Ultimate Mode.</li>
@@ -172,104 +184,104 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/accessibility.js": "./js/accessibility.js?v=9.1.46",
-      "./js/achievements.js": "./js/achievements.js?v=9.1.46",
-      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=9.1.46",
-      "./js/audio.js": "./js/audio.js?v=9.1.46",
-      "./js/backup.js": "./js/backup.js?v=9.1.46",
-      "./js/backups-page.js": "./js/backups-page.js?v=9.1.46",
-      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=9.1.46",
-      "./js/bella-words.js": "./js/bella-words.js?v=9.1.46",
-      "./js/braille.js": "./js/braille.js?v=9.1.46",
-      "./js/calendar.js": "./js/calendar.js?v=9.1.46",
-      "./js/chat-config.js": "./js/chat-config.js?v=9.1.46",
-      "./js/chat-page.js": "./js/chat-page.js?v=9.1.46",
-      "./js/daily-page.js": "./js/daily-page.js?v=9.1.46",
-      "./js/daily-run.js": "./js/daily-run.js?v=9.1.46",
-      "./js/daily.js": "./js/daily.js?v=9.1.46",
-      "./js/device.js": "./js/device.js?v=9.1.46",
-      "./js/display.js": "./js/display.js?v=9.1.46",
-      "./js/game.js": "./js/game.js?v=9.1.46",
-      "./js/gestures.js": "./js/gestures.js?v=9.1.46",
-      "./js/help-data.js": "./js/help-data.js?v=9.1.46",
-      "./js/help-page.js": "./js/help-page.js?v=9.1.46",
-      "./js/keywords.js": "./js/keywords.js?v=9.1.46",
-      "./js/leaderboard-menu.js": "./js/leaderboard-menu.js?v=9.1.46",
-      "./js/leaderboard-page.js": "./js/leaderboard-page.js?v=9.1.46",
-      "./js/leaderboard.js": "./js/leaderboard.js?v=9.1.46",
-      "./js/main.js": "./js/main.js?v=9.1.46",
-      "./js/modefinder.js": "./js/modefinder.js?v=9.1.46",
-      "./js/modes/abyss.js": "./js/modes/abyss.js?v=9.1.46",
-      "./js/modes/chaos-credits.js": "./js/modes/chaos-credits.js?v=9.1.46",
-      "./js/modes/chaos.js": "./js/modes/chaos.js?v=9.1.46",
-      "./js/modes/coaster.js": "./js/modes/coaster.js?v=9.1.46",
-      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=9.1.46",
-      "./js/modes/driving.js": "./js/modes/driving.js?v=9.1.46",
-      "./js/modes/edge-rules.js": "./js/modes/edge-rules.js?v=9.1.46",
-      "./js/modes/edge.js": "./js/modes/edge.js?v=9.1.46",
-      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=9.1.46",
-      "./js/modes/events/clock.js": "./js/modes/events/clock.js?v=9.1.46",
-      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=9.1.46",
-      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=9.1.46",
-      "./js/modes/events/help.js": "./js/modes/events/help.js?v=9.1.46",
-      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=9.1.46",
-      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=9.1.46",
-      "./js/modes/events/more.js": "./js/modes/events/more.js?v=9.1.46",
-      "./js/modes/events/py.js": "./js/modes/events/py.js?v=9.1.46",
-      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=9.1.46",
-      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=9.1.46",
-      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=9.1.46",
-      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=9.1.46",
-      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=9.1.46",
-      "./js/modes/events.js": "./js/modes/events.js?v=9.1.46",
-      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=9.1.46",
-      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=9.1.46",
-      "./js/modes/index.js": "./js/modes/index.js?v=9.1.46",
-      "./js/modes/island.js": "./js/modes/island.js?v=9.1.46",
-      "./js/modes/museum.js": "./js/modes/museum.js?v=9.1.46",
-      "./js/modes/park.js": "./js/modes/park.js?v=9.1.46",
-      "./js/modes/story.js": "./js/modes/story.js?v=9.1.46",
-      "./js/modes/tower.js": "./js/modes/tower.js?v=9.1.46",
-      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=9.1.46",
-      "./js/modes/ultimate/areas/abyss.js": "./js/modes/ultimate/areas/abyss.js?v=9.1.46",
-      "./js/modes/ultimate/areas/cave.js": "./js/modes/ultimate/areas/cave.js?v=9.1.46",
-      "./js/modes/ultimate/areas/common.js": "./js/modes/ultimate/areas/common.js?v=9.1.46",
-      "./js/modes/ultimate/areas/creatures.js": "./js/modes/ultimate/areas/creatures.js?v=9.1.46",
-      "./js/modes/ultimate/areas/cursed.js": "./js/modes/ultimate/areas/cursed.js?v=9.1.46",
-      "./js/modes/ultimate/areas/edge.js": "./js/modes/ultimate/areas/edge.js?v=9.1.46",
-      "./js/modes/ultimate/areas/museum.js": "./js/modes/ultimate/areas/museum.js?v=9.1.46",
-      "./js/modes/ultimate/areas/park.js": "./js/modes/ultimate/areas/park.js?v=9.1.46",
-      "./js/modes/ultimate/areas/road.js": "./js/modes/ultimate/areas/road.js?v=9.1.46",
-      "./js/modes/ultimate/areas/toys.js": "./js/modes/ultimate/areas/toys.js?v=9.1.46",
-      "./js/modes/ultimate/areas/voice.js": "./js/modes/ultimate/areas/voice.js?v=9.1.46",
-      "./js/modes/ultimate/areas.js": "./js/modes/ultimate/areas.js?v=9.1.46",
-      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=9.1.46",
-      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=9.1.46",
-      "./js/modes/ultimate/kinds.js": "./js/modes/ultimate/kinds.js?v=9.1.46",
-      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=9.1.46",
-      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=9.1.46",
-      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=9.1.46",
-      "./js/modes/wizard.js": "./js/modes/wizard.js?v=9.1.46",
-      "./js/packs.js": "./js/packs.js?v=9.1.46",
-      "./js/play-guard.js": "./js/play-guard.js?v=9.1.46",
-      "./js/site.js": "./js/site.js?v=9.1.46",
-      "./js/sound-rules.js": "./js/sound-rules.js?v=9.1.46",
-      "./js/speech.js": "./js/speech.js?v=9.1.46",
-      "./js/stats.js": "./js/stats.js?v=9.1.46",
-      "./js/storage.js": "./js/storage.js?v=9.1.46",
-      "./js/storymode-lines.js": "./js/storymode-lines.js?v=9.1.46",
-      "./js/turning.js": "./js/turning.js?v=9.1.46",
-      "./js/update-alert.js": "./js/update-alert.js?v=9.1.46",
-      "./js/version-words.js": "./js/version-words.js?v=9.1.46",
-      "./js/version.js": "./js/version.js?v=9.1.46",
-      "./js/voice-text.js": "./js/voice-text.js?v=9.1.46",
-      "./js/voice.js": "./js/voice.js?v=9.1.46",
-      "./js/wetworker.js": "./js/wetworker.js?v=9.1.46"
+      "./js/accessibility.js": "./js/accessibility.js?v=9.1.47",
+      "./js/achievements.js": "./js/achievements.js?v=9.1.47",
+      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=9.1.47",
+      "./js/audio.js": "./js/audio.js?v=9.1.47",
+      "./js/backup.js": "./js/backup.js?v=9.1.47",
+      "./js/backups-page.js": "./js/backups-page.js?v=9.1.47",
+      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=9.1.47",
+      "./js/bella-words.js": "./js/bella-words.js?v=9.1.47",
+      "./js/braille.js": "./js/braille.js?v=9.1.47",
+      "./js/calendar.js": "./js/calendar.js?v=9.1.47",
+      "./js/chat-config.js": "./js/chat-config.js?v=9.1.47",
+      "./js/chat-page.js": "./js/chat-page.js?v=9.1.47",
+      "./js/daily-page.js": "./js/daily-page.js?v=9.1.47",
+      "./js/daily-run.js": "./js/daily-run.js?v=9.1.47",
+      "./js/daily.js": "./js/daily.js?v=9.1.47",
+      "./js/device.js": "./js/device.js?v=9.1.47",
+      "./js/display.js": "./js/display.js?v=9.1.47",
+      "./js/game.js": "./js/game.js?v=9.1.47",
+      "./js/gestures.js": "./js/gestures.js?v=9.1.47",
+      "./js/help-data.js": "./js/help-data.js?v=9.1.47",
+      "./js/help-page.js": "./js/help-page.js?v=9.1.47",
+      "./js/keywords.js": "./js/keywords.js?v=9.1.47",
+      "./js/leaderboard-menu.js": "./js/leaderboard-menu.js?v=9.1.47",
+      "./js/leaderboard-page.js": "./js/leaderboard-page.js?v=9.1.47",
+      "./js/leaderboard.js": "./js/leaderboard.js?v=9.1.47",
+      "./js/main.js": "./js/main.js?v=9.1.47",
+      "./js/modefinder.js": "./js/modefinder.js?v=9.1.47",
+      "./js/modes/abyss.js": "./js/modes/abyss.js?v=9.1.47",
+      "./js/modes/chaos-credits.js": "./js/modes/chaos-credits.js?v=9.1.47",
+      "./js/modes/chaos.js": "./js/modes/chaos.js?v=9.1.47",
+      "./js/modes/coaster.js": "./js/modes/coaster.js?v=9.1.47",
+      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=9.1.47",
+      "./js/modes/driving.js": "./js/modes/driving.js?v=9.1.47",
+      "./js/modes/edge-rules.js": "./js/modes/edge-rules.js?v=9.1.47",
+      "./js/modes/edge.js": "./js/modes/edge.js?v=9.1.47",
+      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=9.1.47",
+      "./js/modes/events/clock.js": "./js/modes/events/clock.js?v=9.1.47",
+      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=9.1.47",
+      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=9.1.47",
+      "./js/modes/events/help.js": "./js/modes/events/help.js?v=9.1.47",
+      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=9.1.47",
+      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=9.1.47",
+      "./js/modes/events/more.js": "./js/modes/events/more.js?v=9.1.47",
+      "./js/modes/events/py.js": "./js/modes/events/py.js?v=9.1.47",
+      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=9.1.47",
+      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=9.1.47",
+      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=9.1.47",
+      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=9.1.47",
+      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=9.1.47",
+      "./js/modes/events.js": "./js/modes/events.js?v=9.1.47",
+      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=9.1.47",
+      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=9.1.47",
+      "./js/modes/index.js": "./js/modes/index.js?v=9.1.47",
+      "./js/modes/island.js": "./js/modes/island.js?v=9.1.47",
+      "./js/modes/museum.js": "./js/modes/museum.js?v=9.1.47",
+      "./js/modes/park.js": "./js/modes/park.js?v=9.1.47",
+      "./js/modes/story.js": "./js/modes/story.js?v=9.1.47",
+      "./js/modes/tower.js": "./js/modes/tower.js?v=9.1.47",
+      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=9.1.47",
+      "./js/modes/ultimate/areas/abyss.js": "./js/modes/ultimate/areas/abyss.js?v=9.1.47",
+      "./js/modes/ultimate/areas/cave.js": "./js/modes/ultimate/areas/cave.js?v=9.1.47",
+      "./js/modes/ultimate/areas/common.js": "./js/modes/ultimate/areas/common.js?v=9.1.47",
+      "./js/modes/ultimate/areas/creatures.js": "./js/modes/ultimate/areas/creatures.js?v=9.1.47",
+      "./js/modes/ultimate/areas/cursed.js": "./js/modes/ultimate/areas/cursed.js?v=9.1.47",
+      "./js/modes/ultimate/areas/edge.js": "./js/modes/ultimate/areas/edge.js?v=9.1.47",
+      "./js/modes/ultimate/areas/museum.js": "./js/modes/ultimate/areas/museum.js?v=9.1.47",
+      "./js/modes/ultimate/areas/park.js": "./js/modes/ultimate/areas/park.js?v=9.1.47",
+      "./js/modes/ultimate/areas/road.js": "./js/modes/ultimate/areas/road.js?v=9.1.47",
+      "./js/modes/ultimate/areas/toys.js": "./js/modes/ultimate/areas/toys.js?v=9.1.47",
+      "./js/modes/ultimate/areas/voice.js": "./js/modes/ultimate/areas/voice.js?v=9.1.47",
+      "./js/modes/ultimate/areas.js": "./js/modes/ultimate/areas.js?v=9.1.47",
+      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=9.1.47",
+      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=9.1.47",
+      "./js/modes/ultimate/kinds.js": "./js/modes/ultimate/kinds.js?v=9.1.47",
+      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=9.1.47",
+      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=9.1.47",
+      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=9.1.47",
+      "./js/modes/wizard.js": "./js/modes/wizard.js?v=9.1.47",
+      "./js/packs.js": "./js/packs.js?v=9.1.47",
+      "./js/play-guard.js": "./js/play-guard.js?v=9.1.47",
+      "./js/site.js": "./js/site.js?v=9.1.47",
+      "./js/sound-rules.js": "./js/sound-rules.js?v=9.1.47",
+      "./js/speech.js": "./js/speech.js?v=9.1.47",
+      "./js/stats.js": "./js/stats.js?v=9.1.47",
+      "./js/storage.js": "./js/storage.js?v=9.1.47",
+      "./js/storymode-lines.js": "./js/storymode-lines.js?v=9.1.47",
+      "./js/turning.js": "./js/turning.js?v=9.1.47",
+      "./js/update-alert.js": "./js/update-alert.js?v=9.1.47",
+      "./js/version-words.js": "./js/version-words.js?v=9.1.47",
+      "./js/version.js": "./js/version.js?v=9.1.47",
+      "./js/voice-text.js": "./js/voice-text.js?v=9.1.47",
+      "./js/voice.js": "./js/voice.js?v=9.1.47",
+      "./js/wetworker.js": "./js/wetworker.js?v=9.1.47"
     }
   }
   </script>
   <!-- end of versions -->
-  <script type="module" src="js/site.js?v=9.1.46"></script>
-  <script type="module" src="js/update-alert.js?v=9.1.46"></script>
+  <script type="module" src="js/site.js?v=9.1.47"></script>
+  <script type="module" src="js/update-alert.js?v=9.1.47"></script>
 </body>
 </html>

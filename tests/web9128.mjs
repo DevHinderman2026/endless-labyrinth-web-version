@@ -149,14 +149,14 @@ const c = await page.evaluate(async () => {
   cp.lvl.queue = ['duck']; cp.brk = null; r = only(); for (let i = 0; i < 1200 && r.phase !== 'charge'; i++) { cp.grace = 9; g.frame(1 / 30); }
   cp.shots = 0; const v = r.rush && r.rush.voice; g.frame(1 / 30); g.frame(1 / 30); out.held = [r.phase === 'climb' || r.phase === 'flyin', r.rush === null, !!v]; cp.shots = 9;
   t.menu();
-  // Wizard never throws it.
+  // (9.1.47) Wizard throws it too.
   g.startWizard(); await t.frames(0.2); const kinds = new Set(); const wake = g._cpWake; g._cpWake = function (k, ...a) { kinds.add(k); return wake.call(this, k, ...a); };
   for (let i = 0; i < 200; i++) { const f = g.cp.fight; f.starting = false; g.cp.speaker = null; g.cp.rides = []; f.ride = null; f.distractIn = 0.01; g.cp.lives = 40; g.cp.under = null; g.cp.grace = 9; g.frame(1 / 30); }
   out.wizard = [...kinds].sort().join(); g._cpWake = wake;
   t.menu();
   return out;
 });
-check(c.kinds.join() === '6,5,false' && c.deck, 'six rides in The Cursed Park, each once before any comes again; the wizard throws the five he had in Wizard');
+check(c.kinds.join() === '6,6,true' && c.deck, 'six rides in The Cursed Park, each once before any comes again; (9.1.47) the wizard throws all six in Wizard');
 check(c.still.chain === 'wp_coaster_chain' && c.silent && c.still.climbed > 4.5 && c.still.climbed < 5.3 && c.still.near > 15 && c.still.far < 19, `it circles you six steps away, its chain clacking for five seconds, then silence (${JSON.stringify(c.still)})`);
 check(c.still.lost === 1 && c.still.hit > 1.9 && c.still.hit < 2.6 && c.still.through < 0.6 && Math.abs(c.still.loudAt - 2.5) < 0.2 && c.still.beyond > 14 && c.still.rush === 1, 'a second of quiet, then straight through the spot where you stood, and out the other side; standing still is a life, one only');
 check(c.one.lost === 1 && c.two.lost === 0, `one step aside is not enough, two are (${c.one.hit}, ${c.two.hit})`);
@@ -164,7 +164,7 @@ check(c.corner.lost === 1 && c.corner.climbed > 4 && c.corner2.lost === 0, `by t
 check([c.still, c.one, c.two, c.corner, c.corner2].every((x) => x.jump < 1.2), `it never jumps from one place to another (${[c.still, c.one, c.two, c.corner, c.corner2].map((x) => x.jump)})`);
 check(c.shot.join() === '1,false,true', 'one shot destroys it while it climbs');
 check(c.held.join() === 'true,true,true', 'with no shots left its charge is called off');
-check(c.wizard && !/coaster/.test(c.wizard), `Wizard: his rides as they were (${c.wizard})`);
+check(c.wizard === 'bucket,coaster,dive,duck,slide,wave', `(9.1.47) Wizard: he throws all six rides, the roller coaster among them (${c.wizard})`);
 
 const real = errors.filter((e) => !/github|CORS|Failed to fetch/i.test(e));
 check(real.length === 0, 'no page errors' + (real.length ? ': ' + real.slice(0, 3).join(' | ') : ''));

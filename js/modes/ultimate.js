@@ -565,8 +565,10 @@ export function chaosSlideTime(ridesBefore) {
 // frozen), as the points.
 // (9.1.32, Russell, 20 December 2026: every Chaos reward gone through with him, one at a time. Chaser 15, was 10;
 // thrower 15, as it was; ammo or a potion 15, was 5; a chest 30, was 15. The areas' own are PAY, areas/common.js.)
-export const CHAOS_KILL_TIME = { chaser: 15, thrower: 15 };   // seconds a kill
-export const CHAOS_PICKUP_TIME = 15;            // seconds: ammo or a potion picked up
+// (9.1.47, Russell, 22 December 2026: the same act gives the same time as on every other Chaos level.) A chaser 3, as an
+// enemy of a battle; a thrower 15, as a tower's rival; ammo or a potion nothing, as anywhere else.
+export const CHAOS_KILL_TIME = { chaser: 3, thrower: 15 };   // seconds a kill
+export const CHAOS_PICKUP_TIME = 0;            // seconds: ammo or a potion picked up
 export const CHAOS_CHEST_TIME = 30;             // seconds: a chest's points
 // The safe zones' characters (web 6.0.0, Russell, 19 Nov; the cast and their lines
 // in js/data, see ultimate/cast.js). Each safe zone has its character standing

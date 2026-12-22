@@ -61,11 +61,11 @@ let r = await page.evaluate(async () => {
   c = g.timeLeft; g._cpChaosDestroyed(5); out.hit = Math.round(g.timeLeft - c);
   return out;
 });
-check(r.levels === '8,30,60,60,8,10,5,10', `(9.1.34) water park 8, the Edge 30 or 60 after a fall, museum 60, abyss case 8, cursed ride 10, wizard hit 5, cave hole 10 (${r.levels})`);
-check(r.kills === '{"enemy":3,"car":5,"rival":15,"toy":10,"wizard":10,"guardian":30,"voice":5,"labyrinth":15}', `(9.1.34) enemy 3, car 5, rival 15, toy box 10, wizard beaten 10, guardian 30, voice 5, labyrinth 15 (${r.kills})`);
+check(r.levels === '10,30,60,60,8,10,2,10', `(9.1.47) water park 10, the Edge 30 or 60 after a fall, museum 60, abyss case 8, cursed ride 10, wizard hit 2, cave hole 10 (${r.levels})`);
+check(r.kills === '{"enemy":3,"car":5,"rival":15,"toy":10,"wizard":15,"guardian":30,"voice":5,"labyrinth":15}', `(9.1.47) enemy 3, car 5, rival 15, toy box 10, wizard beaten 15, guardian 30, voice 5, labyrinth 15 (${r.kills})`);
 check(r.chest === '30,25,50,5', `the chest: 30 seconds, 25 health, 50 points; 5 health a level (${r.chest})`);
-check(r.pay === 'abyssCase:15 edgeBuzzer:30 memory:15 soul:45 roadCar:5 drive:15 caveHole:15 attraction:15 ride:15 toyBox:15 find:10 thirdFind:15', `a world's areas (${r.pay})`);
-check(r.world === '15,15,15,30,30', `a world's chaser 15, thrower 15, pickup 15, chest 30, gift 30 (${r.world})`);
+check(r.pay === 'abyssCase:8 edgeBuzzer:30 memory:0 soul:60 roadCar:5 drive:15 caveHole:10 attraction:10 ride:10 toyBox:10 find:5 thirdFind:0', `a world's areas (${r.pay})`);
+check(r.world === '3,15,0,30,30', `(9.1.47) a world's chaser 3, thrower 15, pickup nothing, chest 30, gift 30 (${r.world})`);
 check(r.share === '8000,8000,4000' && r.beacons === 'true,true,true' && Math.abs(r.chance - 1 / 6) < 1e-9, `(9.1.34) credits of 10, 15 and 20, the 20 one in five; one level in six (${r.share}; ${r.chance})`);
 check(r.lab === '20,5,15' && r.battle === '20,5,0', `a finished labyrinth 20 points, 5 health and 15 seconds; a battle no seconds (${r.lab}; ${r.battle})`);
 check(r.voice === 5 && r.hit === 5, `a voice found 5, a hit on the wizard 5 (${r.voice}, ${r.hit})`);
@@ -131,16 +131,16 @@ r = await page.evaluate(async () => {
   const go = (kind, secs) => { g.chaosPlayed = secs; g.chaosPreview = null; g._chaosClearEverything(); g.chaosNext = kind; g._setupChaosLevel(); g.timeLeft = 1000; };
   const read = { standard: () => g.gridSize, battle: () => g._battleTargetsNeeded(), tower: () => g.towerEnemy.hitsNeeded, drive: () => g.chaosDriveQuota, island: () => g.islandTargets,
     findvoice: () => g.fv.quota, abyss: () => g.ab.quota, edge: () => g.ed.bends, park: () => g.pk.count, museum: () => g.mu.memories.length, volcanic: () => g.vc.holes, toymemory: () => g.tm.quota,
-    cursed: () => g.cp.rides.length, wizard: () => g.cp.fight.need, ultimate: () => g._utDamage() };
+    cursed: () => g.cp.lvl.total, wizard: () => g.cp.fight.need, ultimate: () => g._utDamage() };
   out.kinds = {};
   for (const k of Object.keys(read)) out.kinds[k] = [0, 119, 121, 8 * 60 + 1, 20 * 60 + 1].map((s) => { go(k, s); return read[k](); });
   return out;
 });
 const K = r.kinds; const J = (k) => K[k].join();
 check(r.start === '0,1' && r.runs && r.pause, `the run's own time, counted only while it is played (${r.start})`);
-check(J('drive') === '3,3,4,7,13' && J('island') === '4,4,5,8,14' && J('edge') === '6,6,8,12,12' && J('park') === '3,3,4,6,6' && J('museum') === '3,3,4,7,8' && J('volcanic') === '2,2,3,5,5' && J('toymemory') === '2,2,3,5,5' && J('cursed') === '1,1,2,5,5' && J('wizard') === '3,3,4,7,9',
+check(J('drive') === '3,3,4,7,13' && J('island') === '4,4,5,8,14' && J('edge') === '6,6,8,12,12' && J('park') === '3,3,4,6,6' && J('museum') === '3,3,4,7,8' && J('volcanic') === '2,2,3,5,5' && J('toymemory') === '2,2,3,5,5' && J('cursed') === '3,3,4,7,7' && J('wizard') === '8,8,10,16,16' && J('battle') === '6,6,6,9,16' && J('findvoice') === '3,3,4,5,5',
   `a step harder every two minutes, whatever came before (${JSON.stringify(K)})`);
-check([0, 1].every((i) => [3, 4].includes(K.findvoice[i]) && [3, 4].includes(K.abyss[i])) && K.findvoice[4] === 8 && K.abyss[4] === 8 && K.tower[0] === 1 && K.tower[4] > K.tower[2] && K.standard[4] > K.standard[0] && K.battle[4] > K.battle[0] && K.ultimate[0] === 5 && K.ultimate[4] > 20, 'the rest as well, a world among them');
+check([0, 1].every((i) => [3, 4].includes(K.abyss[i])) && K.abyss[4] === 8 && K.tower[0] === 1 && K.tower[4] > K.tower[2] && K.standard[4] > K.standard[0] && K.battle[4] > K.battle[0] && K.ultimate[0] === 5 && K.ultimate[4] > 20, 'the rest as well, a world among them');
 
 // ---------------------------------------------------------------- The Cursed Park's pistol is off in a break
 r = await page.evaluate(async () => {

@@ -83,7 +83,7 @@ export const CP_LIMIT = 45.0;                   // the fence: this far each way 
 export const CP_LIVES = 3;
 export const CP_START_SHOTS = 5;
 export const CP_KINDS = ['slide', 'bucket', 'wave', 'duck', 'dive', 'coaster'];     // (9.1.28: the roller coaster)
-export const WZ_KINDS = ['slide', 'bucket', 'wave', 'duck', 'dive'];      // the rides he throws in Wizard, its Chaos stage and World Survival's final round: as they were
+export const WZ_KINDS = ['slide', 'bucket', 'wave', 'duck', 'dive', 'coaster'];      // the rides he throws in Wizard and World Survival's final round (9.1.47, Russell, 22 December 2026: the roller coaster too; the five until then). (His Chaos levels too, since then.)
 export const CP_RIDES = [[1, 1], [4, 2], [7, 3], [10, 4], [13, 5]];   // from level, rides hunting at once
 // (8.4.48, Russell, 7 December 2026: "the rides that come at you should just keep growing infinitely"; he reached
 // a score of 1230 with 18 lives left, the park no harder after level 30.) From level 15 one more hunts you at once
@@ -283,15 +283,25 @@ export const WZ_MAGIC_EVERY = 2.4;             // seconds between a magic case's
 export const WZ_WAVE = 'wz_magic_wave';        // the wave: made by the game (waveSound)
 export const WZ_AMBIENCE = 0.35;
 export const WZ_AMBIENCE_FADE = 2.0;
-// Its Chaos stage: one quick round, 3 hits the first time and one more each time (at most 9), faster
-// by a quarter each time (at most 4), no distractions; each hit gives ten seconds.
-export const WZ_CHAOS_HITS = [3, 1, 9];
+// Its Chaos stage: one round. (9.1.47, Russell, 22 December 2026: Chaos brought in line with the modes) Eight hits, as round one here, and
+// two more a step (chaos.js _chaosStep), at most 16; it was three and one more, at most nine, and as a first hit at the height
+// of his chant counts three, one shot could end it. His rides too, one at a time: the first WZ_CHAOS_FIRST_RIDE seconds in,
+// then as in the round of that step. And glass cases, magic ones among them, in place of cartridges: the first at
+// WZ_CHAOS_CASE_FIRST seconds; where one here holds an extra life, there it holds WZ_CHAOS_CASE_HEALTH health.
+// Faster by a quarter each step (at most 4), as before.
+export const WZ_CHAOS_HITS = [8, 2, 16];
+export const WZ_CHAOS_FIRST_RIDE = [5, 10];
+export const WZ_CHAOS_CASE_FIRST = 15.0;
+export const WZ_CHAOS_CASE_HEALTH = 25;
 export const WZ_CHAOS_SPEED = [3.0, 0.25, 4.0];
 // Chaos (no wizard).
-export const CP_CHAOS_RIDES = [1, 1, 5];
+// (9.1.47, Russell, 22 December 2026) The rides of a level come one after another, as in the mode, and as many hunt at once as on the mode's level of
+// that step: one at first, two from the fourth step (six minutes played). Three in all, one more a step, at most seven.
+// (Until then one, one more a step, at most five, all at once.)
+export const CP_CHAOS_RIDES = [3, 1, 7];
 export const CP_CHAOS_HURT = 25;
 export const CP_CHAOS_TIME = 10.0;      /* (9.1.34) */              // a ride destroyed (9.1.32, Russell; 5 from 8.4.32)
-export const CP_CHAOS_HIT_TIME = 5.0;      /* (9.1.34) */          // a hit on Chaos's wizard (9.1.32, Russell; 5 from 8.4.32)
+export const CP_CHAOS_HIT_TIME = 2.0;          // a hit on Chaos's wizard, for every hit it counts as (9.1.47, Russell, as he takes far more of them; 5 a shot in 9.1.34)
 // (9.1.32: no shots of its own in Chaos: the run's one supply, this.ammo. Five until then.)
 // Sounds.
 export const CP_CRACKLE = 'cp_crackle';        // the pistol (the cursed pack; made by the game without it)
@@ -361,6 +371,7 @@ export const WZ_RIDE_LINE = 1 / 3;             // a ride of his destroyed: this 
 export const WZ_NEAR = 4;                      // this many hits to go, or fewer: once a round he says so
 // (8.4.41, Russell) Ultimate's final round: one more ride at once for every this many seconds in his arena.
 export const FINAL_MORE_RIDES_EVERY = 60;
+export const FINAL_RIDES_MOST = 5;             // never more at once than this (9.1.47: as it was with five kinds of ride)
 export function duelLine(type, n) { const t = WIZARD_DUEL_LINES[type]; return t && t[n - 1] ? { id: `wizard.duel.${type}.${n}`, text: t[n - 1] } : null; }
 
 const RATE = 44100;
@@ -549,7 +560,7 @@ const mixin = {
     try { makeCursedSounds(this.audio); } catch (e) { /* made when the sounds are there */ }
     this.cpNames = new Map(this._cpNames());
     for (const [stem, name] of this.cpNames) if (name) this.audio.prepare(name, `cursed:${stem}`);
-    for (const n of [PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH, COASTER_CHAIN, ...(wz && !chaos && !ult ? WZ_CASE_SOUNDS : [])]) if (this.audio.has(n)) this.audio.prepare(n, `cursed:${n}`);
+    for (const n of [PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH, COASTER_CHAIN, ...(wz && !ult ? WZ_CASE_SOUNDS : [])]) if (this.audio.has(n)) this.audio.prepare(n, `cursed:${n}`);
     this.playerPos = [0.0, 0.0];
     this.arenaLimit = CP_LIMIT;
     this.stride = null;
@@ -641,10 +652,10 @@ const mixin = {
     if (cp.wz) { this._cpFightBegin(); return; }     // (Wizard: every level is a round against him)
     if (!cp.chaos && cp.wizard === 'free' && isFightLevel(cp.level)) { this._cpFightBegin(); return; }
     // (8.3.2) The level's rides wake one after another, never more hunting at once than its share.
-    // (Chaos: its rides all at once, as before.)
-    let atOnce = cp.chaos ? cp.chaosRides : ridesFor(cp.level);
-    const total = cp.chaos ? atOnce : Math.max(atOnce, levelRidesFor(cp.level));
-    cp.lvl.queue = cp.chaos ? dealRides(total) : levelDeck(total);
+    // (9.1.47: in Chaos too; until then all its rides came at once.)
+    const atOnce = ridesFor(cp.chaos ? this.chaosCursedCount || 1 : cp.level);
+    const total = cp.chaos ? cp.chaosRides : Math.max(atOnce, levelRidesFor(cp.level));
+    cp.lvl.queue = levelDeck(total);
     cp.lvl.atOnce = atOnce; cp.lvl.total = total; cp.lvl.nextIn = 0;
     const base = uniform(0, TAU);
     const first = cp.lvl.queue.splice(0, atOnce);
@@ -742,7 +753,7 @@ const mixin = {
   // (8.3.3) In the mode, no harder than level 12. (Chaos as before.)
   _cpHardness() {
     const cp = this.cp;
-    if (cp.wz) return cp.chaos ? 10 : Math.min(CP_HARD_CAP, 9 + cp.level);     // (Wizard's distractions: as at level 10, and on)
+    if (cp.wz) return Math.min(CP_HARD_CAP, 9 + (cp.chaos ? this.chaosWizardCount || 1 : cp.level));     // (Wizard's distractions: as at level 10, and on)
     // (8.4.10 and 8.4.11 had no limit, with the rides in the far corners; 8.4.14, Russell: with the rides
     // near again, no faster than level 15; 8.4.16, Russell: level 8; 9.1.4, Russell: level 10.)
     return cp.chaos ? 1 + 3 * Math.min(4, (this.chaosCursedCount || 1) - 1) :     /* (9.1.32: no faster than at the fifth step, when all five rides hunt) */ Math.min(cp.level, CP_SPEED_TOP);
@@ -1194,7 +1205,7 @@ const mixin = {
     const double = now - cp.lastKill <= CP_DOUBLE;
     cp.lastKill = now;
     // A destroyed ride now and then leaves shots behind.
-    if (cp.wz && !cp.chaos) {
+    if (cp.wz) {
       const f = cp.fight;
       if (f && !f.bonusRolled) { f.bonusRolled = true; if (rand() < WZ_RIDE_BONUS_CHANCE) this._cpGainShots(WZ_RIDE_BONUS); }
     } else if (rand() < CP_BONUS_CHANCE) this._cpGainShots(randint(...CP_BONUS));
@@ -1204,7 +1215,7 @@ const mixin = {
     }
     if (r.distract && cp.fight) { cp.fight.distractIn = uniform(...cp.fight.distractRange); cp.fight.ride = null; }
     cp.rides = cp.rides.filter((x) => x.alive);
-    if (this._wzMode()) {     // (9.1.35: between his rounds too: _wzLull)
+    if (this._wzCases()) {     // (9.1.35: between his rounds too: _wzLull; 9.1.47: in Chaos as well)
       // (9.1.38) Now and then he has a word for it; never over his own chant, which a line would stop.
       const f = cp.fight;
       if (f && !f.down && !f.starting && !f.cast && !cp.speaker && !cp.waving && rand() < WZ_RIDE_LINE) this._cpWizardSay('ride', { delay: 1.2 });
@@ -1320,7 +1331,7 @@ const mixin = {
   // fence; and in Wizard's breaks a little nearer, three to seven steps away.
   _cpPlaceCart(range, avoid = []) {
     const cp = this.cp;
-    if (this._wzMode() && cp.shots > 0) range = CP_WZ_CART_NEAR;
+    if (this._wzCases() && cp.shots > 0) range = CP_WZ_CART_NEAR;
     const lim = CP_LIMIT - 4.0;
     const toCentre = Math.atan2(-this.playerPos[0], this.playerPos[1]);
     const offCentre = Math.hypot(this.playerPos[0], this.playerPos[1]) > 15.0;
@@ -1349,8 +1360,8 @@ const mixin = {
     }
     // (8.4.38) Ultimate's final round: Ultimate's cartridges, three to six shots. (9.1.32, Russell: in Chaos too,
     // as in every level there, as the shots are the run's own.)
-    // (9.1.35) In Wizard, a glass case; one in four a magic one, never two running.
-    if (this._wzMode()) {
+    // (9.1.35) In Wizard, a glass case; one in four a magic one, never two running. (9.1.47: in Chaos too.)
+    if (this._wzCases()) {
       // (Nor while he says his first words, when a wave could not touch him.)
       const magic = !cp.lastMagic && !(cp.fight && cp.fight.starting) && rand() < WZ_MAGIC_CHANCE; cp.lastMagic = magic;
       cp.carts.push({ pos, shots: WZ_CASE_SHOTS, glass: true, magic, near: false, shimmer: 0.4, voice: null });
@@ -1387,12 +1398,12 @@ const mixin = {
     // In a break, the next of its cartridges once the last is taken.
     if (cp.brk && !cp.carts.length && cp.brk.cartsLeft > 0) { cp.brk.cartsLeft -= 1; this._cpPlaceCart(CP_CART_NEAR); }
     // (9.1.35, Russell) Wizard, all through the battle: one cartridge always lies there, the next a moment after it.
-    if (this._wzMode() && !cp.carts.length && !cp.under && (cp.shots <= 0 || cp.clock >= (cp.cartAt ?? WZ_CART_NEXT))) {
+    if (this._wzCases() && !(cp.fight && cp.fight.down) && !cp.carts.length && !cp.under && (cp.shots <= 0 || cp.clock >= (cp.cartAt ?? (cp.chaos ? WZ_CHAOS_CASE_FIRST : WZ_CART_NEXT)))) {
       this._cpPlaceCart(cp.shots <= 0 ? CP_EMPTY_CART : CP_WZ_CART_NEAR, cp.fight && cp.fight.cast ? [cp.fight.cast.target] : []);
       return;
     }
     // During a level or a fight: never stuck, one cartridge at a time while you hold two shots or fewer.
-    if (!this._wzMode() && !cp.brk && !cp.confess && cp.shots <= CP_LOW && !cp.carts.length && !cp.under) {
+    if (!this._wzCases() && !cp.brk && !cp.confess && cp.shots <= CP_LOW && !cp.carts.length && !cp.under) {
       const avoid = cp.fight && cp.fight.cast ? [cp.fight.cast.target] : [];
       this._cpPlaceCart(cp.shots <= 0 ? CP_EMPTY_CART : [12.0, 25.0], avoid);
     }
@@ -1499,13 +1510,13 @@ const mixin = {
     const k = cp.fights;
     cp.fights += 1;
     // His hits, speed and distractions: in the Cursed Park, growing over ten fights; in Wizard, round by
-    // round; in its Chaos stage, by the stage's count, with no distractions.
+    // round; in its Chaos stage, by the step, his rides as in the round of that step (9.1.47).
     let need = cpFightHits(k); let speed = cpFightSpeed(k); let range = cpFightDistract(k);
     if (cp.wz && cp.chaos) {
       const c = Math.max(0, (this.chaosWizardCount || 1) - 1);
       need = Math.min(WZ_CHAOS_HITS[2], WZ_CHAOS_HITS[0] + WZ_CHAOS_HITS[1] * c);
       speed = Math.min(WZ_CHAOS_SPEED[2], WZ_CHAOS_SPEED[0] + WZ_CHAOS_SPEED[1] * c);
-      range = [1e9, 1e9];
+      range = wzDistract(c);
     } else if (cp.ult) { need = cp.ult.need; speed = cp.ult.speed; range = cp.ult.range; }
     else if (cp.wz) { need = wzHits(k); speed = wzSpeed(k); range = wzDistract(k); }
     cp.fight = {
@@ -1513,6 +1524,7 @@ const mixin = {
       castIn: CP_CAST_EVERY - CP_CAST_RISE, cast: null, distractRange: range, distractIn: uniform(...range), ride: null,
       aura: null, stepIn: 0.5, down: false, starting: true,
     };
+    if (cp.wz && cp.chaos) cp.fight.distractIn = uniform(...WZ_CHAOS_FIRST_RIDE);     // (9.1.47)
     cp.fight.angle = this._cpRingNearest(cp.fight.angle, CP_FIGHT_RADIUS);
     cp.fight.pos = this._cpInside(at(this.playerPos, cp.fight.angle, CP_FIGHT_RADIUS));
     // (8.3.4: no level said; his line alone. Wizard: his return lines from the second round.)
@@ -1585,7 +1597,7 @@ const mixin = {
       }
       // (9.1.44, Russell: "when the wizard disappears and speaks the line, the wizard then reappears after the line is
       // spoken") In the Wizard battle he stays gone until his words are done, six seconds longer at most.
-      if (f.hidden <= 0 && this._wzMode() && talking && (f.heldFor || 0) < WZ_HOLD_MAX) { f.heldFor = (f.heldFor || 0) + dt; f.hidden = 0.01; }
+      if (f.hidden <= 0 && this._wzCases() && talking && (f.heldFor || 0) < WZ_HOLD_MAX) { f.heldFor = (f.heldFor || 0) + dt; f.hidden = 0.01; }
       if (f.hidden <= 0) {
         f.hidden = 0; f.heldFor = 0;
         const rad = CP_FIGHT_RADIUS + uniform(-3, 5);
@@ -1639,10 +1651,10 @@ const mixin = {
     this._cpAura(f);
     // (8.4.41, Russell) Ultimate's final round: one ride at a time at first, and one more at once for every
     // minute spent in his arena (two from a minute in, three from two minutes ...), never two of one kind,
-    // so at most five, every kind of ride he has.
+    // and at most FINAL_RIDES_MOST.
     if (cp.ult) {
       f.time = (f.time || 0) + dt;
-      const most = Math.min(WZ_KINDS.length, 1 + Math.floor(f.time / FINAL_MORE_RIDES_EVERY));
+      const most = Math.min(FINAL_RIDES_MOST, 1 + Math.floor(f.time / FINAL_MORE_RIDES_EVERY));
       const alive = this._cpAlive().filter((r) => r.distract);
       if (alive.length < most) {
         f.distractIn -= dt;
@@ -1759,7 +1771,7 @@ const mixin = {
       const brk = this.audio.has(CP_SPELL_BREAK) ? CP_SPELL_BREAK : aliasRecording(this.audio, 'evt_glass_smash', 'event_sfx_file_evt_glass_smash');
       if (brk && this.audio.has(brk)) this._cpShot(brk, f.pos, 1.0, true);
     }
-    if (cp.chaos) this._cpChaosDestroyed(CP_CHAOS_HIT_TIME);     // (Wizard's Chaos stage: time for every hit)
+    if (cp.chaos) this._cpChaosDestroyed(CP_CHAOS_HIT_TIME * Math.max(0, Math.min(worth, f.need - f.hits + worth)));     // (Wizard's Chaos stage: time for every hit)
     if (cp.ult) this._utFinalHit(worth);     // (8.4.38: points for every hit)
     this._cpThunder(f.pos);     // (8.4.1: every hit on him a thunderclap too)
     if (f.hits >= f.need) { this._cpWizardDefeated(); return; }
@@ -1842,7 +1854,7 @@ const mixin = {
     return Math.hypot(side, ahead) < 0.5 ? 0 : Math.abs(Math.atan2(side, ahead));
   },
   _wzCaseInReach() {
-    if (!this._wzMode() || this.cp.under) return null;
+    if (!this._wzCases() || this.cp.under) return null;
     return this.cp.carts.find((c) => c.glass && dist2(c.pos, this.playerPos) < CASE_REACH && this._wzCaseOff(c) <= CASE_LINED) || null;
   },
 
@@ -1858,10 +1870,18 @@ const mixin = {
     const lvl = cp.lvl;     // (the round it was smashed in)
     if (c.magic) this._wzWave();
     cp.noLife = (cp.noLife || 0) + 1;
-    if (!lvl.lifeGiven && (rand() < WZ_LIFE || cp.noLife >= WZ_LIFE_BY)) { lvl.lifeGiven = true; cp.noLife = 0; this._cpExtraLife(); if (cp.speaker && !cp.speaker.started) cp.speaker.delay = 2.4; }     // (9.1.37)
+    if (!lvl.lifeGiven && (rand() < WZ_LIFE || cp.noLife >= WZ_LIFE_BY)) { lvl.lifeGiven = true; cp.noLife = 0; if (cp.chaos) this._wzCaseHealth(); else this._cpExtraLife(); if (cp.speaker && !cp.speaker.started) cp.speaker.delay = 2.4; }     // (9.1.37)
   },
 
   // The wave of magic (9.1.35, Russell): outward from where you stand.
+  // (9.1.47) In Chaos, with its one health bar, health where the Wizard battle gives a life.
+  _wzCaseHealth() {
+    this.towerHp = Math.round(this.towerHp + WZ_CHAOS_CASE_HEALTH);
+    this._chaosLowCheck();
+    if (this.audio.has(AB_LIFE_SOUND)) this.audio.play(AB_LIFE_SOUND, { volume: 0.9, keep: true });
+    this.tts.speak(`${WZ_CHAOS_CASE_HEALTH} health.`, { interrupt: true });
+  },
+
   _wzWave() {
     const cp = this.cp; const f = cp.fight;
     if (this.audio.has(WZ_WAVE)) this._cpPlay(WZ_WAVE, { volume: 0.95, keep: true });
@@ -1873,6 +1893,7 @@ const mixin = {
     if (f.cast) { f.cast = null; if (cp.incant && cp.incant.voice) cp.incant.voice.fadeout(80); cp.incant = null; }
     f.goAtBolt = false;
     f.castIn = CP_CAST_EVERY - CP_CAST_RISE;
+    if (cp.chaos) this._cpChaosDestroyed(CP_CHAOS_HIT_TIME * Math.max(0, Math.min(WZ_WAVE_HITS, f.need - f.hits)));     // (9.1.47)
     f.hits += WZ_WAVE_HITS;
     if (f.hits >= f.need) { this._cpWizardDefeated(); return; }
     const cries = CP_CRIES.map((s) => this._cpName(s)).filter(Boolean);
@@ -1880,12 +1901,14 @@ const mixin = {
     if (!(f.hidden > 0)) this._cpShot(this._cpName(CP_CRACK), f.pos, 0.9, true);
     f.hidden = Math.max(f.hidden, CP_VANISH);
     if (f.aura) { f.aura.fadeout(100); f.aura = null; }
-    if (f.need - f.hits <= WZ_NEAR && !f.nearSaid) { f.nearSaid = true; this._cpWizardSay('near', { delay: 1.2 }); }
+    if (this._wzMode() && f.need - f.hits <= WZ_NEAR && !f.nearSaid) { f.nearSaid = true; this._cpWizardSay('near', { delay: 1.2 }); }
     else this._cpWizardSay('wave', { delay: 1.2 });     // (9.1.38)
   },
 
   // Wizard as Battle's sub mode: not its Chaos stage, nor World Survival's final round.
   _wzMode() { const cp = this.cp; return !!cp && !!cp.wz && !cp.chaos && !cp.ult; },
+  // (9.1.47) The Wizard battle and his Chaos levels: glass cases in place of cartridges, and what he says of them.
+  _wzCases() { const cp = this.cp; return !!cp && !!cp.wz && !cp.ult; },
 
   // (9.1.35, Russell) Between two rounds: he is gone, for a moment. An extra life, now and then, once his scream is over;
   // a ride still hunting you first has to be destroyed, for WZ_RIDE_WAIT at most; then he is back.
@@ -2071,7 +2094,8 @@ const mixin = {
     }
     if (cp.chaos) {
       const left = this._cpAlive().length;
-      this._report(cp.exit ? 'All rides down.' : `${left} ${plural(left, 'ride')} hunting.`, true);
+      const more = this._cpToCome();     // (9.1.47: they come one after another)
+      this._report(cp.exit ? 'All rides down.' : `${left} ${plural(left, 'ride')} hunting.${more ? ` ${more} to come.` : ''}`, true);
       return;
     }
     let text = `Level ${cp.level}.`;
@@ -2112,7 +2136,7 @@ const HELP_SECTIONS = [
     { title: 'The Cursed Park Levels and Breaks', sound: null, desc: 'Level one has four rides to destroy, and every third level brings one more, with no limit. They do not all come at once: they wake one after another, the next a moment after you destroy one, each somewhere around you, about ten steps away. Which ride comes next is down to chance, but every kind comes once before any comes again, and never the same kind twice in a row. There are six kinds, so once more than six hunt you at once, two of a kind can hunt you together. On levels one to three one ride hunts you at a time, on levels four to six two at a time, seven to nine three, ten to twelve four, thirteen and fourteen five, and from then on one more every fifth level, after each of the wizard\'s fights, with no limit: six from level fifteen, seven from level twenty, ten from level thirty five. From level fifteen, so that so many at once never grow too loud, the whole park plays a little quieter, and each ride\'s own sound is quieter the more of them hunt you; their warnings, the slide\'s rush, the roller coaster\'s rush, the bucket\'s bells and a wave breaking, are as loud as ever. The voice does not say when a new level begins, so that nothing breaks the silence: a double tap tells you the level, how many rides are hunting and how many are still to come. The rides grow faster every level until level ten, when they are still a little slower than a walk, and keep that speed from then on. The bucket\'s filling and the waves stop tightening at level ten too. When every ride of a level is down, a break of twenty-five seconds follows (forty before the wizard\'s fight), in which your pistol is off, since there is nothing to shoot: it only clicks, and no shot is used. It brings two or three cartridges, one at a time: a cartridge appears within about ten steps of you, on the open side of you, never against the fence, and when you take it, the next appears, until the break has given all it holds. Collect what you can. There is no war horn. During a level, a cartridge appears only when you hold two shots or fewer, one at a time, somewhere you can reach away from the rides, so you are never left with nothing. And when you have no shots at all, the rides hold back: they stay where they are, and you still hear them, but none of them comes nearer or attacks until you take a cartridge, which is then never more than five steps away. The moment you reload, the hunt goes on.' },
     { title: 'The Cursed Park The Wizard', sound: null, desc: 'The wizard who cast the curse is always watching, and he is impressed by good play, despite himself. When something you do catches his eye, he may give you an extra life: he has a word or two of his own, and when he has finished you hear the heart and the voice says it with your lives, such as Extra life, 4 lives. It is rare, and never more than one in two levels: a level with no life lost, a level with no shot wasted, a close call such as striking the slide or the roller coaster in mid rush or the bucket during its countdown, or two rides destroyed within a few seconds of each other. Whether he gives it is down to chance. In every break he casts the curse again: you hear his incantation, quiet at first, rising across the break, and when the crack of magic comes, the next rides wake. Every fifth level he deals with you himself. First he has his say, and while he speaks the pistol only clicks; when he has finished, he appears with a shimmer of magic and his magical aura begins, and one second later his first chant begins; and from then on it marks where he is at all times: aim at it. He circles you, and every five seconds, on a steady beat that hitting him does not delay, his incantation rises for three seconds after two quiet seconds, and a bolt strikes the spot where you stood when it began: be at least three steps away by then. If a chant falls due while he has vanished after a hit, it begins from where he vanished. The height of his incantation is the moment to strike. A hit in the last second of his incantation, when it is at its loudest, breaks the spell: you hear it shatter, and no bolt comes that time. If it is your first hit of that chant, it counts as three hits. A hit earlier in his chant is a mistake: it counts as one, but it does not stop his spell, so you must still get clear. He does not vanish then, but stays where he is, his aura still playing, so you can hit him again; after a mistake every hit counts as one, and one at the height still breaks the spell. When his bolt strikes, his aura stops and he vanishes with a crack, and he appears somewhere else a second later. A hit between his chants counts as one. So the best way to fight him is to hear the incantation begin, walk your three steps away, turn to his aura, and fire as the chant peaks. He never chants while he speaks: a chant under way when he starts a line is dropped, with no bolt, and the next begins the moment his line is done, so he cannot be chased away before it starts. Hit him while he is speaking and the blow cuts his line short. Each hit is a thunderclap close by, and makes him cry out. A hit between his chants, or one that breaks his spell, also makes him vanish with a crack and appear somewhere else, so find him again. Now and then a ride hunts you too, to distract you. The break before his fight is forty seconds long, and has six to eight cartridges, one at a time as in every break. Beat him and he gives you two extra lives and five shots, and the curse lifts for 155 seconds, a little over two and a half minutes: the Water Park comes alive around you, with all six of its attractions, one of each kind, as they always are, though nothing can hurt you: a mistake, such as being caught under the tipping bucket, only brings the whistle, and no time is lost. For its last fifteen seconds you hear his incantation rising over the attractions, louder than in a break. Each attraction you complete gives two shots, with the charge-up, and now and then a life. Then the curse returns, and so does he, every fifth level for as long as you last: stronger each time, without end: ten hits at level five, then fourteen, eighteen, twenty, twenty four, and twenty eight at level thirty, and from then on four more every time, thirty two at level thirty five, thirty six at level forty. He circles you faster each time until level thirty, and throws his rides sooner each time until level eighty. His chant keeps the same timing however strong he grows, so a bolt can always be dodged.' },
     { title: 'The Cursed Park Score', sound: null, desc: 'Your score is the rides you destroy, and The Cursed Park has its own high score board. When your last life is gone, the run is over.' },
-    { title: 'The Cursed Park in Chaos Mode', sound: null, desc: 'Chaos Mode has Cursed Park stages too, which you know by the silence and the rides coming at you. There is no wizard there. One ride hunts you in the first two minutes of a run, and one more for every two minutes played, up to five. Each hit costs 25 health. The chaos clock runs, and each destroyed ride adds ten seconds. Your lightning shots are the run\'s own shots, the same supply as on every other level (see Chaos Supplies), and a cartridge holds three to six; otherwise cartridges work as in the mode: with no shots at all, the rides hold back until you take one, though the chaos clock keeps running. When the last ride is down, the bell rings, the exit sounds, and the chaos clock waits until you reach it. Double tap for the rides still hunting and your shots, then your health, the clock and the points.' },
+    { title: 'The Cursed Park in Chaos Mode', sound: null, desc: 'Chaos Mode has Cursed Park stages too, which you know by the silence and the rides coming at you. There is no wizard there. Since 9.1.47 its rides come one after another, as in the mode: three in all in the first two minutes of a run, and one more for every two minutes played, up to seven. One hunts you at a time at first, and from six minutes played two hunt you together, from twelve three, as the mode\'s own levels do. Each hit costs 25 health. The chaos clock runs, and each destroyed ride adds ten seconds. Your lightning shots are the run\'s own shots, the same supply as on every other level (see Chaos Supplies), and a cartridge holds three to six; otherwise cartridges work as in the mode: with no shots at all, the rides hold back until you take one, though the chaos clock keeps running. When the last ride is down, the bell rings, the exit sounds, and the chaos clock waits until you reach it. Double tap for the rides hunting you and how many are still to come, then your health, the clock and the points.' },
   ]],
 ];
 

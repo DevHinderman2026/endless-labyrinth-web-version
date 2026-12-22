@@ -18,8 +18,10 @@ export const ARRIVE_SAFE = 3.0;                 // seconds nothing can touch you
 // Chaos world. Each pays once a world; only a cursed ride keeps paying.
 export const PAY = {
   // (9.1.32, Russell, 20 December 2026: the seconds, in a Chaos world, chosen by him one at a time.)
-  abyssCase: [20, 15], edgeBuzzer: [60, 30], memory: [20, 15], soul: [60, 45], roadCar: [10, 5], drive: [30, 15],
-  caveHole: [60, 15], attraction: [15, 15], ride: [15, 15], toyBox: [20, 15], find: [15, 10], thirdFind: [40, 15],
+  // (9.1.47, Russell, 22 December 2026) The same act, the same seconds as on every other Chaos level: a case 8, a hole, an
+  // attraction, a ride and a box 10, a voice 5, a museum 60 for all of it and nothing a memory. A finished drive has no like there.
+  abyssCase: [20, 8], edgeBuzzer: [60, 30], memory: [20, 0], soul: [60, 60], roadCar: [10, 5], drive: [30, 15],
+  caveHole: [60, 10], attraction: [15, 10], ride: [15, 10], toyBox: [20, 10], find: [15, 5], thirdFind: [40, 0],
 };
 
 export const rand = () => Math.random();        // read afresh each time, so the Daily Challenge can seed it (js/daily.js)

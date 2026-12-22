@@ -235,28 +235,28 @@ const chaos = await page.evaluate(async () => {
   pick();
   const cp = g.cp;
   const air = g.ambienceChannel; await t.frames(2.5); out.air = !!air && /^bat_/.test(air.name) && +air.l.toFixed(2) === 0.35 && air.busy;     // (9.1.36)
-  out.stage = g.state === 'wizard' && cp.chaos && cp.wz && !!cp.fight && cp.fight.need === 3 && cp.fight.speed === 3 && cp.shots === 20;
+  out.stage = g.state === 'wizard' && cp.chaos && cp.wz && !!cp.fight && cp.fight.need === 8 && cp.fight.speed === 3 && cp.shots === 20;
   for (let i = 0; i < 100 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 10)); }
-  const f = cp.fight; out.noDistract = f.distractIn > 1e6;
+  const f = cp.fight; out.rides = [f.distractIn > 2 && f.distractIn <= 10, f.distractRange.join()].join('|'); f.distractIn = 1e9;     // (the rides and the cases: tests/web9147.mjs)
   const hp = g.towerHp; cp.grace = 0; g._cpHurt(null); out.hurt = g.towerHp === hp - 25;
   for (let i = 0; i < 120 && f.hidden > 0; i++) await t.frames(0.1);
-  const tl = g.timeLeft; t.face(f.pos); g.input('space'); out.time = Math.round(g.timeLeft - tl) === 5 && cp.shots === 19 && g.ammo === 19;     // (9.1.32: ten seconds, and the run's own twenty shots)
-  for (let k = 0; k < 10 && !f.down; k++) { for (let i = 0; i < 120 && f.hidden > 0; i++) await t.frames(0.1); t.face(f.pos); g.input('space'); }
-  out.down = f.down;
+  const tl = g.timeLeft; t.face(f.pos); g.input('space'); out.time = Math.round(g.timeLeft - tl) === 2 && cp.shots === 19 && g.ammo === 19;     // (9.1.32: ten seconds, and the run's own twenty shots)
+  for (let k = 0; k < 20 && !f.down; k++) { g.towerHp = 100; f.distractIn = 1e9; for (let i = 0; i < 120 && f.hidden > 0; i++) await t.frames(0.1); t.face(f.pos); g.input('space'); }
+  out.down = f.down; out.why = [f.hits, f.need, g.state, cp.shots, g.towerHp].join();
   await t.frames(3.0);
   out.exit = !!cp.exit && g._chaosExitOpen();
   for (let i = 0; i < 10 && g.cp === cp && g.state === 'wizard'; i++) { if (cp.exit) g.playerPos = [...cp.exit.pos]; await t.frames(0.1); }
   out.next = g.state !== 'wizard' || g.cp !== cp; await t.frames(0.2); out.airGone = g.ambienceChannel !== air;
   g.chaosPlayed = 121; pick();     // (9.1.32: a step harder after two minutes)
-  out.second = g.cp.fight && g.cp.fight.need === 4;
+  out.second = g.cp.fight && g.cp.fight.need === 10;
   return out;
 });
 check(chaos.air && chaos.airGone, `(9.1.36) a Chaos stage has Wizard's soft dark drone, gone with the stage (${chaos.air}, ${chaos.airGone})`);
-check(chaos.stage && chaos.noDistract, 'a Chaos stage: one round, three hits the first time, the run\'s own twenty shots (9.1.32), no distractions');
+check(chaos.stage && chaos.rides === 'true|16,32', `(9.1.47) a Chaos stage: one round, eight hits the first time, the run's own twenty shots, his first ride within ten seconds, then as in round one (${chaos.rides})`);
 check(chaos.hurt, 'his bolt costs 25 health');
-check(chaos.time, '(9.1.34) every hit on him gives five seconds');
-check(chaos.down && chaos.exit, 'when he falls, the exit opens');
-check(chaos.next && chaos.second, 'through the exit; the next Wizard stage needs one more hit');
+check(chaos.time, '(9.1.47) every hit on him gives two seconds');
+check(chaos.down && chaos.exit, `when he falls, the exit opens (${chaos.why})`);
+check(chaos.next && chaos.second, 'through the exit; the next Wizard stage needs two more hits');
 
 // ------------------------------------------------------------------ help
 const help = await page.evaluate(async () => {

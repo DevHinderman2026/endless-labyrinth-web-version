@@ -1154,8 +1154,8 @@ export class Game {
 
   _battleTargetsNeeded() {
     // Battle mode's first wave has six (5.0.0), and no wave fewer; a chaos battle keeps its own count.
-    if (this._battleEndless()) return Math.max(BATTLE_FIRST_WAVE, 3 + Math.trunc(this._difficultyLevel() * 1.2));
-    return 3 + Math.trunc(this._difficultyLevel() * 0.6);
+    // (9.1.47, Russell, 22 December 2026) A Chaos battle as many as Battle Mode's wave of that step: six at first. (3 + 0.6 a step until then.)
+    return Math.max(BATTLE_FIRST_WAVE, 3 + Math.trunc(this._difficultyLevel() * 1.2));
   }
 
   _battleMaxConcurrent() {

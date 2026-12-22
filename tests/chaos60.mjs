@@ -142,7 +142,7 @@ const fv2 = await page.evaluate(() => {
   return out;
 });
 check(fv2.state === 'findvoice' && fv2.count === 1, 'the next Find the Voice stage');
-check([3, 4].includes(fv2.quota) && fv2.capped === 8 && fv2.speed === 220, '(9.1.32) early in a run as easy as the first; twenty minutes in, eight to find: ' + JSON.stringify([fv2.quota, fv2.capped, fv2.speed]));
+check(fv2.quota === 3 && fv2.capped === 5 && fv2.speed === 220, '(9.1.47) early in a run as easy as the first; twenty minutes in, five to find: ' + JSON.stringify([fv2.quota, fv2.capped, fv2.speed]));
 check(fv2.left === 15 && fv2.end.state === 'game_over' && /^Caught\. You scored \d+ points\. /.test(fv2.end.said) && fv2.end.loops.length === 0, 'a catch that takes the last of the run\'s health ends it: ' + JSON.stringify([fv2.left, fv2.end.said]));
 
 // ------------------------------------------------------------------ a world stage

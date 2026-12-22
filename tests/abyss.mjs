@@ -292,12 +292,11 @@ check(JSON.stringify(cases.creaturesFor) === JSON.stringify([10, 10, 10, 11, 11,
   check(M.creaturesFor(50) === 20 && M.creaturesFor(49) === 19 && M.creaturesFor(100) === 30 && M.creaturesFor(300) === 30, 'twenty creatures at case 50 (8.4.36), thirty from case 100 on (9.1.4)');
   check(M.creaturesFor(300, true) === 20 && M.creaturesFor(0, true) === 10 && M.creaturesFor(8, true) === 11, 'in Chaos\'s Abyss stages too: ten at first, at most twenty (8.4.36)');
   check(JSON.stringify([1, 5, 6, 12, 30, 60].map((k) => M.caseReward(k))) === JSON.stringify([10, 10, 11, 12, 15, 20]), 'a case\'s time starts at 10 seconds (8.2.14; 7 in 8.2.13, 5 in 8.2.11 and 8.2.12) and grows gently: one second more every six cases (8.1.4)');
-  check(JSON.stringify(M.strikeGap(30, true)) === JSON.stringify([16, 25]) && JSON.stringify(M.strikeGap(6, true)) === JSON.stringify([8, 14]), 'in Chaos too, lightning up to 25 seconds apart (8.1.4)');
+  check(JSON.stringify(M.strikeGap(30, true)) === JSON.stringify(M.strikeGap(30)) && JSON.stringify(M.strikeGap(6, true)) === JSON.stringify([8, 12]), '(9.1.47) in Chaos too, lightning never more than 12 seconds apart');
   check(M.AB_LIGHTNING_CASE === 0.3 && M.lightningCaseOdds(false) === 0.3 && M.lightningCaseOdds(true) === 0.3, 'lightning in three cases in ten, in Chaos too (8.1.4)');
   const ring = [0, 3, 30, 60].map((k) => M.caseRing(k));
   check(JSON.stringify(ring) === JSON.stringify([[25, 55], [25, 55], [25, 55], [25, 55]]), 'in The Abyss itself new cases stay eight to eighteen steps off for the whole run (8.5.11, Russell; a step further every three cases from 8.1.0): ' + JSON.stringify(ring));
-  check(JSON.stringify([0, 3, 30, 60].map((k) => M.caseRing(k, true))) === JSON.stringify([[25, 55], [28, 58], [55, 85], [85, 115]]), 'in Chaos\'s Abyss levels, and below the Edge, they are still a step further off every three cases');
-  check(JSON.stringify(M.caseRing(30, true)) === JSON.stringify([55, 85]), 'in Chaos too the cases appear further off as you go (8.1.4)');
+  check(JSON.stringify([0, 3, 30, 60].map((k) => M.caseRing(k, true))) === JSON.stringify([[25, 55], [25, 55], [25, 55], [25, 55]]), '(9.1.47) in Chaos\'s Abyss levels, and below the Edge, they never appear further off either');
   const ok = [0, 3, 30, 60, 300].every((k) => { const [, hi] = M.caseRing(k); const range = M.caseRange(k); return range > hi && M.caseFar(k) > range + 30 && Math.abs((1 - hi / range) - (1 - 55 / 70)) < 1e-9; });
   check(ok && M.caseRange(0) === 70 && M.caseFar(0) === 110, 'their hum carries further in step, the furthest as loud as at the start, and they are let go further off');
 }
@@ -462,7 +461,7 @@ const grow = await page.evaluate(() => {
   t.menu();
   return out;
 });
-check(grow.chaos && grow.next >= 8 - 0.04 && grow.nextHi <= 14 && grow.trials.every((x) => x[0] === 'abyss'), 'in a Chaos Abyss level too, the lightning comes less often as cases are smashed (six cases in, two tiers: 8 to 14 seconds): ' + JSON.stringify(grow.trials.map((x) => x[4])));
+check(grow.chaos && grow.next >= 8 - 0.04 && grow.nextHi <= 12 && grow.trials.every((x) => x[0] === 'abyss'), 'in a Chaos Abyss level too, the lightning comes less often as cases are smashed (six cases in, two tiers: 8 to 12 seconds): ' + JSON.stringify(grow.trials.map((x) => x[4])));
 check(grow.n0 === 20 && grow.lost === 0 && grow.bad === 0, 'twenty creatures (8.4.36) through a minute of walking and lightning: none lost, none astray: ' + JSON.stringify([grow.n0, grow.lost, grow.bad]));
 check(grow.worst >= 8.9, 'and they keep three steps apart all the while: ' + grow.worst.toFixed(2));
 check(grow.tooNear === 0 && grow.keep >= 9 - 0.6, 'keeping apart never eases a creature that is not hunting you in toward you: ' + JSON.stringify([grow.tooNear, +grow.keep.toFixed(2)]));

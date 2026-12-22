@@ -185,7 +185,7 @@ const chaos = await page.evaluate(async () => {
   return out;
 });
 check(chaos.started && chaos.worlds >= 9 && chaos.bad.length === 0, `Chaos: nine small worlds played (${chaos.looks} looks, ${chaos.kinds} kinds of area stood in; sizes ${JSON.stringify(chaos.sizes)})` + (chaos.bad.length ? ': ' + chaos.bad.slice(0, 4).join('; ') : ''));
-check(Object.keys(chaos.sizes).every((n) => n === '3' || n === '4') && chaos.loops < 60, `Chaos's worlds are three or four areas, and their looping sounds stay bounded (most ${chaos.loops}; heap ${chaos.mem.join(' -> ')} MB)`);
+check(Object.keys(chaos.sizes).every((n) => Number(n) >= 8 && Number(n) <= 12) && chaos.loops < 60, `Chaos's worlds are eight to twelve areas (9.1.32), and their looping sounds stay bounded (most ${chaos.loops}; heap ${chaos.mem.join(' -> ')} MB)`);
 
 check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 6).join(' | ') : ''));
 await browser.close();

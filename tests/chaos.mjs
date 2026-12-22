@@ -473,7 +473,7 @@ for (const s of run.starts) {
   seen[s.kind] = (seen[s.kind] || 0) + 1;
   const n = s.kind === 'tower' ? seen[s.kind] : s.step;     // (9.1.32: by the time played; a tower's floors are still counted)
   if (s.kind === 'standard' && !(s.lab === n && s.grid === (n <= 10 ? 8 + Math.floor(n * 0.4) : 12 + (n - 10)))) scaleBad.push(['labyrinth', n, s.lab, s.grid]);
-  if (s.kind === 'battle' && !(s.battles === n && s.targets === 3 + Math.trunc(n * 0.6) && s.maxAtOnce === Math.min(4, 1 + Math.floor(n / 6)))) scaleBad.push(['battle', n, s.battles, s.targets]);
+  if (s.kind === 'battle' && !(s.battles === n && s.targets === Math.max(6, 3 + Math.trunc(n * 1.2)) && s.maxAtOnce === Math.min(4, 1 + Math.floor(n / 6)))) scaleBad.push(['battle', n, s.battles, s.targets]);
   if (s.kind === 'tower' && s.floors !== n) scaleBad.push(['tower', n, s.floors]);
   if (s.kind === 'drive' && !(s.roads === n && s.quota === 2 + n && s.elapsed === 30 * (n - 1))) scaleBad.push(['road', n, s.roads, s.quota, s.elapsed]);
   if (s.kind === 'island' && !(s.islands === n && s.island === n && s.islandTargets === 3 + n)) scaleBad.push(['island', n, s.islands, s.island, s.islandTargets]);
