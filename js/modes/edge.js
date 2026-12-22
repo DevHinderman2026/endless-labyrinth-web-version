@@ -56,7 +56,7 @@
 
 import { aliasRecording, addMade } from './events/sounds.js';
 import { AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
-import { CHAOS_CREDIT_BEACON, CHAOS_CREDIT_PICKUP, CREDIT_BEACONS, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, chaosCreditCoins, CREDIT_BEACONS, CREDIT_COINS, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
 import { AB_BACKGROUND, STATE as AB_STATE } from './abyss.js';
 import { MU_BUZZER, MU_BUZZ_GAP, MU_BUZZ_LEN, MU_STEPS } from './museum.js';
 import { COMPASS_DIRS } from '../turning.js';
@@ -114,7 +114,7 @@ export const ED_CREDIT_CHANCE = 0.5;
 export const ED_CREDIT_VALUES = [20, 30, 40];
 export const ED_CREDIT_WEIGHTS = [0.6, 0.3, 0.1];
 export const ED_CREDIT_BEACONS = CREDIT_BEACONS;     // (9.1.50: the same three in every mode)
-export const ED_CREDIT_PICKUPS = ['credit_10', 'credit_20', 'credit_30'];
+export const ED_CREDIT_PICKUPS = CREDIT_COINS;
 export const ED_CREDIT_GAIN = 0.8;
 export const ED_CREDIT_RANGE = 60.0;
 export const ED_CREDIT_FLOOR = 0.15;          // heard, faintly, from anywhere on the crossing
@@ -261,7 +261,7 @@ const mixin = {
       credit = { cell, value: ED_CREDIT_VALUES[i], beacon: ED_CREDIT_BEACONS[i], pickup: ED_CREDIT_PICKUPS[i], voice: null };
     } else if (chaos && lay.ledge.length > 1 && this._chaosCreditHere()) {
       const value = pickChaosCredit(rand());
-      credit = { cell: turnCell(lay.ledge[randint(1, lay.ledge.length - 1)], k), value, beacon: CHAOS_CREDIT_BEACON[value], pickup: CHAOS_CREDIT_PICKUP, voice: null };
+      credit = { cell: turnCell(lay.ledge[randint(1, lay.ledge.length - 1)], k), value, beacon: CHAOS_CREDIT_BEACON[value], pickup: chaosCreditCoins(value), voice: null };
     }
     this.playerPos = [0.0, 0.0];
     this.arenaLimit = 1e9;

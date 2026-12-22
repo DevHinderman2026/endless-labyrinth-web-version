@@ -66,7 +66,7 @@ import {
   randomFloor, routeToward,
 } from './ultimate/world.js';
 import { KIND_NAMES, FIGHTING, OLD_KINDS } from './ultimate/kinds.js';
-import { CHAOS_CREDIT_BEACON, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, CHEST_COINS, chaosCreditCoins, creditCoins, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
 import { AREAS, areaMixin, makeAreaSounds } from './ultimate/areas.js';
 import { PARK_SEND } from './ultimate/areas/park.js';
 
@@ -1729,7 +1729,7 @@ const mixin = {
     } else if (p.kind === 'chest') {
       this._utOpenChest();
     } else if (p.kind === 'credit') {
-      this.audio.play('credit_chaos');
+      this.audio.play(p.chaosTime ? chaosCreditCoins(p.value) : creditCoins(p.value, CREDIT_VALUES));     // (10.0.0: one, two or three coins)
       // (9.1.32) In a Chaos world, its seconds, wherever it lay, said as a glass case's are.
       if (p.chaosTime) { this._utChaosTime(p.value); this.tts.speak(`${p.value} more seconds.`, { interrupt: true }); }
       else this._utScore(p.value);
@@ -2663,11 +2663,11 @@ const mixin = {
         else if (p.kind === 'chest') this._utOpenChest();
         else if (p.chaosTime) {
           // (8.4.34) A Chaos world's seabed credit: its seconds onto the chaos clock, said as a glass case's are.
-          this.audio.play('credit_chaos');
+          this.audio.play(chaosCreditCoins(p.value));
           this._utChaosTime(p.value);
           this.tts.speak(`${p.value} more seconds.`, { interrupt: true });
         }
-        else { this.audio.play('credit_chaos'); this._utScore(p.value); }
+        else { this.audio.play(creditCoins(p.value, CREDIT_VALUES)); this._utScore(p.value); }
       }
     }
     const lp = posOf(s.origin[0], s.origin[1]);
@@ -2698,6 +2698,7 @@ const mixin = {
     const u = this.ut;
     const open = CHEST_OPEN_SOUNDS.find((n) => this.audio.has(n));
     if (open) this.audio.play(open, { keep: true });
+    this.audio.play(CHEST_COINS, { keep: true });      // (10.0.0, Russell: the shower of coins, every credit's here until then)
     // (Web 6.0.0: health whatever you have, added on top, even over 100.)
     const kinds = shuffle(['shots', 'points', 'items', 'health']);
     const take = kinds.slice(0, randint(CHEST_REWARDS[0], CHEST_REWARDS[1]));
@@ -3052,7 +3053,7 @@ const mixin = {
     if (u.chaos) {
       const v = c.credit || pickChaosCredit(rand());
       this._utChaosTime(v);
-      this.audio.play('credit_chaos', { keep: true });
+      this.audio.play(chaosCreditCoins(v), { keep: true });
       u.lastCase = { kind: 'chaos_time', came, seconds: v };
       this.tts.speak(`${v} more seconds.`, { interrupt: true });
       return;

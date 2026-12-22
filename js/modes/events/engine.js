@@ -16,7 +16,7 @@ import { uniform, randint, randrange, choice, sample, choices, random, shuffle }
 import { gestureWords } from './wording.js';
 import { clockLine } from './clock.js';
 import { X_OWN } from './more.js';
-import { CREDIT_BEACONS, creditBeacon } from '../chaos-credits.js';     // (9.1.50)
+import { CREDIT_BEACONS, creditBeacon } from '../chaos-credits.js';     // (9.1.50; the pickup is one coin for each rank, as in every mode)
 import { wrapAngle, forwardOf } from '../../turning.js';
 import { missionTurns } from '../../daily.js';
 export { gestureWords };

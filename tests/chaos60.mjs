@@ -166,7 +166,7 @@ const w1 = await page.evaluate(async () => {
     u.safe = 999;
     const before = g.timeLeft; const pts = u.points;
     g._utSmash(c);
-    out.smash = { added: Math.round(g.timeLeft - before), value: c.credit, said: t.said[t.said.length - 1], points: u.points - pts, coin: t.played.includes('credit_chaos') };
+    out.smash = { added: Math.round(g.timeLeft - before), value: c.credit, said: t.said[t.said.length - 1], points: u.points - pts, coin: t.played.some((n) => /^credit_(10|20|30)$/.test(n)) };
   }
   // Points toward the chaos score.
   const cp = g.chaosPoints;

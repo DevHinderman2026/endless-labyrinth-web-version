@@ -130,7 +130,7 @@ await page.evaluate(async () => {
   };
   // A chaos credit laid by hand (the desktop's TimeCredit(x, y, chaos=True)).
   t.credit = (x, y, value = 50, tower = false) => {
-    const c = { value, soundName: 'credit_chaos', beaconName: 'credit_beacon_' + value, x, y, channel: null };
+    const c = { value, soundName: 'credit_20', beaconName: 'credit_beacon_' + value, x, y, channel: null };
     c.channel = tower ? g._towerLoop('credit', c.beaconName) : a.play(c.beaconName, { loops: -1 });
     g.timeCredit = c;
     return c;
@@ -316,7 +316,7 @@ const playRun = () => page.evaluate(async (seq) => {
     out.frames += 1;
     const now = g.state;
     // The clock only ever goes up by a credit.
-    const coins = t.played.includes('credit_chaos');
+    const coins = t.played.some((n) => /^credit_(10|20|30)$/.test(n));
     if (g.timeLeft > before + 1e-9 && !coins) out.clockUps.push([st, now, before, g.timeLeft]);
     if (st === 'chaos_gap' && now === 'chaos_gap' && g.timeLeft !== before) out.gapTicks.push([before, g.timeLeft]);
     if (PLAY.includes(now)) {

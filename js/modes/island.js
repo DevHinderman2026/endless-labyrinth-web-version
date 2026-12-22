@@ -168,7 +168,7 @@ const RATE = 44100;
 const ISLAND = 'island';
 
 import { apartFrom } from '../ammo-spacing.js';
-import { CHAOS_CREDIT_BEACON, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, chaosCreditCoins, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
 import { aliasRecording } from './events/sounds.js';
 
 // ------------------------------------------------------------------ helpers
@@ -1000,7 +1000,7 @@ const mixin = {
       const step = this._announceStep();
       this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
       this.lastBeepSecond = -1;
-      this.audio.play('credit_chaos');
+      this.audio.play(chaosCreditCoins(it.value));     // (10.0.0: one, two or three coins)
     } else if (kind === 'vent') {
       // The next one appears somewhere else in a while (see _islandUpdateSeabed).
       this.islandVentTimer = ISLAND_VENT_AGAIN;

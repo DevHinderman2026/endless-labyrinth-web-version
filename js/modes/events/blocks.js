@@ -19,6 +19,7 @@ import { addMade } from './sounds.js';
 import { uniform, randint, randrange, choice, choices, random, shuffle } from './py.js';
 import * as tunes from './tunes.js';
 import { MORE } from './more-spec.js';
+import { CHEST_COINS } from '../chaos-credits.js';
 
 const STEP = 3.0;                      // one step, in the game's units
 export const CASE_REACH = 4.5;         // beside a case: the squares next to it and at its corners
@@ -1217,6 +1218,7 @@ export const BlocksMixin = {
         this._mStop(th);
         this.bChests.splice(this.bChests.indexOf(th), 1);
         this.audio.play(this.bSnd.chest_open);
+        this.audio.play(CHEST_COINS);      // (10.0.0, Russell: the shower of coins as any treasure chest opens)
         this._bReward({ ...ev.chests, extra: 'random' });
       }
     }

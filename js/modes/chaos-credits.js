@@ -21,17 +21,23 @@ export const CHAOS_CREDIT_CHANCE = 1 / 6;
 // Driving and the events had lower ones of their own.
 export const CREDIT_BEACONS = ['credit_beacon_40', 'credit_beacon_50', 'credit_beacon_60'];
 // The beacon of a credit, from its worth and everything a credit of its mode can be worth (three different values at
-// most). With two, the lowest and the highest; with one, the lowest.
-export function creditBeacon(value, values) {
+// most).
+export function creditTier(value, values) {
   const ranks = [...new Set(values)].sort((a, b) => a - b);
-  const i = Math.max(0, ranks.indexOf(value));
-  return CREDIT_BEACONS[i > 0 && i === ranks.length - 1 ? CREDIT_BEACONS.length - 1 : Math.min(i, CREDIT_BEACONS.length - 1)];
+  return Math.min(Math.max(0, ranks.indexOf(value)), CREDIT_BEACONS.length - 1);
 }
+export function creditBeacon(value, values) { return CREDIT_BEACONS[creditTier(value, values)]; }
+// (10.0.0, Russell, the same day.) And the same coins as it is taken, in every mode: one for the smallest, two for the
+// middle one, three for the largest. Chaos Mode and World Survival Mode had one shower of coins for them all until then;
+// the shower is heard now when a treasure chest is opened (CHEST_COINS).
+export const CREDIT_COINS = ['credit_10', 'credit_20', 'credit_30'];
+export function creditCoins(value, values) { return CREDIT_COINS[creditTier(value, values)]; }
+export const CHEST_COINS = 'credit_chaos';
 // They ring in the events' two great rooms too, as the beacons they took over from did (js/sound-rules.js is made
 // by the pack builder and never edited by hand).
 for (const name of CREDIT_BEACONS) RULES.ROOMS[name] = [...new Set([...(RULES.ROOMS[name] || []), 'cathedral', 'hall'])];
 export const CHAOS_CREDIT_BEACON = Object.fromEntries(CHAOS_CREDIT_VALUES.map((v) => [v, creditBeacon(v, CHAOS_CREDIT_VALUES)]));
-export const CHAOS_CREDIT_PICKUP = 'credit_chaos';
+export const chaosCreditCoins = (value) => creditCoins(value, CHAOS_CREDIT_VALUES);
 
 export function pickChaosCredit(roll = Math.random()) {
   const total = CHAOS_CREDIT_WEIGHTS.reduce((s, w) => s + w, 0);

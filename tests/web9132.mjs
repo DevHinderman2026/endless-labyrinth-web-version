@@ -114,7 +114,7 @@ for (const kind of ['standard', 'battle', 'tower', 'findvoice', 'abyss', 'park',
     const b = g.timeLeft; t.played.length = 0;
     const p = now.pos || (now.cell ? g._edPos(now.cell) : [now.x, now.y]);
     if (k === 'edge') g._edTakeCredit(); else { g.playerPos = [...p]; g.frame(1 / 30); }
-    out.gain = Math.round(g.timeLeft - b) - v; out.gone = !any(); out.sound = t.played.includes('credit_chaos');
+    out.gain = Math.round(g.timeLeft - b) - v; out.gone = !any(); out.sound = t.played.some((n) => /^credit_(10|20|30|drive_10|drive_20|drive_30)$/.test(n));
     // Left without it: gone with the level.
     await t.level(k, true); if (any() && g.chaosCredit) { const ch = g.chaosCredit.channel; g.nextLevel(); out.left = !g.chaosCredit && !(ch && ch.busy); }
     return out;

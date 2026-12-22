@@ -19,7 +19,7 @@
 // to the Chaos port.
 
 import { ROAD_AMMO_APART } from '../ammo-spacing.js';
-import { CHAOS_CREDIT_BEACON, creditBeacon } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, CHAOS_CREDIT_VALUES, creditBeacon, creditTier } from './chaos-credits.js';     // (9.1.32)
 
 // ------------------------------------------------------------------ constants
 // Three lanes: left, middle, right. Odd, so there is a middle one to sit in.
@@ -590,7 +590,8 @@ const mixin = {
           this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
           this.lastBeepSecond = -1;
           if (t.chaos) { this.chaosRoadCredit = 0; this.driveNextCredit = Infinity; }
-          this.audio.play(t.chaos ? 'credit_chaos' : `credit_drive_${t.value}`);
+          // (The road's own names for the three coin sounds, which ring in a tunnel. 10.0.0: a chaos road's too.)
+          this.audio.play(`credit_drive_${DRIVE_CREDIT_VALUES[creditTier(t.value, t.chaos ? CHAOS_CREDIT_VALUES : DRIVE_CREDIT_VALUES)]}`);
         }
         continue;
       }

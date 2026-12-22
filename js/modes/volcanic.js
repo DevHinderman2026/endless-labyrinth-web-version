@@ -46,7 +46,7 @@
 
 import { aliasRecording } from './events/sounds.js';
 import { AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
-import { CHAOS_CREDIT_BEACON, CHAOS_CREDIT_PICKUP, CREDIT_BEACONS, creditBeacon, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, chaosCreditCoins, CREDIT_BEACONS, CREDIT_COINS, creditBeacon, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
 import { wrapAngle, QUARTER, aimToward } from '../turning.js';
 import { RULES } from '../sound-rules.js';
 
@@ -72,7 +72,7 @@ export const VC_START_TIME = 120.0;
 export const VC_CREDIT_CHANCE = 0;
 export const VC_CREDIT_VALUES = [10, 20, 30];
 export const VC_CREDIT_WEIGHTS = [0.5, 0.35, 0.15];
-export const VC_CREDIT_PICKUPS = ['credit_10', 'credit_20', 'credit_30'];
+export const VC_CREDIT_PICKUPS = CREDIT_COINS;
 export const VC_CREDIT_NEAR = [10, 22];         // units from where you start (8.2.3: near you; until then anywhere in the cavern)
 // (8.2.0, Russell, 27 November 2026: the credit beacons were far too loud.) Until 9.1.50 a credit was marked
 // instead by coins clinking, "Clinking Coins 8" (the events' evt_coins; 8.2.2, Russell's pick of
@@ -421,7 +421,7 @@ const mixin = {
       const had = prev && prev.chaos ? prev.chaosCredit : this._chaosCreditHere() ? pickChaosCredit(rand()) : 0;
       vc.chaosCredit = had || 0;
       const pos = vc.chaosCredit ? lay.spot() : null;
-      if (pos) vc.credit = { pos, value: vc.chaosCredit, beacon: CHAOS_CREDIT_BEACON[vc.chaosCredit], pickup: CHAOS_CREDIT_PICKUP, voice: null };
+      if (pos) vc.credit = { pos, value: vc.chaosCredit, beacon: CHAOS_CREDIT_BEACON[vc.chaosCredit], pickup: chaosCreditCoins(vc.chaosCredit), voice: null };
     } else if (lay.credit) {                // (Chaos's caves have them too: 8.2.0, Russell)
       let r = rand(); let i = 0;
       while (i < VC_CREDIT_VALUES.length - 1 && r >= VC_CREDIT_WEIGHTS[i]) { r -= VC_CREDIT_WEIGHTS[i]; i += 1; }
