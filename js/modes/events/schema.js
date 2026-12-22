@@ -141,7 +141,8 @@ export const DEFAULTS = {
   echo: { call_every_seconds: 4.0 },
   lure: { stones_at_once: 2, start_stones: 1, carry_most: 5, throw_steps: 5, stone_sound: "" },
   song: { call_every_seconds: 4.0, points_per_song: 10 },
-  storm: { seconds_first: 40, seconds_less_each: 3, seconds_least: 12, shelter_distance: 30, shelter_sound: "", thunder_sound: "", points_per_shelter: 10 },
+  // (10.0.5, Russell, 22 December 2026: never under twenty seconds; "12 is practically impossible")
+  storm: { seconds_first: 40, seconds_less_each: 3, seconds_least: 20, shelter_distance: 30, shelter_sound: "", thunder_sound: "", points_per_shelter: 10 },
   stages: [],
   stage_name: "",
   signature: '',
