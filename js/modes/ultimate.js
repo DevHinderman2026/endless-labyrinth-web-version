@@ -194,7 +194,12 @@ export const ULT_PEAK_SECONDS = 600;
 // Ultimate Mode every measure of danger reads the run's time divided by this (_utT): the easy stretch is
 // three minutes, a hit costs the most and the areas hold the most enemies at about 14:15, and the speed,
 // the chasers at once and the thrower's hits peak at fifteen minutes. Chaos's worlds read the time as it is.
-export const ULT_STRETCH = RUN_SECONDS / 600;
+// (10.0.19, Russell, 23 December 2026: "make the survival mode two times harder with these health credits added in". What a hit costs,
+// the chasers at once and their speed, multiplied and averaged over the whole run, come to 2.1 times what they were when the climb is
+// twice as fast, he chose: easy for a minute and a half, a hit costs the most at about 7:08, everything is at its peak by seven and a half
+// minutes, and it stays there. No single number is higher than before. Chaos's worlds keep the slower climb.)
+export const ULT_STRETCH = RUN_SECONDS / 1200;
+export const CHAOS_STRETCH = RUN_SECONDS / 600;
 export const CHASER_KEEP_OFF = 12.0;            // units: four steps
 export const HIT_COOLDOWN = 2.0;                // between strikes (was 1.0)
 export const RESPAWN_ENEMY = [8, 15];           // seconds after a kill
@@ -1080,7 +1085,8 @@ const mixin = {
   // (9.0.0) The run's time as the danger reads it: stretched in Ultimate Mode (ULT_STRETCH), as it is in a Chaos world.
   // (9.1.32: a Chaos world's is stretched too, as its worlds are as long as Ultimate Mode's; the minutes are
   // those of the whole run.)
-  _utT() { return this.ut.elapsed / ULT_STRETCH; },
+  // (10.0.19: a Chaos world's by its own, half as fast.)
+  _utT() { return this.ut.elapsed / (this.ut.chaos ? CHAOS_STRETCH : ULT_STRETCH); },
   _utEasy() { return this._utT() < EASY_SECONDS; },
 
   _utDamage() {

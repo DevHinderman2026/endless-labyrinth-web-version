@@ -530,14 +530,14 @@ const third = await page.evaluate(async () => {
   for (let i = 0; i < 12; i++) { g._utSpawnTowerItem(tw); const it = u.towerItems.get(tw.id); if (it) dists.push(W.dist2 ? 0 : Math.hypot(g._utItemPos(it)[0] - g.playerPos[0], g._utItemPos(it)[1] - g.playerPos[1])); }
   out.itemDists = dists.map((d) => Math.round(d));
   out.itemsNear = dists.length === 12 && dists.every((d) => d >= ITEM_NEAR[0] - 0.01 && d <= ITEM_NEAR[1] + 0.01);
-  // The rival's ramp: difficulty and hits at fifteen minutes (9.0.0: the danger stretched over the longer run; ten minutes until then).
+  // The rival's ramp: difficulty and hits at seven and a half minutes (10.0.19; fifteen until then).
   const el0 = u.elapsed;
-  u.elapsed = 900;
+  u.elapsed = 450;
   out.diff10 = g._utThrowerDifficulty();
   const e = g._utSpawnEnemy(tw);
   out.hits10 = e ? e.hitsNeeded : null;
   if (e) { u.enemies.splice(u.enemies.indexOf(e), 1); }
-  u.elapsed = 450;
+  u.elapsed = 225;
   out.diff5 = g._utThrowerDifficulty();
   const e5 = g._utSpawnEnemy(tw);
   out.hits5 = e5 ? e5.hitsNeeded : null;

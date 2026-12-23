@@ -67,10 +67,10 @@ await sleep(500);
 const frame = await page.evaluate(() => {
   const g = window.__el.game; const T = window.__t9; const m = T.mod; const u = g.ut;
   const out = { state: g.state, RUN: m.RUN_SECONDS, WORLD: m.WORLD_SECONDS, SAY: m.RUN_SAY_FAR, BUS: [m.ULT_BUS_RIDE], first: u.area.kind, areas: u.world.areas.length, len: u.worldLen };
-  // Danger: the same climb, stretched over fifteen minutes.
+  // Danger: the same climb, over seven and a half minutes (10.0.19; fifteen until then).
   const at = (t, f) => { const was = u.elapsed; u.elapsed = t; const v = f(); u.elapsed = was; return v; };
-  out.easy = [at(0, () => g._utDamage()), at(179, () => g._utDamage()), at(179, () => g._utEasy()), at(181, () => g._utEasy())];
-  out.peak = [at(855, () => g._utDamage()), at(600, () => g._utDamage()), at(900, () => g._utClimb()), at(900, () => g._utThrowerHits()), at(540, () => g._utThrowerHits()), at(900, () => g._utChasersAtOnce()), +at(900, () => g._utSpeedMul()).toFixed(2)];
+  out.easy = [at(0, () => g._utDamage()), at(89, () => g._utDamage()), at(89, () => g._utEasy()), at(91, () => g._utEasy())];
+  out.peak = [at(428, () => g._utDamage()), at(300, () => g._utDamage()), at(450, () => g._utClimb()), at(450, () => g._utThrowerHits()), at(270, () => g._utThrowerHits()), at(900, () => g._utChasersAtOnce()), +at(900, () => g._utSpeedMul()).toFixed(2)];
   // The multiplier, and what counts toward a world done well.
   u.worlds = 2; out.mult = g._utMultiplier(); u.worlds = 0;
   const safeWas = u.area; u.area = u.world.areas.find((x) => x.kind !== 'event') || u.area;
@@ -479,6 +479,7 @@ check(r.end[0] === 30 && r.end[1] === 'world' && !r.end[3] && r.end[4] && r.agai
 // ---------------------------------------------------------------- a cave mouth
 r = await page.evaluate(() => {
   const g = window.__el.game; const T = window.__t9; const u = g.ut;
+  u.elapsed = 0;      // (10.0.19: the easy stretch is a minute and a half; the test has played longer)
   const a = T.world(['event', 'battle', 'cave']); const x = a.x;
   const out = { air: a.ambience };
   T.stepOnto(a, x.car.pos);

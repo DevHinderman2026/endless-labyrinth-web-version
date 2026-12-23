@@ -145,13 +145,13 @@ const harder = await page.evaluate(() => {
   g.menuIndex = g._menuGoto('ultimate'); g.input('enter');
   const u = g.ut; u.speedBonus = 1;
   const at = (t, chaos) => { u.elapsed = t; u.chaos = chaos; return chaos ? [g._utChasersAtOnce(), +g._utSpeedMul().toFixed(3)] : [g._utChasersAtOnce(), +g._utSpeedMul().toFixed(3), g._utThrowerHits()]; };
-  const out = { ult: [90, 540, 900, 1350].map((t) => at(t, false)), chaos: [60, 600, 900].map((t) => at(t, true)) };     // (9.0.0: World Survival Mode's danger is stretched over fifteen minutes; a Chaos world reads the time as it is)
+  const out = { ult: [45, 270, 450, 900].map((t) => at(t, false)), chaos: [60, 600, 900].map((t) => at(t, true)) };     // (9.0.0: World Survival Mode's danger is stretched over fifteen minutes; a Chaos world reads the time as it is)
   u.chaos = false; u.speedBonus = 9; out.cap = +g._utSpeedMul().toFixed(3); u.speedBonus = 1;
   g.utNoClock = false; g._stopRunSounds(); g.runId += 1; g.state = 'menu';
   return out;
 });
-check(JSON.stringify(harder.ult) === JSON.stringify([[3, 1, 1], [6, 1.375, 7], [9, 1.75, 12], [9, 1.75, 12]]) && harder.cap === 2.1, `(8.4.41) World Survival: chasers at once 3, 6, 9; speed 1, 1.375, 1.75; thrower hits 1, 7, 12 at one and a half, nine and fifteen minutes (9.0.0); never above 2.1: ${JSON.stringify(harder.ult)} cap ${harder.cap}`);
-check(JSON.stringify(harder.chaos) === JSON.stringify([[3, 1], [7, 1.438], [9, 1.75]]), `(9.1.32) Chaos's worlds grow as World Survival's: ${JSON.stringify(harder.chaos)}`);
+check(JSON.stringify(harder.ult) === JSON.stringify([[3, 1, 1], [6, 1.375, 7], [9, 1.75, 12], [9, 1.75, 12]]) && harder.cap === 2.1, `(8.4.41) World Survival: chasers at once 3, 6, 9; speed 1, 1.375, 1.75; thrower hits 1, 7, 12 at 45 seconds, four and a half and seven and a half minutes, and no more after (10.0.19); never above 2.1: ${JSON.stringify(harder.ult)} cap ${harder.cap}`);
+check(JSON.stringify(harder.chaos) === JSON.stringify([[3, 1], [7, 1.438], [9, 1.75]]), `(10.0.19) Chaos's worlds keep the slower climb: ${JSON.stringify(harder.chaos)}`);
 
 // Never in Chaos: a world stage has no run clock of its own.
 const chaos = await page.evaluate(() => {
