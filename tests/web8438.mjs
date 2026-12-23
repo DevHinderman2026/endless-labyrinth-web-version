@@ -47,7 +47,7 @@ const toFinal = () => page.evaluate(async () => {
 
 const a = await toFinal();
 check(a.state === 'wizard' && a.ult && a.place === 'final', 'at fifteen minutes (9.0.0; ten until then) the world fades away and the wizard\'s final round begins in his arena');
-check(a.shots === 12 && a.ammo === 12, `with the run's own ammo (${a.shots} shots)`);
+check(a.shots === 15 && a.ammo === 15, `with the run's own ammo, filled up to fifteen (10.0.11) (${a.shots} shots)`);
 check(a.need === 100 && a.speed === 5.25 && JSON.stringify(a.range) === '[10,10]', `(8.9.10) 100 hits, his top speed, (9.0.5) a ride every ten seconds: ${a.need}, ${a.speed}, ${JSON.stringify(a.range)}`);
 check(a.started && !a.spatial && !a.clock && a.mult === 3, `(8.4.39) no clock in his fight; the multiplier as earned (×${a.mult})`);
 check(/^wizard\.duel\.ultimate\.[1-4]$/.test(a.opening), '(8.4.39) he greets you with one of his four World Survival lines: ' + a.opening);
@@ -56,9 +56,9 @@ const fight = await page.evaluate(async () => {
   const g = window.__el.game; const cp = g.cp; const u = g.ut; const f = cp.fight; const out = {};
   // A laser shot: Ultimate's own sound and ammo.
   const played = []; const a = window.__el.audio; const play = a.play.bind(a); a.play = (n, o) => { played.push(n); return play(n, o); };
-  f.places = [{ ride: null, wait: 1e9 }];     // (10.0.3: no ride comes during these checks)
+  f.distractIn = 1e9;     // (no ride comes during these checks)
   g._cpFire();
-  out.laser = played.includes('laser') && cp.shots === 11 && u.ammo === 11;
+  out.laser = played.includes('laser') && cp.shots === 14 && u.ammo === 14;
   // Five hits: 25 points each, times the multiplier.
   const p0 = u.points; const h0 = u.final.hits;     // (the laser shot above may have hit him too)
   for (let i = 0; i < 5; i++) { f.hidden = 0; f.cast = null; g._cpWizardHit(); }
@@ -115,7 +115,7 @@ const rides = await page.evaluate(() => {
   const kinds = new Set(g._cpAlive().filter((r) => r.distract).map((r) => r.kind)).size;
   return { out, kinds };
 });
-check(JSON.stringify(rides.out) === '[1,2,3,5]' && rides.kinds === 5, `(8.4.41) his rides at once: 1 at first, 2 after a minute, 3 after two, at most 5 of different kinds: ${JSON.stringify(rides.out)}`);
+check(JSON.stringify(rides.out) === '[1,1,1,1]', `(10.0.11) his rides: one at a time, however long the fight goes on: ${JSON.stringify(rides.out)}`);
 
 // Beating him.
 await toFinal();

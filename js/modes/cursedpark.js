@@ -382,10 +382,6 @@ export const WIZARD_ULT_NO_TAUNT = [2, 7];
 export const WIZARD_BATTLE_ONLY = { fight: 5, taunt: 7 };
 export const WZ_RIDE_LINE = 1 / 3;             // a ride of his destroyed: this chance he says something
 export const WZ_NEAR = 4;                      // this many hits to go, or fewer: once a round he says so
-// (8.4.41, Russell) Ultimate's final round: one more ride at once for every this many seconds in his arena.
-export const FINAL_MORE_RIDES_EVERY = 60;
-export const FINAL_RIDE_GAP = 1.5;            // (10.0.3) seconds between two of them waking, so that each is heard to come
-export const FINAL_RIDES_MOST = 5;             // never more at once than this (9.1.47: as it was with five kinds of ride)
 export function duelLine(type, n) { const t = WIZARD_DUEL_LINES[type]; return t && t[n - 1] ? { id: `wizard.duel.${type}.${n}`, text: t[n - 1] } : null; }
 
 const RATE = 44100;
@@ -1656,33 +1652,9 @@ const mixin = {
       this._cpLevelIncantation(dt);
     }
     this._cpAura(f);
-    // (8.4.41, Russell) Ultimate's final round: one ride at a time at first, and one more at once for every
-    // minute spent in his arena (two from a minute in, three from two minutes ...), never two of one kind,
-    // and at most FINAL_RIDES_MOST.
-    if (cp.ult) {
-      f.time = (f.time || 0) + dt;
-      const most = Math.min(FINAL_RIDES_MOST, 1 + Math.floor(f.time / FINAL_MORE_RIDES_EVERY));
-      // (10.0.3, Russell, 22 December 2026: "one added every 60 seconds and that's not there") Each ride has a place of its
-      // own. A new place opens as each minute begins, and its ride comes at once; a ride destroyed is followed by another in
-      // the same place after his ten seconds, whatever becomes of the others. Until now there was one countdown for all of
-      // them, and every ride destroyed set it back to the start: a player who shot them down never met more than one.
-      const alive = this._cpAlive().filter((r) => r.distract);
-      if (!f.places) f.places = [{ ride: null, wait: f.distractIn }];
-      while (f.places.length < most) f.places.push({ ride: null, wait: 0 });
-      f.gap = Math.max(0, (f.gap || 0) - dt);
-      for (const s of f.places) {
-        if (s.ride && !alive.includes(s.ride)) { s.ride = null; s.wait = uniform(...f.distractRange); }
-        if (s.ride) continue;
-        s.wait -= dt;
-        if (s.wait > 0 || f.gap > 0) continue;
-        const free = WZ_KINDS.filter((k) => !alive.some((r) => r.kind === k));
-        if (!free.length) continue;
-        s.ride = f.ride = this._cpWake(choice(free), uniform(0, TAU), true);
-        alive.push(s.ride);
-        f.gap = FINAL_RIDE_GAP;
-      }
-      return;
-    }
+    // (10.0.11, Russell, 23 December 2026: "just have one ride every 10 seconds ... if there are way too many rides, you have to
+    // dodge the bolts trying to reload shots") World Survival's final round too: one ride at a time, the next FINAL_RIDES
+    // seconds after it is destroyed. (One more at once for every minute, up to five, from 8.4.41; it only truly grew in 10.0.3 to 10.0.10.)
     // Now and then a ride hunts you too, never more than one at a time.
     if (!f.ride || !f.ride.alive) {
       f.ride = null;

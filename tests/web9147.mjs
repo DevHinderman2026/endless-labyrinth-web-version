@@ -74,7 +74,6 @@ const r = await page.evaluate(async () => {
   cp = await level(0); cp.carts = []; cp.shots = 0; g.ammo = 0; g.frame(1 / 30); out.empty = cp.carts.length === 1 && Math.hypot(cp.carts[0].pos[0] - g.playerPos[0], cp.carts[0].pos[1] - g.playerPos[1]) <= 16;
   // The cursed park's report.
   g.chaosPreview = null; g._chaosClearEverything(); g.chaosNext = 'cursed'; g._setupChaosLevel(); g.timeLeft = 500; g.frame(1 / 30); t.said.length = 0; g.input('enter'); out.report = t.said.join(' '); out.canSay = g.tts.bella ? g.tts.bella.canSay(out.report.replace(/Facing.*/, '').trim()) : null;
-  const M = await import('./js/modes/cursedpark.js'); out.most = M.FINAL_RIDES_MOST;
   g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu();
   return out;
 });
@@ -89,7 +88,6 @@ check(r.last === '0,true' && r.exit, `his last two hits by a wave: he falls, no 
 check(r.health === '115|25 health.|3|true', `a case can hold 25 health, said in Bella's own voice (${r.health})`);
 check(r.empty, 'out of shots, a case comes at once, within five steps');
 check(/^1 ride hunting\. 2 to come\./.test(r.report) && r.canSay, `the cursed park's report: ${r.report}`);
-check(r.most === 5, 'the final round: never more than five rides at once');
 const real = errors.filter((e) => !/github|CORS|Failed to fetch/i.test(e));
 check(real.length === 0, 'no page errors' + (real.length ? ': ' + real.slice(0, 3).join(' | ') : ''));
 await browser.close();

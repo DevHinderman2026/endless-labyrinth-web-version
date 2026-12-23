@@ -51,7 +51,7 @@ const r = await page.evaluate(async () => {
       g.input('up'); if (p[0] === g.playerPos[0] && p[1] === g.playerPos[1]) g.tn.face = (to(t) + 2 * Math.PI) % (2 * Math.PI);      // (stopped by the edge of the room: he turns)
       tick(); steps += 1;
       const still = g.state === 'event' && aims[name]() === t && t.x === at[0] && t.y === at[1];
-      if (still && off <= Math.PI / 4 && d <= 4.2 && (p[0] !== g.playerPos[0] || p[1] !== g.playerPos[1]) && Math.abs(wrap(to(t) - g.tn.face)) > Math.PI / 2) res.past += 1;
+      if (still && off <= Math.PI / 4 && d <= 4.5 && (p[0] !== g.playerPos[0] || p[1] !== g.playerPos[1]) && Math.abs(wrap(to(t) - g.tn.face)) > Math.PI / 2) res.past += 1;
       if (steps > 80) { res.lost += 1; g.playerPos = [0, 0]; g.evAim = null; steps = 0; }
       if (i % 50 === 0) await sleep(1);
     }

@@ -122,8 +122,8 @@ export const RUN_LAST_WORLD = 20;
 // Cursed Park appears for one last round, in his own open arena (the world fades away): his fight as in
 // Wizard Mode (js/modes/cursedpark.js, cp.ult), with the run's own health, laser and ammo (cartridges of
 // three to six when you run low). He needs FINAL_HITS hits, at his top speed, and throws a ride at you every
-// FINAL_RIDES seconds: one at a time at first, one more at once for every minute in his arena (8.4.41,
-// cursedpark.js FINAL_MORE_RIDES_EVERY), up to five. (8.4.39, Russell: no clock at all in the fight; 8.4.38 gave it 90
+// FINAL_RIDES seconds, one at a time (10.0.11; one more at once for every minute, up to five, from 8.4.41). You begin with
+// FINAL_SHOTS shots at the least (10.0.11). (8.4.39, Russell: no clock at all in the fight; 8.4.38 gave it 90
 // seconds, said at a minute and at thirty seconds.) His bolt costs FINAL_BOLT health, a ride
 // FINAL_RIDE; no potions. Every hit is worth FINAL_HIT_POINTS times your multiplier, and beating him
 // FINAL_WIN_POINTS times it. The run then ends: in triumph, or with your health.
@@ -131,6 +131,7 @@ export const RUN_LAST_WORLD = 20;
 export const FINAL_HITS = 100;                  // (8.9.10, Russell: 100, with a first hit at the height worth three; 50 from 8.4.41, 20 in 8.4.38 to 8.4.40)
 export const FINAL_SPEED = 5.25;                // (Wizard Mode's top speed, WZ_SPEED_MAX)
 export const FINAL_RIDES = [10, 10];            // (9.0.5, Russell, 10 December 2026: every ten seconds; six in 9.0.3, three to six before)
+export const FINAL_SHOTS = 15;                  // (10.0.11, Russell, 23 December 2026: his choice; what the run left you, until then, which could be none)
 export const FINAL_BOLT = 25;
 export const FINAL_RIDE = 15;
 export const FINAL_HIT_POINTS = 25;
@@ -1945,10 +1946,12 @@ const mixin = {
     if (this.audio.spatial) this.audio.spatialOff({ now: true });
     if (this.audio.trimBig) this.audio.trimBig();
     u.final = { hits: 0, mult: this._utMultiplier(), won: false };
+    const filled = u.ammo < FINAL_SHOTS; if (filled) u.ammo = FINAL_SHOTS;     // (10.0.11)
     u.place = 'final';
     this.state = 'wizard';     // (js/modes/cursedpark.js WZ_STATE: his fight plays in Wizard's state; this mode still owns the run, ownsRun)
     this._syncRoom();
     this._cpBegin({ chaos: false, wz: true, ult: { need: FINAL_HITS, speed: FINAL_SPEED, range: FINAL_RIDES } });
+    if (filled && this.audio.has('ammo')) this.audio.play('ammo');     // (the pickup's own sound)
   },
 
   _utFinalHit(n) {

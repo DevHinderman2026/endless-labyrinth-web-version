@@ -29,7 +29,7 @@ const r = await page.evaluate(async () => {
     for (let i = 0; t < minutes * 60 && i < 40000; i++) {
       cp.speaker = null; cp.grace = 9; cp.shots = 50; u.ammo = 50; u.hp = 100; f.castIn = 99; f.cast = null; f.hits = 0;
       g.frame(dt);
-      t = f.time || 0;
+      if (!f.starting) t += dt;
       const alive = g._cpAlive(); const m = Math.floor(t / 60);
       most[m] = Math.max(most[m] || 0, alive.length);
       if (new Set(alive.map((x) => x.kind)).size !== alive.length) same += 1;
@@ -41,15 +41,15 @@ const r = await page.evaluate(async () => {
     const count = []; for (const [m] of woke) count[m] = (count[m] || 0) + 1;
     return { most, count, first: woke.filter(([m], i) => i === 0 || woke[i - 1][0] !== m).map((x) => x[1]), wokeAt: woke.map((x) => x[0] * 60 + x[1]), same, clock: t };
   };
-  return { quick: await fight(6, 4), never: await fight(6, 0), storage: JSON.parse(localStorage.getItem('endless-labyrinth-web') || '{}').scores };
+  const start = async (n) => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); await sleep(200); g.ut.ammo = n; g._utFinalStart(); return [g.cp.shots, g.ut.ammo].join('/'); };
+  return { quick: await fight(6, 4), never: await fight(6, 0), shots: [await start(0), await start(12), await start(40)].join(), storage: JSON.parse(localStorage.getItem('endless-labyrinth-web') || '{}').scores };
 });
 console.log(JSON.stringify(r).slice(0, 1500));
-// (Shot down after four seconds, each is away for ten: about four in the first minute, and as many again for every ride added.
-// Until 10.0.3: 4,4,5,4,4,4, and never two at once.)
-check(r.quick.count.slice(0, 6).every((n, i) => n >= 4 * Math.min(5, i + 1)) && r.quick.most[2] >= 2 && r.quick.most[4] >= 3, `every ride destroyed four seconds after it wakes: more of them come each minute (${r.quick.count}), two and three at once (${r.quick.most})`);
-check(r.never.most.slice(0, 6).join() === '1,2,3,4,5,5' && r.never.same === 0 && r.quick.same === 0, `none destroyed: the same, never two of a kind (${r.never.most})`);
-check(r.never.wokeAt.slice(1, 5).every((t, i) => t >= (i + 1) * 60 - 0.2 && t < (i + 1) * 60 + 1), `each added ride comes as its minute begins (${r.never.wokeAt})`);
-check(r.quick.wokeAt[0] > 9 && r.quick.wokeAt[0] < 11 && r.quick.wokeAt.every((t, i, a) => i === 0 || t - a[i - 1] >= 1.4), 'the first comes after ten seconds, as before, and no two wake in the same moment');
+// (10.0.11, Russell, 23 December 2026: "just have one ride every 10 seconds"; 10.0.3 to 10.0.10 added one more at once every minute.)
+check(r.quick.most.every((n) => n === 1) && r.never.most.every((n) => n === 1), `(10.0.11) never more than one ride at once, destroyed or not (${r.quick.most}; ${r.never.most})`);
+check(r.quick.count.slice(0, 6).every((n) => n >= 3 && n <= 5), `(10.0.11) about four a minute for a quick shot, and no more as the fight goes on (${r.quick.count})`);
+check(r.quick.wokeAt[0] > 8 && r.quick.wokeAt[0] < 11 && r.quick.wokeAt.every((t, i, a) => i === 0 || Math.abs(t - a[i - 1] - 14) < 0.8), `the first after ten seconds, and the next ten seconds after each is destroyed (${r.quick.wokeAt.slice(0, 6)})`);
+check(r.shots === '15/15,15/15,40/40', `(10.0.11) at least fifteen shots to begin with, and never fewer than you had (${r.shots})`);
 // ------------------------------------------------------------------ Storm Chase's shelter (22 December 2026's Daily Challenge)
 const st = await page.evaluate(async () => {
   const g = window.__el.game; const D = await import('./js/daily.js'); const E = await import('./js/modes/events/schema.js');
@@ -61,7 +61,7 @@ const st = await page.evaluate(async () => {
   const tick = () => { g.timeLeft = 100; g.bStormLeft = 40; g.updateEventMode(1 / 60); };
   out.turns = g._evTurns();
   // Walked at by a player who corrects his way only once it is 40 degrees off: never stepped past.
-  for (let k = 0; k < 500; k++) {
+  for (let k = 0; k < 3000; k++) {
     const had = g.bShelters; let steps = 0;
     while (g.bShelters === had && steps < 80 && g.state === 'event') {
       if (Math.abs(wrap(to() - g.tn.face)) > 0.7) g.tn.face = Math.round(to() / (Math.PI / 6)) * (Math.PI / 6);
@@ -83,7 +83,7 @@ const st = await page.evaluate(async () => {
   set.daily.days['2026-12-22'] = { tries: 1, medal: 1 }; out.kept = D.dailyData(set).days['2026-12-22'].tries === 1;
   return out;
 });
-check(st.mission === 'storm' && st.turns && st.n === 500 && st.past === 0, `Storm Chase: five hundred shelters walked at, none stepped past (${st.past})`);
+check(st.mission === 'storm' && st.turns && st.n === 3000 && st.past === 0, `Storm Chase: three thousand shelters walked at, none stepped past (${st.past})`);
 check(st.still && st.behind && st.far, 'and none taken by standing by it, by walking away from it, or from far off');
 check(st.fresh === 'true,true' && st.kept && /fresh tries today/.test(st.note), `22 December's tries and medals begin again, once; no other day's do (${st.fresh})`);
 const LB = await import('../chat-worker/src/leaderboard.js');

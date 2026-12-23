@@ -630,8 +630,9 @@ export const EngineMixin = {
     if (Math.abs(wrapAngle(Math.atan2(fx, -fy) - aim.face + Math.PI) - Math.PI) > EVENT_NEAR_CONE) return false;
     const vx = aim.at[0] - aim.from[0]; const vy = aim.at[1] - aim.from[1];
     const k = Math.max(0, Math.min(1, (fx * vx + fy * vy) / (vx * vx + vy * vy || 1)));
-    // Or it was no farther off than the longest step (a slanting one), and that step left it behind you.
-    const left = Math.hypot(fx, fy) <= EVENT_STEP * Math.SQRT2 * reach / EVENT_REACH && (pos[0] - aim.at[0]) * Math.sin(aim.face) - (pos[1] - aim.at[1]) * Math.cos(aim.face) < 0;
+    // Or it was no farther off than a step and a half (10.0.11; the longest step, a slanting one, until then), and that step
+    // left it behind you.
+    const left = Math.hypot(fx, fy) <= EVENT_STEP * 1.5 * reach / EVENT_REACH && (pos[0] - aim.at[0]) * Math.sin(aim.face) - (pos[1] - aim.at[1]) * Math.cos(aim.face) < 0;
     if (!left && Math.hypot(fx - k * vx, fy - k * vy) > EVENT_PASS_NEAR * reach / EVENT_REACH) return false;
     const cx = Math.round(pos[0] / EVENT_STEP) - Math.round(aim.at[0] / EVENT_STEP); const cy = Math.round(pos[1] / EVENT_STEP) - Math.round(aim.at[1] / EVENT_STEP);
     return !(Math.abs(cx) === 1 && Math.abs(cy) === 1 && this._evCornerShut(cx, cy));
