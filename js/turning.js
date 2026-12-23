@@ -28,6 +28,10 @@ export const TURN_LIMIT = 30;                   // seconds: no held turn lasts l
 export const TURN_BRIEF = 0.3;                  // seconds: a held turn let go within this may have been a swipe after all
 export const TICK_LEVEL = 0.5;                  // the tick at each main direction, as you turn
 export const CLICK_LEVEL = 0.3;                 // the softer click of a quick turn that lands between two main directions
+// (10.0.15, Russell, 23 December 2026: "make sure when you turn that actually has reverb in places that have reverb".) How much of a
+// tick or a click goes into the echo of the place you stand in. In the worlds they had none at all, and in the Water Park, The
+// Cursed Park, the Museum and the Monastery neither; in the other modes they rang already, this much.
+export const TURN_SEND = 0.3;
 export const SLIDE_MIN = 0.75;                  // of a step: a blocked step still slides along the wall when its part along the wall is at least this
 export const SQUEEZE_LEAN = 0.26;               // (squeeze) you face a gap between two corners when the step leans at least this much to each side: 15 degrees or more off both walls
 export const STEP_SAMPLE = 0.25;                // of a square: how finely a step's path is checked against the walls

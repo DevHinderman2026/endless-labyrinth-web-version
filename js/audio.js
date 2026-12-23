@@ -1943,9 +1943,9 @@ export class AudioEngine {
       v.direct = !!direct;
       if (pos) { v.pos3 = [pos[0], height, pos[1]]; v.clear = !!clear && !direct; }
       else v.wide = !!wide && !direct;
-      const mix = areaMix || (direct ? null : this.listenerMix);
-      if (mix) v.areaMix = { ...mix };
       if (send !== null && send !== undefined) { v.send = send; v.sendSet = true; }
+      const mix = areaMix || (direct && !v.sendSet ? null : this.listenerMix);     // (10.0.15: a direct sound given a `send` rings too: the turning ticks)
+      if (mix) v.areaMix = { ...mix };
       if (echo) v.echo = echo;     // (10.0.13) this room's echo, wherever you are: see begin
     } else {
       if (send !== null && send !== undefined) { v.send = send; v.sendSet = true; }
@@ -2331,7 +2331,10 @@ export class Voice {
     const room = this.echo || a.room;
     const loopWet = (a.room && !this.echo && this.send > 0 && rooms.includes(a.room) && this.loop && !a.spatial)
       ? a._loopWet(a.room, this.name, buf) : null;
-    if (a.spatial && !this.direct && this.send > 0 && (rooms.length || this.pair.dry.made || this.sendSet)) {
+    // (10.0.15, Russell, 23 December 2026: "the reverb doesn't match some parts of the game".) Every sound with an echo level rings
+    // in the areas of a world. Until then only one with a list of rooms did, and that list is of the older modes' sounds: the
+    // creatures, the pools, a toy room's beacon, footsteps on grass and more were dry in places where everything else rang.
+    if (a.spatial && this.send > 0 && (!this.direct || this.sendSet)) {
       // 3D: the echo is sent to the buses of the areas the sound is in (see
       // setAreaMix), each with that area's own echo. The level is the plain
       // room's one-shot scale, as a one-shot in that room would get.

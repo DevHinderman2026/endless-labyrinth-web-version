@@ -85,7 +85,6 @@ const time = await page.evaluate(() => {
   out.thrower = gain(() => g._utKillEnemy(t.enemy('thrower', area)));
   const pick = (kind) => { const p = { kind, shots: 3, voice: null, area, pos: [...g.playerPos] }; u.pickups.push(p); return gain(() => g._utTakePickup(p)); };
   out.ammo = pick('ammo');
-  out.potion = pick('potion');
   // A chest pays points only some of the time; each one that does, 30 seconds with them.
   out.chests = [];
   for (let i = 0; i < 25 && out.chests.length < 3; i++) {
@@ -120,7 +119,7 @@ check(time.state === 'ultimate' && time.chaos, 'a chaos world stage to test with
 // (8.4.47: brought up to 8.4.32's halved chaos time: 10, 15, 5 and a chest's 15; 20, 30, 10 and 30 until then.)
 check(time.chaser === 0, `a chaser shot down in a chaos world gives no time (10.0.0): ${time.chaser}`);
 check(time.thrower === 0, `nor a thrower: ${time.thrower}`);
-check(time.ammo === 0 && time.potion === 0, `ammo or a potion picked up, no time (9.1.47): ${time.ammo}, ${time.potion}`);
+check(time.ammo === 0, `ammo picked up, no time (9.1.47): ${time.ammo}`);
 check(time.chests.length > 0 && time.chests.every((d) => d === 0), `nor a chest: ${JSON.stringify(time.chests)}`);
 check(time.safe === 0, `in a safe zone nothing scores, and nothing goes on the clock: ${time.safe}`);
 check(time.compass === 0, `nor while the compass holds the world frozen: ${time.compass}`);

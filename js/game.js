@@ -20,7 +20,7 @@ import { aliasRecording } from './modes/events/sounds.js';
 // ------------------------------------------------------------------ constants
 import {
   newTurn, turnQuick, turnStart, turnEnd, turnStop, updateTurn, forwardOf, snapFace, facingWord, walkStep, relTo,
-  TICK_LEVEL, CLICK_LEVEL,
+  TICK_LEVEL, CLICK_LEVEL, TURN_SEND,
 } from './turning.js';
 
 const FPS = 30;
@@ -1020,14 +1020,10 @@ export class Game {
   // -------------------------------------------------------------- the clock
   _advanceTimer(dt) {
     if (this.isPaused) return false;
-    if (this.chaosMode && this._chaosExitOpen()) {
-      // The level is won; the way to its exit costs no time. (6.3.7, Russell, 22
-      // November 2026: a credit already out stays, and can still be taken. Until now
-      // it vanished the moment the exit appeared, even one you were a step from. No
-      // new credit appears once the level is won: see _chaosLevelWon.)
-      this._chaosChestUpdate();          // (7.2.17: now and then, a treasure chest by the exit)
-      return false;
-    }
+    // The way to a won level's exit: a credit lying there stays, and now and then a treasure chest is by the exit (7.2.17). (10.0.15,
+    // Russell: the clock runs on here. Until then it stood still from the moment the exit opened, and every credit of the level
+    // could be fetched in no time at all.)
+    if (this.chaosMode && this._chaosExitOpen()) this._chaosChestUpdate();
     const before = this.timeLeft;
     this.timeLeft -= dt;
     // (10.0.12) What the clock says, one rule for every mode: js/clock.js. Chaos calls every other minute until its last four.
@@ -1154,8 +1150,7 @@ export class Game {
   // (5.0.0). A wave break's clock runs as it always did.
   _battleClockWaits() {
     if (this.obstacles.length) return false;
-    if (this._battleEndless()) return !this.inWaveBreak;
-    return !this._chaosLevelWon();
+    return this._battleEndless() && !this.inWaveBreak;
   }
 
   _battleOpenBreak() {
@@ -1295,11 +1290,10 @@ export class Game {
     const steps = this.battleSteps;
     this.battleSteps = [];
     // In chaos mode the global run timer keeps ticking during battle levels.
-    // (5.0.0: in either, the clock waits while a wave is on and nothing is after you.)
+    // (5.0.0: in Battle Mode the clock waits while a wave is on and nothing is after you; in Chaos too, until 10.0.15.)
     if (this.chaosMode) {
-      if (!this._battleClockWaits() && this._advanceTimer(dt)) return;
+      if (this._advanceTimer(dt)) return;     // (10.0.15: between two enemies and on the way to the exit too)
       if (this.state !== S.BATTLE) return;
-      if (this._chaosExitOpen()) this._chaosChestUpdate();     // (the clock waits here, so _advanceTimer is not called)
     }
     // Standard battle's own clock, which runs through the breaks as well.
     if (this._battleEndless()) {
@@ -2208,8 +2202,8 @@ export class Game {
       face: (ang, instant) => this._face(ang, instant),
       // The tick of a main direction as you pass it or land on it (north the
       // higher one), and the softer click of a quick turn landing between two.
-      tick: (k) => this.audio.play(((k % 4) + 4) % 4 === 0 ? 'ut_tick_north' : 'ut_tick', { volume: TICK_LEVEL }),
-      click: () => this.audio.play('ut_click', { volume: CLICK_LEVEL }),
+      tick: (k) => this.audio.play(((k % 4) + 4) % 4 === 0 ? 'ut_tick_north' : 'ut_tick', { volume: TICK_LEVEL, send: TURN_SEND }),
+      click: () => this.audio.play('ut_click', { volume: CLICK_LEVEL, send: TURN_SEND }),
     });
   }
 

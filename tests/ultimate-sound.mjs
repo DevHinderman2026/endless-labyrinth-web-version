@@ -471,7 +471,9 @@ const spread = await page.evaluate(async () => {
   // The beacon's tap into a stretched battle room.
   const T = window.__ut;
   await T.ensureKind('battle');
-  const area = T.goTo((x) => x.kind === 'battle' && x.stretch > 1.05);
+  // (10.0.15: a battle area rings as Battle Mode does, so this one is stretched for the test, as a park still is.)
+  for (const x of g.ut.world.areas) if (x.kind === 'battle') x.stretch = 1.4;
+  const area = T.goTo((x) => x.kind === 'battle' && x.stretch > 1.05); g._utRefreshRooms();
   let tap = null;
   if (area) {
     T.quiet();
@@ -1034,43 +1036,17 @@ check(regenLoad.skipped || regenLoad.pile.chime, 'and the bus\'s chime, a cue, p
 check(regenLoad.skipped || (regenLoad.loops.alive >= 70 && regenLoad.loops.started && regenLoad.loops.culled === 0 && regenLoad.loops.chime), `loops never cost a one-shot its place: with ${regenLoad.loops && regenLoad.loops.alive} loops alive a bang still starts, and nothing gives way for it`);
 check(regenLoad.skipped || (regenLoad.cues.all && regenLoad.cues.refused && regenLoad.cues.oneMore), 'a house full of cues: a plain newcomer gives way, no cue is cut for it, and one more cue still sounds: ' + JSON.stringify(regenLoad.cues));
 
-// --------------------------------------------------------------- 14. potions live in the safe zones (Russell, 8 Nov; web 3.1.0)
+// --------------------------------------------------------------- 14. no potions, and credits that are health (10.0.15)
 const potions = await page.evaluate(async () => {
-  const g = window.__el.game; const u = g.ut; const T = window.__ut;
-  const { POTION_BELOW, POTION_REFILL } = T.mod;
-  const zones = () => u.world.areas.filter((a) => a.kind === 'event');
-  const pots = () => u.pickups.filter((p) => p.kind === 'potion');
-  const out = { below: POTION_BELOW };
-  u.hp = 100; g._utPotions(0);
-  out.noneAtFull = pots().length === 0;
-  // One hit below the line: every safe zone has a potion at once, and nowhere else does.
-  u.hp = POTION_BELOW - 1; g._utPotions(0);
-  out.zones = zones().length; out.potions = pots().length;
-  out.oneEach = zones().every((z) => pots().filter((p) => p.area === z).length === 1);
-  out.onlySafe = pots().every((p) => p.area.kind === 'event');
-  // Drinking one: full health, the rest vanish, nothing comes back while health holds.
-  const z = zones()[0]; const p = pots().find((x) => x.area === z);
-  g.playerPos = [...p.pos]; u.area = z; u.place = 'world';
-  g._utUpdatePickups();
-  out.hpAfter = u.hp; g.updateUltimateMode(1 / 30); out.afterDrink = pots().length;
-  for (let i = 0; i < 60; i++) g.updateUltimateMode(1 / 30);
-  out.stillNone = pots().length === 0;
-  // Low again: they are back, but the zone just drunk from waits its refill.
-  u.hp = POTION_BELOW - 10; g._utPotions(0);
-  out.backElsewhere = zones().filter((x) => x !== z).every((x) => pots().some((q) => q.area === x));
-  out.drunkZoneWaits = !pots().some((q) => q.area === z) && u.potionDue.get(z.id) > 0;
-  for (let i = 0; i < 30 * (POTION_REFILL + 0.5); i++) g.updateUltimateMode(1 / 30);
-  out.refilled = pots().some((q) => q.area === z);
-  // Healed by other means: gone again.
-  u.hp = 100; for (let i = 0; i < 3; i++) g.updateUltimateMode(1 / 30);
-  out.goneWhenWell = pots().length === 0;
-  return out;
+  const g = window.__el.game; const u = g.ut; const out = {};
+  u.hp = 20; for (let i = 0; i < 60; i++) { u.hp = 20; g.updateUltimateMode(1 / 30); }
+  out.kinds = [...new Set(u.pickups.map((p) => p.kind))].join(); out.values = u.pickups.filter((p) => p.kind === 'credit').map((p) => p.value);
+  const p0 = u.points; out.got = [];
+  for (const v of [5, 10, 15]) { const area = u.world.areas.find((x) => x.kind !== 'event') || u.area; const p = { kind: 'credit', area, value: v, pos: [0, 0], voice: null }; u.pickups.push(p); u.hp = 98; g._utTakePickup(p); out.got.push(u.hp - 98); }
+  out.points = u.points - p0; return out;
 });
-check(potions.below === 75 && potions.noneAtFull, 'at full health there is no potion anywhere');
-check(potions.potions === potions.zones && potions.oneEach && potions.onlySafe && potions.zones >= 1, `below 75 every safe zone holds one potion and nowhere else does (${potions.potions} in ${potions.zones} zones)`);
-check(potions.hpAfter === 100 && potions.afterDrink === 0 && potions.stillNone, 'drinking one restores full health and the others disappear: ' + JSON.stringify({ hp: potions.hpAfter, left: potions.afterDrink, still: potions.stillNone }));
-check(potions.backElsewhere && potions.drunkZoneWaits && potions.refilled, 'low again: the other zones have theirs at once, the zone drunk from refills after its wait: ' + JSON.stringify({ e: potions.backElsewhere, w: potions.drunkZoneWaits, r: potions.refilled }));
-check(potions.goneWhenWell, 'healed above the line, they disappear again');
+check(!/potion/.test(potions.kinds), 'nearly out of health, and no potion anywhere: ' + potions.kinds);
+check(potions.values.every((v) => [5, 10, 15].includes(v)) && potions.got.join() === '5,10,15' && potions.points === 0, `credits are health, on top of what you have, even over 100, and no points: ${JSON.stringify(potions)}`);
 
 // --------------------------------------------------------------- 15. the crowd rings in the arena (Russell, 8 Nov; web 3.1.0)
 const crowdRoom = await page.evaluate(async () => {

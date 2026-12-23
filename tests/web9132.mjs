@@ -44,8 +44,8 @@ let r = await page.evaluate(async () => {
   const ab = await import('./js/modes/abyss.js'); const ed = await import('./js/modes/edge.js'); const pk = await import('./js/modes/park.js');
   const mu = await import('./js/modes/museum.js'); const vc = await import('./js/modes/volcanic.js'); const cp = await import('./js/modes/cursedpark.js');
   out.chest = [K.CHAOS_CHEST_HEALTH, K.CHAOS_CHEST_POINTS, K.CHAOS_HEALTH_LEVEL].join(); out.hole = vc.holeBonusFor(3, true);
-  const n = { 10: 0, 15: 0, 20: 0 }; for (let i = 0; i < 20000; i++) n[C.pickChaosCredit((i + 0.5) / 20000)] += 1;
-  out.share = [n[10], n[15], n[20]].join(); out.beacons = [10, 15, 20].map((v) => window.__el.audio.has(C.CHAOS_CREDIT_BEACON[v])).join();
+  const n = { 5: 0, 10: 0, 15: 0 }; for (let i = 0; i < 20000; i++) n[C.pickChaosCredit((i + 0.5) / 20000)] += 1;
+  out.share = [n[5], n[10], n[15]].join(); out.beacons = [5, 10, 15].map((v) => window.__el.audio.has(C.CHAOS_CREDIT_BEACON[v])).join();
   // A level finished: 20 points, 5 health, no time (10.0.0).
   const fin = async (kind) => { await t.level(kind, false); const b = [g.chaosPoints, g.towerHp, g.timeLeft]; g.nextLevel(); return [g.chaosPoints - b[0], g.towerHp - b[1], Math.round(g.timeLeft - b[2])].join(); };
   out.lab = await fin('standard'); out.battle = await fin('battle');
@@ -56,7 +56,7 @@ let r = await page.evaluate(async () => {
   return out;
 });
 check(r.chest === '25,50,5' && r.hole === 0, `the chest: 25 health and 50 points, no time (10.0.0); 5 health a level (${r.chest})`);
-check(r.share === '8000,8000,4000' && r.beacons === 'true,true,true', `(9.1.34) credits of 10, 15 and 20, the 20 one in five (${r.share})`);
+check(r.share === '5000,10000,5000' && r.beacons === 'true,true,true', `(10.0.15) credits of 5, 10 and 15, half of them 10 (${r.share})`);
 check(r.lab === '20,5,0' && r.battle === '20,5,0', `a finished level 20 points and 5 health, no seconds (${r.lab}; ${r.battle})`);
 check(r.voice === 0, `a voice found gives no time (${r.voice})`);
 
@@ -76,7 +76,7 @@ for (const kind of ['standard', 'battle', 'tower', 'findvoice', 'abyss', 'park',
       const p = c.pos || (c.cell ? g._edPos(c.cell) : [c.x, c.y]);
       if (k === 'museum' && !g.mu.pools.every((q) => Math.hypot(p[0] - q.pos[0], p[1] - q.pos[1]) > q.r + 3)) bad += 1;
       if (k === 'park' && !g.pk.attractions.every((q) => Math.hypot(p[0] - q.pos[0], p[1] - q.pos[1]) > 4)) bad += 1;
-      if (![10, 15, 20].includes(c.value)) bad += 1;
+      if (![5, 10, 15].includes(c.value)) bad += 1;
     }
     out.bad = bad; out.seen = seen;
     const c = any(); if (!c) return out;
@@ -177,7 +177,7 @@ r = await page.evaluate(async () => {
     await t.level('ultimate', false); const u = g.ut;
     out.len.push(Math.round(u.worldLen)); out.areas.push(u.world.areas.length);
     const cr = u.pickups.filter((p) => p.kind === 'credit'); out.credits.push(cr.length);
-    if (cr.some((p) => !p.chaosTime || ![10, 15, 20].includes(p.value))) out.bad = true;
+    if (cr.some((p) => !p.chaosTime || ![5, 10, 15].includes(p.value))) out.bad = true;
     out.cases.push(u.cases.filter((c) => !c.own && c.credit).length); out.start = u.area.kind;
   }
   const u = g.ut; const p = u.pickups.find((x) => x.kind === 'credit'); const b = g.timeLeft; const pts = u.points; t.said.length = 0;

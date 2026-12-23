@@ -67,13 +67,13 @@ import {
   randomFloor, routeToward,
 } from './ultimate/world.js';
 import { KIND_NAMES, FIGHTING, OLD_KINDS } from './ultimate/kinds.js';
-import { CHAOS_CREDIT_BEACON, CHEST_COINS, chaosCreditCoins, creditCoins, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, CHEST_COINS, chaosCreditCoins, creditBeacon, creditCoins, HEALTH_CREDITS, pickChaosCredit, pickHealthCredit } from './chaos-credits.js';     // (9.1.32)
 import { AREAS, areaMixin, makeAreaSounds } from './ultimate/areas.js';
 import { PARK_SEND } from './ultimate/areas/park.js';
 
 import {
   DEG, TWO_PI, QUARTER, TURN_SLOW, TURN_FAST, TURN_EASE, TURN_STEP, TURN_STEPS, TURN_QUICK, TURN_LIMIT, TURN_BRIEF,
-  TICK_LEVEL, CLICK_LEVEL, SLIDE_MIN, STEP_SAMPLE, COMPASS_DIRS, FACING_WORDS, MAIN_WORDS,
+  TICK_LEVEL, CLICK_LEVEL, TURN_SEND, SLIDE_MIN, STEP_SAMPLE, COMPASS_DIRS, FACING_WORDS, MAIN_WORDS,
   wrapAngle, mainIndex, snapFace, forwardOf, facingWord, turnQuick, turnStart, turnEnd, turnStop, updateTurn,
   walkStep as walkSquares,
 } from '../turning.js';
@@ -205,15 +205,14 @@ export const BATTLE_BEACON_BOOST = 2.0;         // cartridge and credit beacons 
 export const AMMO_PER_ENEMY = 0.6;              // cartridges in the world per enemy, never under AMMO_MIN
 export const AMMO_MIN = 3;
 export const CREDITS_AT_ONCE = [2, 3];
-export const CREDIT_VALUES = [40, 50, 60];
-// Potions (Russell, 8 Nov, web 3.1.0): healing has a place to go. While your
-// health is under POTION_BELOW every safe zone holds one potion; drink it and that
-// zone has another after POTION_REFILL seconds if you are still under; back at
-// or above the line, they all disappear. None appears anywhere else.
-export const POTION_BELOW = 75;
-export const POTION_REFILL = 10;
+export const CREDIT_VALUES = HEALTH_CREDITS;     // (chaos-credits.js: 5, 10 and 15, Tower Mode's too)
+// (10.0.15, Russell, 23 December 2026: "get rid of all of the potions and those point credits ... convert them into health",
+// "five for the lowest, 10 for the second, 15 for the third", "and then points are given when you actually do things in the world".)
+// A credit in World Survival Mode is health, added on top of what you have; the 10 the common one, as in Chaos. Potions are gone from
+// the worlds; until then one stood in every safe zone while your health was under 75, and filled you to 100, and the credits were
+// 40, 50 or 60 points. In Chaos's worlds the credits are still time (he chose that).
 export const LOW_AMMO_FROM = 5;
-export const POINTS = { chaser: 10, thrower: 20, ammo: 5, potion: 10 };
+export const POINTS = { chaser: 10, thrower: 20, ammo: 5 };
 export const MULTIPLIER_STEP = 0.5;             // times 1, 1.5, 2 ... by world
 export const HEAR_RANGE = 70.0;                 // enemies and pickups fade to nothing by here, inside their area
 export const AMBIENCE_RANGE = 15.0;             // a neighbouring area's air, and its pickups, reach this far past its border or doorway (was 45)
@@ -241,7 +240,7 @@ export const PARK_BELOW = 0.0005;               // an area's air quieter than th
 export const PARK_AFTER = 1.5;                  // ... and after this many seconds unheard its loops are held where they are (see _utUpdateSounds)
 const AREA_LOOPS = ['amb', 'ambIn', 'drums', 'drumsIn', 'crowd', 'crowdIn'];   // an area's air: each background's placed copy and its wide one
 export const REACH = 1.6;                       // (until web 4.0.0: walking into the elevator was coming this near its middle; now it is stepping onto its square)
-export const PICKUP_REACH = 3.2;                // a cartridge, credit, potion or tower item: its cell or the next (Battle, Tower and Island take theirs within 3 units)
+export const PICKUP_REACH = 3.2;                // a cartridge, credit or tower item: its cell or the next (Battle, Tower and Island take theirs within 3 units)
 export const ITEM_NEAR = [12.0, 30.0];          // a tower item lies this far from you when it appears, as on a tower floor (was anywhere in the area)
 export const THROWER_SECONDS = 120;             // a tower rival's difficulty rises one point this often (30, then 45 until 9 Nov: Russell, even 5 to 10 minutes in it should not be that hard)
 export const THROWER_HITS_MINUTES = 4;          // and the hits it takes never exceed 1 + minutes played / this (was 2)
@@ -769,7 +768,7 @@ const mixin = {
       hp: (this._lbHealth ? this._lbHealth(START_HP) : START_HP) + (this._dailyTake ? this._dailyTake('health') : 0), ammo: this._lbAmmo ? this._lbAmmo(randint(START_AMMO[0], START_AMMO[1])) : randint(START_AMMO[0], START_AMMO[1]), items: randint(START_ITEMS[0], START_ITEMS[1]),
       points: 0, worldPoints: 0, worldDamage: 0, kills: 0, speedBonus: 1.0,
       world: null, area: null, areaSounds: new Map(), enemies: [], projectiles: [], towerItems: new Map(),
-      pickups: [], timers: [], respawn: new Map(), potionDue: new Map(), hitCooldown: 0, lowWarned: false,
+      pickups: [], timers: [], respawn: new Map(), hitCooldown: 0, lowWarned: false,
       place: 'world', ride: null, seabed: null, lift: null, liftArmed: false, dingTimer: 0,
       compass: { on: false, t: 0, used: 0, rest: 0, lock: 0, frozen: false, goal: null }, prox: 0, steps: [],
       face: 0, turn: null, turnWas: null,   // the way you face (radians clockwise from north), the turn in progress, if any, and a held turn only just let go (_utTurnEnd)
@@ -1166,7 +1165,7 @@ const mixin = {
     u.gap = first ? 0 : FADE_IN;
     u.safe = SAFE_SECONDS + (first ? 0 : FADE_IN);
     u.enemies = []; u.projectiles = []; u.pickups = []; u.timers = []; u.respawn = new Map();
-    u.towerItems = new Map(); u.potionDue = new Map();    // (the items in your hands stay there: they are carried like ammo)
+    u.towerItems = new Map();    // (the items in your hands stay there: they are carried like ammo)
     u.place = 'world'; u.ride = null; u.rideMix = null; u.seabed = null; u.lift = null; u.liftArmed = false; u.dingTimer = 0; u.slide = null; u.slides = []; u.slideRides = 0; u.cases = []; u.glass = []; u.bus = null; u.busAt = null; u.shSafe = 0; u.shBus = 0;
     u.paid = new Set(); u.sub = null; u.hush = false;     // (9.0.0) what has paid in this world; the place of an area's own you are in (a drive, a fall, the abyss below); the clocks waiting for a story
     this._utCompassOff(true);
@@ -1187,7 +1186,9 @@ const mixin = {
     const monastery = !u.chaos && !u.monkMet && u.worldNo >= u.monkFrom && zones.length && this.audio.has(MONASTERY_ZONE) ? choice(zones) : null;
     for (const a of w.areas) {
       a.room = { labyrinth: 'lab', battle: 'battle', tower: 'tower', island: null, event: null }[a.kind] || null;
-      a.stretch = ({ labyrinth: 0.9, battle: 1.4, tower: 1.15, island: 1, event: 1 }[a.kind] || 1) * uniform(0.9, 1.15);
+      // (10.0.15, Russell: a place in a world must ring as the same place does in its own mode. Until then a labyrinth's echo was a
+      // tenth shorter than Standard Mode's here, a tower's a sixth longer and a battle's nearly half as long again.)
+      a.stretch = a.kind === 'event' ? 1 : uniform(0.95, 1.05);
       a.steps = a.kind === 'island' ? STEPS_SAND : STEPS_STONE;
       if (a.kind === 'labyrinth') a.ambience = pick(LABYRINTH_DRONES);
       else if (a.kind === 'battle') {
@@ -1304,7 +1305,6 @@ const mixin = {
     }
     this._uaReadyAll();        // (9.0.0) what an area lays once the safe zones' characters are known (a museum's own character)
     this._utRefreshRooms();
-    this._utPotions(0);        // already low: the new world's safe zones have their potions from the start
     if (!first) this.audio.setWorldLevel(1, FADE_IN);
   },
 
@@ -1463,12 +1463,12 @@ const mixin = {
 
   // The tick of a main direction, as you pass it or land on it: north the higher one.
   _utTick(k) {
-    this.audio.play(((k % 4) + 4) % 4 === 0 ? 'ut_tick_north' : 'ut_tick', { direct: true, volume: TICK_LEVEL });
+    this.audio.play(((k % 4) + 4) % 4 === 0 ? 'ut_tick_north' : 'ut_tick', { direct: true, volume: TICK_LEVEL, send: TURN_SEND });
   },
 
   // The softer, lower click of a quick turn that lands between two main directions.
   _utClick() {
-    this.audio.play('ut_click', { direct: true, volume: CLICK_LEVEL });
+    this.audio.play('ut_click', { direct: true, volume: CLICK_LEVEL, send: TURN_SEND });
   },
 
   // The turn, every frame.
@@ -1654,26 +1654,6 @@ const mixin = {
       this.audio.play('health_low', { keep: true });
       this.tts.speak(`Health low. ${u.hp}.`, { interrupt: true });
     }
-    this._utPotions(0);
-  },
-
-  // The potions, every frame: one in every safe zone while health is low (a
-  // drunk one back after a wait), none once it is not.
-  _utPotions(dt) {
-    const u = this.ut;
-    if (!u.world) return;
-    // A zone's refill wait runs on whatever the health does.
-    for (const [id, due] of u.potionDue) { if (due - dt <= 0) u.potionDue.delete(id); else u.potionDue.set(id, due - dt); }
-    if (u.hp >= POTION_BELOW) {
-      for (const p of u.pickups.filter((x) => x.kind === 'potion')) this._utRemovePickup(p);
-      return;
-    }
-    for (const a of u.world.areas) {
-      if (a.kind !== 'event') continue;
-      if (u.pickups.some((p) => p.kind === 'potion' && p.area === a)) continue;
-      if (u.potionDue.has(a.id)) continue;
-      if (!this._utSpawnPickup('potion', a, { safe: true })) u.potionDue.set(a.id, 1.0);
-    }
   },
 
   _utRemovePickup(p) {
@@ -1702,8 +1682,7 @@ const mixin = {
     if (area.elevator && cellOf(p.pos)[0] === area.elevator[0] && cellOf(p.pos)[1] === area.elevator[1]) return null;
     if (kind === 'ammo') { p.shots = this._utShotsPerCartridge(); p.beacon = 'ammo_beacon'; p.gain = 0.55; }
     else if (kind === 'credit' && u.chaos) { p.value = pickChaosCredit(rand()); p.chaosTime = true; p.beacon = CHAOS_CREDIT_BEACON[p.value]; p.gain = 0.7; }     // (9.1.32)
-    else if (kind === 'credit') { p.value = choice(CREDIT_VALUES); p.beacon = `credit_beacon_${p.value}`; p.gain = 0.7; }
-    else { p.beacon = 'potion_beacon'; p.gain = 0.8; }
+    else { p.value = pickHealthCredit(); p.beacon = creditBeacon(p.value, CREDIT_VALUES); p.gain = 0.7; }
     u.pickups.push(p);
     return p;
   },
@@ -1725,18 +1704,18 @@ const mixin = {
       this.audio.play(p.chaosTime ? chaosCreditCoins(p.value) : creditCoins(p.value, CREDIT_VALUES));     // (10.0.0: one, two or three coins)
       // (9.1.32) In a Chaos world, its seconds, wherever it lay, said as a glass case's are.
       if (p.chaosTime) { this._utChaosTime(p.value); this.tts.speak(`${moreTime(p.value)}.`, { interrupt: true }); }
-      else this._utScore(p.value);
+      else this._utHealthCredit(p.value);
       // A credit taken in a safe zone comes back out in a dangerous area.
       u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'credit', danger: true });
-    } else {
-      // A potion fills you to 100 and never takes away what you have over it
-      // (web 6.0.0; potions only appear under POTION_BELOW in any case).
-      u.hp = Math.max(u.hp, START_HP);
-      u.lowWarned = false;
-      this.audio.play('potion_drink');
-      if (!safe) this._utScore(POINTS.potion);
-      u.potionDue.set(p.area.id, POTION_REFILL);   // this zone's next, if health is low again by then
     }
+  },
+
+  // (10.0.15) A credit's health, said as a glass case's is.
+  _utHealthCredit(n) {
+    const u = this.ut;
+    u.hp += n;
+    if (u.hp > 35) u.lowWarned = false;
+    this.tts.speak(`${n} health.`, { interrupt: true });
   },
 
   _utSpawnTowerItem(a) {
@@ -2025,8 +2004,6 @@ const mixin = {
         this._utSpawnEnemy(u.world.areas[id]);
       }
     }
-    // The potions in the safe zones, while health is low.
-    if (!noSpawn) this._utPotions(dt);
   },
 
   // ---------------------------------------------------------------- enemies, every frame
@@ -2511,7 +2488,7 @@ const mixin = {
       // the chaos credits of that worth use everywhere.)
       if (rand() < 0.3) {
         if (u.chaos) { const v = pickChaosCredit(rand()); u.seabed.pickups.push({ kind: 'credit', chaosTime: true, pos: spot(), value: v, beacon: CHAOS_CREDIT_BEACON[v], gain: 0.7 }); }
-        else { const v = choice(CREDIT_VALUES); u.seabed.pickups.push({ kind: 'credit', pos: spot(), value: v, beacon: `credit_beacon_${v}`, gain: 0.7 }); }
+        else { const v = pickHealthCredit(); u.seabed.pickups.push({ kind: 'credit', pos: spot(), value: v, beacon: creditBeacon(v, CREDIT_VALUES), gain: 0.7 }); }
       }
       // A treasure chest, on about one seabed in three: far from the lift.
       if (rand() < CHEST_CHANCE) {
@@ -2657,7 +2634,7 @@ const mixin = {
           this._utChaosTime(p.value);
           this.tts.speak(`${moreTime(p.value)}.`, { interrupt: true });
         }
-        else { this.audio.play(creditCoins(p.value, CREDIT_VALUES)); this._utScore(p.value); }
+        else { this.audio.play(creditCoins(p.value, CREDIT_VALUES)); this._utHealthCredit(p.value); }
       }
     }
     const lp = posOf(s.origin[0], s.origin[1]);
@@ -3517,7 +3494,7 @@ const mixin = {
   },
 
   // The nearest things worth walking to, by the walking route: cartridges,
-  // credits, potions, a tower item, the water slide, the island's elevator, up to
+  // credits, a tower item, the water slide, the island's elevator, up to
   // three, each with its route length and the way to start.
   _utCompassNearby() {
     const u = this.ut; const w = u.world; const a = u.area;
@@ -3525,7 +3502,7 @@ const mixin = {
     const from = cellOf(this.playerPos);
     const things = [];
     for (const p of u.pickups) {
-      const name = p.kind === 'ammo' ? 'ammo' : p.kind === 'credit' ? `a ${p.value} credit` : p.kind === 'potion' ? 'a potion' : null;
+      const name = p.kind === 'ammo' ? 'ammo' : p.kind === 'credit' ? (p.chaosTime ? `a ${p.value} credit` : `${p.value} health`) : null;
       if (name) things.push({ name, pos: p.pos });
     }
     const item = a.kind === 'tower' ? u.towerItems.get(a.id) : null;

@@ -104,7 +104,7 @@ const fv1 = await page.evaluate(async () => {
   out.exit = !!fv.exit;
   out.loops = t.loops();
   out.creature = fv.creature.state;
-  const t1 = g.timeLeft; t.frames(2.0); out.waits = g.timeLeft === t1;
+  const t1 = g.timeLeft; t.frames(2.0); out.runs = g.timeLeft < t1 - 1.5;
   const pts = g.chaosPoints;
   t.reachExit();
   out.gap = g.state;
@@ -119,7 +119,7 @@ check(/^0 of [34] found\. 100 health\. \d+ shots?\. \d+ items?\. Clock (?:\d+ mi
 check(fv1.afterCatch[1] === fv1.afterCatch[0] - 25 && fv1.afterCatch[2] === 3, 'a catch costs 25 of the run\'s health, not a life (6.2.0): ' + JSON.stringify(fv1.afterCatch));
 check(fv1.chaosAt45 === 'charge' && fv1.chaosAt53 === 'rest', 'in Chaos too, the charge ends a second after you leave the glass (9.1.31): ' + JSON.stringify([fv1.chaosAt45, fv1.chaosAt53]));
 check(fv1.exit && fv1.loops.length === 2 && fv1.loops.includes('exit_morse') && fv1.loops.some((n) => /^event_amb_file_/.test(n)) && fv1.creature === 'gone', 'the quota found, the exit appears over the room\'s background, which plays on (6.3.7), and the rest goes: ' + fv1.loops.join(', '));
-check(fv1.waits, 'the chaos clock waits until you go through the exit');
+check(fv1.runs, '(10.0.15) the chaos clock runs on until you go through the exit');
 check(fv1.gap === 'chaos_gap' && fv1.points === 20, 'through the exit: twenty points (9.1.32), and the next stage: ' + JSON.stringify([fv1.gap, fv1.points]));
 
 const fv2 = await page.evaluate(() => {
@@ -199,7 +199,7 @@ const w1 = await page.evaluate(async () => {
   return out;
 });
 check(w1.state === 'ultimate' && w1.chaos && w1.spatial && w1.len >= 180 && w1.len <= 310 && w1.ammo === 5 && w1.items === 7, 'a world stage: a world from World Survival Mode, as long as its own (9.1.32), begun with the run\'s shots and items: ' + JSON.stringify([Math.round(w1.len), w1.ammo, w1.items]));
-check(w1.credits >= 1 && w1.credits <= 4 && w1.cases.length <= 3 && w1.cases.every((v) => [10, 15, 20].includes(v)), '(10.0.0) two or three credits lie in the world, and each glass case holds one: ' + JSON.stringify([w1.credits, w1.cases]));
+check(w1.credits >= 1 && w1.credits <= 4 && w1.cases.length <= 3 && w1.cases.every((v) => [5, 10, 15].includes(v)), '(10.0.0) two or three credits lie in the world, and each glass case holds one: ' + JSON.stringify([w1.credits, w1.cases]));
 check(w1.consts[0] && w1.consts[1] && w1.enemies > 0, 'World Survival\'s enemies and buses come along unchanged: ' + JSON.stringify([w1.enemies, w1.busAt]));
 check(w1.ticks > 0.9, 'the chaos clock runs in a world');
 check(w1.smash && w1.smash.added === w1.smash.value && w1.smash.said === `${w1.smash.value} more seconds.` && w1.smash.points === 0 && w1.smash.coin, 'a case gives its time to the chaos clock, never points: ' + JSON.stringify(w1.smash));

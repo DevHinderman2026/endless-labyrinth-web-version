@@ -331,8 +331,6 @@ const ult = await page.evaluate(async () => {
   out.regenerated = u.worldNo === startNo + 1;
   // ---- health
   calm();
-  const potion = (hp) => { u.hp = hp; const area = u.world.areas.find((x) => x.kind === 'event') || u.area; const p = { kind: 'potion', area, safe: true, pos: [0, 0], voice: null }; u.pickups.push(p); g._utTakePickup(p); return u.hp; };
-  out.potion = { from60: potion(60), from130: potion(130), from100: potion(100) };
   const chest = (hp) => {
     for (let i = 0; i < 400; i++) {
       u.hp = hp; L.spoken.length = 0;
@@ -376,7 +374,6 @@ check(ult.on && ult.thawAfter >= 29.9 && ult.thawAfter <= 30.2 && ult.guideOn &&
 check(ult.noFreeze.on && !ult.noFreeze.frozen && ult.noFreeze.said.some((x) => /^Compass on\. /.test(x)) && !ult.noFreeze.said.some((x) => /ready in/.test(x)) && ult.stillNone.on && !ult.stillNone.frozen && ult.backFrozen, 'for fifteen seconds after, it comes on as a guide without freezing the world, and then freezes it again: ' + JSON.stringify([ult.noFreeze, ult.stillNone, ult.backFrozen]));
 check(ult.carried >= 9.8 && ult.carried <= 10.2, `turning it off and on again within fifteen seconds keeps the same half minute of freezing (${ult.carried} s left)`);
 check(ult.fresh >= 29.9 && ult.fresh <= 30.2, `after the world has moved for fifteen seconds, a fresh half minute (${ult.fresh} s)`);
-check(ult.potion.from60 === 100 && ult.potion.from130 === 130 && ult.potion.from100 === 100, 'a potion fills to 100 and never lowers health over 100: ' + JSON.stringify(ult.potion));
 check(ult.chest100 && ult.chest100.hp === 140 && /40 health/.test(ult.chest100.said) && ult.chest130 && ult.chest130.hp === 170, 'a chest\'s health goes on top, even at 100 and over: ' + JSON.stringify([ult.chest100, ult.chest130]));
 check(ult.chestFrom30.every((h) => h === 70 || h === 100) && ult.chestFrom30.includes(70), 'from low health a chest gives 40, or now and then a full heal to 100: ' + JSON.stringify(ult.chestFrom30));
 check(ult.caseHealth.length > 0 && ult.caseHealth.every(([hp, said]) => hp === 130 && said === '30 health.'), 'a glass case\'s health goes on top even at 100: ' + JSON.stringify(ult.caseHealth));

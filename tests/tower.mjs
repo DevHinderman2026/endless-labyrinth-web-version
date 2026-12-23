@@ -72,7 +72,7 @@ check(setup.menu.indexOf('Tower Mode') === setup.menu.indexOf('Driving Mode') + 
 check(setup.names.includes('Tower Mode') && setup.names.indexOf('Tower Mode') > setup.names.indexOf('Battle Mode')
   && setup.names.indexOf('Demos, Tower Mode') > setup.names.indexOf('Demos, Battle Mode'), 'help sections: ' + setup.names.join(' | '));
 check(setup.sectionLen === 17, `Tower Mode help has the desktop's 16 topics and, since 8.2.21, The Clock (${setup.sectionLen})`);
-check(setup.demoSounds.length === 14, `tower demos: ${setup.demoSounds.length} sounds, the desktop's 14 (its tower drones are in Demos, Ambience, as on the desktop)`);
+check(setup.demoSounds.length === 13, `tower demos: ${setup.demoSounds.length} sounds, the desktop's 14 less one (10.0.15: one health credit for its potion's two; its tower drones are in Demos, Ambience, as on the desktop)`);
 check(setup.missing.length === 0, 'every tower sound is in the packs' + (setup.missing.length ? ': missing ' + setup.missing.join(', ') : ''));
 check(setup.irs.length === 0, 'the tower room and its 11 drone variations are in the packs' + (setup.irs.length ? ': missing ' + setup.irs.join(', ') : ''));
 check(setup.noKeys, 'tower help names gestures, not keys');
@@ -231,7 +231,7 @@ const run = await page.evaluate(() => {
   out.score = g.scores.scores.tower;
   out.liveLoops = [...a.live].filter((v) => v.loop).map((v) => v.name);
   out.tags = Object.keys(g.towerLoops);
-  out.refs = [g.towerEnemy, g.towerItem, g.towerPotion, g.towerStairsChannel, g.ambienceChannel].filter(Boolean).length + g.towerProjectiles.length;
+  out.refs = [g.towerEnemy, g.towerItem, g.towerCredit, g.towerStairsChannel, g.ambienceChannel].filter(Boolean).length + g.towerProjectiles.length;
   a.play = origPlay;
   g.tts.speak = origSpeak;
   delete g._towerNextFloor;

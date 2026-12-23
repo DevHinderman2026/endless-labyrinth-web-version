@@ -10,8 +10,10 @@
 // 15 seconds, and then 20 seconds, and then make them more rarer": one level in six, he chose, and the 20 is the rare one.)
 import { RULES } from '../sound-rules.js';
 
-export const CHAOS_CREDIT_VALUES = [10, 15, 20];
-export const CHAOS_CREDIT_WEIGHTS = [40, 40, 20];
+// (10.0.15, Russell, 23 December 2026: "there's too much time still being allotted with the credits": 5, 10 and 15, the 10 the
+// common one, he chose. With them the chaos clock no longer stops once an exit is open: see chaos.js _chaosExitOpen.)
+export const CHAOS_CREDIT_VALUES = [5, 10, 15];
+export const CHAOS_CREDIT_WEIGHTS = [25, 50, 25];
 // (10.0.0, Russell, 22 December 2026: "everything gets a few seconds ... let's just convert it all to time credits ...
 // you earn time through time credits in chaos mode".) Nothing else in Chaos Mode gives time any more: not an enemy, a
 // car, a case, a ride, a chest or a finished level. Every level has time credits lying in it from its start (his choice),
@@ -54,4 +56,16 @@ export function pickChaosCredit(roll = Math.random()) {
   let r = roll * total;
   for (let i = 0; i < CHAOS_CREDIT_VALUES.length; i++) { r -= CHAOS_CREDIT_WEIGHTS[i]; if (r < 0) return CHAOS_CREDIT_VALUES[i]; }
   return CHAOS_CREDIT_VALUES[0];
+}
+
+// ------------------------------------------------------------------ credits that are health (10.0.15)
+// (Russell, 23 December 2026: World Survival Mode's point credits and its potions became these, "five health for the lowest credit,
+// 10 health for the second, and then 15 health for the third"; and, asked the same day, Tower Mode's potion too: one on every floor,
+// once its rival is down.) The same three beacons and coins as every credit; the 10 the common one. Chaos has none: its credits are time.
+export const HEALTH_CREDITS = [5, 10, 15];
+export const HEALTH_CREDIT_WEIGHTS = [25, 50, 25];
+export function pickHealthCredit(roll = Math.random()) {
+  let r = roll * HEALTH_CREDIT_WEIGHTS.reduce((t, w) => t + w, 0);
+  for (let i = 0; i < HEALTH_CREDITS.length; i++) { r -= HEALTH_CREDIT_WEIGHTS[i]; if (r < 0) return HEALTH_CREDITS[i]; }
+  return HEALTH_CREDITS[0];
 }

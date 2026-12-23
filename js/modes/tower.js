@@ -9,6 +9,7 @@
 // ------------------------------------------------------------------ constants
 // Roughly how fast a player crosses ground: 3.0 units a step at about 3 steps a
 // second. Used only to keep the tower item races close to even.
+import { creditBeacon, creditCoins, HEALTH_CREDITS, pickHealthCredit } from './chaos-credits.js';     // (10.0.15)
 import { spokenTime, timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 const TOWER_PLAYER_PACE = 9.0;
 // How tall a tower can be. A three floor tower is a sprint to the same difficulty a
@@ -457,8 +458,8 @@ const mixin = {
     this.towerStairsActive = false;
     if (this.towerItem && this.towerItem.channel) this.towerItem.channel.stop();
     this.towerItem = null;
-    if (this.towerPotion && this.towerPotion.channel) this.towerPotion.channel.stop();
-    this.towerPotion = null;
+    if (this.towerCredit && this.towerCredit.channel) this.towerCredit.channel.stop();
+    this.towerCredit = null;
     this._towerClearProjectiles();
     if (this.ambienceChannel && this.ambienceChannel !== oldAir) this.ambienceChannel.stop();
 
@@ -693,17 +694,18 @@ const mixin = {
       }
     }
 
-    if (this.towerPotion) {
-      const [left, right, dist] = this._towerBeaconLevels([this.towerPotion.x, this.towerPotion.y]);
-      if (this.towerPotion.channel) this.towerPotion.channel.setVolume(left, right, this._behind([this.towerPotion.x, this.towerPotion.y]));
+    if (this.towerCredit) {
+      const [left, right, dist] = this._towerBeaconLevels([this.towerCredit.x, this.towerCredit.y]);
+      if (this.towerCredit.channel) this.towerCredit.channel.setVolume(left, right, this._behind([this.towerCredit.x, this.towerCredit.y]));
       if (dist < 3.0) {
-        // In chaos (web 6.3.0) health has no cap: a potion brings it back to 100 if it
-        // is below, and does nothing above.
-        this.towerHp = this.chaosMode ? Math.max(this.towerHp, this.towerMaxHp) : this.towerMaxHp;
-        this.towerLowWarned = false;
-        this._towerStopLoop('potion');
-        this.towerPotion = null;
-        this.audio.play('potion_drink');
+        // (10.0.15) Its health on top of what you have, even over 100, as World Survival Mode's credits.
+        const n = this.towerCredit.value;
+        this.towerHp += n;
+        if (this.towerHp > Math.max(35, 2 * this._towerHitDamage())) this.towerLowWarned = false;
+        this._towerStopLoop('health');
+        this.towerCredit = null;
+        this.audio.play(creditCoins(n, HEALTH_CREDITS));
+        this.tts.speak(`${n} health.`, { interrupt: true });
       }
     }
 
@@ -729,11 +731,11 @@ const mixin = {
   },
 
   // A beep that rises in pitch and quickens on approach, for the two things that
-  // are hard to home in on: the item while the rival lives, and a health potion.
+  // are hard to home in on: the item while the rival lives, and a floor's credit.
   // The staircase deliberately gets none.
   _towerProximityBeep() {
     let target;
-    if (this.towerPotion) target = [this.towerPotion.x, this.towerPotion.y];
+    if (this.towerCredit) target = [this.towerCredit.x, this.towerCredit.y];
     else if (this.towerItem) target = [this.towerItem.x, this.towerItem.y];
     else return;
     const [left, right, dist] = this._towerBeaconLevels(target);
@@ -789,7 +791,7 @@ const mixin = {
     return enemy;
   },
 
-  // Damage one thrown item does. Also decides when a potion may appear. Twelve on
+  // Damage one thrown item does. Twelve on
   // the first floor, three more for every four points of difficulty, never more than
   // TOWER_DAMAGE_CAP (2.0.0): four clean hits from full health at the hardest.
   _towerHitDamage() {
@@ -919,12 +921,14 @@ const mixin = {
       const ty = uniform(-a, a);
       if (Math.hypot(tx - this.playerPos[0], ty - this.playerPos[1]) >= a * 0.8) { sx = tx; sy = ty; break; }
     }
-    // Offered within two hits of the end, AND at least one hit down already.
-    const dmg = this._towerHitDamage();
-    if (this.towerHp <= Math.min(2 * dmg, this.towerMaxHp - dmg) && rand() < 0.30) {
-      const potion = new TowerItem(this.playerPos, a, a * 0.8);
-      potion.channel = this._towerLoop('potion', 'potion_beacon');
-      this.towerPotion = potion;
+    // (10.0.15, Russell, 23 December 2026: credits of 5, 10 or 15 health "instead of potions".) One on every floor of Tower Mode, once
+    // the rival is down. Until then a potion, a full heal, came on three floors in ten when you were within two hits of the end.
+    // None in Chaos, whose credits are time and have the same beacons.
+    if (!this.chaosMode) {
+      const credit = new TowerItem(this.playerPos, a, a * 0.8);
+      credit.value = pickHealthCredit(rand());
+      credit.channel = this._towerLoop('health', creditBeacon(credit.value, HEALTH_CREDITS));
+      this.towerCredit = credit;
     }
     this.towerStairsPos = [sx, sy];
     // No announcement: the explosion and the rising stair signal carry it.
@@ -998,7 +1002,7 @@ const mixin = {
       delete this.towerLoops[tag];
       if (ch) ch.stop();
     }
-    for (const holder of ['towerEnemy', 'towerItem', 'towerPotion']) {
+    for (const holder of ['towerEnemy', 'towerItem', 'towerCredit']) {
       const obj = this[holder];
       if (obj && obj.channel) obj.channel.stop();
     }
@@ -1029,8 +1033,8 @@ const mixin = {
     this.towerStairsActive = false;
     if (this.towerItem && this.towerItem.channel) this.towerItem.channel.stop();
     this.towerItem = null;
-    if (this.towerPotion && this.towerPotion.channel) this.towerPotion.channel.stop();
-    this.towerPotion = null;
+    if (this.towerCredit && this.towerCredit.channel) this.towerCredit.channel.stop();
+    this.towerCredit = null;
     this._towerClearProjectiles();
     this._towerStopLoops();
     // One life: a defeat ends the run outright.
@@ -1041,7 +1045,7 @@ const mixin = {
 // The desktop's reset_game_state, tower lines: stop what is still looping before
 // the references are dropped, then set everything back.
 function reset(game) {
-  for (const holder of [game.towerEnemy, game.towerItem, game.towerPotion]) {
+  for (const holder of [game.towerEnemy, game.towerItem, game.towerCredit]) {
     if (holder && holder.channel) holder.channel.stop();
   }
   if (game.towerStairsChannel) game.towerStairsChannel.stop();
@@ -1057,7 +1061,7 @@ function reset(game) {
   game.towerLowWarned = false;
   game.towerItems = 2;
   game.towerItem = null;
-  game.towerPotion = null;
+  game.towerCredit = null;
   game.towerProjectiles = [];
   game.towerLoops = {};
   game.towerBeepTime = 0.0;
@@ -1073,13 +1077,13 @@ function stopAll(game) {
   if (game.towerEnemy && game.towerEnemy.channel) game.towerEnemy.channel.stop();
   if (game.towerStairsChannel) game.towerStairsChannel.stop();
   if (game.towerItem && game.towerItem.channel) game.towerItem.channel.stop();
-  if (game.towerPotion && game.towerPotion.channel) game.towerPotion.channel.stop();
+  if (game.towerCredit && game.towerCredit.channel) game.towerCredit.channel.stop();
   for (const shot of game.towerProjectiles || []) if (shot.channel) shot.channel.stop();
   game._towerStopLoops();
   game.towerProjectiles = [];
   game.towerStairsChannel = null;
   game.towerStairsActive = false;
-  game.towerEnemy = game.towerItem = game.towerPotion = null;
+  game.towerEnemy = game.towerItem = game.towerCredit = null;
 }
 
 function input(game, g) {
@@ -1115,7 +1119,7 @@ function input(game, g) {
 const HELP_SECTIONS = [
   ['Tower Mode', [
     { title: 'Tower Mode', sound: null, desc: 'Climb a tower one floor at a time. A single rival guards each floor and the stairs only appear once you have destroyed it. Every tower is between three and ten floors, so a tower is a short sharp run rather than a long haul, and a double tap tells you which floor you are on and how tall the tower is. Each new floor is announced as you reach it, with the time it gives you, for example floor 2 of 5, 55 seconds (see The Clock), and finishing a tower is announced with the bonus items it gave you, for example tower 1 complete, 12 bonus items. Reaching the top hands you a stock of bonus items and starts the next tower, which is one and a half times as hard as the one you just finished. Tower one is the gentlest stretch in the game and is your run-up before that growth starts. Since 8.2.21 every floor has a clock of its own: bring the rival down before it runs out, or the climb is over. When your health first drops low on a floor you hear three quick falling low notes and then Health low with the number you have left, and finishing a tower is marked by the bonus chime before it is announced. Your score is the total floors climbed.' },
-    { title: 'Tower The Clock', sound: null, desc: 'New in 8.2.21. Every floor has a clock of its own. As a floor begins, the voice says the floor and then how long you have on it, for example floor 2 of 5, 50 seconds. The time is chosen at random for every floor: 40, 45, 50 or 55 seconds (since 8.2.28; it was 45 to 60, and at first up to 2 minutes), and the range is the same on every floor of every tower: a floor high in a climb can be given as much as the first, or as little. It is tight all the way up: plenty in tower one, snug by tower three, and from tower four on you make it only with items carried up from easier floors. Bring the rival down before the time runs out. The clock stops the moment the rival is destroyed and the stairs appear, so the walk to the stairs, and to a health potion, costs you nothing, and it waits while you climb. Time you did not use is not carried up: each floor starts with its own time only. The voice tells you when 30 seconds are left. Over the last fifteen seconds a beep comes every second, and with the last five the voice counts five, four, three, two, one. Double tap at any time for the time left, or press T on a keyboard. If the clock runs out while the rival still stands, the climb is over, exactly as if your health had gone. The rival needs more hits the higher you climb while the time stays the same, so sooner or later a floor asks for more than its clock gives, and that is how every climb ends.' },
+    { title: 'Tower The Clock', sound: null, desc: 'New in 8.2.21. Every floor has a clock of its own. As a floor begins, the voice says the floor and then how long you have on it, for example floor 2 of 5, 50 seconds. The time is chosen at random for every floor: 40, 45, 50 or 55 seconds (since 8.2.28; it was 45 to 60, and at first up to 2 minutes), and the range is the same on every floor of every tower: a floor high in a climb can be given as much as the first, or as little. It is tight all the way up: plenty in tower one, snug by tower three, and from tower four on you make it only with items carried up from easier floors. Bring the rival down before the time runs out. The clock stops the moment the rival is destroyed and the stairs appear, so the walk to the stairs, and to the floor\'s credit, costs you nothing, and it waits while you climb. Time you did not use is not carried up: each floor starts with its own time only. The voice tells you when 30 seconds are left. Over the last fifteen seconds a beep comes every second, and with the last five the voice counts five, four, three, two, one. Double tap at any time for the time left, or press T on a keyboard. If the clock runs out while the rival still stands, the climb is over, exactly as if your health had gone. The rival needs more hits the higher you climb while the time stays the same, so sooner or later a floor asks for more than its clock gives, and that is how every climb ends.' },
     { title: 'Tower The Rival', sound: null, desc: 'The rival never charges you and never hurts you by touching you. It wants exactly what you want: the item lying on the floor. Since 8.4.23 it also has a small supply of its own: it begins every floor holding two items, and whenever it holds fewer than two it finds one more by itself, every fifteen seconds in tower one, a second sooner each tower after, never less often than every eight seconds. You hear each one as its short snatch sound, from where it stands. So it always has something to throw, and listening for its wind-up matters from the first floor. On top of that it races you for the item on the floor, and items are placed so those races are close. Every time a new item appears you get a head start before the rival will race for it: one and a half seconds in tower one, a little less in each tower after, never less than one second. That is your window to hear where the item is, turn and start moving. A new item always lies between four and ten steps from you, never at the rival\'s feet. The rival races you right to the end: even when you are only a step or two from an item, it takes it if it gets there first. On every floor of every tower the rival races at the same speed: half as fast as you walk, and about a fifth as fast as you run. So you win any race you start level in, even at a walk; it takes an item only when it is far nearer to it than you are, or while you are busy elsewhere. It never gets faster, however high you climb and however many items you collect. It also cannot snatch an item while it is winding up, nor for a moment after it has thrown, so every throw it makes hands you a genuine chance at the next one. Once it is holding something it backs off to throwing range and starts hurling items at you. Every item it takes is both a throw it gains and a throw you lose.' },
     { title: 'Tower Winding Up The Rival', sound: null, desc: 'The rival watches you collect. Every item you pick up on a floor makes it throw three percent more often, up to five times, so at most about a sixth more often by the end of a long floor. It does not make the rival any faster on its feet. A fresh rival on the next floor starts calm again. There is no cap on what you may carry, so stockpiling is allowed, it just costs you a little each time. Lingering has a second cost, on every tower, tower one included: for every thirty seconds you stay on a floor without destroying the rival, it can hold one more item, up to five. While it is hoarding it keeps what it takes and goes on racing you for more, and when its arms are full it throws them all at once: a dump of three or more comes behind the long, low wind-up of a full dump, and one of two behind the ordinary two beats. If you keep beating it to the items so it stops gaining any, it throws whatever it holds twelve seconds after the last one it took. The wind-up never gets shorter however alert it becomes, so throws stay dodgeable to the end.' },
     { title: 'Tower Incoming Throws', sound: null, desc: 'The wind-up is your only warning, and it is quite literally the sound of a throw played backwards, swelling up and cutting off at the moment of release. Count its beats: one beat is one item, two or three beats mean a fan of that many arriving together. Move the instant you hear it. The throw is committed to the spot you were standing when the wind-up started, so a single step off its line, taken before it is released, beats it. Its line runs from the rival to you. If you are facing the rival, a step forward or back stays on that line: flick twice to one side first, then step. If the rival is already off to one side of you, a step forward is a step off the line. Once it is thrown, the item buzzes as it flies, and you can hear the buzz move across the room toward you. If you stepped aside, the buzz goes past you and stops the moment the item is by, so that is how a miss sounds. If it hits you, you hear the hit instead. In tower one the wind-up lasts a second and a half and a thrown item flies slower than you walk, so even if you have to turn first, turning and walking away beats it. Each tower after, the wind-up is a tenth of a second shorter, down to just under a second, and never shorter than that; the items fly eight percent faster and come eight percent more often, with no limit, so deep in a climb they outrun you. Then the rule is to step across the path, never straight back along it: the item keeps going in a straight line past where you were, and retreating along its path is the one move that lets a faster item catch you.' },
@@ -1123,14 +1127,14 @@ const HELP_SECTIONS = [
     { title: 'Tower The Full Dump', sound: null, desc: 'Learn this one before you need it. It is longer and lower than any other wind-up, with a fast run of beats and a drone underneath, and it means the rival is throwing everything it has at once. It happens for one reason: you let it fill its arms. Every item in that stockpile is a race you did not contest. Up to five items on the early towers, and as many as ten deep in a climb, leave together in a wide fan, committed to where you were standing when the wind-up began, so leaving that spot still beats all of it, but a fan that wide needs three full steps and you must commit the moment you hear it. Do not flinch and do not stop until it is over. Survive one and you get the best moment in the mode: the rival is completely empty, and until it finds or wins another item it cannot threaten you. That window is yours. Use it to put hits on it.' },
     { title: 'Tower Items', sound: null, desc: 'You do not have a laser here. You throw items, and you have to find them, and so does the rival. A low double knock is the sound of an item lying on the floor, and it carries across the entire floor. Only one item is ever out at a time, and a fresh one appears the moment either of you takes it, so a floor can never become impossible, but you are never collecting in peace either. There is no limit on how many you may carry, so banking a stock on the easier floors is the way to survive the hard ones.' },
     { title: 'Tower Losing The Race', sound: null, desc: 'A short snatch sound means the rival reached the item before you did, and it comes from the exact spot where you lost it, so it tells you where the rival is standing as well as what just happened. When you hear it, that item is gone and a fresh one appears somewhere else. Since 8.4.23 you also hear it when the rival finds an item of its own (see The Rival): then the item on the floor is still there, its knock goes on, and the snatch comes from wherever the rival is standing. Hearing it repeatedly means the rival is stocking up and you are about to be under heavy fire, so it is often worth abandoning a long trip and contesting the next one instead.' },
-    { title: 'Tower Navigation', sound: null, desc: 'A tower floor turns with you, as every walking mode does: flick left or right to turn 30 degrees, slide and keep your finger down to keep turning, and swipe up to walk the way you face. Everything is heard from where it is. Turn until a sound is centred between your ears and bright, and it is straight ahead; a thing behind you sounds duller (see Behind You). On top of that, two things get a locating beep: the item while the rival is alive, and a health potion whenever one has appeared. The beep rises in pitch and repeats faster the closer you get. If you cannot tell whether something is in front or behind, take one step and listen. Faster and higher means you chose correctly, slower and lower means turn round. You pick a thing up by coming within a step of it; you need not land exactly on it. The staircase has no beep, because its own rising chimes and metal footsteps are already distinct enough to walk toward. Because you turn to find things, the rival is kept slow and gives you a head start on every item (see The Rival).' },
+    { title: 'Tower Navigation', sound: null, desc: 'A tower floor turns with you, as every walking mode does: flick left or right to turn 30 degrees, slide and keep your finger down to keep turning, and swipe up to walk the way you face. Everything is heard from where it is. Turn until a sound is centred between your ears and bright, and it is straight ahead; a thing behind you sounds duller (see Behind You). On top of that, two things get a locating beep: the item while the rival is alive, and the credit that lies on every floor once the rival is down. The beep rises in pitch and repeats faster the closer you get. If you cannot tell whether something is in front or behind, take one step and listen. Faster and higher means you chose correctly, slower and lower means turn round. You pick a thing up by coming within a step of it; you need not land exactly on it. The staircase has no beep, because its own rising chimes and metal footsteps are already distinct enough to walk toward. Because you turn to find things, the rival is kept slow and gives you a head start on every item (see The Rival).' },
     { title: 'Tower Controls', sound: null, desc: 'Tap with two fingers to throw an item at the rival. Double tap at any time for a full status report: the floor, your health, how many items you are carrying, how many more hits the rival needs, the time left on the floor\'s clock, and the way you are facing. On a keyboard, T speaks the time left. Aim the same way as battle mode: turn until the rival\'s sound sits centred between both ears, straight ahead of you or directly behind you, then throw.' },
-    { title: 'Tower Health and Items Carry Over', sound: null, desc: 'This is the most important rule in the mode. Your health and your items are never restored between floors and never restored between towers. Whatever you finish a floor with is what you start the next one with. There is no free reset, so an item wasted on a bad throw and health lost to a dodge you did not make are gone for the rest of the climb. Only a health potion restores anything.' },
-    { title: 'Tower Health Potions', sound: null, desc: 'A shimmering chime is a health potion, and it restores your health completely. Two things have to be true for one to appear. You must have just destroyed a floor\'s rival, and you must be hurt enough to be within two hits of the end. That second test is measured against how hard the rival on that floor hits rather than against a fixed number, so it keeps meaning the same thing as you climb. A potion will never turn up while you are healthy, so do not count on one rescuing you later. When you do qualify, it shows up on roughly one cleared floor in three. It is always placed far away from you but you can hear it from anywhere, and it is the one thing the locating beep will lead you to once a floor is clear. The floor\'s clock has already stopped by then, so you can always afford the walk: take every one you find.' },
+    { title: 'Tower Health and Items Carry Over', sound: null, desc: 'This is the most important rule in the mode. Your health and your items are never restored between floors and never restored between towers. Whatever you finish a floor with is what you start the next one with. There is no free reset, so an item wasted on a bad throw and health lost to a dodge you did not make are gone for the rest of the climb. Only the credit on each cleared floor gives anything back.' },
+    { title: 'Tower Health Credits', sound: null, desc: 'Since 10.0.15 there are no potions in tower mode. Instead, every floor has one credit, which begins to sound the moment its rival is destroyed: 5, 10 or 15 health, the 10 the most common. Its spinning beacon is the same as in every other mode: the higher the pitch and the faster the spin, the more it gives, and taking it plays one coin, two or three. The health is added to what you have, even above 100, and the voice says it. It lies far away from you, but you can hear it from anywhere, and it is the one thing the locating beep will lead you to once a floor is clear. The floor\'s clock has already stopped by then, so you can always afford the walk. Chaos mode\'s towers have no health credits: the credits there are time.' },
     { title: 'Tower Stairs', sound: null, desc: 'Learn this signal, because the game will not tell you out loud. When you destroy a floor\'s rival you hear an explosion, and then a pattern begins repeating: three short chimes rising from low to high, each with a footstep on metal stairs under it, followed by a pause. That repeating rise is the staircase, and the floor\'s clock has stopped. Walk toward it to climb. It pans left and right and grows louder as you close in, exactly like every other beacon in the game.' },
     { title: 'Tower Difficulty', sound: null, desc: 'Every tower is one and a half times as hard as the one below it. Difficulty climbs steadily across a tower however tall it happens to be, then jumps again the moment you start the next one, and it never drops back. A short tower is not an easier tower: it finishes at exactly the same difficulty a tall one would, it just gets there in bigger strides, so a three floor tower ramps fast. Tower one is the exception and the only gentle stretch, so use it to learn the sounds: the rival on its first floor goes down in one hit, the one on the second floor in two and the one on the third floor in three. What the growth buys the rival is its throws and its toughness, not its feet. Its throws fly eight percent faster and come eight percent more often every tower, and the hits it needs keep rising, and none of that ever stops growing, while its speed in a race and the time a floor gives you stay as they were on the first floor. So sooner or later a floor asks for more than its clock allows, and the climb ends. From tower five onward it also carries several items at once and unloads them on a single wind-up, and the number of items it can hoard keeps rising, spent two and three at a time without stopping to refill. The wind-up shortens a little each tower but never below just under a second, so a throw is always dodgeable and a burst is always beaten by moving and not stopping. Damage starts at twelve a hit and reaches twenty-five by tower three, which is four clean hits from full health, and it never goes above twenty-five however deep you climb. The hits needed to bring a rival down rise too, from one on the opening floor to twenty or more deep in a climb with no upper limit, but deliberately far more slowly than everything else.' },
     { title: 'Tower Rewards', sound: null, desc: 'Finishing a tower hands you a stock of bonus items, and the size of that stock is worked out from the tower you are about to walk into. It is always roughly enough to bring down two of the rivals waiting up there, so it grows right along with the difficulty and there is no cap on it: twelve items after tower one, around twenty after tower four, forty or more deep in a long run. It is the one moment in the mode where you are handed anything, and the payout scales, so a long climb never leaves you poorer than a short one.' },
-    { title: 'Tower Defeat', sound: null, desc: 'If your health reaches zero the run ends immediately, and so it does if a floor\'s clock runs out while its rival still stands. There are no retries and no second chances. Your carried health, your carried items and the health potions are the only safety net you get, which is why dodging well and taking every potion you find both matter so much.' },
+    { title: 'Tower Defeat', sound: null, desc: 'If your health reaches zero the run ends immediately, and so it does if a floor\'s clock runs out while its rival still stands. There are no retries and no second chances. Your carried health, your carried items and the floors\' credits are the only safety net you get, which is why dodging well and taking every credit both matter so much.' },
   ]],
 ];
 
@@ -1147,8 +1151,7 @@ const HELP_DEMOS = [
     { title: 'Wind Up, Two Beats', sound: 'enemy_windup_2', desc: 'A fan of two. Two steps, and commit to them.' },
     { title: 'Wind Up, Three Beats', sound: 'enemy_windup_3', desc: 'A fan of three, wider again.' },
     { title: 'Wind Up, Full Dump', sound: 'enemy_windup_full', desc: 'Longer and lower, with a fast run of beats and a drone underneath. Everything the rival has, at once. Three full steps.' },
-    { title: 'Health Potion Beacon', sound: 'potion_beacon', desc: 'The shimmering chime of a potion waiting on a cleared floor.' },
-    { title: 'Drinking A Potion', sound: 'potion_drink', desc: 'Your health going back to full.' },
+    { title: 'Health Credit', sound: 'credit_beacon_50', desc: 'The spinning beacon of the credit on a cleared floor, here the one worth 10 health.' },
     { title: 'Stairs Beacon', sound: 'stairs_beacon', desc: 'Three short chimes rising, each with a footstep on metal stairs under it, then a pause, repeating. The staircase.' },
     { title: 'Climbing', sound: 'stairs_climb', desc: 'You reached the stairs and the next floor is starting.' },
   ]],
@@ -1188,7 +1191,7 @@ export default {
     const info = [`Tower ${game.towerNumber} - Floor ${game.towerFloor} of ${game.towerHeight}`,
       `Health: ${game.towerHp} / ${game.towerMaxHp}`, `Items held: ${game.towerItems}`];
     if (!game.chaosMode) info.push(`Time: ${spokenTime(Math.trunc(Math.max(0, game.timeLeft)))}`);
-    if (game.towerPotion) info.push('HEALTH POTION ON THIS FLOOR');
+    if (game.towerCredit) info.push('A HEALTH CREDIT ON THIS FLOOR');
     info.push(`Floors climbed: ${game.level}`);
     const e = game.towerEnemy;
     if (e) {

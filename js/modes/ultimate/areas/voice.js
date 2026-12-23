@@ -61,7 +61,7 @@ export default {
     // Its air: an event background no safe zone of this world has, in the battle arena's echo.
     const stem = air.backgrounds.length ? air.pick(air.backgrounds) : null;
     a.ambience = stem ? (aliasRecording(g.audio, stem, `event_amb_file_${stem}`) || null) : null;
-    a.room = 'battle'; a.stretch = 1.4;
+    a.room = 'battle'; a.stretch = 1.0;     // (10.0.15: as its own mode; 1.4 until then)
     const x = a.x;
     x.finds = 0; x.silent = false;
     x.creature = { pos: clearSpot(a, [], 0, 9.0), charge: 0, onGlassTail: 0, walked: 0, voice: null, note: null };

@@ -380,7 +380,7 @@ const chaos = await page.evaluate(async () => {
   for (let i = 0; i < 60 && !cp.exit; i++) { cp.grace = 9; out.turns.push(g._cpAlive().length); const x = g._cpAlive()[0]; if (x) { x.phase = 'held'; x.pos = [g.playerPos[0], g.playerPos[1] - 20]; t.face(x.pos); g.input('space'); } await t.frames(0.2); }
   out.one = Math.max(...out.turns) === 1 && cp.destroyed === 3;
   out.exit = !!cp.exit && g._chaosExitOpen();
-  const tl2 = g.timeLeft; await t.frames(1.0); out.waits = Math.abs(g.timeLeft - tl2) < 0.01;
+  const tl2 = g.timeLeft; await t.frames(1.0); out.runs = tl2 - g.timeLeft > 0.7;
   for (let i = 0; i < 10 && g.cp === cp && g.state === 'cursed'; i++) { if (cp.exit) g.playerPos = [...cp.exit.pos]; await t.frames(0.1); }
   out.next = g.state !== 'cursed' || g.cp !== cp;
   const left = g.ammo; g.chaosPlayed = 121;     // (9.1.32: a step harder after two minutes)
@@ -392,7 +392,7 @@ const chaos = await page.evaluate(async () => {
 check(chaos.stage, '(9.1.47) a Chaos stage: silence, three rides the first time, one at a time, the run\'s own twenty shots (9.1.32), no wizard ' + chaos.stageWhy);
 check(chaos.hurt, 'a hit costs 25 health');
 check(chaos.one && chaos.fourth === '6,2', `(9.1.47) its rides come one after another; from six minutes, two at once (${chaos.one}, ${chaos.fourth})`);
-check(chaos.time && chaos.exit && chaos.waits, '(10.0.0) a destroyed ride gives no time; the last one down opens the exit, and the chaos clock waits');
+check(chaos.time && chaos.exit && chaos.runs, '(10.0.0) a destroyed ride gives no time; the last one down opens the exit, and (10.0.15) the chaos clock runs on');
 check(chaos.next && chaos.second, 'through the exit: the next level; the next Cursed Park stage has one more ride, and the shots left over');
 
 check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

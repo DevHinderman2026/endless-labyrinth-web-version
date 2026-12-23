@@ -92,14 +92,14 @@ const chaos = await page.evaluate(async () => {
   const start = (played) => { t.menu(); g.startChaos(); g.chaosPreview = null; g._chaosClearEverything(); g.chaosPlayed = played; g.chaosNext = 'monastery'; g._setupChaosLevel(); g.timeLeft = 500; };
   start(1000); out.most = g.mk.quota; start(0); out.quota = g.mk.quota; await t.sleep(400); out.state = g.state;
   t.take(); t.go(2.5); t.said.length = 0; g.input('enter'); out.report = t.said[0]; const c = g.timeLeft; t.take(); t.go(2.5); t.take(); t.go(2.5);
-  out.exit = !!g.mk.exit; out.open = g._chaosExitOpen(); out.morse = t.loops(/^exit_morse$/).length; out.monks = g.mk.monks; const p = g.chaosPoints; const e = g.timeLeft; t.go(1); out.waits = g.timeLeft === e;
+  out.exit = !!g.mk.exit; out.open = g._chaosExitOpen(); out.morse = t.loops(/^exit_morse$/).length; out.monks = g.mk.monks; const p = g.chaosPoints; const e = g.timeLeft; t.go(1); out.runs = g.timeLeft < e - 0.7;
   g.playerPos = [...g.mk.exit.pos]; g.updateMonastery(0.01); out.points = g.chaosPoints - p; out.after = g.state; out.gone = g.mk === null; out.left = t.loops(/^mk_|exit_morse/).length;
   let n = 0; for (let i = 0; i < 1600; i++) if (g._chaosPickNext() === 'monastery') n += 1; out.often = n / 1600; t.menu();
   return out;
 });
 check(chaos.state === 'monastery' && chaos.quota === 3 && chaos.most === 5, `a Chaos level: three monks, five at most (${chaos.quota}, ${chaos.most})`);
 check(/^1 of 3 found\. .*health\..*Clock/.test(chaos.report || ''), 'its report: ' + chaos.report);
-check(chaos.exit && chaos.open && chaos.morse === 1 && chaos.monks === 3 && chaos.waits, 'then the exit sounds, and the clock waits');
+check(chaos.exit && chaos.open && chaos.morse === 1 && chaos.monks === 3 && chaos.runs, 'then the exit sounds, and (10.0.15) the clock runs on');
 check(chaos.points === 20 && chaos.gone && chaos.left === 0, 'the exit ends it: ' + JSON.stringify([chaos.points, chaos.after, chaos.left]));
 check(chaos.often > 0.03 && chaos.often < 0.11, `about as often as the others (${(chaos.often * 100).toFixed(1)}%)`);
 check(errors.length === 0, 'no errors on the page: ' + errors.slice(0, 3).join(' | '));

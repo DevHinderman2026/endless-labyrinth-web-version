@@ -383,7 +383,7 @@ const chaos = await page.evaluate(() => {
   while (!ab.exit) { const d = ab.cases.find((x) => !x.smashed); d.lightning = false; t.lineUp(d); ab.cover = 1; g.input('space'); }
   out.exitLoops = t.loops();
   out.creatures = ab.creatures.length;
-  const t1 = g.timeLeft; t.frames(2.0); out.waits = g.timeLeft === t1;
+  const t1 = g.timeLeft; t.frames(2.0); out.runs = g.timeLeft < t1 - 1.5;
   g.input('enter'); out.report = t.said[t.said.length - 1];
   const pts = g.chaosPoints;
   const ex = ab.exit; g.playerPos = [ex.pos[0], ex.pos[1] + 4.5]; g._turnStop(); g._face(0, true); g.input('up');
@@ -407,7 +407,7 @@ check(chaos.chaosWander.moved > 1 && chaos.chaosWander.nearest >= 9 - 1e-6 && !c
 check(chaos.thunder && chaos.cover > 4.9 && !chaos.saidLevel, 'lightning strikes the moment you arrive, and nothing says which stage it is');
 check(chaos.ticks > 0.9 && chaos.caseTime === 0, 'the chaos clock runs, and a case gives no time (10.0.0)');
 check(chaos.exitLoops.length === 2 && chaos.exitLoops.includes('exit_morse') && chaos.exitLoops.some((n) => /^event_amb_file_/.test(n)) && chaos.creatures === 0, 'the quota smashed, every creature goes and the exit is heard over the abyss\'s own air, which plays on (6.3.7): ' + chaos.exitLoops.join(', '));
-check(chaos.waits && /^All [34] glass cases\. \d+ health\. \d+ shots?\. \d+ items?\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\. \d+ points total\. Facing north\.$/.test(chaos.report), 'the clock waits for you to reach the exit; the report: ' + chaos.report);
+check(chaos.runs && /^All [34] glass cases\. \d+ health\. \d+ shots?\. \d+ items?\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\. \d+ points total\. Facing north\.$/.test(chaos.report), '(10.0.15) the clock runs on until you reach the exit; the report: ' + chaos.report);
 check(chaos.gap === 'chaos_gap' && chaos.points === 20, 'through the exit: twenty points, and the next stage');
 check(chaos.second.state === 'abyss' && [7, 8].includes(chaos.second.quota) && chaos.second.count === 5, '(9.1.32) eight minutes in, an Abyss stage wants four cases more: ' + JSON.stringify(chaos.second));
 check(chaos.stageLives[1] === chaos.stageLives[0] - 25 && chaos.stageLives[2] === 3, 'in Chaos a catch costs 25 of the run\'s health, not a life: ' + JSON.stringify(chaos.stageLives));

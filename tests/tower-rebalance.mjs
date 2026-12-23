@@ -199,7 +199,7 @@ check(clock.chaos.time === 222 && clock.chaos.said.length === 0 && clock.chaos.r
   `a Chaos tower floor has no clock of its own and says nothing; its rival is the same (${JSON.stringify(clock.chaos)})`);
 check(near(clock.chaosDeep.race, 3.0) && near(clock.chaosDeep.notice, 1.0) && near(clock.chaosDeep.boosted, 1, 0.0001) && clock.chaosDeep.time === 222,
   `deep in Chaos's climb: the rival still races at 3 after five items taken, behind a head start of a second (${JSON.stringify(clock.chaosDeep)})`);
-check(clock.board.mark === Date.UTC(2026, 10, 29, 23, 0, 0) && clock.board.scoreOnly && clock.board.stale.join() === 'tower' && clock.board.after.join() === '0,9,300,900,5,100',
+check(clock.board.mark >= Date.UTC(2026, 11, 23, 20, 0, 0) && clock.board.scoreOnly && clock.board.stale.join() === 'tower' && clock.board.after.join() === '0,9,300,900,5,100',
   `the Tower board is reset for every player: its score to 0, its play time and runs and every other board kept (${clock.board.after.join(', ')})`);
 
 check(errors.length === 0, `no page errors: ${errors.join(' | ')}`);

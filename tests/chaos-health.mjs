@@ -6,7 +6,7 @@
 // a moment's grace); an island's enemy costs 25, its guardian 40 and stays, falling back
 // a while after (7.2.17), and out of shots it hunts more slowly, the elevator lets you
 // down, and with the seabed empty it throws a cartridge; out of air, 10 a second until you reach air; a
-// crash costs 20 and its 30 seconds; a tower potion back to 100 only if below; a
+// crash costs 20 and its 30 seconds; a
 // world starts from the run's health and gives back what is left; the low-health
 // warning (notes and voice, once, again after healing); the closing words; and
 // every chaos double tap gives the health.
@@ -222,13 +222,8 @@ const tower = await page.evaluate(() => {
   const g = window.__el.game; const t = window.__t;
   t.start(['tower', 'tower']);
   const out = {};
-  const drink = (hp) => {
-    g.towerHp = hp;
-    g.towerPotion = { x: g.playerPos[0], y: g.playerPos[1] + 1, channel: null };
-    g.updateTowerMode(1 / 30);
-    return g.towerHp;
-  };
-  out.potion = [drink(40), drink(140)];
+  // (10.0.15) A won floor in Chaos has neither a potion nor a health credit.
+  g.towerStairsActive = false; g._towerSpawnStairs(); out.credit = g.towerCredit; g._towerStopLoop('stairs'); g.towerStairsActive = false;
   // The warning: the notes and the voice, once; again after healing.
   g.towerHp = 50; g.towerLowWarned = false; t.said.length = 0; t.played.length = 0;
   g._chaosHurt(20, 'hit');
@@ -240,7 +235,7 @@ const tower = await page.evaluate(() => {
   g.input('enter'); out.report = t.said[t.said.length - 1];
   return out;
 });
-check(tower.potion[0] === 100 && tower.potion[1] === 140, 'a tower potion brings you back to 100 if below, and does nothing above: ' + JSON.stringify(tower.potion));
+check(!tower.credit, '(10.0.15) no potion and no health credit on a Chaos tower floor');
 check(tower.warn1[0] && tower.warn1[1].includes('Health low. 30.'), 'falling to 35 or less, the notes and the voice: Health low, and how much: ' + JSON.stringify(tower.warn1));
 check(!tower.warnAgain.length && tower.warn2.includes('Health low. 30.'), 'once, and again only after healing above it');
 check(/\b30 health\b/.test(tower.report), 'a tower floor\'s double tap gives the run\'s health: ' + tower.report);

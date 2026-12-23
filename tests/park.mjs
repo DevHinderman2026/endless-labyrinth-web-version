@@ -498,7 +498,7 @@ const chaos = await page.evaluate(async () => {
   out.added = Math.round(g.timeLeft - c0);
   out.exit = !!g.pk.exit; out.won = g.chaosMode && g._chaosExitOpen();
   out.bell = t.played.includes('wp_bell'); out.quiet = !t.said.includes('The exit is open.');
-  const c1 = g.timeLeft; await t.frames(2.0); out.waits = g.timeLeft === c1;
+  const c1 = g.timeLeft; await t.frames(2.0); out.runs = g.timeLeft < c1 - 1.5;
   out.ambAtExit = !!(g.pk.amb && g.pk.amb.voice && g.pk.amb.voice.busy && g.pk.amb.voice.l > 0.5);
   const amb = g.pk.amb.voice;
   const pts = g.chaosPoints;
@@ -520,7 +520,7 @@ check(chaos.weight === 1, 'a water park comes up in Chaos as often as an abyss')
 check(chaos.state === 'park' && chaos.chaos && chaos.count === 3 && chaos.amb === 'wp_park', 'a chaos water park: three attractions, the park\'s air');
 check(chaos.room === 'hall' && Math.abs(chaos.ambLevel - 0.55) < 0.01, `7.0.1: a chaos water park is the same: the hall's echo, the park's air at 0.55 (${chaos.room}, ${chaos.ambLevel})`);
 check(chaos.added === 0, `(10.0.0) a token gives no time on the chaos clock: ${chaos.added}`);
-check(chaos.exit && chaos.won && chaos.waits, 'every token won: the exit, and the chaos clock waits');
+check(chaos.exit && chaos.won && chaos.runs, 'every token won: the exit, and (10.0.15) the chaos clock runs on');
 check(chaos.bell && chaos.quiet, 'the bell is the sign the exit is open, and nothing is said (7.2.17)');
 check(chaos.ambAtExit, 'the park\'s air plays on when the exit opens');
 check(chaos.next !== 'park' && chaos.points === 20 && chaos.ambFades, `through the exit: the next level, twenty points, the park's air fading under it (now ${chaos.next})`);

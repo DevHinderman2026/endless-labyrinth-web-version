@@ -56,7 +56,7 @@ export default {
 
   setup(g, a) {
     a.ambience = g.audio.has(TM_AMBIENCE) ? TM_AMBIENCE : null;
-    a.room = 'battle'; a.stretch = 1.4;
+    a.room = 'battle'; a.stretch = 1.0;     // (10.0.15: as its own mode; 1.4 until then)
     const x = a.x;
     x.boxes = [];
     const n = randint(TOY_BOXES[0], TOY_BOXES[1]);

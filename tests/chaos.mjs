@@ -350,12 +350,12 @@ const playRun = () => page.evaluate(async (seq) => {
       Math.random = () => 0;               // a battle credit would come at once, if it could
       for (let k = 0; k < 20; k++) g.frame(1 / 30);
       Math.random = rnd;
-      r.clockStill = g.timeLeft === t0 && g.state === 'battle';
+      r.clockRuns = g.timeLeft < t0 && g.state === 'battle';
       // Walked onto, it adds its time; and then no new one comes.
       if (g.timeCredit) {
         const back = [...g.playerPos]; const c = g.timeCredit;
         g.playerPos = [c.x, c.y]; g._updateTimeCredit();
-        r.taken = g.timeCredit === null && Math.abs(g.timeLeft - (t0 + c.value)) < 1e-6 && !c.channel.busy;
+        r.taken = g.timeCredit === null && Math.abs(g.timeLeft - (t0 + c.value)) < 3 && !c.channel.busy;
         g.playerPos = back;
         Math.random = () => 0;
         for (let k = 0; k < 20 && g.state === 'battle'; k++) g.frame(1 / 30);
@@ -378,12 +378,12 @@ const playRun = () => page.evaluate(async (seq) => {
       r.saw = { had: !!credit, stopped: !!credit && !!credit.channel.stopped, busy: !!credit && !!credit.channel.busy, gone: g.timeCredit === null, loop: 'credit' in g.towerLoops, state: g.state };
       const t0 = g.timeLeft;
       for (let k = 0; k < 15 && g.state === 'tower'; k++) g.frame(1 / 30);
-      r.clockStill = g.timeLeft === t0;
+      r.clockRuns = g.timeLeft < t0;
       r.saw.t0 = t0; r.saw.t1 = g.timeLeft; r.saw.after = g.state;
       if (g.state === 'tower' && g.timeCredit) {
         const back = [...g.playerPos]; const c = g.timeCredit;
         g.playerPos = [c.x, c.y]; g._updateTimeCredit();
-        r.taken = g.timeCredit === null && Math.abs(g.timeLeft - (t0 + c.value)) < 1e-6 && !('credit' in g.towerLoops);
+        r.taken = g.timeCredit === null && Math.abs(g.timeLeft - (t0 + c.value)) < 3 && !('credit' in g.towerLoops);
         g.playerPos = back;
       }
       out.towerStairs.push(r);
@@ -399,7 +399,7 @@ const playRun = () => page.evaluate(async (seq) => {
       const t0 = g.timeLeft;
       for (let k = 0; k < 10 && g.state === 'drive'; k++) g.frame(1 / 30);
       r.noNewCredit = g.driveThings.filter((x) => x.kind === 'credit').every((x) => before.includes(x));
-      r.clockStill = g.timeLeft === t0 || g.state !== 'drive';
+      r.clockRuns = g.timeLeft < t0 || g.state !== 'drive';
       out.roadExit.push(r);
     }
     if (now !== prevState && PLAY.includes(now)) {
@@ -493,11 +493,11 @@ check(pointsBad.length === 0 && run.chaosPoints === 20 * kinds.filter((k) => k !
 // The won-level checks.
 const be = run.battleExit[0] || {};
 check(be.morse && be.click && be.noBeep, 'a won chaos battle: the Morse exit sounds, the laser only clicks, no locating beep');
-check(be.credit && be.taken && be.noNewCredit && be.clockStill, '6.3.7: from the Morse exit on, the credit lying there stays and can be taken for its time, no new one comes, and the clock waits: ' + JSON.stringify(be));
+check(be.credit && be.taken && be.noNewCredit && be.clockRuns, '6.3.7: from the Morse exit on, the credit lying there stays and can be taken for its time, no new one comes, and (10.0.15) the clock runs on: ' + JSON.stringify(be));
 const ts = run.towerStairs[0] || {};
-check(ts.credit && ts.taken && ts.clockStill, '6.3.7: a won tower floor: once the stairs sound its credit stays and can be taken, and the clock waits' + (ts.credit && ts.taken && ts.clockStill ? '' : ': ' + JSON.stringify(ts)));
+check(ts.credit && ts.taken && ts.clockRuns, '6.3.7: a won tower floor: once the stairs sound its credit stays and can be taken, and (10.0.15) the clock runs on' + (ts.credit && ts.taken && ts.clockRuns ? '' : ': ' + JSON.stringify(ts)));
 const re = run.roadExit[0] || {};
-check(re.creditKept && re.noNewCredit && re.exit && re.clockStill, '6.3.7: a won road: a credit on it stays, none is added, the exit is on the road and the clock waits: ' + JSON.stringify(re));
+check(re.creditKept && re.noNewCredit && re.exit && re.clockRuns, '6.3.7: a won road: a credit on it stays, none is added, the exit is on the road and (10.0.15) the clock runs on: ' + JSON.stringify(re));
 
 // Rooms and gestures follow the level.
 check(JSON.stringify(run.rooms.standard) === '["lab"]' && JSON.stringify(run.rooms.battle) === '["battle"]' && JSON.stringify(run.rooms.tower) === '["tower"]'
