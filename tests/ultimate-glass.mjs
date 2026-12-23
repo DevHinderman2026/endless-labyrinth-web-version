@@ -368,7 +368,7 @@ if (smash.found) {
   const k = smash.last && smash.last.kind; const dl = smash.delta;
   const rewardOk = (k === 'shots' && dl.ammo > smash.hunters && dl.ammo <= smash.hunters + 3 && new RegExp(`^${dl.ammo} shots\\.$`).test(smash.spoken[0]))
     || (k === 'points' && dl.points > 0 && dl.ammo === 0 && new RegExp(`^${dl.points} points\\.$`).test(smash.spoken[0]))
-    || (k === 'time' && dl.time === 60 && dl.ammo === 0 && /60 more seconds in this world/.test(smash.spoken[0]))
+    || (k === 'time' && dl.time === 60 && dl.ammo === 0 && /1 more minute in this world/.test(smash.spoken[0]))
     || (k === 'items' && dl.items >= 2 && dl.items <= 3 && dl.ammo === 0 && new RegExp(`${dl.items} tower items`).test(smash.spoken[0]))
     || (k === 'health' && dl.hp === 30 && dl.ammo === 0 && /30 health/.test(smash.spoken[0]));
   check(rewardOk, `the reward (${k}) is yours at once, as spoken, and smashing spent no shot: ${JSON.stringify(dl)}`);
@@ -417,7 +417,7 @@ const many = await page.evaluate(async () => {
     if (came < 2 || came > 5) out.bad.push('came ' + came);
     if (k === 'shots' && !(only('ammo') && d.ammo >= came + CASE_SHOTS_OVER[0] && d.ammo <= came + CASE_SHOTS_OVER[1] && said === `${d.ammo} shots.`)) out.bad.push('shots ' + JSON.stringify(d) + said);
     if (k === 'points' && !(only('points') && !compass && d.points === Math.round(CASE_POINTS * g._utMultiplier()) && u.worldPoints - b.wp === 0 /* (9.0.0: only fighting points count toward a world done well) */ && said === `${d.points} points.`)) out.bad.push('points ' + JSON.stringify(d) + said);
-    if (k === 'time' && !(only('time') && Math.abs(d.time - CASE_TIME) < 1e-6 && said === `${CASE_TIME} more seconds in this world.`)) out.bad.push('time ' + JSON.stringify(d) + said);
+    if (k === 'time' && !(only('time') && Math.abs(d.time - CASE_TIME) < 1e-6 && said === '1 more minute in this world.')) out.bad.push('time ' + JSON.stringify(d) + said);
     if (k === 'items' && !(only('items') && d.items >= CASE_ITEMS[0] && d.items <= CASE_ITEMS[1] && said === `${d.items} tower items.`)) out.bad.push('items ' + JSON.stringify(d) + said);
     if (k === 'health' && !(only('hp') && d.hp === CASE_HEALTH && said === `${d.hp} health.`)) out.bad.push('health ' + JSON.stringify(d) + said);
     if (/\b(enem|chaser|hunter)/i.test(said)) out.bad.push('said who comes');
@@ -436,7 +436,7 @@ if (!many.skipped) {
   const c = many.counts; const n = many.n;
   check(Object.keys(c).every((x) => x >= 2 && x <= 5) && (c[2] + c[3]) / n > 0.62 && (c[2] + c[3]) / n < 0.88 && c[5] / n > 0.04 && c[5] / n < 0.17 && c[4] > 0,
     `two to five chasers come, mostly two or three, five only now and then: ${JSON.stringify(c)}`);
-  check(many.words.every((w) => /^N (shots|points|more seconds in this world|tower items|health)\.$/.test(w)), 'the spoken rewards: ' + JSON.stringify(many.words));
+  check(many.words.every((w) => /^N (shots|points|more minute in this world|tower items|health)\.$/.test(w)), 'the spoken rewards: ' + JSON.stringify(many.words));
 }
 
 // ------------------------------------------------------------------ 5. the chasers, and a labyrinth

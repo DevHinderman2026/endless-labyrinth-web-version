@@ -4,6 +4,7 @@
 // (start_event is startEvent, self.ev_items is this.evItems) so the two can be read
 // side by side. Inside these methods `this` is the game.
 
+import { clockCalls, timeLeftLine } from '../../clock.js';     // (10.0.12) one voice for every clock
 import { EventFeed, EventScores, EVENT_START_CHECK, localTestId } from './feed.js';
 import { saysLives, status as eventStatus, describeDuration, hasClock, ITEMS_NEEDED, canEndWithoutClock, TOTAL_UNUSED,
   soundFiles, pyRound, BEHAVIORS_3, MISSIONS_3, kinds } from './schema.js';
@@ -675,8 +676,7 @@ export const EngineMixin = {
     this.arenaLimit = ev.room_size;
     this.evClock = hasClock(ev);
     this.timeLeft = this.evClock ? Math.round(ev.time_limit_seconds * this._evTimeScale(ev)) : 0.0;
-    const step = this.evClock ? ev.clock.announce_every_seconds : 0;
-    this.evNextAnnounce = step ? Math.floor((this.timeLeft - 1) / step) * step : -1.0;
+    this.clockSeen = 0;     // (js/clock.js)
     this.evFakes = []; this.evExit = null; this.evDarkExit = null;
     this.evLevel = 1; this.evLevelsDone = 0;
     this.evRingsLevel = null;
@@ -1099,8 +1099,6 @@ export const EngineMixin = {
         } else if (hz.on_touch === 'lose_time') {
           this.timeLeft -= hz.penalty;
           this.lastBeepSecond = -1;
-          const step = this.ev.clock.announce_every_seconds;
-          if (step) this.evNextAnnounce = Math.floor((this.timeLeft - 1) / step) * step;
         } else {
           // Taken from the points for items first, then from the points for staying alive.
           const take = Math.min(hz.penalty, this.evPoints);
@@ -1545,7 +1543,7 @@ export const EngineMixin = {
 
   // T in an event: the clock, or that there is none.
   eventClockReport() {
-    if (this.evClock === undefined || this.evClock) this.tts.speak(`${Math.trunc(Math.max(0, this.timeLeft))} seconds remaining.`);
+    if (this.evClock === undefined || this.evClock) this.tts.speak(timeLeftLine(this.timeLeft));
     else this.tts.speak('There is no clock in this event.');
   },
 
@@ -1624,25 +1622,11 @@ export const EngineMixin = {
     if (dt > 0) this.evUpdatedAt = performance.now() / 1000;
     this._eventUpdateZones(dt);
     // The clock, if the event has one.
-    if (this.evClock) this.timeLeft -= dt;
-    const step = this.evClock ? ev.clock.announce_every_seconds : 0;
-    if (step && this.timeLeft <= this.evNextAnnounce && this.evNextAnnounce > 0) {
-      const sec = pyRound(this.evNextAnnounce);
-      if (sec % 60 === 0) {
-        const m = Math.floor(sec / 60);
-        this.tts.speak(`${m} minute${m !== 1 ? 's' : ''} left.`);
-      } else {
-        this.tts.speak(`${sec} seconds left.`);
-      }
-      this.evNextAnnounce -= step;
-    }
-    const cd = this.evClock ? ev.clock.countdown_seconds : 0;
-    if (this.timeLeft > 0 && this.timeLeft <= cd) {
-      const sec = Math.trunc(this.timeLeft);
-      if (sec !== this.lastBeepSecond) {
-        this.lastBeepSecond = sec;
-        this.audio.play('countdown');
-      }
+    // (10.0.12, Russell: the game's one rule for every clock, js/clock.js. Every minute is called, unless the event is set to
+    // call none, and thirty seconds always; the last fifteen beep, and five are counted, unless its countdown is set to none.)
+    if (this.evClock) {
+      const before = this.timeLeft; this.timeLeft -= dt;
+      clockCalls(this, this, before, this.timeLeft, { quiet: !ev.clock.announce_every_seconds, beeps: !!ev.clock.countdown_seconds });
     }
     if (this.evClock && this.timeLeft <= 0) {
       this._eventFinish(ev.mission === 'survive' ? 'survived' : 'time');
@@ -1662,20 +1646,20 @@ export const EngineMixin = {
     }
     if (ev.mission === 'decoys') {
       if (this._decoyUpdate(dt) || this._evClimbing()) return;
-      this._eventUpdateCredits(dt, step);
+      this._eventUpdateCredits(dt);
       return;
     }
     if (this.NEW_MISSIONS.includes(ev.mission)) {
       if (this._mUpdate(dt) || this._evClimbing()) return;
       if (this._mUsesOwnItems()) {
-        this._eventUpdateCredits(dt, step);
+        this._eventUpdateCredits(dt);
         return;
       }
     }
     if (this.MORE.includes(ev.mission)) {
       if (this._xUpdate(dt) || this._evClimbing()) return;   // web 5.0.0: one of the 25 further missions ended the run
       if (this.X_OWN.includes(ev.mission)) {
-        this._eventUpdateCredits(dt, step);
+        this._eventUpdateCredits(dt);
         return;
       }
     }
@@ -1696,7 +1680,7 @@ export const EngineMixin = {
       this._eventFinish('no_steps');
       return;
     }
-    this._eventUpdateCredits(dt, step);
+    this._eventUpdateCredits(dt);
   },
 
   // Collect an ordinary item: walked onto, or (web 5.0.0) in a glass case that has
@@ -1726,7 +1710,7 @@ export const EngineMixin = {
   },
 
   // The time credits: laid out, collected, and gone again if they wait too long.
-  _eventUpdateCredits(dt, step) {
+  _eventUpdateCredits(dt) {
     const tc = this.ev.time_credits;
     if (!tc.enabled) return;
     this.evCreditTimer -= dt;
@@ -1749,7 +1733,6 @@ export const EngineMixin = {
         this.timeLeft += th.value;
         this.audio.play(th.pickup);
         this.lastBeepSecond = -1;
-        if (step) this.evNextAnnounce = Math.floor((this.timeLeft - 1) / step) * step;
       }
     }
   },
@@ -1769,7 +1752,7 @@ export const EngineMixin = {
         const lv = this.evLives === undefined ? 1 : this.evLives;
         msg = msg.trimEnd() + ` ${lv} li${lv === 1 ? 'fe' : 'ves'} left against the ${this.ev.hazards.name}s.`;
       }
-      if (this.evClock) msg += ` ${Math.trunc(Math.max(0, this.timeLeft))} seconds left.`;
+      if (this.evClock) msg += ` ${timeLeftLine(this.timeLeft)}`;
       this.tts.speak((msg + this._evReportTail()).trim(), { interrupt: true });
       return;
     }
@@ -1785,7 +1768,7 @@ export const EngineMixin = {
         const what = m === 'relay' ? 'left to reach' : 'left to find';
         msg = msg.trimEnd() + ` ${Math.max(0, it.total - done)} ${what}.`;
       }
-      if (this.evClock) msg += ` ${Math.trunc(Math.max(0, this.timeLeft))} seconds left.`;
+      if (this.evClock) msg += ` ${timeLeftLine(this.timeLeft)}`;
       this.tts.speak((msg + this._evReportTail()).trim());
       return;
     }
@@ -1804,7 +1787,7 @@ export const EngineMixin = {
         const lv = this.evLives === undefined ? 1 : this.evLives;
         msg += ` ${lv} li${lv === 1 ? 'fe' : 'ves'} left.`;
       }
-      if (this.evClock) msg += ` ${Math.trunc(Math.max(0, this.timeLeft))} seconds left.`;
+      if (this.evClock) msg += ` ${timeLeftLine(this.timeLeft)}`;
       this.tts.speak(msg + this._evReportTail());
       return;
     }
@@ -1825,7 +1808,7 @@ export const EngineMixin = {
       const lv = this.evLives === undefined ? 1 : this.evLives;
       msg += ` ${lv} li${lv === 1 ? 'fe' : 'ves'} left.`;
     }
-    if (this.evClock) msg += ` ${Math.trunc(Math.max(0, this.timeLeft))} seconds left.`;
+    if (this.evClock) msg += ` ${timeLeftLine(this.timeLeft)}`;
     this.tts.speak(msg + this._evReportTail());
   },
 

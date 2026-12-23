@@ -56,6 +56,7 @@
 // and a duck knocked down (Developer Tools/Web Packs/web-only/waterpark.json). The
 // ducks quack with the event library's duck (evt_duck).
 
+import { moreTime, timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { BACKGROUND_SEND, makeSounds as makeUltimateSounds } from './ultimate.js';
 import { aliasRecording } from './events/sounds.js';
 import { newRide, rideTick, rideLean, curvesFor, curveGapFor, COASTER_CHAIN, COASTER_RUN, COASTER_DROP, COASTER_CURVES } from './coaster.js';
@@ -193,7 +194,7 @@ export const PK_TOKEN_CLICK_GAP = 0.18;       // seconds between the clicks of s
 export const PK_MACHINE_REWARDS = [
   { key: 'easier', label: 'Next attraction easier', cost: 5 },
   { key: 'forgive', label: 'Mistake forgiven', cost: 7 },     // (8.4.32, Russell: seven tokens; five from 8.3.0)
-  { key: 'time', label: 'Extra time, 60 seconds', cost: 10, secs: 60 },
+  { key: 'time', label: 'Extra time, 1 minute', cost: 10, secs: 60 },
   // (9.1.32, Russell, 20 December 2026: no more Full time reset, thirty tokens, "to make everything much more simpler".)
 ];
 // Next attraction easier: the duck stand with half its ducks, the wave pool's waves half as often, 25
@@ -304,8 +305,6 @@ const mixin = {
       // for the whole visit, five minutes, which runs on from park to park; each token gives ten seconds, and the token machine sells more.
       if (!keep) {
         this.timeLeft = this._dailyClock(PK_START_TIME);     // (8.5.0, 8.5.4: the Daily Challenge's gold bonus and Short Clock twist)
-        this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
-        this.thirtySecAnnounced = this.timeLeft <= 30.0;
         this.lastBeepSecond = -1;
       }
       this._pkPlaceMachine();
@@ -1007,7 +1006,7 @@ const mixin = {
       this.tts.speak(this._pkMachineLine(m.index), { interrupt: true });
       return;
     }
-    if (g === 'clock') { const secs = Math.trunc(this.timeLeft); this.tts.speak(`${secs} ${plural(secs, 'second')} remaining.`, { interrupt: true }); return; }
+    if (g === 'clock') { this.tts.speak(timeLeftLine(this.timeLeft), { interrupt: true }); return; }
     if (g !== 'enter') return;
     const it = items[m.index];
     if (it.key === 'leave') { this._pkMachineClose(); return; }
@@ -1023,7 +1022,7 @@ const mixin = {
     if (coin) { this._pkPlay(coin, { keep: true }); for (let i = 1; i < n; i++) this._later(gap * i, coin); }
     if (reward) this._later(gap * n + 0.2, reward);
     let said = '';
-    if (it.key === 'time') { this._pkClock(it.secs); said = `${it.secs} more seconds.`; }
+    if (it.key === 'time') { this._pkClock(it.secs); said = `${moreTime(it.secs)}.`; }
     else if (it.key === 'forgive') { pk.forgive += 1; said = `${pk.forgive} ${plural(pk.forgive, 'mistake')} forgiven waiting.`; }
     else if (it.key === 'easier') { pk.easier += 1; said = `${pk.easier} easier ${plural(pk.easier, 'attraction')} waiting.`; }
     this.tts.speak(`${said} ${pk.held} ${plural(pk.held, 'token')} left.`, { interrupt: true });
@@ -1033,9 +1032,6 @@ const mixin = {
   _pkCost(secs) { this._pkClock(-secs); },
   _pkClock(secs) {
     this.timeLeft = Math.max(0.01, this.timeLeft + secs);
-    this.thirtySecAnnounced = this.timeLeft <= 30.0;
-    const step = this._announceStep();
-    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
     this.lastBeepSecond = -1;
   },
 
@@ -1210,7 +1206,7 @@ const mixin = {
 // ------------------------------------------------------------------ help
 const HELP_SECTIONS = [
   ['Water Park', [
-    { title: 'Water Park', sound: null, desc: 'Water Park is a mode of its own, new in 7.0.0. You are in a water park on a summer\'s day, a big one that rings like a huge hall, and its attractions are all around you, each found by its own sound, which you can hear from anywhere in the park. Complete every attraction before closing time, and you go straight on to the next park, which is bigger. Each attraction you complete wins you tokens, which you can spend at the token machine every park has (see Water Park Token Machine). Nothing in the park can hurt you: only closing time ends your visit. The park has a fence all round it, a little beyond its farthest attraction: walk into it and it buzzes, as the edge of Battle Mode\'s arena does, and you stay put; meet it at a slant and you carry on along it. You turn and walk as in every walking mode (see General Turning). Double tap for the level, the attractions you have completed, the tokens you hold, any rewards waiting, the seconds left and the way you are facing.' },
+    { title: 'Water Park', sound: null, desc: 'Water Park is a mode of its own, new in 7.0.0. You are in a water park on a summer\'s day, a big one that rings like a huge hall, and its attractions are all around you, each found by its own sound, which you can hear from anywhere in the park. Complete every attraction before closing time, and you go straight on to the next park, which is bigger. Each attraction you complete wins you tokens, which you can spend at the token machine every park has (see Water Park Token Machine). Nothing in the park can hurt you: only closing time ends your visit. The park has a fence all round it, a little beyond its farthest attraction: walk into it and it buzzes, as the edge of Battle Mode\'s arena does, and you stay put; meet it at a slant and you carry on along it. You turn and walk as in every walking mode (see General Turning). Double tap for the level, the attractions you have completed, the tokens you hold, any rewards waiting, the time left and the way you are facing.' },
     { title: 'Water Park Water Slide', sound: null, desc: 'The water slide is found by its staircase beacon, Tower Mode\'s stairs: three short chimes rising, each with a footstep on metal stairs under it. Walk up to it and you climb the stairs by yourself, then ride straight down, the rush of the water building to the splash. The token is yours at the splash at the bottom, and you come up beside the slide. While you are on the slide you cannot walk or pause.' },
     { title: 'Water Park Diving Pool', sound: null, desc: 'The diving pool is found by someone bouncing on its diving board, again and again, about once a second. Walk onto the board and you dive in. Under the water you hold your breath for fifteen seconds. The token lies on the bottom, well out across the pool, five to seven strokes away: you hear its bell ringing, so turn until it is centred and swim to it, each step a swimming stroke. Reach it and you come back up with it. With six seconds of breath left, the voice says Low air and the high beeps begin, faster and faster. Run out of breath and the lifeguard blows the whistle: you come back up at the board without the token, and it costs ten seconds. Dive again to try once more.' },
     { title: 'Water Park Wave Pool', sound: null, desc: 'The wave pool is found by its waves: you hear them rolling, and a wave breaking at its edge every few seconds. Walk into it at its edge, and the token\'s bell rings from its far side. Wade toward it, one step at a time. Every few seconds a wave comes: you hear it rise ahead of you, and then break over you. Stand still as it breaks and you hold your ground. Take a step just as it breaks, and it carries you three steps back, and if that takes you out of the pool, you are back at its edge. Reach the far side and the token is yours. The waves come a little more often in every park, and the pool is a little longer.' },
@@ -1263,8 +1259,7 @@ function input(game, g) {
   const pk = game.pk;
   if (!pk) return;
   if (g === 'clock') {
-    const secs = Math.trunc(game.timeLeft);
-    game.tts.speak(`${secs} second${secs === 1 ? '' : 's'} remaining.`, { interrupt: true });
+    game.tts.speak(timeLeftLine(game.timeLeft), { interrupt: true });
     return;
   }
   if (g === 'enter') { game._pkReport(); return; }

@@ -23,7 +23,7 @@ await page.evaluate(() => {
   t.menu = () => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } };
   t.level = async (kind, played = 0) => {
     t.menu(); g.startChaos(); g.chaosPreview = null; g._chaosClearEverything(); g.chaosPlayed = played; g.chaosNext = kind; g._setupChaosLevel();
-    g.timeLeft = 1000; g.towerHp = 1e6; g.nextAnnounceTime = 0; g.thirtySecAnnounced = true;
+    g.timeLeft = 1000; g.towerHp = 1e6;
     for (let i = 0; i < 200 && kind === 'museum' && !(g.mu && g.mu.lines); i++) await t.sleep(20);
   };
   t.beacons = () => [...a.live].filter((v) => v.loop && !v.stopped && !v.fadingOut && /^credit_beacon/.test(v.name)).map((v) => v.name);

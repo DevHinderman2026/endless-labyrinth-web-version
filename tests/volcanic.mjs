@@ -184,7 +184,7 @@ const aim = await page.evaluate(() => {
   const at = (deg, far) => [Math.sin(deg * Math.PI / 180) * far, -Math.cos(deg * Math.PI / 180) * far];
   const out = {};
   // (Put back afterwards: the tests that follow begin in the first cave, on the clock as it was.)
-  const keep = { depth: vc.depth, deepest: vc.deepest, time: g.timeLeft, next: g.nextAnnounceTime, thirty: g.thirtySecAnnounced };
+  const keep = { depth: vc.depth, deepest: vc.deepest, time: g.timeLeft };
   // 14 degrees off, 60 units away: the car closes on it and drops in.
   t.straight(); vc.hole = at(14, 58); vc.speed = 0; const d0 = vc.depth;
   g.input('accel_on'); for (let i = 0; i < 150 && !vc.drop && g.vc === vc; i++) t.frames(1 / 30); g.input('accel_off');
@@ -204,7 +204,7 @@ const aim = await page.evaluate(() => {
   // While you turn yourself (a held turn), the car leaves the turning to you.
   t.straight(); g.vc.hole = at(10, 40); g.vc.speed = 10; g._turnInput('turn_left_start'); t.frames(0.2); const heldFace = g.tn.face; g._turnInput('turn_end');
   out.heldLeft = heldFace > Math.PI;
-  g.vc.depth = keep.depth; g.vc.deepest = keep.deepest; g.timeLeft = keep.time; g.nextAnnounceTime = keep.next; g.thirtySecAnnounced = keep.thirty;
+  g.vc.depth = keep.depth; g.vc.deepest = keep.deepest; g.timeLeft = keep.time;
   return out;
 });
 check(aim.inLeft && aim.faceRight, `facing 14 degrees off the hole to the right, the car turns toward it and drops in (${JSON.stringify(aim)})`);

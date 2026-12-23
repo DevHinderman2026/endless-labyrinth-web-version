@@ -47,6 +47,7 @@
 // Abyss's; the glass cases Ultimate Mode's; the characters' lines are recordings in
 // their own Kokoro voices (js/data/museum-lines.json, the museum-voice pack).
 
+import { clockCalls, timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { aliasRecording, addMade } from './events/sounds.js';
 import {
   CASE_SOUND, CASE_CHIME, CASE_SMASH, CASE_GAIN, CASE_REACH, CASE_REARM, CASE_LINED, CASE_UNLINED,
@@ -71,8 +72,8 @@ export const MU_HALF = 42.0;                    // the museum: this far each way
 // eight). From the museum after MU_CLOCK_SHRINK_FROM (when the memories and pools have reached their limits)
 // it is MU_CLOCK_SHRINK seconds shorter each museum, never under MU_CLOCK_FLOOR. It stops while the
 // character introduces themselves or tells a memory's story (the next memory's tune waits for them anyway),
-// and from the door's buzzer on (8.4.46; until then only while you walked through it). The game's voice says MU_CLOCK_SAY seconds left, and the last
-// MU_CLOCK_BEEPS seconds beep. When it runs out, the run is over. Chaos's museums keep the chaos clock.
+// and from the door's buzzer on (8.4.46; until then only while you walked through it). What it says as it runs down is the
+// game's one rule (js/clock.js; 60 and 30 seconds and ten beeps until 10.0.12). When it runs out, the run is over. Chaos's museums keep the chaos clock.
 // (8.4.44, Russell: "The levels are too loose... with a minute 45 in the first level, I was able to find all
 // memories within less than a minute." He chose ten seconds and fifteen a memory: 55 seconds for three,
 // 2:10 for eight, never under a minute and a half. Was thirty and twenty-five, never under 2:30.)
@@ -80,10 +81,8 @@ export const MU_CLOCK = [10, 15];
 export const MU_CLOCK_SHRINK_FROM = 11;
 export const MU_CLOCK_SHRINK = 10;
 export const MU_CLOCK_FLOOR = 90;
-export const MU_CLOCK_SAY = [60, 30];
 export const MU_AFTER_LEVEL = 0.5;               // seconds between the level's line and the character's first words (8.4.44)
 export const MU_LEVEL_WAIT_MAX = 8.0;
-export const MU_CLOCK_BEEPS = 10;
 export function clockFor(museum, count = memoriesFor(museum)) {
   const full = MU_CLOCK[0] + MU_CLOCK[1] * count;
   const cut = Math.max(0, museum - MU_CLOCK_SHRINK_FROM) * MU_CLOCK_SHRINK;
@@ -492,7 +491,6 @@ const mixin = {
     // that they are easier to hear: mu.levelWait holds them until that line has ended, MU_AFTER_LEVEL more,
     // and never more than MU_LEVEL_WAIT_MAX in all, should the line be cut short.)
     if (!chaos) {
-      mu.clockSaid = MU_CLOCK_SAY.filter((t) => t >= mu.clock).length;     // (a clock shorter than a minute: no "60 seconds left" at once)
       this.tts.speak(`Level ${museum}. ${spokenTime(mu.clock)}.`, { interrupt: true, after: () => { if (this.mu === mu) mu.levelWait = 0; } });
     }
     const intro = this._muLine('intro');
@@ -1474,13 +1472,7 @@ const mixin = {
     if (mu.chaos || mu.clock === null || mu.dead || this.muNoClock || this._muClockHeld()) return;     // (muNoClock: a test's switch)
     mu.clock = Math.max(0, mu.clock - dt);
     const left = mu.clock;
-    while (mu.clockSaid < MU_CLOCK_SAY.length && left <= MU_CLOCK_SAY[mu.clockSaid]) {
-      const t = MU_CLOCK_SAY[mu.clockSaid]; mu.clockSaid += 1;
-      if (MU_CLOCK_SAY[mu.clockSaid] !== undefined && left <= MU_CLOCK_SAY[mu.clockSaid]) continue;    // (passed several at once: only the latest)
-      this.tts.speak(`${t} seconds left.`);
-    }
-    const sec = Math.ceil(left);
-    if (left > 0 && sec <= MU_CLOCK_BEEPS && sec !== mu.clockBeep) { mu.clockBeep = sec; this.audio.play('countdown', { keep: true }); }
+    clockCalls(this, mu, left + dt, left);     // (10.0.12: the game's one rule, js/clock.js)
     if (left <= 0) {
       mu.timeUp = true; mu.dead = true;
       this.stride = null;
@@ -1532,7 +1524,7 @@ const HELP_SECTIONS = [
     { title: 'The Museum Bottomless Pools', sound: null, desc: 'The one danger in the museum is its bottomless pools, which dissolve memory. They lie all through the museum, many of them close around the memories, and sometimes you have to go around one to reach a memory. Each pool bubbles where it lies, louder as you come closer, and the nearest few are heard at once. When the step straight ahead of you would take you into a pool, the character warns you, so stop, turn, and go another way; a pool beside you or behind you is not called ahead, so listen to its bubbling too. You fall in only walking straight at a pool: one off to your side you simply walk round. Walk into a pool, one swipe at a time, and you fall in. But when you are running, the edge stops you once: a running step that would take you into a pool leaves you standing at its edge instead, and your run stops, with a splash of water at your feet and the character\'s warning, so a pool you did not hear coming while you ran cannot take you by surprise. Run on into the same pool, or step into it, and you fall in; once you have gone anywhere else, the next edge you run at stops you again. Fall into a pool, and the run is over at once. There are no lives. Every museum has more pools than the last, closer around the memories, but there is always a way through to every memory and to the door.' },
     { title: 'The Museum Creatures', sound: null, desc: 'Creatures sleep in the museum: one in the first museum, two in the second, and three from the third museum on. You hear them breathing softly. They wake only on noise, never because you walk near them. Smash a glass case (unless it holds a fiery memory, whose sparks wake them instead), and every creature wakes with a roar from where it sleeps, so you can tell which way it is coming, and charges you for about three seconds, growling, with a footstep for every step it runs. Run the other way: you are a little faster than they are. A smashed case leaves its broken glass on the floor, crunching under your feet: step on it while no creature is charging, and the noise wakes them for about two seconds; while they are already charging, it adds nothing. The glass stays only in that museum. A creature that reaches you knocks you toward the nearest bottomless pool and leaves you one step from its edge, turned to face the pool, while the character cries out a warning. So turn away before you walk on: a step forward would take you in. Then it calms down and walks away, and the other creatures lose your trail for a moment, so you are never shoved twice in a row. You cannot shoot them.' },
     { title: 'The Museum Fiery Memories', sound: null, desc: 'About one memory in four is a fiery one. When you take it, you stop where you are, a firework bursts on your left or your right, and the character warns you; there are four different fireworks, all short. The burst releases four to twelve sparks: you do not have to find them, and they make no sound until you move. Every step you take pops one, whichever way you walk, with a firecracker pop just in front of you. The creatures sleep through the bang, but the first spark you pop wakes every one of them, each with a roar from where it sleeps, and they keep charging until the last spark has popped, so once you start, do not stop moving until the popping is over. Then the creatures calm down, and a few seconds later the character tells you about the memory.' },
-    { title: 'The Museum Clock', sound: null, desc: 'Since 8.4.43 each museum has its own clock, so that no museum can last forever. You have ten seconds, and fifteen more for every memory to find: fifty-five seconds for the first museum, with three memories, up to two minutes and ten seconds once there are eight. From the twelfth museum on, when the memories and the pools have reached their most, every museum has ten seconds less than the one before, but never less than a minute and a half. The game tells you the level and its time as each museum begins, and the character speaks once it has finished. The clock stops while the character introduces themselves or tells you a memory\'s story, since the next memory\'s tune waits for them anyway, and from the moment every memory is found and the door buzzes, so the walk to the door costs no time, just as a Tower floor\'s clock stops when its stairs appear. You hear when sixty and thirty seconds are left, and a beep every second for the last ten. If it runs out, the run is over. Double tap for the time left. In Chaos Mode a museum has no clock of its own: the chaos clock runs instead.' },
+    { title: 'The Museum Clock', sound: null, desc: 'Since 8.4.43 each museum has its own clock, so that no museum can last forever. You have ten seconds, and fifteen more for every memory to find: fifty-five seconds for the first museum, with three memories, up to two minutes and ten seconds once there are eight. From the twelfth museum on, when the memories and the pools have reached their most, every museum has ten seconds less than the one before, but never less than a minute and a half. The game tells you the level and its time as each museum begins, and the character speaks once it has finished. The clock stops while the character introduces themselves or tells you a memory\'s story, since the next memory\'s tune waits for them anyway, and from the moment every memory is found and the door buzzes, so the walk to the door costs no time, just as a Tower floor\'s clock stops when its stairs appear. You hear when a minute and when thirty seconds are left. Over the last fifteen seconds a beep comes every second, and with the last five the voice counts five, four, three, two, one. If it runs out, the run is over. Double tap for the time left. In Chaos Mode a museum has no clock of its own: the chaos clock runs instead.' },
     { title: 'The Museum Door and Score', sound: null, desc: 'When every memory is found, a buzzer sounds from the museum\'s door, on one of its walls, ten steps or more away. Walk to it. The door opens, and you walk through by yourself while the character says goodbye; the door closes behind you, and the next museum begins. Your score is the number of souls you free, the museums you complete, and The Museum has its own high score board.' },
     { title: 'The Museum in Chaos Mode', sound: null, desc: 'Chaos Mode has museums too, one museum to a level, which you know by a character introducing themselves over their own world. A museum in chaos has three memories at the start of a run, and one more for every two minutes played, at most eight. Finding a memory puts no time on the chaos clock: it keeps counting down through the museum, so be quick, except that, since 9.1.22, it waits while the character introduces themselves or tells a memory\'s story, as a museum\'s own clock does. Four time credits lie in the museum, one after another, and only they put time on it. When every memory is found the buzzer sounds, the chaos clock waits until you reach the door, and the door leads on to the next level. A fall into a bottomless pool costs 50 health: the character stops what they were saying and cries out, the game\'s voice tells you your health, and then the character carries on from where they left off. You are pulled out, set down a couple of steps from its edge on the side you came from, facing away from it, and for a few seconds no creature can reach you. With 50 health or less, the fall ends the chaos run. There, double tap for the memories found, then your health, the clock and the points.' },
   ]],
@@ -1570,7 +1562,7 @@ function input(game, g) {
   if (!mu) return;
   if (g === 'clock') {
     // (9.1.48) The museum's own clock (8.4.43), as its report says it; a chaos stage answers with the chaos clock.
-    if (mu.chaos) { const secs = Math.trunc(game.timeLeft); game.tts.speak(`${secs} second${secs === 1 ? '' : 's'} remaining.`, { interrupt: true }); }
+    if (mu.chaos) { game.tts.speak(timeLeftLine(game.timeLeft), { interrupt: true }); }
     else game.tts.speak(`${spokenTime(Math.ceil(mu.clock))} left.`, { interrupt: true });
     return;
   }

@@ -13,6 +13,7 @@
 // self.b_walls is this.bWalls) so the two can be read side by side. Inside these
 // methods `this` is the game. A square is kept as the text 'i,j'.
 
+import { moreTime, spokenTime } from '../../clock.js';     // (10.0.12) one voice for every clock
 import { kinds, levelsOn, endingApplies, DEFAULT_SOUNDS, CASE_MISSIONS, FRAGMENT_MISSIONS, ALWAYS_LEVELS,
   FLOOR_FILES, pyRound, smashExit, floorStepFiles, QUIET_FLOORS } from './schema.js';
 import { addMade } from './sounds.js';
@@ -610,9 +611,7 @@ export const BlocksMixin = {
       const n = this._bAmount(block, 'seconds');
       this.timeLeft += n;
       this.lastBeepSecond = -1;
-      const step = this.ev.clock.announce_every_seconds;
-      if (step) this.evNextAnnounce = Math.floor((this.timeLeft - 1) / step) * step;
-      this._bSay(`${n} more second${s(n)}.`);
+      this._bSay(`${moreTime(n)}.`);
     } else if (kind === 'shots') {
       const n = this._bAmount(block, 'shots');
       this.evShots += n;
@@ -870,13 +869,10 @@ export const BlocksMixin = {
     return false;
   },
 
-  // Seconds were taken or given: the clock announcements start again from the new
-  // time (6.0.0 fix: a trap or a throw left the mark behind, and the game said
-  // '3 minutes left. 150 seconds left.' with 124 on the clock).
+  // Seconds were taken or given: the countdown's beeps start again from the new time (the calls follow it by themselves:
+  // js/clock.js).
   _bClockChanged() {
     this.lastBeepSecond = -1;
-    const step = this.evClock ? this.ev.clock.announce_every_seconds : 0;
-    if (step) this.evNextAnnounce = Math.floor((this.timeLeft - 1) / step) * step;
   },
 
   // What a creature's touch costs, for a hit that is not a touch (a thrower's throw
@@ -1359,11 +1355,11 @@ export const BlocksMixin = {
       if (loose) what = (left ? `${what} and ` : '') + `${loose} ${loose === 1 ? ev.item.name : ev.item.plural}`;
       bits.push(this.bExitOpen ? 'The exit is open.' : `${what} before the exit opens.`);
     }
-    else if (m === 'storm') bits.push(`Shelter ${this.bShelters + 1}. ${Math.trunc(Math.max(0, this.bStormLeft))} seconds before the storm.`);
+    else if (m === 'storm') bits.push(`Shelter ${this.bShelters + 1}. ${spokenTime(Math.trunc(Math.max(0, this.bStormLeft)))} before the storm.`);
     else if (m === 'lure') bits.push(`${this.bCarry} stone${s(this.bCarry)} in hand.`);
     if (this.bMeter !== null && this.bMeter !== undefined) {
       const name = ev.meter.name.trim();
-      bits.push(`${name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()}: ${Math.trunc(Math.max(0, this.bMeter))} seconds.`);
+      bits.push(`${name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()}: ${spokenTime(Math.trunc(Math.max(0, this.bMeter)))}.`);
     }
     return bits.length ? ' ' + bits.join(' ') : '';
   },

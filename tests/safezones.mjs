@@ -235,7 +235,7 @@ check(G[5].hp && !G[5].ammo, 'holy and quiet: health, sometimes a little over 10
 check(G[6].ammo && G[6].hp && /shots of ammo and \d+ health\.$/.test(G[6].words), 'water: a little ammo and a little health: ' + G[6].words);
 check(G[7].items && !G[7].ammo && /tower items\.$/.test(G[7].words), 'wild nature: tower items: ' + G[7].words);
 check(G[8].ammo && G[8].hp && G[8].items, 'cold, storms, machines and space: a little of everything: ' + G[8].words);
-check(r4.minutes.dTime === 60 && r4.minutes.words === "You've just received 60 more seconds in this world.", 'rare: sixty more seconds in this world (8.4.34; two minutes until then): ' + r4.minutes.words);
+check(r4.minutes.dTime === 60 && r4.minutes.words === "You've just received 1 more minute in this world.", 'rare: sixty more seconds in this world (8.4.34; two minutes until then): ' + r4.minutes.words);
 check(r4.chestPlaced && r4.chest.words === "You've just received a treasure chest." && r4.chestOpened, 'rare: a treasure chest, put in your hands and opened at once, with its sound (7.2.17): ' + JSON.stringify([r4.chestPlaced, r4.chestOpened]));
 check(r4.mercy.dTime === 35 && r4.mercy.said.includes('The world shows you mercy. 35 more seconds.') && r4.noMercy === 0, 'the world\'s mercy, only after a hint: ' + JSON.stringify(r4.mercy));
 

@@ -17,6 +17,7 @@
 //
 // Russell's recordings, all from Pixabay: see credits.html.
 
+import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { aliasRecording } from './events/sounds.js';
 import { AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
 import { RULES } from '../sound-rules.js';
@@ -115,8 +116,6 @@ const mixin = {
     if (this.ambienceChannel) { this.ambienceChannel.stop(); this.ambienceChannel = null; }
     if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
     this.timeLeft = MK_START_TIME;
-    this.nextAnnounceTime = MK_START_TIME - this._announceStep();
-    this.thirtySecAnnounced = false;
     this.lastBeepSecond = -1;
     this._mkBegin({ chaos: false });
   },
@@ -231,9 +230,6 @@ const mixin = {
     this.mk.credit = null;
     this.audio.play(creditCoins(c.value, MK_CREDIT_VALUES), { keep: true });
     this.timeLeft += c.value;
-    this.thirtySecAnnounced = this.timeLeft <= 30.0;
-    const step = this._announceStep();
-    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
     this.lastBeepSecond = -1;
   },
 
@@ -417,7 +413,7 @@ function reset(game) {
 function input(game, g) {
   const mk = game.mk;
   if (!mk) return;
-  if (g === 'clock') { const s = Math.max(0, Math.trunc(game.timeLeft)); game.tts.speak(`${s} ${plural(s, 'second')} remaining.`, { interrupt: true }); return; }
+  if (g === 'clock') { game.tts.speak(timeLeftLine(game.timeLeft), { interrupt: true }); return; }
   if (g === 'enter') { game._mkReport(); return; }
   if (g === 'left' || g === 'right') { game._turnQuick(g === 'right' ? 1 : -1); return; }
   if (g === 'up' || g === 'down') game._mkStep(g);
@@ -445,7 +441,7 @@ export default {
   status(game) {
     const mk = game.mk;
     if (!mk) return 'The Monastery.';
-    return `The Monastery. ${mk.keys} ${plural(mk.keys, 'key')}. ${Math.max(0, Math.trunc(game.timeLeft))} seconds.`;
+    return `The Monastery. ${mk.keys} ${plural(mk.keys, 'key')}. ${timeLeftLine(game.timeLeft)}`;
   },
   boards: [{ key: BOARD, label: 'The Monastery', fmt: (v) => `${v} ${v === 1 ? 'key' : 'keys'}` }],
   help: { sections: HELP_SECTIONS, demos: HELP_DEMOS },

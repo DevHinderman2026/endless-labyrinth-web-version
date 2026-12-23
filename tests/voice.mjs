@@ -92,8 +92,8 @@ if (existsSync(capFile)) {
   check(lone.length === 0, `never more than ${MAX_LONE_WORDS} words on their own in a sentence`);
 } else check(false, 'tests/voice-capture.json is missing (made by tools/voice/capture.mjs)');
 const built = [
-  'Ring once.', 'Ring 3 times.', 'Ring 17 times.', 'Find 2 real bells.', 'Level 12.', '45 seconds remaining.',
-  '1 second left.', '2 minutes left.', 'Wave 3, 5 left. Clock 87 seconds.', 'Wave break, 4 seconds. Clock 12 seconds.',
+  'Ring once.', 'Ring 3 times.', 'Ring 17 times.', 'Find 2 real bells.', 'Level 12.', '45 seconds left.',
+  '1 second left.', '2 minutes left.', 'Wave 3, 5 left. Clock 1 minute 27 seconds.', 'Wave break, 4 seconds. Clock 12 seconds.',
   'Floor 4 of 9.', 'Health low. 23.', 'Tower 2 complete. 3 bonus items.', 'Compass ready in 5 seconds.',
   'Compass on.', 'Low air.', 'Level 1.', 'Level 7.', 'Caught. 2 lives left.', 'Caught. 1 life left.',
   '4 of 5 found.', 'All 5 found.', '12 more seconds.',
@@ -107,11 +107,17 @@ const built = [
     'south', 'south-south-west', 'south-west', 'west-south-west', 'west', 'west-north-west', 'north-west', 'north-north-west'].map((w) => `Facing ${w}.`),
   // (8.2.21) Tower Mode's clock: each floor's time said with the floor, the calls as it runs down, the report.
   ...Array.from({ length: 16 }, (_, i) => 45 + 5 * i).map((n) => `Floor ${1 + (n % 10)} of 10. ${n === 120 ? '2 minutes' : n + ' seconds'}.`),
-  '90 seconds left.', '1 minute left.', '30 seconds left.', '53 seconds remaining.', '0 seconds remaining.',
-  'Floor 3 of 7, 100 health, 4 items, 2 to go. Clock 115 seconds. Facing north-east.', 'Floor 1 of 3, 25 health, 1 item. Clock 1 second. Facing south.',
+  '1 minute left.', '30 seconds left.', '53 seconds left.', '0 seconds left.', '5.', '4.', '3.', '2.', '1.',
+  'Floor 3 of 7, 100 health, 4 items, 2 to go. Clock 1 minute 55 seconds. Facing north-east.', 'Floor 1 of 3, 25 health, 1 item. Clock 1 second. Facing south.',
 ];
 const notBuilt = built.filter((l) => !plan(l, index));
 check(!notBuilt.length, `lines the game builds itself can all be said ${JSON.stringify(notBuilt)}`);
+// (10.0.12) Every clock's time, from fifteen minutes down, asked for and in a report, and the time won.
+const { timeLeftLine, spokenTime, moreTime } = await import('../js/clock.js');
+const clockLines = []; for (let n = 0; n <= 900; n += 1) clockLines.push(timeLeftLine(n), `Clock ${spokenTime(n)}.`);
+for (const n of [5, 7, 10, 15, 20, 30, 35, 45, 60, 90, 120]) clockLines.push(`${moreTime(n)}.`, `${moreTime(n)} in this world.`);
+const noClock = clockLines.filter((l) => !plan(l, index));
+check(!noClock.length, `(10.0.12) every time from fifteen minutes down can be said in minutes and seconds ${JSON.stringify(noClock.slice(0, 5))}`);
 let numbersOk = true;
 for (let n = 0; n <= 20000; n += 1) if (!plan(`${n}.`, index) || !plan(`Clock ${n} seconds.`, index)) { numbersOk = false; console.log('  not said: ' + n); break; }
 check(numbersOk, 'every number from 0 to 20,000 can be said, at the end of a sentence and within one');

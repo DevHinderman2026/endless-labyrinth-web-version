@@ -61,6 +61,7 @@
 // (CP_STAND_INS), and the crackle is made by the game. The wizard's lines are Kokoro recordings
 // (vc_<id>, the cursed-voice pack); without them the device's voice says them.
 
+import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { apartFrom, nearestOf } from '../ammo-spacing.js';
 import { aliasRecording, addMade } from './events/sounds.js';
 import { CastVoices } from '../voice.js';
@@ -374,7 +375,10 @@ export const WIZARD_DUEL_LINES = {
   near: ['No. Not again. Not to you.', 'You think you are winning? I am only getting angry.', 'Finish it, then. I will only come back worse.'],
   // (9.0.7, Russell, 10 December 2026: the run is fifteen minutes now, 9.0.0.)
   ultimate: ['Fifteen minutes in my worlds, and still you stand. Now you face me.', 'You have walked every world I built. This one is mine.',
-    'So, the survivor arrives. Let us end this properly.', 'Every world you crossed was a test. I am the last one.'],
+    'So, the survivor arrives. Let us end this properly.', 'Every world you crossed was a test. I am the last one.',
+    // (10.0.12, Russell chose three more, 23 December 2026.)
+    'The worlds are gone. There is only you, and me.', 'I watched you hide in my safe zones. There are none here.',
+    'You outlived my creatures. You will not outlive their master.'],
 };
 // (Ultimate's final round has health, not lives: his taunt about lives is not said there.)
 export const WIZARD_ULT_NO_TAUNT = [2, 7];
@@ -382,6 +386,8 @@ export const WIZARD_ULT_NO_TAUNT = [2, 7];
 export const WIZARD_BATTLE_ONLY = { fight: 5, taunt: 7 };
 export const WZ_RIDE_LINE = 1 / 3;             // a ride of his destroyed: this chance he says something
 export const WZ_NEAR = 4;                      // this many hits to go, or fewer: once a round he says so
+// (10.0.12) The lines that open his fights: none is said again until all have been.
+export const WIZARD_OPENINGS = ['fight', 'ultimate'];
 export function duelLine(type, n) { const t = WIZARD_DUEL_LINES[type]; return t && t[n - 1] ? { id: `wizard.duel.${type}.${n}`, text: t[n - 1] } : null; }
 
 const RATE = 44100;
@@ -1449,7 +1455,19 @@ const mixin = {
     if (!k) {
       // (9.1.38) Not a line that would be untrue just now: WIZARD_BATTLE_ONLY, and "Three seconds" when a ride kept him away longer.
       const untrue = (i) => asDuel && ((i === WIZARD_BATTLE_ONLY[type] && !(this._wzMode() && (type !== 'taunt' || cp.smashes))) || (type === 'return' && i === 9 && cp.waited));
-      const pool = [...list.keys()].map((i) => i + 1).filter((i) => (list.length < 2 || i !== cp.lastLine[seen]) && !untrue(i)); k = choice(pool);
+      const pool = [...list.keys()].map((i) => i + 1).filter((i) => (list.length < 2 || i !== cp.lastLine[seen]) && !untrue(i));
+      // (10.0.12, Russell: "every time it says 15 minutes in my world ... there's no randomness to it".) His opening lines go
+      // through all of them before one is said again, from run to run: what has been said is kept with the settings.
+      if (WIZARD_OPENINGS.includes(type)) {
+        const kept = { ...this.scores.settings.wizardSaid };     // (a new object: saving takes a setting whose value is still the same one for unchanged)
+        const said = (Array.isArray(kept[seen]) ? kept[seen] : []).filter((i) => list[i - 1]);
+        const left = pool.filter((i) => !said.includes(i));
+        const last = said[said.length - 1];
+        k = choice(left.length ? left : pool.filter((i) => pool.length < 2 || i !== last));
+        kept[seen] = left.length ? [...said, k] : [k];
+        this.scores.settings.wizardSaid = kept;
+        this.scores.save();
+      } else k = choice(pool);
     }
     cp.lastLine[seen] = k;
     const ln = asDuel ? duelLine(type, k) : wizardLine(type, k);
@@ -1933,13 +1951,12 @@ const mixin = {
         if (game.timeLeft <= 0) game._cpFreeParkEnd();
       },
       report() {
-        const s = Math.max(0, Math.trunc(game.timeLeft));
         const pk = game.pk;
         // (8.4.47, bug review: "1 second", "1 life", "1 shot"; with one life left the voice said "1 lives".)
-        const text = `The curse is lifted. ${pk.won} of ${pk.count} attractions. ${s} ${plural(s, 'second')}. ${cp.lives} ${plural(cp.lives, 'life', 'lives')}, ${cp.shots} ${plural(cp.shots, 'shot')}.`;
+        const text = `The curse is lifted. ${pk.won} of ${pk.count} attractions. ${timeLeftLine(game.timeLeft)} ${cp.lives} ${plural(cp.lives, 'life', 'lives')}, ${cp.shots} ${plural(cp.shots, 'shot')}.`;
         game._report(text);
       },
-      status() { return `The Cursed Park. Free park. ${Math.max(0, Math.trunc(game.timeLeft))} seconds.`; },
+      status() { return `The Cursed Park. Free park. ${timeLeftLine(game.timeLeft)}`; },
     };
     this.state = PK_STATE;
     this._syncRoom();
@@ -2153,7 +2170,7 @@ export function cpInput(game, g) {
   const cp = game.cp;
   if (!cp) return;
   if (g === 'clock') {
-    if (cp.chaos) { const s = Math.trunc(game.timeLeft); game.tts.speak(`${s} second${s === 1 ? '' : 's'} remaining.`, { interrupt: true }); return; }
+    if (cp.chaos) { game.tts.speak(timeLeftLine(game.timeLeft), { interrupt: true }); return; }
     game.tts.speak(`No clock here. ${cp.lives} ${plural(cp.lives, 'life', 'lives')}.`, { interrupt: true });
     return;
   }

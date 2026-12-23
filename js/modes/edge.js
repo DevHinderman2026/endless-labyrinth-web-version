@@ -54,6 +54,7 @@
 // each one). Should a recording ever be missing, the game's nearest sound stands in
 // for it (EDGE_STAND_INS), and the kicked stone is made by the game (kickSound).
 
+import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { aliasRecording, addMade } from './events/sounds.js';
 import { AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
 import { CHAOS_CREDIT_BEACON, chaosCreditCoins, CREDIT_BEACONS, CREDIT_COINS, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
@@ -222,8 +223,6 @@ const mixin = {
     this.ed = null;
     this._face(0, true);
     this.timeLeft = this._dailyClock(ED_START_TIME);     // (8.5.0, 8.5.4: a Daily Challenge's gold bonus and Short Clock twist)
-    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / this._announceStep()) * this._announceStep();
-    this.thirtySecAnnounced = this.timeLeft <= 30.0;
     this.lastBeepSecond = -1;
     this._edBegin({ chaos: false, crossing: 1 });
   },
@@ -435,9 +434,6 @@ const mixin = {
     if (this._chaosHurt(ED_CHAOS_FALL_HEALTH, 'fall')) return;
     this.timeLeft -= ED_CHAOS_FALL_TIME;
     if (this.timeLeft <= 0) { this.timeLeft = 0; this.triggerGameOver(); return; }
-    this.thirtySecAnnounced = this.timeLeft <= 30.0;
-    const step = this._announceStep();
-    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
     this.lastBeepSecond = -1;
     this._edLand(warned);
   },
@@ -512,9 +508,6 @@ const mixin = {
     ed.credit = null;
     if (this.audio.has(cr.pickup)) this.audio.play(cr.pickup, { keep: true });
     this.timeLeft += cr.value;
-    this.thirtySecAnnounced = this.timeLeft <= 30.0;
-    const step = this._announceStep();
-    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
     this.lastBeepSecond = -1;
     if (ed.chaos) this._chaosCreditTook();
   },
@@ -661,8 +654,7 @@ function input(game, g) {
   if (!ed) return;
   if (g === 'clock') {
     // The run's clock, or the chaos clock (8.0.4).
-    const secs = Math.trunc(game.timeLeft);
-    game.tts.speak(`${secs} second${secs === 1 ? '' : 's'} remaining.`, { interrupt: true });
+    game.tts.speak(timeLeftLine(game.timeLeft), { interrupt: true });
     return;
   }
   if (g === 'enter') { game._edReport(); return; }

@@ -44,6 +44,7 @@
 // beeps for the hole, the credit beacons of every mode for a credit, and the game's coins. Should a recording ever be
 // missing, the game's nearest sound stands in for it (VC_STAND_INS).
 
+import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { aliasRecording } from './events/sounds.js';
 import { AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
 import { CHAOS_CREDIT_BEACON, chaosCreditCoins, CREDIT_BEACONS, CREDIT_COINS, creditBeacon, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
@@ -377,8 +378,6 @@ const mixin = {
     this.vc = null;
     this._face(0, true);
     this.timeLeft = this._dailyClock(VC_START_TIME);     // (8.5.0, 8.5.4: a Daily Challenge's gold bonus and Short Clock twist)
-    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / this._announceStep()) * this._announceStep();
-    this.thirtySecAnnounced = this.timeLeft <= 30.0;
     this.lastBeepSecond = -1;
     this._vcBegin({ chaos: false, depth: 1 });
     // (8.2.9, Russell, 27 November 2026: no announcement; you simply start. Until then the device's
@@ -655,9 +654,6 @@ const mixin = {
       // (Bug sweep, 6 December 2026: as abyss.js and edge.js do after their Chaos time cuts, the
       // clock's calls follow the new time, so no "2 minutes left" or "30 seconds left" is said for a
       // mark the bomb has already taken you past.)
-      this.thirtySecAnnounced = this.timeLeft <= 30.0;
-      const step = this._announceStep();
-      this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
       this.lastBeepSecond = -1;
       return;
     }
@@ -709,9 +705,6 @@ const mixin = {
     // unless you double tap; 8.2.3 said the seconds): the double tap's clock tells it.
     const bonus = holeBonusFor(vc.depth, vc.chaos);
     this.timeLeft += bonus;
-    this.thirtySecAnnounced = this.timeLeft <= 30.0;
-    const step = this._announceStep();
-    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
     this.lastBeepSecond = -1;
   },
 
@@ -779,9 +772,6 @@ const mixin = {
     vc.credit = null;
     vc.chaosCredit = 0;
     this.timeLeft += c.value;
-    this.thirtySecAnnounced = this.timeLeft <= 30.0;
-    const step = this._announceStep();
-    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
     this.lastBeepSecond = -1;
     if (this.audio.has(c.pickup)) this.audio.play(c.pickup, { keep: true });
   },
@@ -871,7 +861,7 @@ export default {
     if (!vc) return;
     if (g === 'accel_on') { vc.throttle = true; return; }
     if (g === 'accel_off') { vc.throttle = false; return; }
-    if (g === 'clock') { const secs = Math.trunc(game.timeLeft); game.tts.speak(`${secs} second${s(secs)} remaining.`); return; }
+    if (g === 'clock') { game.tts.speak(timeLeftLine(game.timeLeft)); return; }
     if (g === 'enter') { game._vcReport(); return; }
     if (vc.drop) return;
     if (g === 'left' || g === 'right') { game._turnQuick(g === 'right' ? 1 : -1); return; }
@@ -912,7 +902,7 @@ export default {
   status(game) {
     const vc = game.vc;
     if (!vc) return 'Volcanic Caves.';
-    return `Volcanic Caves. Level ${vc.depth}. Time ${Math.max(0, Math.trunc(game.timeLeft))}s. Speed ${Math.trunc(vc.speed)}.`;
+    return `Volcanic Caves. Level ${vc.depth}. ${timeLeftLine(game.timeLeft)} Speed ${Math.trunc(vc.speed)}.`;
   },
   boards: [{ key: BOARD, label: 'Volcanic Caves', fmt: (v) => `Level ${v}` }],
   help: { sections: HELP_SECTIONS, demos: HELP_DEMOS },

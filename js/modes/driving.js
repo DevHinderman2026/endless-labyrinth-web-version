@@ -18,6 +18,7 @@
 // nextLevel for a chaos level, chaosDriveQuota, chaosPoints, islandPoints) belong
 // to the Chaos port.
 
+import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { ROAD_AMMO_APART } from '../ammo-spacing.js';
 import { CHAOS_CREDIT_BEACON, CHAOS_CREDIT_VALUES, creditBeacon, creditTier } from './chaos-credits.js';     // (9.1.32)
 
@@ -36,7 +37,6 @@ const DRIVE_HORIZON = 200.0;
 const DRIVE_MIN_SPAWN = 95.0;
 // Two minutes, called every minute.
 const DRIVE_TIME_LIMIT = 120.0;
-const DRIVE_TIME_ANNOUNCE = 60.0;
 // What a crash costs off the clock.
 const DRIVE_CRASH_PENALTY = 30.0;
 // Oncoming cars are heard from further out than anything else, because they close
@@ -177,8 +177,6 @@ const mixin = {
     this.level = 0;          // score is cars destroyed
 
     this.timeLeft = this._dailyClock(DRIVE_TIME_LIMIT);     // (8.5.0, 8.5.4: a Daily Challenge's gold bonus and Short Clock twist)
-    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / DRIVE_TIME_ANNOUNCE) * DRIVE_TIME_ANNOUNCE;
-    this.thirtySecAnnounced = false;
     this.lastBeepSecond = -1;
 
     this._driveResetFeatures();
@@ -585,9 +583,6 @@ const mixin = {
           if (t.channel) { t.channel.stop(); t.channel = null; }
           this.driveThings.splice(this.driveThings.indexOf(t), 1);
           this.timeLeft += t.value;
-          this.thirtySecAnnounced = this.timeLeft <= 30.0;
-          const step = this._announceStep();
-          this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
           this.lastBeepSecond = -1;
           if (t.chaos) { this.chaosRoadCredit = 0; this.driveNextCredit = Infinity; this._chaosCreditTook(); }
           // (The road's own names for the three coin sounds, which ring in a tunnel. 10.0.0: a chaos road's too.)
@@ -641,16 +636,7 @@ const mixin = {
     this.timeLeft = Math.max(0.0, this.timeLeft - DRIVE_CRASH_PENALTY);
     // In chaos (web 6.3.0, Russell, 20 November 2026) a crash also costs 20 health.
     if (this.chaosMode && this._chaosHurt(this._chaosCrashDamage(), 'crash')) return;
-    if (this.timeLeft <= 30.0 && !this.thirtySecAnnounced) {
-      // The crash took the clock straight past its warning: say where it is.
-      const t = Math.trunc(this.timeLeft);
-      // (Bug sweep, 6 December 2026: in Chaos the same crash may just have said Health low; the clock
-      // waits behind it rather than cutting it off.)
-      this.tts.speak(`${t} second${s(t)} left.`, { interrupt: !this.chaosMode });
-    }
-    this.thirtySecAnnounced = this.thirtySecAnnounced || this.timeLeft <= 30.0;
-    const step = this._announceStep();
-    this.nextAnnounceTime = Math.min(this.nextAnnounceTime, Math.floor(Math.max(0.0, this.timeLeft - 1) / step) * step);
+    // (A crash that takes the clock straight past thirty seconds is told where it stands: js/clock.js.)
     this.driveSpeed = 0.0;
     this.driveBand = -1;
     // Cars hold off for a moment after a crash, so a setback never becomes a spiral.
@@ -739,7 +725,7 @@ const mixin = {
 const HELP_SECTIONS = [
   ['Driving Mode', [
     { title: 'Driving Mode', sound: null, desc: 'A two minute run down an open road, and the only mode where you are not walking. You are driving a car in one of three lanes: left, middle and right. Time credits are scattered along the road and buy you more clock, which is the only thing that ends the run. Everything you need arrives through your ears: which lane something is in, how far ahead it is, and how fast you are going.' },
-    { title: 'Driving The Two Scores', sound: null, desc: 'This mode keeps two high scores, and they are kept apart because the safest way to win at one is the worst way to win at the other. The first is cars destroyed, and every car you shoot down counts for the whole run whatever happens afterwards. The second is distance in metres: every metre you drive across the whole run, and nothing takes it away. A crash costs you thirty seconds and all of your speed, which costs you road indirectly - you have to build back up from a standstill while the traffic keeps coming - but the metres you already drove are yours. Racking up kills means putting yourself in the lane of something coming for you, over and over, and every one of those is a chance to crash and lose half a minute. Travelling far means holding the throttle down, dodging rather than fighting, and passing up shot after shot. Both are worth chasing on their own terms. Double tap at any time for your ammo, your kills and your distance, and then the seconds left on your clock.' },
+    { title: 'Driving The Two Scores', sound: null, desc: 'This mode keeps two high scores, and they are kept apart because the safest way to win at one is the worst way to win at the other. The first is cars destroyed, and every car you shoot down counts for the whole run whatever happens afterwards. The second is distance in metres: every metre you drive across the whole run, and nothing takes it away. A crash costs you thirty seconds and all of your speed, which costs you road indirectly - you have to build back up from a standstill while the traffic keeps coming - but the metres you already drove are yours. Racking up kills means putting yourself in the lane of something coming for you, over and over, and every one of those is a chance to crash and lose half a minute. Travelling far means holding the throttle down, dodging rather than fighting, and passing up shot after shot. Both are worth chasing on their own terms. Double tap at any time for your ammo, your kills and your distance, and then the time left on your clock.' },
     { title: 'Driving Controls', sound: null, desc: 'Put a finger on the screen and slide it up to accelerate, and keep that finger on the screen for as long as you want to keep accelerating. This is the only control in the game you hold rather than tap, and letting go is itself an instruction: lift your finger and you coast, bleeding speed gradually. Swiping down is the brake and takes speed off hard: each swipe down is one touch of the brake, and sliding your accelerating finger back down stops accelerating and brakes once. Swiping left and right moves you one lane at a time, lifting your finger first, and you will hear your own engine swing toward the side you moved to and then settle back to the middle. Above about seventy percent of top speed the tyres also skid as you swerve, from the side you moved toward. You cannot change lanes while stopped: you have to be moving first, and swiping left or right at a standstill only gives you the boundary buzz. Lift your finger, then tap with two fingers to shoot straight down your own lane, or double tap for your status; the car coasts while your finger is off the screen.' },
     { title: 'Driving Your Engine', sound: null, desc: 'Your engine is your speedometer and it is the only one you get. It runs even at a dead stop, so that low rumble under everything is your car waiting for you. It is all bass, and it stays bass at every speed - what changes most is how fast it beats. At idle it lopes; flat out it is a hard flutter, with more bite and more grain behind it, and the note itself climbs slowly and evenly the whole way up, so you can hear when you are at full speed. There are sixteen small steps, each one blended into the next, so speeding up and coasting down both sound smooth. You feel them mostly as a change in pulse rather than a change in note, which is how a real engine tells you what it is doing, and it leaves the middle of your hearing clear for the cars you actually need to listen for. Speed is a genuine trade: fast covers more road and meets more cars and more credits, but everything arrives sooner and you have less time to hear it, pick a lane and fire.' },
     { title: 'Driving Other Cars', sound: null, desc: 'There are two kinds of car and they sound nothing alike, because they need completely different answers. Traffic running your way has a low, thin, wavering note just above your own engine. It hunts you: once it has noticed you it works across into whatever lane you are in, one lane at a time. Swerving shakes it off for a few seconds and never for good, so sooner or later this kind has to be shot, and it is always slower than you so you can always close on one. The other kind is coming straight at you, pitched much higher with a fast urgent wobble. It closes at your speed plus its own, which is quick early and frightening later, but it never changes lane, not once, so one clean sidestep beats it every time. And here is the rule that matters most: you cannot shoot it. Not ever. Your shots pass straight through. Traffic running your way is a target and cannot be outrun. A car coming at you is an obstacle and cannot be destroyed. Telling the two sounds apart is the whole skill of this mode. How far left or right either sits tells you the lane, how loud it is tells you how close, and driving into either one crashes you.' },
@@ -817,13 +803,6 @@ export default {
     game.driveFeatureEnv = 0.0;
     game.driveFeatureTarget = 0.0;
     game.driveUpHeld = false;
-    // Driving calls the clock once a minute (the desktop's _announce_step):
-    // only on the road, so every other mode keeps its own step.
-    const base = game._announceStep;
-    game._announceStep = function _announceStep() {
-      if (this.state === STATE && !this.chaosMode) return DRIVE_TIME_ANNOUNCE;
-      return base.call(this);
-    };
   },
 
   // The desktop's reset_game_state lines for driving.
@@ -866,8 +845,7 @@ export default {
     if (g === 'accel_off') { game.driveUpHeld = false; return; }
     if (g === 'clock') {
       // Any mode that runs a clock answers T.
-      const secs = Math.trunc(game.timeLeft);
-      game.tts.speak(`${secs} second${s(secs)} remaining.`);
+      game.tts.speak(timeLeftLine(game.timeLeft));
       return;
     }
     // Space shoots and Enter reports, the same as every mode that shoots.
@@ -929,7 +907,7 @@ export default {
 
   status(game) {
     const cars = (game.driveThings || []).filter((t) => t.kind === 'car').length;
-    return `Driving Mode. Time ${Math.max(0, Math.trunc(game.timeLeft))}s. Speed ${Math.trunc(game.driveSpeed)}. `
+    return `Driving Mode. ${timeLeftLine(game.timeLeft)} Speed ${Math.trunc(game.driveSpeed)}. `
       + `Lane ${game.driveLane + 1} of ${DRIVE_LANES}. Ammo ${game.ammo}. Cars destroyed ${game.driveKills}. `
       + `Distance ${Math.trunc(game.driveTravelled)} m. Cars ahead ${cars}.`;
   },

@@ -2,6 +2,7 @@
 // and sounds (endless_labyrinth.py, version 1.0.1), played with touch gestures.
 // Names and numbers follow the desktop code so the two can be compared line by line.
 
+import { clockCalls, spokenTime, timeLeftLine } from './clock.js';     // (10.0.12) one voice for every clock
 import { apartFrom, nearestOf } from './ammo-spacing.js';
 import { HELP as BASE_HELP } from './help-data.js';
 import { MODES } from './modes/index.js';
@@ -35,7 +36,6 @@ const BATTLE_PICKUP_BANDS = [[8.0, 16.0], [16.0, 26.0], [26.0, 38.0]];
 const BATTLE_BEAT_SWAP = [34.0, 62.0];
 const BATTLE_AMB_SWAP = [23.0, 41.0];
 const BATTLE_TIME_LIMIT = 80.0;          // 5.0.0 (was 60): turning takes time
-const BATTLE_TIME_ANNOUNCE = 60.0;
 const BATTLE_CREDIT_VALUES = [15, 25, 35];   // 5.0.0 (were 10, 15, 20): the 35 is the rarest
 const BATTLE_BREAK_CREDITS = [3, 6];     // 5.0.0: credits in one wave break; once taken, no more until the next
 const BATTLE_FIRST_WAVE = 6;             // 5.0.0: enemies in the first wave, and never fewer in any
@@ -202,7 +202,6 @@ const REVERB_REFRESH = 0.05;
 const BEHIND_CURVE = 1.5;
 // Chaos mode's branches in Standard and Battle (the rest of Chaos is js/modes/chaos.js).
 // Chaos runs on a flat five minutes, with the clock spoken every two minutes.
-const CHAOS_TIME_ANNOUNCE = 120.0;
 // (8.1.5, Russell, 26 November 2026: Chaos gave too much time; he got the clock up to eight
 // minutes.) Chaos credits are worth 20, 30 or 40 seconds (were 40, 50 or 60); each keeps
 // the beacon its place in the scale had (the lowest for 20, the highest for 40).
@@ -704,8 +703,7 @@ export class Game {
     this.exitPos = [0, 0];
     this.timeCredit = null;
     this.lastBeepTime = 0;
-    this.nextAnnounceTime = 0.0;
-    this.thirtySecAnnounced = false;
+    this.clockSeen = 0;
     this.lastBeepSecond = -1;
     this.ammo = 3;
     this.obstacles = [];
@@ -888,15 +886,11 @@ export class Game {
     }
     if (mode === S.STANDARD) {
       this.timeLeft = this._dailyClock(STANDARD_START_TIME);
-      this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
-      this.thirtySecAnnounced = this.timeLeft <= 30.0;
       this.lastBeepSecond = -1;
       this.generateLabyrinth();
     } else {
       this.ammo = this._lbAmmo(this._battleTargetsNeeded() + 3);     // (8.9.0: the weekly winner's reward; unchanged for everyone else)
       this.timeLeft = this._dailyClock(BATTLE_TIME_LIMIT);
-      this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / BATTLE_TIME_ANNOUNCE) * BATTLE_TIME_ANNOUNCE;
-      this.thirtySecAnnounced = this.timeLeft <= 30.0;
       this.lastBeepSecond = -1;
       this.tts.speak('Battle mode started.');
     }
@@ -1024,12 +1018,6 @@ export class Game {
   }
 
   // -------------------------------------------------------------- the clock
-  _announceStep() {
-    // Chaos gets sparse two minute calls.
-    if (this.chaosMode) return CHAOS_TIME_ANNOUNCE;
-    return this.state === S.BATTLE ? BATTLE_TIME_ANNOUNCE : 30.0;
-  }
-
   _advanceTimer(dt) {
     if (this.isPaused) return false;
     if (this.chaosMode && this._chaosExitOpen()) {
@@ -1040,28 +1028,12 @@ export class Game {
       this._chaosChestUpdate();          // (7.2.17: now and then, a treasure chest by the exit)
       return false;
     }
+    const before = this.timeLeft;
     this.timeLeft -= dt;
-    if (this.timeLeft <= this.nextAnnounceTime && this.nextAnnounceTime > 30) {
-      const secLeft = Math.floor(this.nextAnnounceTime);
-      if (secLeft % 60 === 0) {
-        const mins = secLeft / 60;
-        this.tts.speak(`${mins} minute${mins > 1 ? 's' : ''} left.`);
-      } else {
-        this.tts.speak(`${secLeft} seconds left.`);
-      }
-      this.nextAnnounceTime -= this._announceStep();
-    }
-    if (this.timeLeft <= 30 && !this.thirtySecAnnounced) {
-      this.tts.speak('30 seconds left.');
-      this.thirtySecAnnounced = true;
-    }
-    const currentSec = Math.trunc(this.timeLeft);
+    // (10.0.12) What the clock says, one rule for every mode: js/clock.js. Chaos calls every other minute until its last four.
     // (8.5.9, 8.5.10) The Abyss itself counts its fifteen-second case clock down its own way (abyss.js _abClockBell).
     const ownBell = this.state === 'abyss' && this.ab && !this.ab.chaos && !this.ab.below;
-    if (this.timeLeft <= 15.0 && this.timeLeft > 0 && currentSec !== this.lastBeepSecond && !ownBell) {
-      this.lastBeepSecond = currentSec;
-      this.audio.play('countdown');
-    }
+    clockCalls(this, this, before, this.timeLeft, { far: (m) => !this.chaosMode || m % 2 === 0, beeps: !ownBell });
     if (this.timeLeft <= 0) {
       this.triggerGameOver();
       return true;
@@ -1101,9 +1073,6 @@ export class Game {
       : dist < 3.0;
     if (taken) {
       this.timeLeft += c.value;
-      this.thirtySecAnnounced = this.timeLeft <= 30.0;
-      const step = this._announceStep();
-      this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
       this.lastBeepSecond = -1;
       this.audio.play(c.soundName);
       if (c.channel) c.channel.stop();
@@ -1150,8 +1119,6 @@ export class Game {
     this.timeLeft += 7.0;
     this.generateLabyrinth();
     this.lastBeepSecond = -1;
-    this.thirtySecAnnounced = this.timeLeft <= 30.0;
-    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
   }
 
   // -------------------------------------------------------------- battle
@@ -1253,8 +1220,6 @@ export class Game {
     if (c.channel) c.channel.setVolume(l, r, this._behind([c.x, c.y]));
     if (dist < 3.0) {
       this.timeLeft += c.value;
-      this.thirtySecAnnounced = this.timeLeft <= 30.0;
-      this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / BATTLE_TIME_ANNOUNCE) * BATTLE_TIME_ANNOUNCE;
       this.lastBeepSecond = -1;
       this.audio.play(c.soundName);
       if (c.channel) c.channel.stop();
@@ -2074,8 +2039,7 @@ export class Game {
     const md = this.mode;
     if (md && md.input) { md.input(this, g); return; }
     if (g === 'clock') {
-      const secs = Math.trunc(this.timeLeft);
-      this.tts.speak(`${secs} second${secs === 1 ? '' : 's'} remaining.`);
+      this.tts.speak(timeLeftLine(this.timeLeft));
       return;
     }
     if (this.state === S.BATTLE) {
@@ -2090,8 +2054,8 @@ export class Game {
         const shots = `${this.ammo} shot${this.ammo === 1 ? '' : 's'}. ${this.kills} down. `;
         // (Bug sweep, 6 December 2026: "1 second", not "1 seconds"; and the break's seconds as its countdown
         // beeps count them, rounded up: a break opening at 52 said 53.)
-        const secs = (n) => `${n} second${n === 1 ? '' : 's'}`;
-        const clock = secs(Math.trunc(this.timeLeft));
+        const secs = spokenTime;
+        const clock = spokenTime(Math.trunc(Math.max(0, this.timeLeft)));
         if (this.inWaveBreak) this.tts.speak(`${shots}Wave break, ${secs(Math.max(1, Math.ceil(this.waveBreakTimer)))}. Clock ${clock}.${this._facingTail()}`);
         else this.tts.speak(`${shots}Wave ${this.battleWave}, ${left} left. Clock ${clock}.${this._facingTail()}`);
         return;
@@ -2099,8 +2063,7 @@ export class Game {
     }
     if (this.state === S.STANDARD && g === 'enter') {
       // The report: in a labyrinth, the clock (and in chaos, the points).
-      const t = Math.trunc(this.timeLeft);
-      this._report(`${t} second${t === 1 ? '' : 's'} left.`);
+      this._report(timeLeftLine(this.timeLeft));
       return;
     }
 
@@ -2155,8 +2118,7 @@ export class Game {
   // Phones have no T, so a report in a mode with a clock and no clock of its own in
   // the report (driving, and chaos's battles, roads, towers and islands) ends with it.
   _clockTail() {
-    const s = Math.max(0, Math.trunc(this.timeLeft));
-    return ` Clock ${s} second${s === 1 ? '' : 's'}.`;
+    return ` Clock ${spokenTime(Math.trunc(Math.max(0, this.timeLeft)))}.`;
   }
 
   // Enter's report (the desktop's _report). In chaos mode every report ends with the
@@ -2650,8 +2612,8 @@ export class Game {
     if (md && md.status) return md.status(this) + (this.isPaused ? ' Paused.' : '');
     for (const m of MODES) if (m.statusFor && m.statusFor[this.state]) return m.statusFor[this.state](this);
     switch (this.state) {
-      case S.STANDARD: return `Standard Mode. Level ${this.level}. ${Math.max(0, Math.trunc(this.timeLeft))} seconds.${this.isPaused ? ' Paused.' : ''}`;
-      case S.BATTLE: return `Battle Mode. Wave ${this.battleWave}. ${this.kills} down. ${this.ammo} shots. ${Math.max(0, Math.trunc(this.timeLeft))} seconds.${this.isPaused ? ' Paused.' : ''}`;
+      case S.STANDARD: return `Standard Mode. Level ${this.level}. ${timeLeftLine(this.timeLeft)}${this.isPaused ? ' Paused.' : ''}`;
+      case S.BATTLE: return `Battle Mode. Wave ${this.battleWave}. ${this.kills} down. ${this.ammo} shots. ${timeLeftLine(this.timeLeft)}${this.isPaused ? ' Paused.' : ''}`;
       case S.MENU: return 'Main Menu: ' + this.menuOptions[this.menuIndex];
       case S.HELP: return 'Help';
       case S.HIGH_SCORES: return 'High Scores';

@@ -72,7 +72,7 @@ const setup = await page.evaluate(async () => {
       ...drones.map((d) => d + '_muffled')].filter((n) => !a.has(n)),
     keys: HELP.filter(([n]) => /Chaos/.test(n)).flatMap(([, it]) => it).filter((t) => /\b(Space|Enter|Escape|arrow|Braille|Windows)\b|Press /.test(t.desc)).map((t) => t.title),
     general: general.map((t) => t.title),
-    generalKeys: general.filter((t) => /\b(Space|Enter|Escape|Braille|Windows|folder|GitHub)\b|Press /.test(t.desc.replace(/the spacebar|like Enter|the arrows, with the up arrow held down to accelerate, Enter, Space, Escape, P to pause, H for help, T for the clock and C for the compass in World Survival Mode/g, ''))).map((t) => t.title),
+    generalKeys: general.filter((t) => /\b(Space|Enter|Escape|Braille|Windows|folder|GitHub)\b|Press /.test(t.desc.replace(/the spacebar|on a Windows computer|so your Braille display|like Enter|the arrows, with the up arrow held down to accelerate, Enter, Space, Escape, P to pause, H for help, T for the clock and C for the compass in World Survival Mode/g, ''))).map((t) => t.title),
   };
 });
 // Web 6.0.0 (Russell): Chaos Mode is the very last mode on the menu, after Find the
@@ -464,8 +464,8 @@ check(gapTimes.length > 0 && gapTimes.every((x) => x === 0.1) && run.done.filter
   `the gap between levels is a tenth of a second (${run.gaps.join(', ')} frames; longer ones are a climb), and none after an island`);
 check(run.climb && run.climb.climb === 'stairs_climb' && run.climb.gap > 0.5 && run.climb.gap <= 1.5,
   'from one tower floor to the next the climb is heard and the floor waits for it: ' + JSON.stringify(run.climb));
-check(/^\d+ seconds? remaining\.$/.test(run.gapClock), 'T between levels says the clock: ' + run.gapClock);
-check(/^\d+ seconds? left\. \d+ health\. \d+ shots?\. \d+ items?\. \d+ points total\. Facing [a-z-]+\.$/.test(run.report), 'double tap in a chaos labyrinth, with the run\'s health (6.2.0): ' + run.report);
+check(/^(?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?) left\.$/.test(run.gapClock), 'T between levels says the clock: ' + run.gapClock);
+check(/^(?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?) left\. \d+ health\. \d+ shots?\. \d+ items?\. \d+ points total\. Facing [a-z-]+\.$/.test(run.report), 'double tap in a chaos labyrinth, with the run\'s health (6.2.0): ' + run.report);
 
 // Each kind scales on its own count.
 const seen = {};
@@ -590,7 +590,7 @@ const reports = await page.evaluate(async () => {
   return out;
 });
 for (const [kind, [state, said]] of Object.entries(reports)) {
-  check(state === kind && (kind === 'drive' ? / Clock \d+ seconds?\. \d+ points total\.$/ : / Clock \d+ seconds?\. \d+ points total\. Facing [a-z-]+\.$/).test(said), `double tap on a chaos ${kind} level ends with the clock: ${said}`);
+  check(state === kind && (kind === 'drive' ? / Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\. \d+ points total\.$/ : / Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\. \d+ points total\. Facing [a-z-]+\.$/).test(said), `double tap on a chaos ${kind} level ends with the clock: ${said}`);
 }
 
 // A fresh standard run after chaos is plain standard again.
@@ -598,11 +598,11 @@ const after = await page.evaluate(() => {
   const g = window.__el.game;
   g.menuIndex = g._menuGoto('standard');
   g.input('enter');
-  const r = { chaos: g.chaosMode, step: g._announceStep(), state: g.state };
+  const r = { chaos: g.chaosMode, state: g.state };
   g.input('pause'); g.input('back'); g.input('up'); g.input('enter');
   return r;
 });
-check(after.state === 'standard' && after.chaos === false && after.step === 30, 'standard mode after a chaos run is plain standard mode');
+check(after.state === 'standard' && after.chaos === false, 'standard mode after a chaos run is plain standard mode');
 
 const made = await page.evaluate(() => window.__ctxMade);
 check(made.offline === 0 && made.live === 0, `no audio engine made during the chaos runs (offline ${made.offline}, live ${made.live})`);

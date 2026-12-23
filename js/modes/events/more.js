@@ -18,6 +18,7 @@
 // found by name. Every step is one square (3 units), north is up (y falls going
 // north). A square is kept as the text 'i,j'.
 
+import { spokenTime } from '../../clock.js';     // (10.0.12) one voice for every clock
 import { MORE, REC_DEFAULTS } from './more-spec.js';
 import { pyRound } from './schema.js';
 import { addMade, fromBuffer, pitch } from './sounds.js';
@@ -1160,7 +1161,7 @@ export const MoreMixin = {
   _x_courier_status(c) {
     const ms = this.x.misses;
     const carry = this.x.carrying !== null ? ' Carrying something.' : '';
-    const wait = this.x.patience !== null ? ` ${Math.trunc(Math.max(0, this.x.patience))} seconds of patience left.` : '';
+    const wait = this.x.patience !== null ? ` ${spokenTime(Math.trunc(Math.max(0, this.x.patience)))} of patience left.` : '';
     return `${this.xDone} served, ${ms} lost.${carry}${wait}`;
   },
 

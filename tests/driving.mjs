@@ -74,12 +74,12 @@ await page.evaluate(() => {
 await page.waitForTimeout(100);
 const st = await page.evaluate(() => {
   const g = window.__el.game;
-  return { state: g.state, lane: g.driveLane, ammo: g.ammo, time: g.timeLeft, next: g.nextAnnounceTime, room: window.__el.audio.room,
+  return { state: g.state, lane: g.driveLane, ammo: g.ammo, time: g.timeLeft, room: window.__el.audio.room,
     variant: window.__el.audio.variants.tunnel, engine: [...window.__el.audio.live].filter((v) => v.name.startsWith('engine_')).map((v) => v.name),
     gm: g.gestures.mode };
 });
 check(st.state === 'drive' && st.lane === 1 && st.ammo === 8, `Driving Mode starts in the middle lane with 8 shots (${st.state}, lane ${st.lane}, ${st.ammo})`);
-check(Math.abs(st.time - 120) < 1 && st.next === 60, `two minutes on the clock, first call at one minute (${st.time.toFixed(1)}, ${st.next})`);
+check(Math.abs(st.time - 120) < 1, `two minutes on the clock (${st.time.toFixed(1)})`);
 check(/Driving Mode\. Two minutes\./.test(await said()), 'it says: ' + (await said()));
 check(st.room === 'tunnel' && /^tunnel\/tunnel_[0-5]$/.test(st.variant), `the road is the tunnel room, variation ${st.variant}`);
 check(st.engine.length === 1 && st.engine[0] === 'engine_0', 'the engine idles at a standstill: ' + st.engine.join(', '));
@@ -201,7 +201,6 @@ const rules = await page.evaluate(async () => {
   g.driveGrace = 0;
   g.driveSpeed = 40;
   g.timeLeft = 100;
-  g.thirtySecAnnounced = false;
   g.driveThings.push(new RoadThing('car', g.driveLane, g.driveDist + 2, { speed: -20, oncoming: true }));
   g.driveThings.push(new RoadThing('car', (g.driveLane + 1) % 3, g.driveDist + 150, { speed: 10 }));
   const dist0 = g.driveTravelled;
@@ -214,10 +213,11 @@ const rules = await page.evaluate(async () => {
   out.sounds = [...a.live].map((v) => v.name).filter((n) => n === 'crash' || n === 'brake');
   out.penalty = DRIVE.DRIVE_CRASH_PENALTY;
   // A crash past the thirty second mark says where the clock is (50 - 0.01 - 30: 19).
-  g.driveGrace = 0; g.timeLeft = 50; g.thirtySecAnnounced = false;
+  g.driveGrace = 0; g.timeLeft = 50;
   g.driveThings = [new RoadThing('car', g.driveLane, g.driveDist + 1, { speed: -20, oncoming: true })];
-  g.frame(0.01);
-  out.said = document.getElementById('said').textContent;
+  const saidNow = []; const speakNow = g.tts.speak; g.tts.speak = function (t, o) { saidNow.push(t); return speakNow.call(this, t, o); };
+  g.frame(0.01); g.frame(0.01); g.tts.speak = speakNow;     // (10.0.12: said the frame after)
+  out.said = saidNow.join(' ');
   // Standing still: no lane change, only the buzz.
   g.driveSpeed = 0; g.driveThings = [];
   const lane = g.driveLane;
@@ -238,8 +238,6 @@ const rules = await page.evaluate(async () => {
   g.frame(0.01);
   out.credit = g.timeLeft;
   out.creditSound = [...a.live].some((v) => v.name === 'credit_drive_20');
-  // The clock: once a minute on the road.
-  out.step = g._announceStep();
   return out;
 });
 check(Math.abs(rules.crashTime - (100 - 0.01 - rules.penalty)) < 1e-6 && rules.penalty === 30, `a crash costs DRIVE_CRASH_PENALTY (${rules.penalty}) seconds: 100 to ${rules.crashTime.toFixed(2)}`);
@@ -249,7 +247,6 @@ check(/^19 seconds left\.$/.test(rules.said), 'a crash past the thirty second ma
 check(rules.stillLane, 'a car standing still cannot change lanes: only the boundary buzz');
 check(JSON.stringify(rules.shot) === '[1,1,true,1]' && JSON.stringify(rules.miss) === '[1,0]' && rules.empty, `a shot passes through an oncoming car and takes the car behind it; a miss is silent; empty clicks (${rules.shot} / ${rules.miss})`);
 check(Math.abs(rules.credit - (40 - 0.01 + 20)) < 1e-6 && rules.creditSound, 'a credit adds its value and plays its own pickup');
-check(rules.step === 60, 'the clock is called once a minute on the road');
 
 // --------------------------------------------------------------- the tunnel echo
 const echo = await page.evaluate(() => {

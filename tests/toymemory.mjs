@@ -298,7 +298,7 @@ check(chaos.state === 'toymemory' && chaos.chaos && chaos.quota === 2 && chaos.l
 check(chaos.amb === 'tm_ambience' && chaos.beacon, 'with its fountain and its music box');
 check(chaos.clockRuns > 4.9 && chaos.clockRuns < 5.1, 'the chaos clock runs as usual: ' + chaos.clockRuns.toFixed(2));
 check(chaos.hurt === 15 && chaos.stillOn && chaos.wrongSaid.includes('Wrong.'), 'a wrong shot costs 15 health instead of a life, and the round goes on: ' + chaos.wrongSaid.join(' | '));
-check(chaos.report.length === 1 && /^0 of 2 boxes\. \d+ health\. \d+ shots?\. \d+ items?\. Clock \d+ seconds\. \d+ points total\. Facing /.test(chaos.report[0]), 'double tap: boxes solved and wanted, health, clock, points: ' + chaos.report.join(' | '));
+check(chaos.report.length === 1 && /^0 of 2 boxes\. \d+ health\. \d+ shots?\. \d+ items?\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\. \d+ points total\. Facing /.test(chaos.report[0]), 'double tap: boxes solved and wanted, health, clock, points: ' + chaos.report.join(' | '));
 check(chaos.afterOne === 'toymemory' && chaos.box2 === 'box', 'one box solved: the next box');
 check(chaos.afterTwo === 2 && chaos.pts === 20 && chaos.tmGone, `the second solves the level: on to the next (here another Toy Memory level), for twenty points (${chaos.afterTwo}, ${chaos.pts})`);
 check(chaos.state2 === 'toymemory' && chaos.quota2 === 3 && chaos.enemies2 === 3, `(9.1.32) two minutes in, a Toy Memory level asks three boxes, with one more enemy ( ${chaos.enemies2})`);

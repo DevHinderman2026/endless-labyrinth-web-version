@@ -115,7 +115,7 @@ const fv1 = await page.evaluate(async () => {
 check(fv1.state === 'findvoice' && fv1.chaos && (fv1.quota === 3 || fv1.quota === 4) && fv1.lives === 3, 'a Find the Voice stage: a quota of 3 or 4 the first time, three lives: ' + JSON.stringify([fv1.quota, fv1.lives]));
 check(fv1.bg === 'evt_amb_witch', 'the first Find the Voice stage of a chaos run has the witch\'s air (as the Windows game): ' + fv1.bg);
 check(!fv1.said.some((s) => /Level/.test(s)) && /^evt_amb_/.test(fv1.bg) && fv1.ticks > 0.9, 'nothing says which stage it is; an event background; the chaos clock runs: ' + JSON.stringify([fv1.bg, fv1.ticks]));
-check(/^0 of [34] found\. 100 health\. \d+ shots?\. \d+ items?\. Clock \d+ seconds\. 0 points total\. Facing north\.$/.test(fv1.report), 'its report, with the run\'s health: ' + fv1.report);
+check(/^0 of [34] found\. 100 health\. \d+ shots?\. \d+ items?\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\. 0 points total\. Facing north\.$/.test(fv1.report), 'its report, with the run\'s health: ' + fv1.report);
 check(fv1.afterCatch[1] === fv1.afterCatch[0] - 25 && fv1.afterCatch[2] === 3, 'a catch costs 25 of the run\'s health, not a life (6.2.0): ' + JSON.stringify(fv1.afterCatch));
 check(fv1.chaosAt45 === 'charge' && fv1.chaosAt53 === 'rest', 'in Chaos too, the charge ends a second after you leave the glass (9.1.31): ' + JSON.stringify([fv1.chaosAt45, fv1.chaosAt53]));
 check(fv1.exit && fv1.loops.length === 2 && fv1.loops.includes('exit_morse') && fv1.loops.some((n) => /^event_amb_file_/.test(n)) && fv1.creature === 'gone', 'the quota found, the exit appears over the room\'s background, which plays on (6.3.7), and the rest goes: ' + fv1.loops.join(', '));
@@ -205,7 +205,7 @@ check(w1.ticks > 0.9, 'the chaos clock runs in a world');
 check(w1.smash && w1.smash.added === w1.smash.value && w1.smash.said === `${w1.smash.value} more seconds.` && w1.smash.points === 0 && w1.smash.coin, 'a case gives its time to the chaos clock, never points: ' + JSON.stringify(w1.smash));
 check(w1.score.chaos === 10 && w1.score.mul === 1, 'everything else pays points as in World Survival Mode, toward the chaos score');
 check(w1.slide === 0, '(9.0.0) a water slide is a water park area\'s attraction now, paying ten seconds once a world (tests/web900.mjs): a ride anywhere else adds nothing: ' + w1.slide);
-check(/^\d+ health\. \d+ shots\. \d+ items\. Clock \d+ seconds\. \d+ points total\. Facing [a-z-]+\.$/.test(w1.report), 'its report: ' + w1.report);
+check(/^\d+ health\. \d+ shots\. \d+ items\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\. \d+ points total\. Facing [a-z-]+\.$/.test(w1.report), 'its report: ' + w1.report);
 check(w1.after.state === 'chaos_gap' && !w1.after.spatial && w1.after.ut === null && w1.after.face === 90 && w1.after.points === 0, 'when the world ends chaos goes straight on, facing as you did, with nothing paid for the end: ' + JSON.stringify(w1.after));
 check(w1.next.state === 'ultimate' && w1.next.ammo === 37 && w1.next.items === 6 && w1.next.worlds === 1, 'the next world stage has the ammo and items you left with, and the multiplier of a world survived: ' + JSON.stringify(w1.next));
 check(w1.dead.state === 'game_over' && /^Out of health\. You scored \d+ points\. /.test(w1.dead.said) && !w1.dead.spatial && w1.dead.loops.length === 0, 'health running out in a world ends the chaos run: ' + w1.dead.said);

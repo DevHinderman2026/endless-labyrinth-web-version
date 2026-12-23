@@ -50,7 +50,7 @@ check(a.state === 'wizard' && a.ult && a.place === 'final', 'at fifteen minutes 
 check(a.shots === 15 && a.ammo === 15, `with the run's own ammo, filled up to fifteen (10.0.11) (${a.shots} shots)`);
 check(a.need === 100 && a.speed === 5.25 && JSON.stringify(a.range) === '[10,10]', `(8.9.10) 100 hits, his top speed, (9.0.5) a ride every ten seconds: ${a.need}, ${a.speed}, ${JSON.stringify(a.range)}`);
 check(a.started && !a.spatial && !a.clock && a.mult === 3, `(8.4.39) no clock in his fight; the multiplier as earned (×${a.mult})`);
-check(/^wizard\.duel\.ultimate\.[1-4]$/.test(a.opening), '(8.4.39) he greets you with one of his four World Survival lines: ' + a.opening);
+check(/^wizard\.duel\.ultimate\.[1-7]$/.test(a.opening), '(8.4.39) he greets you with one of his seven World Survival lines: ' + a.opening);
 
 const fight = await page.evaluate(async () => {
   const g = window.__el.game; const cp = g.cp; const u = g.ut; const f = cp.fight; const out = {};

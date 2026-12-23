@@ -316,12 +316,12 @@ const far = await page.evaluate(async () => {
   t.said.length = 0; g.input('enter'); out.report = t.said[t.said.length - 1];
   out.reportHolds = !!g.ab.hold; g.ab.hold = null;     // (9.1.4: everything waits while the report is read; tests/web914.mjs. The test goes on at once.)
   out.canSay = window.__el.speech.bella ? window.__el.speech.bella.canSay(out.report) : null;
-  out.canSayCaught = window.__el.speech.bella ? ['Caught. 2 lives left.', '10 more seconds.', '60 more seconds.'].every((x) => window.__el.speech.bella.canSay(x)) : null;
+  out.canSayCaught = window.__el.speech.bella ? ['Caught. 2 lives left.', '10 more seconds.', '1 more minute.'].every((x) => window.__el.speech.bella.canSay(x)) : null;
   return out;
 });
 check(Math.abs(far.y + 240) < 0.01 && !far.boundary, 'the abyss has no edge: eighty steps north, and no boundary');
 check(far.creaturesNear && far.casesNear, 'creatures and cases are always around you, wherever you go');
-check(/^Glass cases: 3\. 3 lives left\. Clock \d+ seconds\. Facing north\.$/.test(far.report), 'the report: ' + far.report);
+check(/^Glass cases: 3\. 3 lives left\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\. Facing north\.$/.test(far.report), 'the report: ' + far.report);
 check(far.canSay !== false && far.canSayCaught !== false, 'the report and the mode\'s lines are all in the recorded voice: ' + JSON.stringify([far.canSay, far.canSayCaught]));
 
 // ------------------------------------------------------------------ catches and the end
@@ -407,7 +407,7 @@ check(chaos.chaosWander.moved > 1 && chaos.chaosWander.nearest >= 9 - 1e-6 && !c
 check(chaos.thunder && chaos.cover > 4.9 && !chaos.saidLevel, 'lightning strikes the moment you arrive, and nothing says which stage it is');
 check(chaos.ticks > 0.9 && chaos.caseTime === 0, 'the chaos clock runs, and a case gives no time (10.0.0)');
 check(chaos.exitLoops.length === 2 && chaos.exitLoops.includes('exit_morse') && chaos.exitLoops.some((n) => /^event_amb_file_/.test(n)) && chaos.creatures === 0, 'the quota smashed, every creature goes and the exit is heard over the abyss\'s own air, which plays on (6.3.7): ' + chaos.exitLoops.join(', '));
-check(chaos.waits && /^All [34] glass cases\. \d+ health\. \d+ shots?\. \d+ items?\. Clock \d+ seconds\. \d+ points total\. Facing north\.$/.test(chaos.report), 'the clock waits for you to reach the exit; the report: ' + chaos.report);
+check(chaos.waits && /^All [34] glass cases\. \d+ health\. \d+ shots?\. \d+ items?\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\. \d+ points total\. Facing north\.$/.test(chaos.report), 'the clock waits for you to reach the exit; the report: ' + chaos.report);
 check(chaos.gap === 'chaos_gap' && chaos.points === 20, 'through the exit: twenty points, and the next stage');
 check(chaos.second.state === 'abyss' && [7, 8].includes(chaos.second.quota) && chaos.second.count === 5, '(9.1.32) eight minutes in, an Abyss stage wants four cases more: ' + JSON.stringify(chaos.second));
 check(chaos.stageLives[1] === chaos.stageLives[0] - 25 && chaos.stageLives[2] === 3, 'in Chaos a catch costs 25 of the run\'s health, not a life: ' + JSON.stringify(chaos.stageLives));

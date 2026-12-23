@@ -553,9 +553,9 @@ const clk = await page.evaluate(async () => {
   r.storyHeld = Math.abs(mu.clock - c1) < 0.01;
   g._muHush(0); sp.queue = []; sp.line = null; sp.until = 0;
   t.said.length = 0;
-  r.noSixtyAtOnce = mu.clockSaid === 1;
-  mu.clockSaid = 0; mu.clock = 61; await t.frames(1.5);
-  r.sixty = t.said.includes('60 seconds left.');
+  r.noSixtyAtOnce = !t.said.some((x) => /minute/.test(x));
+  mu.clock = 61; await t.frames(1.5);
+  r.sixty = t.said.includes('1 minute left.');
   mu.clock = 31; await t.frames(1.5);
   r.thirty = t.said.includes('30 seconds left.');
   const beeps0 = t.played.filter((n) => n === 'countdown').length;
@@ -572,10 +572,10 @@ const clk = await page.evaluate(async () => {
 });
 check(JSON.stringify(clk.sizes) === JSON.stringify([55, 70, 130, 130, 120, 90, 90, 90]), `(8.4.44) each museum's clock: 10 seconds and 15 a memory, then 10 seconds less a museum after the eleventh, never under a minute and a half: ${clk.sizes}`);
 check(clk.levelWaits && clk.levelDone, `(8.4.44) the character speaks only once the game's voice has said the level and its time: ${clk.levelWaits} ${clk.levelDone}`);
-check(clk.noSixtyAtOnce, 'a clock under a minute does not say sixty seconds left at once');
+check(clk.noSixtyAtOnce, 'a clock under a minute does not say a minute left at once');
 check(clk.held0 && clk.runs, 'the clock waits while the character introduces themselves, then runs');
 check(clk.storyHeld, "and it waits while they tell a memory's story");
-check(clk.sixty && clk.thirty && clk.beeps >= 3 && clk.beeps <= 4, `sixty and thirty seconds left are said, and the last ten seconds beep: ${clk.beeps} beeps in three seconds`);
+check(clk.sixty && clk.thirty && clk.beeps >= 3 && clk.beeps <= 4, `a minute and thirty seconds left are said, and the last seconds beep: ${clk.beeps} beeps in three seconds`);
 check(/seconds left\.$/.test(clk.status || ''), 'the status line has the time left: ' + clk.status);
 check(clk.doorHeld, '(8.4.46) once the door buzzes, the clock stops, as a Tower floor\'s does at its stairs');
 check(clk.state === 'game_over' && /^Time up\./.test(clk.said || ''), 'when it runs out, the run is over: ' + clk.said);

@@ -167,6 +167,7 @@ const FPS = 30;
 const RATE = 44100;
 const ISLAND = 'island';
 
+import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { apartFrom } from '../ammo-spacing.js';
 import { CHAOS_CREDIT_BEACON, chaosCreditCoins, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
 import { aliasRecording } from './events/sounds.js';
@@ -1005,9 +1006,6 @@ const mixin = {
       this.timeLeft += it.value;
       if (it.seabed) this.islandSeabedCredit = 0;        // collected: this seabed has no more
       else if (this.chaosMode) this._chaosCreditTook();
-      this.thirtySecAnnounced = this.timeLeft <= 30.0;
-      const step = this._announceStep();
-      this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
       this.lastBeepSecond = -1;
       this.audio.play(chaosCreditCoins(it.value));     // (10.0.0: one, two or three coins)
     } else if (kind === 'vent') {
@@ -1353,8 +1351,7 @@ const mixin = {
     if (g === 'clock') {
       // Any mode that runs a clock answers T: on an island, only in chaos.
       if (this.chaosMode) {
-        const secs = Math.trunc(this.timeLeft);
-        this.tts.speak(`${secs} second${secs === 1 ? '' : 's'} remaining.`);
+        this.tts.speak(timeLeftLine(this.timeLeft));
       }
       return;
     }

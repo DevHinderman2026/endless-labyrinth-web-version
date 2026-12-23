@@ -33,6 +33,7 @@
 // missing, the game's nearest sound stands in for it (TM_STAND_INS). The toys and the
 // enemies are Battle's own enemy sounds (obstacle_0 to obstacle_9).
 
+import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { aliasRecording } from './events/sounds.js';
 import { AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
 
@@ -549,7 +550,7 @@ function input(game, g) {
   if (!tm) return;
   if (g === 'clock') {
     // Chaos's clock; Toy Memory itself has none, so its report.
-    if (tm.chaos) { const secs = Math.trunc(game.timeLeft); game.tts.speak(`${secs} second${secs === 1 ? '' : 's'} remaining.`, { interrupt: true }); }
+    if (tm.chaos) { game.tts.speak(timeLeftLine(game.timeLeft), { interrupt: true }); }
     else game._tmReport();
     return;
   }

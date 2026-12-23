@@ -59,8 +59,8 @@ check(run.voices === 8 && run.silent, `eight voices wait, unheard (${run.voices}
 check(run.keySounds === 1 && run.inside, 'one key is shaken, inside the wing');
 check(run.monks === 4 && run.singing === 4, `four keys, four monks singing (${run.monks}, ${run.singing})`);
 check(run.d.every((d, i) => d >= 11.9 + 1.5 * i && d <= 18.1 + 1.5 * i), 'each key a little farther: ' + run.d.map((d) => d.toFixed(1)).join(', '));
-check(/^4 keys\. Clock \d+ seconds\./.test(run.report[0] || '') && /Facing/.test(run.report[0]), 'the report: ' + run.report[0]);
-check(/^\d+ seconds remaining\.$/.test(run.clock[0] || ''), 'T says the clock: ' + run.clock[0]);
+check(/^4 keys\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\./.test(run.report[0] || '') && /Facing/.test(run.report[0]), 'the report: ' + run.report[0]);
+check(/^(?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?) left\.$/.test(run.clock[0] || ''), 'T says the clock: ' + run.clock[0]);
 check(run.held && run.waited && run.wing === 1 && run.bigger, 'the fifth monk opens the next wing, bigger, the clock waiting');
 check(run.walk[0] === 'mk_bell' && run.walk[1] === 'mu_door_open' && run.walk.filter((n) => n === 'step_stone').length === 4, 'bell, door, four steps: ' + run.walk.join());
 check(run.credit === 30 && same(run.beacon, ['credit_beacon_60']), 'a credit not taken comes along, with its beacon: ' + JSON.stringify([run.credit, run.beacon]));

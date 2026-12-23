@@ -5,6 +5,7 @@
 // musical chairs, fishing, step limit, key and door, whack-a-mole, herding, rhythm,
 // sorting and lamplighter. Names follow the desktop in camelCase.
 
+import { spokenTime } from '../../clock.js';     // (10.0.12) one voice for every clock
 import { Thing } from './engine.js';
 import { addLazy, fromBuffer, pitch } from './sounds.js';
 import { uniform, randint, randrange, choice, sample, shuffle, random, range } from './py.js';
@@ -700,8 +701,6 @@ export const MissionsMixin = {
       if (od.wrong === 'lose_time') {
         this.timeLeft -= od.penalty;
         this.lastBeepSecond = -1;
-        const step = this.evClock ? this.ev.clock.announce_every_seconds : 0;
-        if (step) this.evNextAnnounce = Math.floor((this.timeLeft - 1) / step) * step;
       } else {
         this.evPoints = Math.max(0, this.evPoints - od.penalty);
       }
@@ -1831,7 +1830,7 @@ export const MissionsMixin = {
       msg = `${this.evCollected} ${word} caught. ` + pts;
       if (it.total && !it.hide_left) msg += ` ${it.total - this.evCollected} left.`;
     } else if (m === 'relay') {
-      msg = `${this.mCheckpoints} checkpoint${ss(this.mCheckpoints)}. ${Math.trunc(Math.max(0, this.mLegLeft))} seconds to reach this one. ` + pts;
+      msg = `${this.mCheckpoints} checkpoint${ss(this.mCheckpoints)}. ${spokenTime(Math.trunc(Math.max(0, this.mLegLeft)))} to reach this one. ` + pts;
     } else if (m === 'follow') {
       msg = (this.mLost === 0.0 ? 'With the guide. ' : 'The guide is getting away. ') + pts;
     } else if (m === 'hunt') {
@@ -1873,7 +1872,7 @@ export const MissionsMixin = {
       msg = `${this.evCollected} ${word}. ` + state + pts;
     } else if (m === 'bomb') {
       msg = `${this.mDefused} defused. ${this.mCarryingBomb ? 'Carrying a bomb. ' : ''}`
-        + `${Math.trunc(Math.max(0, this.mBomb.age))} seconds on the fuse. ${this.mBombLives} ${li(this.mBombLives)} left. ` + pts;
+        + `${spokenTime(Math.trunc(Math.max(0, this.mBomb.age)))} on the fuse. ${this.mBombLives} ${li(this.mBombLives)} left. ` + pts;
     } else if (m === 'rescue') {
       const f = this.evItems.filter((t) => t.goal === 'follow').length;
       msg = `${this.evCollected} rescued. ${f} following you. ` + pts;
@@ -1954,7 +1953,7 @@ export const MissionsMixin = {
       case 'deliver': return `You delivered ${this.mDelivered} ${word(this.mDelivered)} for ${P(total)}. `;
       case 'catch': return `You caught ${this.evCollected} ${word(this.evCollected)} for ${P(total)}. `;
       case 'relay': return `You reached ${this.mCheckpoints} checkpoint${ss(this.mCheckpoints)} for ${P(total)}. `;
-      case 'follow': return `You stayed with the guide for ${Math.trunc(this.mWith)} seconds, for ${P(total)}. `;
+      case 'follow': return `You stayed with the guide for ${spokenTime(Math.trunc(this.mWith))}, for ${P(total)}. `;
       case 'hunt': return `You brought down ${this._evDownsWords()} for ${P(total)}. `;
       case 'seek': return `You found ${this.evCollected} ${word(this.evCollected)} with ${this.mPingsUsed} ping${ss(this.mPingsUsed)}, for ${P(total)}. `;
       case 'order': return `You finished ${this.mRoundsDone} round${ss(this.mRoundsDone)} for ${P(total)}. `;
@@ -1976,7 +1975,7 @@ export const MissionsMixin = {
       case 'rhythm': return `You hit ${this.mOnBeat} beat${ss(this.mOnBeat)} for ${P(total)}. `;
       case 'sort': return `You sorted ${this.evCollected} for ${P(total)}. `;
       case 'lamps': return `You lit ${this.mLit} lamp${ss(this.mLit)} for ${P(total)}. `;
-      case 'hold': return `You held the spot for ${Math.trunc(this.mHeld)} seconds, for ${P(total)}. `;
+      case 'hold': return `You held the spot for ${spokenTime(Math.trunc(this.mHeld))}, for ${P(total)}. `;
       case 'escape': return `You escaped ${this.mRoomsDone} room${ss(this.mRoomsDone)} for ${P(total)}. `;
       default: return null;
     }

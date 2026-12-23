@@ -43,6 +43,7 @@
 // "Hungry Monster Growl: Deep Demonic Beast Breathing SFX" while it hunts, each cut
 // to a seamless loop (Developer Tools/Web Packs/web-only/abyss.json).
 
+import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { aliasRecording } from './events/sounds.js';
 import { RULES } from '../sound-rules.js';
 import {
@@ -417,8 +418,6 @@ const mixin = {
     // challenge, which no smash sets back (js/daily.js ABYSS_DAILY_CASE): `one` is its seconds, 0 anywhere else.
     const one = this.daily && this.daily.ch && this.daily.ch.key === 'abyss' && this.daily.ch.clock ? this.daily.ch.clock : 0;
     this.timeLeft = this._dailyClock(one || AB_CASE_CLOCK);     // (8.5.9: fifteen seconds to the first case; 8.5.4: a Daily Challenge's Short Clock twist)
-    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / 30.0) * 30.0;
-    this.thirtySecAnnounced = this.timeLeft <= 30.0;
     this.lastBeepSecond = -1;
     this._abBegin({ chaos: false, quota: 0, lives: AB_LIVES + this._dailyTake('life') });     // (8.5.0, 8.5.4: the Daily Challenge's gold bonus and Short Clock twist)
     if (this.ab) this.ab.oneClock = !!one;     // (9.1.5)
@@ -693,9 +692,6 @@ const mixin = {
       if (ab.below) {
         this.timeLeft -= AB_BELOW_CATCH_TIME;
         if (this.timeLeft <= 0) { this.timeLeft = 0; ab.lost = true; this.triggerGameOver(); return; }
-        this.thirtySecAnnounced = this.timeLeft <= 30.0;
-        const step = this._announceStep();
-        this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
         this.lastBeepSecond = -1;
       }
     } else {
@@ -952,9 +948,6 @@ const mixin = {
       // (8.5.9) The Abyss: back to fifteen seconds, for the next case. Chaos: the case's time on the chaos clock.
       // (10.0.0: a case gives no time in Chaos; only time credits do.)
       if (!ab.chaos && !ab.oneClock) this.timeLeft = AB_CASE_CLOCK;     // (9.1.5: a Daily Challenge's one clock runs on)
-      this.thirtySecAnnounced = this.timeLeft <= 30.0;
-      const step = this._announceStep();
-      this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
       this.lastBeepSecond = -1;
     }
     // (6.3.3) A case with an extra life: one more life, however many you have already.
@@ -1280,8 +1273,7 @@ function input(game, g) {
   const ab = game.ab;
   if (!ab) return;
   if (g === 'clock') {
-    const secs = Math.trunc(game.timeLeft);
-    game.tts.speak(`${secs} second${secs === 1 ? '' : 's'} remaining.`, { interrupt: true });
+    game.tts.speak(timeLeftLine(game.timeLeft), { interrupt: true });
     game._abHold();     // (9.1.4) the clock waits while it is read, as for the report
     return;
   }

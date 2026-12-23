@@ -26,6 +26,7 @@
 // Chaos Mode plays Find the Voice stages too (js/modes/chaos.js): a quota of finds,
 // then an exit, with the stage's own three lives for the whole chaos run.
 
+import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { aliasRecording } from './events/sounds.js';
 import { EVENT_BACKGROUNDS, AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
 import { RULES } from '../sound-rules.js';
@@ -751,7 +752,7 @@ function input(game, g) {
   if (!fv) return;
   if (g === 'clock') {
     // No clock in this mode; a chaos stage answers with the chaos clock.
-    if (fv.chaos) { const secs = Math.trunc(game.timeLeft); game.tts.speak(`${secs} second${secs === 1 ? '' : 's'} remaining.`, { interrupt: true }); }
+    if (fv.chaos) { game.tts.speak(timeLeftLine(game.timeLeft), { interrupt: true }); }
     return;
   }
   if (g === 'enter') { game._fvReport(); return; }

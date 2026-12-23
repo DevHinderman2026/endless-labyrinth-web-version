@@ -7,6 +7,7 @@
 // The desktop's developer test mode (local_events.on and the local events folder)
 // does not exist here: only published events are ever offered.
 
+import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { EngineMixin, S_EVENT, S_EVENTS_MENU, S_EVENT_SCORES, EVENT_ROOM_GAIN, EVENT_SQUARE_HALF } from './events/engine.js';
 import { MissionsMixin } from './events/missions.js';
 import { BlocksMixin } from './events/blocks.js';
@@ -149,7 +150,7 @@ export default {
     const ev = game.ev;
     if (!ev) return 'Event';
     const p = Math.trunc(game.evPoints + (game.evAlivePoints || 0));
-    return `${ev.name}. ${p} points.` + (game.evClock ? ` ${Math.max(0, Math.trunc(game.timeLeft))} seconds.` : '');
+    return `${ev.name}. ${p} points.` + (game.evClock ? ` ${timeLeftLine(game.timeLeft)}` : '');
   },
 
   help: { sections: [['Events', eventHelp()]], demos: [['Demos, Events', eventDemos()]] },

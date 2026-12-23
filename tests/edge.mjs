@@ -266,7 +266,7 @@ const rep = await page.evaluate(() => {
   g.input('enter'); g.input('clock');
   return t.said.slice();
 });
-check(rep.length === 2 && /^Crossing 2\. Crossed: 1\. Clock \d+ seconds\. Facing /.test(rep[0]) && /^\d+ seconds remaining\.$/.test(rep[1]), 'double tap: the crossing, the crossings finished, the clock, the way you face; T: the clock (8.0.4): ' + rep.join(' | '));
+check(rep.length === 2 && /^Crossing 2\. Crossed: 1\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\. Facing /.test(rep[0]) && /^(?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?) left\.$/.test(rep[1]), 'double tap: the crossing, the crossings finished, the clock, the way you face; T: the clock (8.0.4): ' + rep.join(' | '));
 
 // ------------------------------------------------------------------ 8.1.4: time credits on the path
 const cred = await page.evaluate(async () => {
@@ -306,7 +306,7 @@ check(cred.chaosCredit === 0, 'never in Chaos');
   const buf = readFileSync(root + 'packs/' + manifest.packs['voice-bella'].file);
   const n = buf.readUInt32LE(8);
   const idx = makeIndex(JSON.parse(buf.slice(12, 12 + n).toString('utf8')).entries);
-  const lines = ['Crossing 1.', 'Crossing 12.', 'Crossing 3. Crossed: 2.', '65 health.', '5 health.', 'Lost 75 seconds. 65 health.', 'Lost 75 seconds.', '30 more seconds.', '60 more seconds.',
+  const lines = ['Crossing 1.', 'Crossing 12.', 'Crossing 3. Crossed: 2.', '65 health.', '5 health.', 'Lost 45 seconds. 65 health.', 'Lost 45 seconds.', '30 more seconds.', '60 more seconds.',
     'Caught. Lost 10 seconds.', '1 of 3 glass cases.', '7 of 8 glass cases.', 'All 8 glass cases.', 'Riding the elevator up.'];
   const missing = lines.filter((s) => !plan(s, idx));
   check(missing.length === 0, 'every line The Edge says during a run is in the recorded voice' + (missing.length ? ': missing ' + missing.join(' | ') : ''));
@@ -406,7 +406,7 @@ check(chaos.said.some((s) => /^Lost 45 seconds\. 65 health\.$/.test(s)), 'the vo
 check(chaos.quota === 3 && JSON.stringify(chaos.quotas) === JSON.stringify([3, 4, 5, 6, 7, 8, 9, 12, 15, 15]), 'three cases in the first Edge level of a run, one more each Edge level after, at most fifteen (8.1.2): ' + JSON.stringify(chaos.quotas));
 check(chaos.creatures === 10 && chaos.cases === 3 && chaos.wind, 'The Abyss\'s rules below: ten creatures (8.4.36), three cases, the wind playing on');
 check(chaos.clockRuns > 1.9 && chaos.clockRuns < 2.1, 'below, the chaos clock keeps running: ' + chaos.clockRuns.toFixed(2));
-check(chaos.reportBelow.length === 1 && /^0 of 3 glass cases\. \d+ health\. \d+ shots?\. \d+ items?\. Clock \d+ seconds\./.test(chaos.reportBelow[0]), 'double tap below: the cases, then health, clock, points: ' + chaos.reportBelow.join(' | '));
+check(chaos.reportBelow.length === 1 && /^0 of 3 glass cases\. \d+ health\. \d+ shots?\. \d+ items?\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\./.test(chaos.reportBelow[0]), 'double tap below: the cases, then health, clock, points: ' + chaos.reportBelow.join(' | '));
 check(chaos.catchHp === 25 && Math.abs(chaos.catchTime - 10) < 0.01 && chaos.catchSaid.includes('Caught. Lost 10 seconds.'), `a catch below costs 25 health and 10 seconds (${chaos.catchHp}, ${chaos.catchTime.toFixed(2)}): ` + chaos.catchSaid.join(' | '));
 check(chaos.smash.every(([dt, said]) => dt === 0 && said === ''), 'cases below give no time, and smashing one says nothing (8.1.2): ' + JSON.stringify(chaos.smash));
 check(chaos.lift && chaos.after.creatures === 0 && chaos.after.cases === 0 && !chaos.after.exit, 'the last case brings an elevator, not an exit, and the creatures and cases go');
@@ -422,7 +422,7 @@ check(chaos.riding && chaos.clockRide < 0.01, 'walking in starts the ride up, an
 check(chaos.state3 === 'edge' && chaos.cell3 === chaos.stoneBefore && !chaos.ab3 && !chaos.below3, `the ride brings you back onto the stone you fell from (${chaos.cell3}, ${chaos.rideSecs.toFixed(1)} s)`);
 check(Math.abs(chaos.gain) < 0.15 && chaos.retSaid.some((s) => /^\d+ health\.$/.test(s)) && !chaos.retSaid.some((s) => /seconds/.test(s)), `climbing out gives no time (8.1.2): ${chaos.gain.toFixed(2)}, ` + chaos.retSaid.join(' | '));
 check(chaos.arrive && chaos.edWind && chaos.buzz, 'the elevator arrives with its chime, the wind plays on, and the buzzer calls again');
-check(chaos.report.length === 1 && /health\. \d+ shots?\. \d+ items?\. Clock \d+ seconds\. \d+ points total\. Facing /.test(chaos.report[0]), 'double tap in chaos: health, clock, points: ' + chaos.report.join(' | '));
+check(chaos.report.length === 1 && /health\. \d+ shots?\. \d+ items?\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\. \d+ points total\. Facing /.test(chaos.report[0]), 'double tap in chaos: health, clock, points: ' + chaos.report.join(' | '));
 check(chaos.quota2 === 3 && chaos.quotaLater === 8, 'a second fall in the same Edge level asks the same three; a fall in the sixth Edge level of a run would ask eight: ' + JSON.stringify([chaos.quota2, chaos.quotaLater]));
 check(chaos.end === 'game_over' && chaos.endSaid.some((s) => /^Time up\./.test(s)), 'below, a catch that takes the clock to nothing ends the run: ' + chaos.endSaid.join(' | '));
 

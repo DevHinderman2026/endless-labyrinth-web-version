@@ -53,6 +53,7 @@
 // with no points multiplier. The new areas' own code is in ultimate/areas.js and
 // ultimate/areas/: no other mode's code is touched, only its sounds are used.
 
+import { clockCalls, moreTime, spokenTime, timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { apartFrom } from '../ammo-spacing.js';
 import { TowerEnemy, TowerItem, TowerProjectile, volleySpread, TOWER_DRONES } from './tower.js';
 import { addMade, aliasRecording, ensureCopies } from './events/sounds.js';
@@ -115,8 +116,7 @@ export const WORLD_SECONDS = [180, 300];
 // Web 9.0.0 (Russell): fifteen minutes (ten until then); the time left is said every three minutes,
 // then every minute from four, as his rule of 8.4.35 has it: at 12, 9, 6, 4, 3, 2 and 1 minutes left.
 export const RUN_SECONDS = 900;
-export const RUN_SAY_AT = [720, 540, 360, 240, 180, 120, 60];
-export const RUN_BEEPS_FROM = 15;
+export const RUN_SAY_FAR = [12, 9, 6];          // minutes; from four down every minute, and then thirty seconds (js/clock.js)
 export const RUN_LAST_WORLD = 20;
 // The final round (8.4.38, Russell, 7 December 2026): when the run's ten minutes are up, the wizard of The
 // Cursed Park appears for one last round, in his own open arena (the world fades away): his fight as in
@@ -632,14 +632,7 @@ function pointToSegment(x, y, a, b) {
   return Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
 }
 
-// Seconds as words for the end of a run: "4 minutes 12 seconds".
-export function spokenTime(seconds) {
-  const s = Math.max(0, Math.round(seconds));
-  const m = Math.floor(s / 60); const r = s % 60;
-  if (!m) return `${r} ${plural(r, 'second')}`;
-  if (!r) return `${m} ${plural(m, 'minute')}`;
-  return `${m} ${plural(m, 'minute')} ${r} ${plural(r, 'second')}`;
-}
+export { spokenTime };     // (10.0.12: js/clock.js; the museum takes it from here)
 
 // ------------------------------------------------------------------ the game's own sounds
 // Made by the game itself (no recording, no credit): the low-ammo tones, highest
@@ -852,9 +845,6 @@ const mixin = {
   // its announcements put right as every chaos credit does.
   _utChaosTime(seconds) {
     this.timeLeft += seconds;
-    this.thirtySecAnnounced = this.timeLeft <= 30.0;
-    const step = this._announceStep();
-    this.nextAnnounceTime = Math.floor((this.timeLeft - 1) / step) * step;
     this.lastBeepSecond = -1;
   },
 
@@ -1030,8 +1020,7 @@ const mixin = {
         u.worldTime += GIFT_MINUTES;
         u.lastCount = -1;
         sound = 'credit_chaos';
-        // (8.4.34: sixty seconds, said in seconds, as Bella's recordings say it.)
-        words = `You've just received ${GIFT_MINUTES} more seconds in this world.`;
+        words = `You've just received ${moreTime(GIFT_MINUTES)} in this world.`;
       } else {
         // A treasure chest, put straight into your hands and opened there (7.2.17,
         // Russell: until then it was placed nearby, to walk to).
@@ -1080,7 +1069,7 @@ const mixin = {
       u.mercies = (u.mercies || 0) + 1;
       const s = aliasRecording(this.audio, MERCY_SOUND, `event_sting_file_${MERCY_SOUND}`);
       if (s) this._utLater(1.2, s, null, { keep: true });
-      this.tts.speak(`The world shows you mercy. ${MERCY_SECONDS} more seconds.`, { interrupt: false });
+      this.tts.speak(`The world shows you mercy. ${moreTime(MERCY_SECONDS)}.`, { interrupt: false });
     }
   },
 
@@ -1190,6 +1179,12 @@ const mixin = {
     const pick = (list) => { const free = list.filter((n) => !used.has(n)); const n = choice(free.length ? free : list); used.add(n); return n; };
     // (9.0.0) An abyss and the Edge have the howling wind for their air: no safe zone of that world has it too.
     if (w.areas.some((a) => a.kind === 'abyss' || a.kind === 'edge')) used.add('evt_amb_howling_wind');
+    // (10.0.12, Russell, 23 December 2026: "I don't even run into them at all"; he chose once in every run, guaranteed.) The
+    // monastery is one of the safe zones of the first world, where you start, or of the second; and if you have not stood in it by
+    // the end of that world, of every world after it, until you have. By chance alone (MONASTERY_TIMES) one run in six had one.
+    if (!u.chaos && u.monkFrom === undefined) u.monkFrom = rand() < 0.5 ? 1 : 2;
+    const zones = w.areas.filter((a) => a.kind === 'event');
+    const monastery = !u.chaos && !u.monkMet && u.worldNo >= u.monkFrom && zones.length && this.audio.has(MONASTERY_ZONE) ? choice(zones) : null;
     for (const a of w.areas) {
       a.room = { labyrinth: 'lab', battle: 'battle', tower: 'tower', island: null, event: null }[a.kind] || null;
       a.stretch = ({ labyrinth: 0.9, battle: 1.4, tower: 1.15, island: 1, event: 1 }[a.kind] || 1) * uniform(0.9, 1.15);
@@ -1205,7 +1200,7 @@ const mixin = {
         a.elevator = [a.x0 + Math.floor(AREA_CELLS / 2), a.y0 + Math.floor(AREA_CELLS / 2)];   // the middle of the island
       }
       else if (a.kind === 'event') {
-        const stem = pick(SAFE_ZONE_BACKGROUNDS.filter((n) => this.audio.has(n)));
+        const stem = pick(a === monastery ? [MONASTERY_ZONE] : SAFE_ZONE_BACKGROUNDS.filter((n) => this.audio.has(n)));
         a.ambience = aliasRecording(this.audio, stem, `event_amb_file_${stem}`) || 'event_amb_cathedral';
         [a.room, a.stretch] = backgroundRoom(stem);
         a.stretch *= uniform(0.95, 1.08);
@@ -1226,7 +1221,7 @@ const mixin = {
     // (9.0.0, Russell) From the second world on: random, but never in danger. Never at the Edge, on a road
     // or at a cave, and always several steps from pools, glass, creatures and rides (_uaStartSpot).
     const safeZones = w.areas.filter((a) => a.kind === 'event');
-    let startArea = first && safeZones.length ? choice(safeZones) : null;
+    let startArea = first && safeZones.length ? monastery || choice(safeZones) : null;
     if (startArea) {
       const startCell = choice(startArea.floorCells.filter(([cx, cy]) => !(startArea.elevator && cx === startArea.elevator[0] && cy === startArea.elevator[1])));
       this.playerPos = posOf(startCell[0], startCell[1]);
@@ -1729,7 +1724,7 @@ const mixin = {
     } else if (p.kind === 'credit') {
       this.audio.play(p.chaosTime ? chaosCreditCoins(p.value) : creditCoins(p.value, CREDIT_VALUES));     // (10.0.0: one, two or three coins)
       // (9.1.32) In a Chaos world, its seconds, wherever it lay, said as a glass case's are.
-      if (p.chaosTime) { this._utChaosTime(p.value); this.tts.speak(`${p.value} more seconds.`, { interrupt: true }); }
+      if (p.chaosTime) { this._utChaosTime(p.value); this.tts.speak(`${moreTime(p.value)}.`, { interrupt: true }); }
       else this._utScore(p.value);
       // A credit taken in a safe zone comes back out in a dangerous area.
       u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'credit', danger: true });
@@ -1832,6 +1827,7 @@ const mixin = {
       if (this.state !== STATE || this.ut !== u) return;
     }
     u.elapsed += ct;
+    if (!u.monkMet && u.place === 'world' && u.area && u.area.stem === MONASTERY_ZONE) u.monkMet = true;     // (10.0.12)
     if (!u.chaos && !this.utNoClock && this._utRunClock()) return;   // (utNoClock: the long tests' runs, which play for far more than ten minutes)
     if (u.safe > 0) u.safe -= dt;
     if (u.hitCooldown > 0) u.hitCooldown -= dt;
@@ -1916,20 +1912,14 @@ const mixin = {
     return !!(m && m.telling && m.telling(this, u.area));
   },
 
-  // (8.4.35) The run's clock: its time left said at RUN_SAY_AT, Battle's beep over the last
-  // RUN_BEEPS_FROM seconds, and "Time up" at zero. True when the run is over.
+  // (8.4.35) The run's clock: its time left said as js/clock.js has it (RUN_SAY_FAR), and the final round at zero. True when the run is over.
   _utRunClock() {
     const u = this.ut;
     const left = RUN_SECONDS - u.elapsed;
-    if (u.runSaid === undefined) u.runSaid = RUN_SAY_AT.filter((t) => t >= RUN_SECONDS - 1e-6).length;
-    while (u.runSaid < RUN_SAY_AT.length && left <= RUN_SAY_AT[u.runSaid]) {
-      const t = RUN_SAY_AT[u.runSaid]; u.runSaid += 1;
-      if (RUN_SAY_AT[u.runSaid] !== undefined && left <= RUN_SAY_AT[u.runSaid]) continue;   // (passed several at once: only the latest)
-      const mins = Math.round(t / 60);
-      this.tts.speak(`${mins} ${plural(mins, 'minute')} left.`);
-    }
-    const sec = Math.ceil(left);
-    if (left > 0 && sec <= RUN_BEEPS_FROM && sec !== u.runBeep) { u.runBeep = sec; this.audio.play('countdown', { keep: true }); }
+    // (10.0.12: the game's one rule, js/clock.js: thirty seconds is said too, and the last five are counted. RUN_SAY_FAR: his
+    // calls of 8.4.35 above four minutes.)
+    clockCalls(this, u, u.runLeft === undefined ? left : u.runLeft, left, { far: (m) => RUN_SAY_FAR.includes(m) });
+    u.runLeft = left;
     if (left <= 0) {
       u.timeUp = true;
       this._utFinalStart();
@@ -2665,7 +2655,7 @@ const mixin = {
           // (8.4.34) A Chaos world's seabed credit: its seconds onto the chaos clock, said as a glass case's are.
           this.audio.play(chaosCreditCoins(p.value));
           this._utChaosTime(p.value);
-          this.tts.speak(`${p.value} more seconds.`, { interrupt: true });
+          this.tts.speak(`${moreTime(p.value)}.`, { interrupt: true });
         }
         else { this.audio.play(creditCoins(p.value, CREDIT_VALUES)); this._utScore(p.value); }
       }
@@ -2721,7 +2711,7 @@ const mixin = {
         u.hp += got;
         if (u.hp > 35) u.lowWarned = false;
         words.push(full || got <= 0 ? 'full health' : `${got} health`);
-      } else { u.worldTime += CHEST_TIME; u.lastCount = -1; words.push(`${CHEST_TIME} more seconds in this world`); }
+      } else { u.worldTime += CHEST_TIME; u.lastCount = -1; words.push(`${moreTime(CHEST_TIME)} in this world`); }
     }
     u.chests = (u.chests || 0) + 1;
     u.lastChest = take;
@@ -3054,7 +3044,7 @@ const mixin = {
       this._utChaosTime(v);
       this.audio.play(chaosCreditCoins(v), { keep: true });
       u.lastCase = { kind: 'chaos_time', came, seconds: v };
-      this.tts.speak(`${v} more seconds.`, { interrupt: true });
+      this.tts.speak(`${moreTime(v)}.`, { interrupt: true });
       return;
     }
     // The reward, one of five (web 6.0.0: health whatever you have, on top, even over 100).
@@ -3076,7 +3066,7 @@ const mixin = {
     } else if (kind === 'time') {
       u.worldTime += CASE_TIME;
       u.lastCount = -1;      // (bug sweep, 6 December 2026: the countdown starts again from five, as after a gift's minutes)
-      words = `${CASE_TIME} more seconds in this world`;
+      words = `${moreTime(CASE_TIME)} in this world`;
     } else if (kind === 'items') {
       const got = randint(CASE_ITEMS[0], CASE_ITEMS[1]);
       u.items += got;
@@ -3706,7 +3696,7 @@ function input(game, g) {
   const u = game.ut;
   if (!u) return;
   if (g === 'clock') {   // no clock in this mode; a chaos world stage answers with the chaos clock
-    if (u.chaos) { const secs = Math.trunc(game.timeLeft); game.tts.speak(`${secs} second${secs === 1 ? '' : 's'} remaining.`, { interrupt: true }); }
+    if (u.chaos) { game.tts.speak(timeLeftLine(game.timeLeft), { interrupt: true }); }
     return;
   }
   if (u.phase === 'silence') return;   // between worlds nothing answers

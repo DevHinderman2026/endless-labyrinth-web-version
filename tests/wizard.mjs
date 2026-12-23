@@ -225,7 +225,7 @@ const lines = await page.evaluate(async () => {
   const only = !pick({}, 'fight', false).has('5') && pick({}, 'fight', true).has('5') && !pick({}, 'taunt', true).has('7') && pick({ smashes: 1 }, 'taunt', true).has('7') && !pick({ smashes: 1 }, 'taunt', false).has('7') && !pick({ waited: true }, 'return', true).has('9') && pick({}, 'return', true).has('9');
   return { only, n: ids.length, missing: ids.filter((id) => !lib.has('vc_' + id)), park: all.filter((l) => /park|ride|curse/i.test(l)) };
 });
-check(lines.n === 39 && /* (9.1.38: nineteen more) */ /* (9.1.27: as before 9.1.18, Spell Dodge's eleven gone) */ lines.missing.length === 0 && lines.park.length === 0, `his ${lines.n} lines in Wizard and World Survival's final round are recordings, none about the park: ${lines.missing.join(', ') || 'none missing'} ${lines.park.join(' | ')}`);
+check(lines.n === 42 && /* (10.0.12: three more) (9.1.38: nineteen more) */ /* (9.1.27: as before 9.1.18, Spell Dodge's eleven gone) */ lines.missing.length === 0 && lines.park.length === 0, `his ${lines.n} lines in Wizard and World Survival's final round are recordings, none about the park: ${lines.missing.join(', ') || 'none missing'} ${lines.park.join(' | ')}`);
 
 check(lines.only, '(9.1.38) the lines about no end, the glass and three seconds are said only when they are true');
 
