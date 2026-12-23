@@ -46,7 +46,7 @@ const run = await page.evaluate(async () => {
   // The fifth: the next wing, the clock waiting, a credit coming along.
   t.key(); g._mkQuiet(g.mk.credit); g.mk.credit = null; g._mkNewCredit(30); t.played.length = 0; g.playerPos = [...g.mk.key.pos]; g._mkTouch();
   const t0 = g.timeLeft; const half0 = g.mk.half; g.updateMonastery(0.02); const p0 = [...g.playerPos]; g._mkStep('up'); out.held = p0.join() === g.playerPos.join();
-  t.go(8); out.waited = Math.abs(t0 - g.timeLeft) < 1.5; out.wing = g.mk.wing; out.bigger = g.mk.half > half0; out.walk = t.played.filter((n) => /mk_bell|mu_door_open|step_stone/.test(n)).map((n) => n.replace(/_\d$/, ''));
+  t.go(10.6); out.waited = Math.abs(t0 - g.timeLeft) < 1.5; out.wing = g.mk.wing; out.bigger = g.mk.half > half0; out.walk = t.played.filter((n) => /mk_bell|mu_door_open|step_stone/.test(n)).map((n) => n.replace(/_\d$/, ''));
   out.credit = g.mk.credit && g.mk.credit.value; out.air = g.mk.amb.name; out.airs = t.loops(/amb_file/).length;
   // Taking the credit.
   g.updateMonastery(0.02); out.beacon = t.loops(/^credit_beacon/).map((v) => v.name); const b4 = g.timeLeft; t.played.length = 0; g.playerPos = [...g.mk.credit.pos]; if (g.mk.key) g.mk.key.pos = [g.mk.credit.pos[0] + 12, g.mk.credit.pos[1]]; g.updateMonastery(0.001);
@@ -55,14 +55,14 @@ const run = await page.evaluate(async () => {
 });
 check(run.start === 180, `three minutes to begin with (${run.start})`);
 check(!run.low, '(10.0.13) no chant before the first key');
-check(run.voices === 8 && run.silent, `eight voices wait, unheard (${run.voices})`);
+check(run.voices === 12 && run.silent, `twelve voices wait, unheard (${run.voices})`);
 check(run.keySounds === 1 && run.inside, 'one key is shaken, inside the wing');
 check(run.monks === 4 && run.singing === 4, `four keys, four monks singing (${run.monks}, ${run.singing})`);
 check(run.d.every((d, i) => d >= 11.9 + 1.5 * i && d <= 18.1 + 1.5 * i), 'each key a little farther: ' + run.d.map((d) => d.toFixed(1)).join(', '));
 check(/^4 keys\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\./.test(run.report[0] || '') && /Facing/.test(run.report[0]), 'the report: ' + run.report[0]);
 check(/^(?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?) left\.$/.test(run.clock[0] || ''), 'T says the clock: ' + run.clock[0]);
 check(run.held && run.waited && run.wing === 1 && run.bigger, 'the fifth monk opens the next wing, bigger, the clock waiting');
-check(run.walk[0] === 'mk_bell' && run.walk[1] === 'mu_door_open' && run.walk.filter((n) => n === 'step_stone').length === 4, 'bell, door, four steps: ' + run.walk.join());
+check(run.walk[0] === 'mk_bell' && run.walk[1] === 'mu_door_open' && run.walk.filter((n) => n === 'step_stone').length === 6, 'bell, door, six steps: ' + run.walk.join());
 check(run.credit === 30 && same(run.beacon, ['credit_beacon_60']), 'a credit not taken comes along, with its beacon: ' + JSON.stringify([run.credit, run.beacon]));
 check(/morning_birds/.test(run.air) && run.airs === 1, 'the garden, and only its air: ' + run.air);
 check(run.gain === 30 && same(run.coins, ['credit_30']) && run.gone === 0, 'thirty seconds and three coins: ' + JSON.stringify([run.gain, run.coins]));
@@ -72,7 +72,7 @@ const later = await page.evaluate(async () => {
   g.timeLeft = 5000; const wings = new Set();
   for (let i = 0; i < 26; i++) { t.take(); t.go(9.5); wings.add(g.mk.amb.name); if (g.mk.credit) vals[g.mk.credit.value] = g.mk.credit.beacon; if (g.mk.credit && i % 2) { g._mkQuiet(g.mk.credit); g.mk.credit = null; } }
   out.keys = g.mk.keys; out.wing = g.mk.wing; out.wings = wings.size; out.sing = g.mk.choir.filter((c) => c.gain > 0.05).length; out.vals = vals;
-  out.gains = [1, 2, 4, 8, 16, 40].map((n) => { let s = 0; for (let i = 0; i < 8; i++) s += M.placeGain(i, n) ** 2; return +Math.sqrt(s).toFixed(2); });
+  out.gains = [1, 2, 4, 8, 16, 40].map((n) => { let s = 0; for (let i = 0; i < M.MK_PLACES; i++) s += M.placeGain(i, n) ** 2; return +Math.sqrt(s).toFixed(2); });
   // Paused: nothing moves, nothing sounds. Resumed: the choir together.
   g.input('pause'); out.paused = g.isPaused; const k = g.mk.wait; out.pausedClock = g.timeLeft; await t.sleep(300); out.still = Math.abs(out.pausedClock - g.timeLeft) < 1e-6; g.input('pause'); await t.sleep(200);
   out.back = t.loops(/^mk_monk/).filter((v) => v.busy).length;
@@ -81,9 +81,9 @@ const later = await page.evaluate(async () => {
 });
 check(later.keys === 31, `thirty-one keys (${later.keys})`);
 check(later.wing === 6 && later.wings === 6, `six wings and round again (${later.wing}, ${later.wings})`);
-check(later.sing === 8 && later.gains.every((g, i, a) => !i || g >= a[i - 1]) && later.gains[5] < 1, 'the choir only grows, and is held: ' + later.gains.join(', '));
+check(later.sing === 12 && later.gains.every((g, i, a) => !i || g >= a[i - 1]) && later.gains[5] < 1.5, 'the choir only grows, and is held: ' + later.gains.join(', '));
 check(Object.entries(later.vals).every(([v, b]) => ({ 10: 'credit_beacon_40', 20: 'credit_beacon_50', 30: 'credit_beacon_60' })[v] === b), 'credits of ten, twenty and thirty: ' + JSON.stringify(later.vals));
-check(later.paused && later.still && later.back === 8, `a pause holds it all, and the choir comes back whole (${later.back})`);
+check(later.paused && later.still && later.back === 12, `a pause holds it all, and the choir comes back whole (${later.back})`);
 check(later.over === 'game_over' && /You found 31 keys, and reached the chapel/.test(later.said) && later.board === 31, 'the end: ' + later.said.slice(0, 160));
 check(later.left.length === 0, 'nothing left sounding: ' + later.left.join());
 

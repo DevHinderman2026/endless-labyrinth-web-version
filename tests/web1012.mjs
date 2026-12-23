@@ -131,7 +131,7 @@ const monks = await page.evaluate(async () => {
     g._utNewWorld(); const second = has(); for (const a of u.world.areas) if (a.stem) out.other[a.stem] = 1;
     // not visited: the next world has it too
     u.monkMet = false; g._utNewWorld(); const third = has();
-    out.runs.push([first, second, third, met1 === known, first ? met1 : null]);
+    out.runs.push([first, second, third, met1 === known, first && u.monkFrom === 1 ? met1 : null]);
     await w.menu();
   }
   out.kinds = Object.keys(out.other).length;

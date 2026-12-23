@@ -32,18 +32,21 @@ const r = await page.evaluate(async () => {
   g.startMonastery(); await sleep(300); await go(40);
   for (let i = 0; i < 40 && !g.mk.key; i++) await go(5);
   g._mkTakeKey(); await go(120); out.sings = g.mk.choir[0].gain > 0.05 && g.mk.choir[1].gain === 0;
-  for (let w = 0; w < 5; w++) { g.mk.keys = 5 * (w + 1) - 1; g.mk.monks = g.mk.keys; g.mk.key = g.mk.key || { pos: [0, 0], voice: null }; g._mkTakeKey(); await go(260); await sleep(100); out.reg.push(look()); if (w === 0) { played.length = 0; } }
+  for (let w = 0; w < 5; w++) { g.mk.keys = 5 * (w + 1) - 1; g.mk.monks = g.mk.keys; g.mk.key = g.mk.key || { pos: [0, 0], voice: null }; g._mkTakeKey(); played.length = 0; let from = 99; let to = 0; let alone = 0; let both = 0; let at = null;
+    for (let i = 0; i < 340; i++) { await go(1); const low = g.mk.low; const choir = Math.max(...g.mk.choir.map((c) => c.gain)) * g.mk.hush; if (low && low.busy) { if (choir < 0.01) alone += 1; else both += 1; at = conv(low); const t = g.mk.walk && g.mk.walk.t; if (t) { from = Math.min(from, t); to = Math.max(to, t); } } if (i % 15 === 0) await sleep(5); }
+    await sleep(100); const l = look(); l.low = played.filter((x) => x[0] === 'mk_low').length; l.alone = to - from; l.both = both; l.at = at; l.order = played.map((x) => x[0]).filter((n) => /^mk_(bell|low)$|^mu_door/.test(n)).join(); l.back = g.mk.hush; l.left = !g.mk.low; out.reg.push(l); }
   played.length = 0; g.timeLeft = 0.01; g.frame(1 / 30); const h = played.find((x) => x[0] === 'mk_high'); await sleep(200); out.endSome = h ? conv(h[1]) : null; g._toMenu('');
-  for (let w = 0; w < 6; w++) { played.length = 0; g.startChaos(); await sleep(100); g.state = 'monastery'; g.chaosMkWing = w; g._chaosSetupMonastery(); await sleep(300); await go(40); const l = look(); l.chant = played.some((x) => /^mk_(low|high)/.test(x[0])); out.chaos.push(l); g._toMenu(''); await sleep(100); }
+  for (let w = 0; w < 6; w++) { played.length = 0; g.startChaos(); await sleep(100); g.state = 'monastery'; g.chaosMkWing = w; g._chaosSetupMonastery(); for (let i = 0; i < 100 && !g.mk.ready; i++) await sleep(50); await sleep(200); await go(40); const l = look(); l.chant = played.some((x) => /^mk_(low|high)/.test(x[0])); out.chaos.push(l); g._toMenu(''); await sleep(100); }
   return out;
 });
 check(!r.before.length && r.monks === 0 && r.gains.every((x) => x === 0), 'the regular mode: twenty seconds without a key, and nobody sings');
 check(!r.endNone, 'time up with nobody freed: no closing chant');
 check(r.sings, 'one key, one monk');
 check(r.endSome === 'cathedral', 'time up with a choir: its last words, in the church: ' + r.endSome);
-const same = (l) => l.choir.length === 8 && l.choir.every((c) => c === 'cathedral');
+const same = (l) => l.choir.length === 12 && l.choir.every((c) => c === 'cathedral');
 const hall = (l) => l.step === (l.room === 'open' ? null : l.room);
 for (const [k, list] of [['regular', r.reg], ['Chaos', r.chaos]]) for (const l of list) check(same(l) && hall(l) && !l.chant, `${k}, ${l.say}: the choir in the church, your steps in the place itself (${l.step || 'no echo'})${same(l) ? '' : ' ' + l.choir}`);
+for (const l of r.reg.slice(1)) check(l.low === 1 && l.order === 'mk_bell,mk_low,mu_door_open' && l.alone > 5.5 && l.both < 15 && l.at === 'cathedral' && l.left && l.back > 0.9, `(10.0.14) into ${l.say}: the bell, the low chant alone (${l.alone.toFixed(1)} s, with the choir ${(l.both / 30).toFixed(1)}), the door, and the choir back as you arrive (${l.back.toFixed(1)})`);
 check(r.reg.length === 6 && r.chaos.length === 6, 'all six wings in both');
 check(errors.length === 0, 'no errors: ' + errors.slice(0, 2).join(' | '));
 await browser.close();
