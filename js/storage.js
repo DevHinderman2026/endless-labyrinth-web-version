@@ -98,7 +98,9 @@ export const SCORES_RESET_AT = Date.UTC(2026, 10, 21, 19, 0, 0);   // 21 Novembe
 const CAVES_RESET = Date.UTC(2026, 11, 17, 14, 7, 0);
 // (9.1.27, Russell, 19 December 2026: two lives back for beating the wizard, who now grows without end; asked, he chose
 // "Reset them".) The Cursed Park's board is cleared again for every player, score only, at the moment of the release.
-const CURSED_RESET = Date.UTC(2026, 11, 19, 18, 10, 0);
+// (10.0.9, Russell, 22 December 2026: "we're gonna reset the cursed park scores anyway": no breaks, fewer rides at once, a victory
+// ride for the free park, rarer lives.) Cleared again for every player, score only.
+const CURSED_RESET = Date.UTC(2026, 11, 23, 0, 7, 0);
 // (9.1.31, Russell, 20 December 2026: the creature stops a second after you leave the glass, not three, with no five-second
 // least.) Find the Voice's board is cleared for every player, score only. Chaos's is kept: asked, he chose "Find the Voice only".
 const FINDVOICE_RESET = Date.UTC(2026, 11, 20, 11, 10, 0);

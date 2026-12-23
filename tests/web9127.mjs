@@ -16,11 +16,11 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
 // ---------------------------------------------------------------- Node: the rules
 const M = await import(pathToFileURL(path.resolve('js/modes/cursedpark.js')).href);
 const S = await import(pathToFileURL(path.resolve('js/storage.js')).href);
-check(M.CP_PRIZE_LIVES === 2 && M.CP_PRIZE_SHOTS === 5, 'beating the wizard: two lives and five shots');
+check(M.CP_PRIZE_LIVES === undefined && M.CP_PRIZE_SHOTS === 5, '(10.0.9) beating the wizard: five shots, and no lives');
 const hits = [0, 1, 2, 3, 4, 5, 6, 7, 12, 19].map(M.cpFightHits).join();
 check(hits === '10,14,18,20,24,28,32,36,56,84', `his hits: as before to level 30, then four more every fight without end (${hits})`);
 const waits = [0, 5, 6, 10, 15, 40].map((k) => M.cpFightDistract(k).join('-')).join();
-check(waits === '20-40,10-20,9.5-19,7.5-15,5-10,5-10', `his rides: sooner every fight to level 80, never closer than 5 to 10 seconds (${waits})`);
+check(waits === '16-32,7.2-20,7-19,5.8-15,4.8-10,4.8-10', `(10.0.9) his rides: as often as in the Wizard battle, and sooner every fight (${waits})`);
 check([5, 6, 40].every((k) => M.cpFightSpeed(k) === 5.25) && M.CP_CAST_RISE === 3 && M.CP_CAST_EVERY === 5, 'his speed stays under a walk, and his chant keeps its timing');
 check([0, 1, 2, 8, 19].map(M.wzHits).join() === '8,22,28,46,64', 'Wizard mode is unchanged');
 check(S.BOARD_RESETS.cursed >= Date.UTC(2026, 11, 19, 17, 0, 0) && S.BOARD_RESETS_SCORE_ONLY.has('cursed'), "The Cursed Park's board is reset, score only");
@@ -66,15 +66,15 @@ const r = await page.evaluate(async () => {
     await step();
   }
   out.down = f.down; const lives = cp.lives;
-  for (let i = 0; i < 200 && !said.some((x) => /more lives/.test(x)); i++) await step();
-  out.lives = [lives, cp.lives]; out.said = said.find((x) => /more lives/.test(x)) || said.slice(-3).join(' | ');
+  for (let i = 0; i < 200 && !said.some((x) => /more shots/.test(x)); i++) await step();
+  out.lives = [lives, cp.lives]; out.said = said.find((x) => /more shots/.test(x)) || said.slice(-3).join(' | ');
   g._stopRunSounds(); g.runId += 1; g.cp = null; g.state = 'menu';
   return out;
 });
 console.log(JSON.stringify(r));
 check(r.wizard.state === 'wizard' && r.wizard.wz && r.wizard.shots === 5, "Battle Mode's menu, Wizard: his fight at once, with five shots");
 check(r.level === 35 && r.need === 32, `level 35: he needs thirty-two hits (${r.need})`);
-check(r.down && r.lives[1] === 5 && /^2 more lives\. 5 more shots\. 5 lives/.test(r.said), `beaten: "${r.said}"`);
+check(r.down && r.lives[1] === 3 && /^5 more shots\. 3 lives/.test(r.said), `beaten: "${r.said}"`);
 const real = errors.filter((e) => !/github|CORS|Failed to fetch/i.test(e));
 check(real.length === 0, 'no page errors' + (real.length ? ': ' + real.slice(0, 3).join(' | ') : ''));
 await browser.close();

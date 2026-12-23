@@ -292,11 +292,12 @@ const mixin = {
     };
     if (prev && prev !== pk) this._pkSilence(prev, false);
     this._pkBackground(adopt);
-    this._pkLayout(dealKinds(count));
+    this._pkLayout(free && free.kinds ? [...free.kinds] : dealKinds(count));
     if (free) {
+      if (free.pos) pk.attractions[0].pos = [...free.pos];     // (10.0.9: The Cursed Park's victory ride, waiting just ahead)
       // (8.3.0) The Cursed Park's free park, or its finale: the park as it is, for its own time
       // (js/modes/cursedpark.js says what each attraction is worth there). Nothing is said here.
-      this.timeLeft = free.seconds;
+      this.timeLeft = 999;     // (its own time: free.tick)
       return;
     }
     if (!chaos) {
@@ -608,7 +609,9 @@ const mixin = {
   },
   _pkLean(side) {
     const r = this.pk.ride;
+    const n = r.c.leaned; const free = this.pk.free;
     rideLean(r.c, side, this._pkCoasterOn());
+    if (free && free.onLean && r.c.leaned > n) free.onLean();     // (10.0.9: a curve caught on the victory ride)
   },
   _pkCoasterEnd() {
     const pk = this.pk; const r = pk.ride;
@@ -618,6 +621,7 @@ const mixin = {
     const a = uniform(0, Math.PI * 2);
     this.playerPos = this._pkInside([r.at.pos[0] + Math.sin(a) * PK_COASTER_BESIDE, r.at.pos[1] - Math.cos(a) * PK_COASTER_BESIDE]);
     pk.ride = null;
+    r.at.missed = r.c.missed;     // (10.0.9)
     this._face(r.face, true);
     this._pkDuckAir(false);
     this._pkToken(r.at);
@@ -1263,6 +1267,7 @@ function input(game, g) {
   const pk = game.pk;
   if (!pk) return;
   if (g === 'clock') {
+    if (pk.free) { pk.free.report.call(game); return; }     // (10.0.9: no clock on the victory ride)
     const secs = Math.trunc(game.timeLeft);
     game.tts.speak(`${secs} second${secs === 1 ? '' : 's'} remaining.`, { interrupt: true });
     return;
