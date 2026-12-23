@@ -96,7 +96,7 @@ check(Object.entries(r.kinds).every(([k, v]) => ['standard', 'edge'].includes(k)
 check(r.kinds.drive.again, 'driven past on a road, it comes again');
 check(r.kinds.volcanic.next, 'not taken in one cave, it lies in the next');
 check(r.kinds.island.hushed && r.kinds.island.back, 'silent while you are down on a seabed, and there again after');
-check(Math.abs(r.share - 1 / 5) < 0.03, `in one level in five since 10.0.17 (${r.share.toFixed(3)})`);
+check(Math.abs(r.share - 1 / 7) < 0.03, `in one level in seven since 10.0.18 (${r.share.toFixed(3)})`);
 check(Object.keys(r.vals).join() === '5,10,15' && r.vals[10] > 1.6 * r.vals[5] && r.vals[10] > 1.6 * r.vals[15], `5, 10 or 15, the 10 the common one (${JSON.stringify(r.vals)})`);
 check(r.left[0] && !r.left[1] && !r.left[2], `the level left, it is gone (${r.left})`);
 check(r.menu[0] && !r.menu[1], `and with the run (${r.menu})`);

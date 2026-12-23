@@ -8,7 +8,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0c0f14">
-  <link rel="stylesheet" href="css/site.css?v=10.0.17">
+  <link rel="stylesheet" href="css/site.css?v=10.0.18">
 </head>
 <body data-update-alert="history">
   <header class="site">
@@ -21,15 +21,13 @@
     <p>The game updates by itself: the next time you open it, you have the latest version, and your high scores are kept.</p>
 
     <!-- newest: written by tools/short-history.mjs from history-full.html -->
-    <h2>10.0.17 (23 December 2026)</h2>
-    <p>Chaos Mode has fewer, bigger time credits, and World Survival Mode's credits are points again, with health credits beside them. The high scores of Chaos Mode and World Survival Mode, and this week's Chaos leaderboard, are reset; your play time and runs are kept. No other scores change.</p>
+    <h2>10.0.18 (23 December 2026)</h2>
+    <p>Chaos Mode has more time and less health. Its high scores and this week's Chaos leaderboard are reset; your play time and runs are kept. No other scores change.</p>
     <ul>
-      <li>Chaos Mode: a time credit is worth 40, 50 or 60 seconds, the 50 the most common. One level in every three has one, and never two. You never know which of the three it is. Every level had two or more, one calling after the other, worth 5, 10 or 15.</li>
-      <li>Chaos Mode: one level in five has a health credit, never in a level that has a time credit. It was one in three.</li>
-      <li>Chaos Mode: every world has time credits of its own, because a world takes minutes of the clock. There is about one for each minute, one at a time, always in your area or one close by. Their time is not said any more: the beacon and the coins tell you.</li>
-      <li>Chaos Mode: a glass case in a world holds shots, tower items, points or health, as in World Survival Mode, and no time.</li>
-      <li>World Survival Mode: the spinning beacons are points again, 40, 50 or 60 times your multiplier, and they pay in a safe zone too.</li>
-      <li>World Survival Mode: health credits lie beside them, two or three at a time, anywhere in the world. They have the shimmering chime and the drink, and the voice says what you got and what you have now, as in Chaos Mode. Take one, and another comes somewhere else after ten to twenty seconds.</li>
+      <li>A time credit is worth 60, 70 or 80 seconds, the 70 the most common. It was 40, 50 or 60. One level in every three still has one, and never two.</li>
+      <li>One level in seven has a health credit. It was one in five.</li>
+      <li>A finished level gives no health any more; it gave 5. Health comes from health credits, and now and then from a treasure chest or one of the wizard's glass cases.</li>
+      <li>A world's own time credits are worth more too, so there are two to four of them instead of three to five.</li>
     </ul>
     <!-- end of newest -->
 
@@ -88,107 +86,107 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/accessibility.js": "./js/accessibility.js?v=10.0.17",
-      "./js/achievements.js": "./js/achievements.js?v=10.0.17",
-      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=10.0.17",
-      "./js/audio.js": "./js/audio.js?v=10.0.17",
-      "./js/backup.js": "./js/backup.js?v=10.0.17",
-      "./js/backups-page.js": "./js/backups-page.js?v=10.0.17",
-      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=10.0.17",
-      "./js/bella-words.js": "./js/bella-words.js?v=10.0.17",
-      "./js/braille.js": "./js/braille.js?v=10.0.17",
-      "./js/calendar.js": "./js/calendar.js?v=10.0.17",
-      "./js/chat-config.js": "./js/chat-config.js?v=10.0.17",
-      "./js/chat-page.js": "./js/chat-page.js?v=10.0.17",
-      "./js/clock.js": "./js/clock.js?v=10.0.17",
-      "./js/daily-page.js": "./js/daily-page.js?v=10.0.17",
-      "./js/daily-run.js": "./js/daily-run.js?v=10.0.17",
-      "./js/daily.js": "./js/daily.js?v=10.0.17",
-      "./js/device.js": "./js/device.js?v=10.0.17",
-      "./js/display.js": "./js/display.js?v=10.0.17",
-      "./js/game.js": "./js/game.js?v=10.0.17",
-      "./js/gestures.js": "./js/gestures.js?v=10.0.17",
-      "./js/help-data.js": "./js/help-data.js?v=10.0.17",
-      "./js/help-page.js": "./js/help-page.js?v=10.0.17",
-      "./js/keywords.js": "./js/keywords.js?v=10.0.17",
-      "./js/leaderboard-menu.js": "./js/leaderboard-menu.js?v=10.0.17",
-      "./js/leaderboard-page.js": "./js/leaderboard-page.js?v=10.0.17",
-      "./js/leaderboard.js": "./js/leaderboard.js?v=10.0.17",
-      "./js/main.js": "./js/main.js?v=10.0.17",
-      "./js/modefinder.js": "./js/modefinder.js?v=10.0.17",
-      "./js/modes/abyss.js": "./js/modes/abyss.js?v=10.0.17",
-      "./js/modes/chaos-credits.js": "./js/modes/chaos-credits.js?v=10.0.17",
-      "./js/modes/chaos-health.js": "./js/modes/chaos-health.js?v=10.0.17",
-      "./js/modes/chaos.js": "./js/modes/chaos.js?v=10.0.17",
-      "./js/modes/coaster.js": "./js/modes/coaster.js?v=10.0.17",
-      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=10.0.17",
-      "./js/modes/driving.js": "./js/modes/driving.js?v=10.0.17",
-      "./js/modes/edge-rules.js": "./js/modes/edge-rules.js?v=10.0.17",
-      "./js/modes/edge.js": "./js/modes/edge.js?v=10.0.17",
-      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=10.0.17",
-      "./js/modes/events/clock.js": "./js/modes/events/clock.js?v=10.0.17",
-      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=10.0.17",
-      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=10.0.17",
-      "./js/modes/events/help.js": "./js/modes/events/help.js?v=10.0.17",
-      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=10.0.17",
-      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=10.0.17",
-      "./js/modes/events/more.js": "./js/modes/events/more.js?v=10.0.17",
-      "./js/modes/events/py.js": "./js/modes/events/py.js?v=10.0.17",
-      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=10.0.17",
-      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=10.0.17",
-      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=10.0.17",
-      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=10.0.17",
-      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=10.0.17",
-      "./js/modes/events.js": "./js/modes/events.js?v=10.0.17",
-      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=10.0.17",
-      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=10.0.17",
-      "./js/modes/index.js": "./js/modes/index.js?v=10.0.17",
-      "./js/modes/island.js": "./js/modes/island.js?v=10.0.17",
-      "./js/modes/monastery.js": "./js/modes/monastery.js?v=10.0.17",
-      "./js/modes/museum.js": "./js/modes/museum.js?v=10.0.17",
-      "./js/modes/park.js": "./js/modes/park.js?v=10.0.17",
-      "./js/modes/story.js": "./js/modes/story.js?v=10.0.17",
-      "./js/modes/tower.js": "./js/modes/tower.js?v=10.0.17",
-      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=10.0.17",
-      "./js/modes/ultimate/areas/abyss.js": "./js/modes/ultimate/areas/abyss.js?v=10.0.17",
-      "./js/modes/ultimate/areas/cave.js": "./js/modes/ultimate/areas/cave.js?v=10.0.17",
-      "./js/modes/ultimate/areas/common.js": "./js/modes/ultimate/areas/common.js?v=10.0.17",
-      "./js/modes/ultimate/areas/creatures.js": "./js/modes/ultimate/areas/creatures.js?v=10.0.17",
-      "./js/modes/ultimate/areas/cursed.js": "./js/modes/ultimate/areas/cursed.js?v=10.0.17",
-      "./js/modes/ultimate/areas/edge.js": "./js/modes/ultimate/areas/edge.js?v=10.0.17",
-      "./js/modes/ultimate/areas/museum.js": "./js/modes/ultimate/areas/museum.js?v=10.0.17",
-      "./js/modes/ultimate/areas/park.js": "./js/modes/ultimate/areas/park.js?v=10.0.17",
-      "./js/modes/ultimate/areas/road.js": "./js/modes/ultimate/areas/road.js?v=10.0.17",
-      "./js/modes/ultimate/areas/toys.js": "./js/modes/ultimate/areas/toys.js?v=10.0.17",
-      "./js/modes/ultimate/areas/voice.js": "./js/modes/ultimate/areas/voice.js?v=10.0.17",
-      "./js/modes/ultimate/areas.js": "./js/modes/ultimate/areas.js?v=10.0.17",
-      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=10.0.17",
-      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=10.0.17",
-      "./js/modes/ultimate/kinds.js": "./js/modes/ultimate/kinds.js?v=10.0.17",
-      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=10.0.17",
-      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=10.0.17",
-      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=10.0.17",
-      "./js/modes/wizard.js": "./js/modes/wizard.js?v=10.0.17",
-      "./js/packs.js": "./js/packs.js?v=10.0.17",
-      "./js/play-guard.js": "./js/play-guard.js?v=10.0.17",
-      "./js/site.js": "./js/site.js?v=10.0.17",
-      "./js/sound-rules.js": "./js/sound-rules.js?v=10.0.17",
-      "./js/speech.js": "./js/speech.js?v=10.0.17",
-      "./js/stats.js": "./js/stats.js?v=10.0.17",
-      "./js/storage.js": "./js/storage.js?v=10.0.17",
-      "./js/storymode-lines.js": "./js/storymode-lines.js?v=10.0.17",
-      "./js/turning.js": "./js/turning.js?v=10.0.17",
-      "./js/update-alert.js": "./js/update-alert.js?v=10.0.17",
-      "./js/version-words.js": "./js/version-words.js?v=10.0.17",
-      "./js/version.js": "./js/version.js?v=10.0.17",
-      "./js/voice-text.js": "./js/voice-text.js?v=10.0.17",
-      "./js/voice.js": "./js/voice.js?v=10.0.17",
-      "./js/wetworker.js": "./js/wetworker.js?v=10.0.17"
+      "./js/accessibility.js": "./js/accessibility.js?v=10.0.18",
+      "./js/achievements.js": "./js/achievements.js?v=10.0.18",
+      "./js/ammo-spacing.js": "./js/ammo-spacing.js?v=10.0.18",
+      "./js/audio.js": "./js/audio.js?v=10.0.18",
+      "./js/backup.js": "./js/backup.js?v=10.0.18",
+      "./js/backups-page.js": "./js/backups-page.js?v=10.0.18",
+      "./js/bella-lexicon.js": "./js/bella-lexicon.js?v=10.0.18",
+      "./js/bella-words.js": "./js/bella-words.js?v=10.0.18",
+      "./js/braille.js": "./js/braille.js?v=10.0.18",
+      "./js/calendar.js": "./js/calendar.js?v=10.0.18",
+      "./js/chat-config.js": "./js/chat-config.js?v=10.0.18",
+      "./js/chat-page.js": "./js/chat-page.js?v=10.0.18",
+      "./js/clock.js": "./js/clock.js?v=10.0.18",
+      "./js/daily-page.js": "./js/daily-page.js?v=10.0.18",
+      "./js/daily-run.js": "./js/daily-run.js?v=10.0.18",
+      "./js/daily.js": "./js/daily.js?v=10.0.18",
+      "./js/device.js": "./js/device.js?v=10.0.18",
+      "./js/display.js": "./js/display.js?v=10.0.18",
+      "./js/game.js": "./js/game.js?v=10.0.18",
+      "./js/gestures.js": "./js/gestures.js?v=10.0.18",
+      "./js/help-data.js": "./js/help-data.js?v=10.0.18",
+      "./js/help-page.js": "./js/help-page.js?v=10.0.18",
+      "./js/keywords.js": "./js/keywords.js?v=10.0.18",
+      "./js/leaderboard-menu.js": "./js/leaderboard-menu.js?v=10.0.18",
+      "./js/leaderboard-page.js": "./js/leaderboard-page.js?v=10.0.18",
+      "./js/leaderboard.js": "./js/leaderboard.js?v=10.0.18",
+      "./js/main.js": "./js/main.js?v=10.0.18",
+      "./js/modefinder.js": "./js/modefinder.js?v=10.0.18",
+      "./js/modes/abyss.js": "./js/modes/abyss.js?v=10.0.18",
+      "./js/modes/chaos-credits.js": "./js/modes/chaos-credits.js?v=10.0.18",
+      "./js/modes/chaos-health.js": "./js/modes/chaos-health.js?v=10.0.18",
+      "./js/modes/chaos.js": "./js/modes/chaos.js?v=10.0.18",
+      "./js/modes/coaster.js": "./js/modes/coaster.js?v=10.0.18",
+      "./js/modes/cursedpark.js": "./js/modes/cursedpark.js?v=10.0.18",
+      "./js/modes/driving.js": "./js/modes/driving.js?v=10.0.18",
+      "./js/modes/edge-rules.js": "./js/modes/edge-rules.js?v=10.0.18",
+      "./js/modes/edge.js": "./js/modes/edge.js?v=10.0.18",
+      "./js/modes/events/blocks.js": "./js/modes/events/blocks.js?v=10.0.18",
+      "./js/modes/events/clock.js": "./js/modes/events/clock.js?v=10.0.18",
+      "./js/modes/events/engine.js": "./js/modes/events/engine.js?v=10.0.18",
+      "./js/modes/events/feed.js": "./js/modes/events/feed.js?v=10.0.18",
+      "./js/modes/events/help.js": "./js/modes/events/help.js?v=10.0.18",
+      "./js/modes/events/missions.js": "./js/modes/events/missions.js?v=10.0.18",
+      "./js/modes/events/more-spec.js": "./js/modes/events/more-spec.js?v=10.0.18",
+      "./js/modes/events/more.js": "./js/modes/events/more.js?v=10.0.18",
+      "./js/modes/events/py.js": "./js/modes/events/py.js?v=10.0.18",
+      "./js/modes/events/schema.js": "./js/modes/events/schema.js?v=10.0.18",
+      "./js/modes/events/sign.js": "./js/modes/events/sign.js?v=10.0.18",
+      "./js/modes/events/sounds.js": "./js/modes/events/sounds.js?v=10.0.18",
+      "./js/modes/events/tunes.js": "./js/modes/events/tunes.js?v=10.0.18",
+      "./js/modes/events/wording.js": "./js/modes/events/wording.js?v=10.0.18",
+      "./js/modes/events.js": "./js/modes/events.js?v=10.0.18",
+      "./js/modes/findvoice-guide.js": "./js/modes/findvoice-guide.js?v=10.0.18",
+      "./js/modes/findvoice.js": "./js/modes/findvoice.js?v=10.0.18",
+      "./js/modes/index.js": "./js/modes/index.js?v=10.0.18",
+      "./js/modes/island.js": "./js/modes/island.js?v=10.0.18",
+      "./js/modes/monastery.js": "./js/modes/monastery.js?v=10.0.18",
+      "./js/modes/museum.js": "./js/modes/museum.js?v=10.0.18",
+      "./js/modes/park.js": "./js/modes/park.js?v=10.0.18",
+      "./js/modes/story.js": "./js/modes/story.js?v=10.0.18",
+      "./js/modes/tower.js": "./js/modes/tower.js?v=10.0.18",
+      "./js/modes/toymemory.js": "./js/modes/toymemory.js?v=10.0.18",
+      "./js/modes/ultimate/areas/abyss.js": "./js/modes/ultimate/areas/abyss.js?v=10.0.18",
+      "./js/modes/ultimate/areas/cave.js": "./js/modes/ultimate/areas/cave.js?v=10.0.18",
+      "./js/modes/ultimate/areas/common.js": "./js/modes/ultimate/areas/common.js?v=10.0.18",
+      "./js/modes/ultimate/areas/creatures.js": "./js/modes/ultimate/areas/creatures.js?v=10.0.18",
+      "./js/modes/ultimate/areas/cursed.js": "./js/modes/ultimate/areas/cursed.js?v=10.0.18",
+      "./js/modes/ultimate/areas/edge.js": "./js/modes/ultimate/areas/edge.js?v=10.0.18",
+      "./js/modes/ultimate/areas/museum.js": "./js/modes/ultimate/areas/museum.js?v=10.0.18",
+      "./js/modes/ultimate/areas/park.js": "./js/modes/ultimate/areas/park.js?v=10.0.18",
+      "./js/modes/ultimate/areas/road.js": "./js/modes/ultimate/areas/road.js?v=10.0.18",
+      "./js/modes/ultimate/areas/toys.js": "./js/modes/ultimate/areas/toys.js?v=10.0.18",
+      "./js/modes/ultimate/areas/voice.js": "./js/modes/ultimate/areas/voice.js?v=10.0.18",
+      "./js/modes/ultimate/areas.js": "./js/modes/ultimate/areas.js?v=10.0.18",
+      "./js/modes/ultimate/cast.js": "./js/modes/ultimate/cast.js?v=10.0.18",
+      "./js/modes/ultimate/help.js": "./js/modes/ultimate/help.js?v=10.0.18",
+      "./js/modes/ultimate/kinds.js": "./js/modes/ultimate/kinds.js?v=10.0.18",
+      "./js/modes/ultimate/world.js": "./js/modes/ultimate/world.js?v=10.0.18",
+      "./js/modes/ultimate.js": "./js/modes/ultimate.js?v=10.0.18",
+      "./js/modes/volcanic.js": "./js/modes/volcanic.js?v=10.0.18",
+      "./js/modes/wizard.js": "./js/modes/wizard.js?v=10.0.18",
+      "./js/packs.js": "./js/packs.js?v=10.0.18",
+      "./js/play-guard.js": "./js/play-guard.js?v=10.0.18",
+      "./js/site.js": "./js/site.js?v=10.0.18",
+      "./js/sound-rules.js": "./js/sound-rules.js?v=10.0.18",
+      "./js/speech.js": "./js/speech.js?v=10.0.18",
+      "./js/stats.js": "./js/stats.js?v=10.0.18",
+      "./js/storage.js": "./js/storage.js?v=10.0.18",
+      "./js/storymode-lines.js": "./js/storymode-lines.js?v=10.0.18",
+      "./js/turning.js": "./js/turning.js?v=10.0.18",
+      "./js/update-alert.js": "./js/update-alert.js?v=10.0.18",
+      "./js/version-words.js": "./js/version-words.js?v=10.0.18",
+      "./js/version.js": "./js/version.js?v=10.0.18",
+      "./js/voice-text.js": "./js/voice-text.js?v=10.0.18",
+      "./js/voice.js": "./js/voice.js?v=10.0.18",
+      "./js/wetworker.js": "./js/wetworker.js?v=10.0.18"
     }
   }
   </script>
   <!-- end of versions -->
-  <script type="module" src="js/site.js?v=10.0.17"></script>
-  <script type="module" src="js/update-alert.js?v=10.0.17"></script>
+  <script type="module" src="js/site.js?v=10.0.18"></script>
+  <script type="module" src="js/update-alert.js?v=10.0.18"></script>
 </body>
 </html>

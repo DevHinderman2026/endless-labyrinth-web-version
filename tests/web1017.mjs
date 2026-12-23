@@ -51,7 +51,7 @@ const r = await page.evaluate(async () => {
     for (let k = 0; k < 9; k++) {
       let p = null; for (let i = 0; i < 40 && !p; i++) { for (const t of u.timers) if (t.kind === 'chaosTime') t.at = 0; u.timers = u.timers.filter((t) => t.kind !== 'ammo'); u.worldTime = 200; g._utTimers(0.1); p = u.pickups.find((x) => x.kind === 'credit'); }
       R.most = Math.max(R.most, u.pickups.filter((x) => x.kind === 'credit').length); if (!p) break;
-      const order = u.world.areas.map((x) => x); void order; R.near.push(p.area === u.area ? 0 : 1); if (![40, 50, 60].includes(p.value) || !p.chaosTime) R.wrong += 1;
+      const order = u.world.areas.map((x) => x); void order; R.near.push(p.area === u.area ? 0 : 1); if (![60, 70, 80].includes(p.value) || !p.chaosTime) R.wrong += 1;
       said.length = 0; names.length = 0; const b = g.timeLeft; g._utTakePickup(p); R.secs += g.timeLeft - b; R.said += said.length; R.taken += 1; if (!names.some((x) => /^credit_[123]0$/.test(x))) R.wrong += 1;
       u.area = p.area; g.playerPos = [...p.pos];
     }
@@ -70,11 +70,11 @@ const r = await page.evaluate(async () => {
 });
 check(r.deal[0] && r.deal[1] <= 4, `of every three levels exactly one has a time credit, and never more than four in a row have none (${r.deal})`);
 check(r.levels.time === 70 && r.levels.eachThree && r.max === 1 && r.levels.both === 0, `210 real levels: 70 with a time credit, never two, never one beside a health credit (${JSON.stringify(r.levels)}, most ${r.max})`);
-check(Math.abs(r.health - 0.2) < 0.01, `a health credit in one level of five (${r.health.toFixed(3)})`);
-check([40, 50, 60].includes(r.take[0]) && r.take[1] === r.take[0] && /^credit_[123]0$/.test(r.take[2]) && !r.take[3] && r.take[4] === 0, `taken: its seconds, its coins, no word and no second one (${r.take})`);
+check(Math.abs(r.health - 1 / 7) < 0.01, `(10.0.18) a health credit in one level of seven (${r.health.toFixed(3)})`);
+check([60, 70, 80].includes(r.take[0]) && r.take[1] === r.take[0] && /^credit_[123]0$/.test(r.take[2]) && !r.take[3] && r.take[4] === 0, `taken: its seconds, its coins, no word and no second one (${r.take})`);
 check(r.cave[0] === true && !r.cave[1], `not taken in one cave, it lies in the next; taken, no more (${JSON.stringify(r.cave)})`);
 check(r.sea === 0, 'no time credit on a seabed');
-for (const w of r.worlds) check(w.start === 1 && w.most === 1 && w.taken === Math.round(w.len / 60) && w.said === 0 && w.wrong === 0, `a Chaos world of ${Math.round(w.len)} seconds: ${w.taken} time credits, one at a time, ${w.secs} seconds in all, nothing said`);
+for (const w of r.worlds) check(w.start === 1 && w.most === 1 && w.taken === Math.round(w.len / 85) && w.said === 0 && w.wrong === 0, `a Chaos world of ${Math.round(w.len)} seconds: ${w.taken} time credits, one at a time, ${w.secs} seconds in all, nothing said`);
 check(r.cases[0] === 0 && r.cases[1] === 'health,items,points,shots', `its glass cases give no time (${r.cases})`);
 const ws = r.ws;
 check([2, 3].includes(ws.points.length) && ws.points.every((x) => [40, 50, 60].includes(x)) && [2, 3].includes(ws.health.length) && ws.health.every((x) => [5, 10, 15].includes(x)) && ws.beacons === 'potion_beacon' && (ws.shared === 0 || ws.room < 7), `World Survival: point credits ${ws.points}, health credits ${ws.health}, ${ws.shared} areas with two, of ${ws.room} that can have one`);

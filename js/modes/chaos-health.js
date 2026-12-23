@@ -1,6 +1,6 @@
 // Chaos Mode's health credit (web 10.0.16, Russell, 23 December 2026: "for the health credits, we can use the potion chime like what we
 // had in tower mode, then when you collected it, it's a potion drink and then the voice tells you how many health you have ... they can
-// appear randomly in chaos"; one level in three, he chose; 10.0.17, the same evening: one in five). 5, 10 or 15 health, the 10 the common one, as in World Survival Mode and Tower
+// appear randomly in chaos"; one level in three, he chose; 10.0.17, the same evening: one in five; 10.0.18: "they need to be more rare ... one in seven"). 5, 10 or 15 health, the 10 the common one, as in World Survival Mode and Tower
 // Mode. The spinning beacons and coins are time; the chime and the drink are health. (10.0.17: never in a level that has a time credit,
 // as two calling at once "distract from the task"; a world apart. And in World Survival Mode too, where the spinning beacons are points
 // again: "the health credits should just use the same logic as chaos". Tower Mode's one credit a floor still spins.)
@@ -11,7 +11,7 @@
 import { BATTLE_BEACON_BOOST } from './ultimate.js';
 import { CHAOS_CREDIT_EVERY, pickHealthCredit, POTION_BEACON, POTION_DRINK } from './chaos-credits.js';
 
-export const CHAOS_HEALTH_CHANCE = 1 / 5;    // of all levels; none has both, and one in three has a time credit
+export const CHAOS_HEALTH_CHANCE = 1 / 7;    // of all levels; none has both, and one in three has a time credit
 export const CHAOS_HEALTH_APART = 10.0;      // units from a time credit, so that two beacons are never in one place
 const CHAOS_HEALTH_RETRY = 1.0;              // seconds until it is tried again, when the level has no room for it just now
 const LOW = 35;                              // (chaos.js CHAOS_LOW)

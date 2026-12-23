@@ -55,8 +55,8 @@ const start = await page.evaluate(() => {
   return out;
 });
 check(start.hp === 100, 'a chaos run starts with 100 health');
-check(start.after7 === 135, '(9.1.32) every finished level gives 5 more, with no cap: ' + start.after7);
-check(/ 135 health\. \d+ shots?\. \d+ items?\. \d+ points total\. Facing [a-z-]+\.$/.test(start.report), 'the double tap gives the health: ' + start.report);
+check(start.after7 === 100, '(10.0.18) a finished level gives no health: ' + start.after7);
+check(/ 100 health\. \d+ shots?\. \d+ items?\. \d+ points total\. Facing [a-z-]+\.$/.test(start.report), 'the double tap gives the health: ' + start.report);
 
 // ------------------------------------------------------------------ battle
 const battle = await page.evaluate(() => {
@@ -253,7 +253,7 @@ const world = await page.evaluate(() => {
   out.after = g.towerHp;
   return out;
 });
-check(world.start === 100 && world.after === 68, '(9.1.32) a world starts from the run\'s health and hands back what is left, plus 5 for the level: ' + JSON.stringify(world));
+check(world.start === 100 && world.after === 63, '(10.0.18) a world starts from the run\'s health and hands back what is left, and nothing for the level: ' + JSON.stringify(world));
 
 // ------------------------------------------------------------------ the treasure chest (7.2.17)
 const chest = await page.evaluate(async () => {

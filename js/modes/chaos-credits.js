@@ -14,7 +14,9 @@ import { RULES } from '../sound-rules.js';
 // common one, he chose. With them the chaos clock no longer stops once an exit is open: see chaos.js _chaosExitOpen.)
 // (10.0.17, Russell, the same evening: "having two appear in one level is actually quite annoying ... they distract from the task";
 // "set the credits back to 40, 50 or 60 seconds and they should appear every few levels". The 50 the common one.)
-export const CHAOS_CREDIT_VALUES = [40, 50, 60];
+// (10.0.18, Russell, the same evening, after a run of 14 levels and 280 points in just under nine minutes that took nearly every credit
+// there was: "the time credits need to have higher values". 60, 70 and 80, he chose: about twenty levels at that pace.)
+export const CHAOS_CREDIT_VALUES = [60, 70, 80];
 export const CHAOS_CREDIT_WEIGHTS = [25, 50, 25];
 // (10.0.0, Russell, 22 December 2026: "everything gets a few seconds ... let's just convert it all to time credits ...
 // you earn time through time credits in chaos mode".) Nothing else in Chaos Mode gives time any more: not an enemy, a
@@ -22,9 +24,9 @@ export const CHAOS_CREDIT_WEIGHTS = [25, 50, 25];
 // (10.0.17) One level in every three has one, he chose, and never more than one; until then every level had two or more, heard one after
 // another. The three are dealt, not rolled: of each three levels exactly one has it, at random which (chaos.js _chaosCreditDeal), so that
 // bad luck can never leave a run more than four levels without time. A world is not counted among the three: at three to five minutes of the chaos clock
-// it has credits of its own, one lying at a time, about one for each of its minutes (ultimate.js _utLayChaosCredit).
+// it has credits of its own, one lying at a time, a little less in all than its length (ultimate.js _utLayChaosCredit).
 export const CHAOS_CREDIT_EVERY = 3;
-export const CHAOS_WORLD_CREDIT_SECONDS = 60;    // of a world's length, for each credit it has
+export const CHAOS_WORLD_CREDIT_SECONDS = 85;    // of a world's length, for each credit it has
 export const CHAOS_CREDIT_NEXT = 1.0;            // seconds of quiet between taking one and hearing the next
 // The three spinning beacons, lowest and slowest for the smallest (their names are from their first worth).
 // (9.1.50, Russell, 22 December 2026: "have those same sound signatures applied, the same beacons applied to every

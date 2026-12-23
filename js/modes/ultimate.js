@@ -3050,7 +3050,7 @@ const mixin = {
       came += 1;
     }
     // (10.0.17) A chaos world stage's case holds what one here does, all but time: that is for the credits. (Until then, a chaos time
-    // credit and nothing else; now that a credit is worth 40 to 60 seconds, a world's cases would give far too much.)
+    // credit and nothing else; now that a credit is worth a minute or more, a world's cases would give far too much.)
     // The reward, one of five (web 6.0.0: health whatever you have, on top, even over 100).
     // (No points while the compass holds the world frozen, as everywhere; so then it is
     // not points. A frozen world takes the attack away altogether, so this is only a guard.)

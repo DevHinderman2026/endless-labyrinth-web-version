@@ -8,8 +8,8 @@ let failures = 0;
 const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) failures += 1; };
 const C = await import('../js/modes/chaos-credits.js');
 const n = {}; for (let i = 0; i < 40000; i++) { const v = C.pickChaosCredit(Math.random()); n[v] = (n[v] || 0) + 1; }
-check(Object.keys(n).join() === '40,50,60' && Math.abs(n[50] / 40000 - 0.5) < 0.02 && Math.abs(n[40] / 40000 - 0.25) < 0.02, `(10.0.17) credits of 40, 50 and 60, half of them 50: ${JSON.stringify(n)}`);
-check(new Set([40, 50, 60].map((v) => C.CHAOS_CREDIT_BEACON[v])).size === 3 && new Set([40, 50, 60].map((v) => C.chaosCreditCoins(v))).size === 3, 'three beacons, and one, two or three coins, as before');
+check(Object.keys(n).join() === '60,70,80' && Math.abs(n[70] / 40000 - 0.5) < 0.02 && Math.abs(n[60] / 40000 - 0.25) < 0.02, `(10.0.18) credits of 60, 70 and 80, half of them 70: ${JSON.stringify(n)}`);
+check(new Set([60, 70, 80].map((v) => C.CHAOS_CREDIT_BEACON[v])).size === 3 && new Set([60, 70, 80].map((v) => C.chaosCreditCoins(v))).size === 3, 'three beacons, and one, two or three coins, as before');
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage();
 const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
@@ -64,7 +64,7 @@ for (const [k, [open, lost]] of Object.entries(r.exits)) check(open === true && 
 check(r.between[0] === false && r.between[1] > 0.02, `a Chaos battle with nothing after you: the clock runs (${r.between})`);
 check(r.battleMode === true, 'Battle Mode itself: it waits, as before');
 check(Object.values(r.waits).every((v) => v === 0), `it waits between levels, in an elevator and while a character speaks: ${JSON.stringify(r.waits)}`);
-check(r.credit && [40, 50, 60].includes(r.credit[0]) && r.credit[1] < r.credit[0] - 1.5, `a credit fetched with the exit open costs the time it takes (${r.credit})`);
+check(r.credit && [60, 70, 80].includes(r.credit[0]) && r.credit[1] < r.credit[0] - 1.5, `a credit fetched with the exit open costs the time it takes (${r.credit})`);
 check(r.ws.hp.join() === '5,10,15' && r.ws.points === 0 && r.ws.potions === 0 && r.ws.say, `World Survival: health credits give 5, 10 and 15 and no points; no potion with 10 health left (${JSON.stringify(r.ws)})`);
 check(r.ws.tick[1].split(',').includes(r.ws.tick[0]), `a turning tick rings in the place you stand in (${r.ws.tick})`);
 check(r.tower.n === 40 && Object.keys(r.tower.vals).join() === '5,10,15' && new Set(Object.values(r.tower.vals)).size === 3, `Tower Mode: a credit on every won floor (${JSON.stringify(r.tower.vals)})`);
