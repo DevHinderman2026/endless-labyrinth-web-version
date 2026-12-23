@@ -1036,17 +1036,17 @@ check(regenLoad.skipped || regenLoad.pile.chime, 'and the bus\'s chime, a cue, p
 check(regenLoad.skipped || (regenLoad.loops.alive >= 70 && regenLoad.loops.started && regenLoad.loops.culled === 0 && regenLoad.loops.chime), `loops never cost a one-shot its place: with ${regenLoad.loops && regenLoad.loops.alive} loops alive a bang still starts, and nothing gives way for it`);
 check(regenLoad.skipped || (regenLoad.cues.all && regenLoad.cues.refused && regenLoad.cues.oneMore), 'a house full of cues: a plain newcomer gives way, no cue is cut for it, and one more cue still sounds: ' + JSON.stringify(regenLoad.cues));
 
-// --------------------------------------------------------------- 14. no potions, and credits that are health (10.0.15)
+// --------------------------------------------------------------- 14. no potions, and credits of health beside those of points (10.0.17)
 const potions = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut; const out = {};
   u.hp = 20; for (let i = 0; i < 60; i++) { u.hp = 20; g.updateUltimateMode(1 / 30); }
-  out.kinds = [...new Set(u.pickups.map((p) => p.kind))].join(); out.values = u.pickups.filter((p) => p.kind === 'credit').map((p) => p.value);
+  out.kinds = [...new Set(u.pickups.map((p) => p.kind))].join(); out.values = u.pickups.filter((p) => p.kind === 'health').map((p) => p.value);
   const p0 = u.points; out.got = [];
-  for (const v of [5, 10, 15]) { const area = u.world.areas.find((x) => x.kind !== 'event') || u.area; const p = { kind: 'credit', area, value: v, pos: [0, 0], voice: null }; u.pickups.push(p); u.hp = 98; g._utTakePickup(p); out.got.push(u.hp - 98); }
+  for (const v of [5, 10, 15]) { const area = u.world.areas.find((x) => x.kind !== 'event') || u.area; const p = { kind: 'health', area, value: v, pos: [0, 0], voice: null }; u.pickups.push(p); u.hp = 98; g._utTakePickup(p); out.got.push(u.hp - 98); }
   out.points = u.points - p0; return out;
 });
 check(!/potion/.test(potions.kinds), 'nearly out of health, and no potion anywhere: ' + potions.kinds);
-check(potions.values.every((v) => [5, 10, 15].includes(v)) && potions.got.join() === '5,10,15' && potions.points === 0, `credits are health, on top of what you have, even over 100, and no points: ${JSON.stringify(potions)}`);
+check(potions.values.every((v) => [5, 10, 15].includes(v)) && potions.got.join() === '5,10,15' && potions.points === 0, `health credits, on top of what you have, even over 100, and no points: ${JSON.stringify(potions)}`);
 
 // --------------------------------------------------------------- 15. the crowd rings in the arena (Russell, 8 Nov; web 3.1.0)
 const crowdRoom = await page.evaluate(async () => {

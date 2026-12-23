@@ -67,7 +67,7 @@ import {
   randomFloor, routeToward,
 } from './ultimate/world.js';
 import { KIND_NAMES, FIGHTING, OLD_KINDS } from './ultimate/kinds.js';
-import { CHAOS_CREDIT_BEACON, CHEST_COINS, chaosCreditCoins, creditBeacon, creditCoins, HEALTH_CREDITS, pickChaosCredit, pickHealthCredit, POTION_BEACON } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, CHAOS_WORLD_CREDIT_SECONDS, CHEST_COINS, chaosCreditCoins, creditBeacon, creditCoins, pickChaosCredit, pickHealthCredit, POTION_BEACON } from './chaos-credits.js';     // (9.1.32)
 import { AREAS, areaMixin, makeAreaSounds } from './ultimate/areas.js';
 import { PARK_SEND } from './ultimate/areas/park.js';
 
@@ -205,12 +205,16 @@ export const BATTLE_BEACON_BOOST = 2.0;         // cartridge and credit beacons 
 export const AMMO_PER_ENEMY = 0.6;              // cartridges in the world per enemy, never under AMMO_MIN
 export const AMMO_MIN = 3;
 export const CREDITS_AT_ONCE = [2, 3];
-export const CREDIT_VALUES = HEALTH_CREDITS;     // (chaos-credits.js: 5, 10 and 15, Tower Mode's too)
+const CHAOS_CREDIT_AREAS = 3;                   // (10.0.17) a Chaos world's next time credit is in one of this many areas, the nearest to you
+export const CREDIT_VALUES = [40, 50, 60];      // points, times the multiplier
 // (10.0.15, Russell, 23 December 2026: "get rid of all of the potions and those point credits ... convert them into health",
 // "five for the lowest, 10 for the second, 15 for the third", "and then points are given when you actually do things in the world".)
 // A credit in World Survival Mode is health, added on top of what you have; the 10 the common one, as in Chaos. Potions are gone from
 // the worlds; until then one stood in every safe zone while your health was under 75, and filled you to 100, and the credits were
 // 40, 50 or 60 points. In Chaos's worlds the credits are still time (he chose that).
+// (10.0.17, Russell, the same evening: "credits for points it's those spinning beacons and the health credits should just use the same logic
+// as chaos"; "so they could appear alongside the points ... wherever you're at in a world like points".) So the spinning beacons are points
+// again, and beside them lie as many health credits (5, 10 or 15), by the same rules, with Chaos's chime, drink and words (chaos-health.js).
 export const LOW_AMMO_FROM = 5;
 export const POINTS = { chaser: 10, thrower: 20, ammo: 5 };
 export const MULTIPLIER_STEP = 0.5;             // times 1, 1.5, 2 ... by world
@@ -1266,22 +1270,26 @@ const mixin = {
       for (const a of shuffle(dangerous.filter((x) => x !== order[i]))) if (this._utSpawnPickup('ammo', a)) break;
     }
     for (const a of w.areas.filter((x) => x.kind === 'event')) this._utSpawnPickup('ammo', a, { safe: true });
-    const credits = randint(CREDITS_AT_ONCE[0], CREDITS_AT_ONCE[1]);     // (10.0.0: in Chaos too, where they are all the time there is; one, from 9.1.34)
-    // (9.1.32, Russell: "in the ultimate mode portion of chaos, the point credits are just time credits". They lie
-    // in a Chaos world just as here, worth time there. Until then its credits were in glass cases only.)
-    { const lie = w.areas.filter((a) => a.kind === 'event' || PICKUP_KINDS.includes(a.kind)); for (let i = 0; i < credits; i++) this._utSpawnPickup('credit', choice(lie)); }
+    // (10.0.17) World Survival: two or three point credits and as many of health, no two in one area while there is another. A Chaos world:
+    // time credits, one at a time, about one for each minute of it.
+    if (u.chaos) {
+      u.chaosCreditsLeft = Math.max(1, Math.round(u.worldLen / CHAOS_WORLD_CREDIT_SECONDS));
+      this._utLayChaosCredit();
+    } else {
+      for (const kind of ['credit', 'health']) for (let i = randint(CREDITS_AT_ONCE[0], CREDITS_AT_ONCE[1]); i > 0; i--) { const a = this._utCreditArea(w.areas.filter((x) => x.kind === 'event' || PICKUP_KINDS.includes(x.kind))); if (a) this._utSpawnPickup(kind, a); }
+    }
     // (9.0.0: the water slides are the water park areas' own now, laid by _uaSetupAll through _utAddSlide.)
     u.slide = null;
     // The glass cases: one in some of the battle areas, islands and labyrinths.
     // (9.0.0: an abyss's and a museum's own cases are laid already, by _uaSetupAll.)
     if (this.audio.has(CASE_SOUND)) {
-      // (A chaos world stage's cases, as many and in the same places, each hold a chaos time credit.)
+      // (A chaos world stage has as many, in the same places; until 10.0.17 each held a chaos time credit there.)
       const kinds = w.areas.filter((x) => CASE_KINDS.includes(x.kind));
       for (const a of shuffle(kinds)) {
         if ((u.cases.filter((c) => !c.own).length >= CASE_MAX || rand() >= CASE_CHANCE)) continue;     // (9.0.0: an abyss's or a museum's own cases are not counted)
         const avoid = [...u.pickups.map((p) => p.pos), ...u.cases.map((x) => x.pos), ...u.enemies.filter((e) => e.area === a).map((e) => [e.x, e.y]), ...(a.elevator ? [posOf(a.elevator[0], a.elevator[1])] : [])];
         const pos = randomFloor(u.world, a, rand, { from: this.playerPos, minDist: 15.0, avoid, clearance: 6.0 });
-        if (pos) u.cases.push({ area: a, pos, voice: null, near: false, smashed: false, credit: u.chaos ? pickChaosCredit(rand()) : 0 });
+        if (pos) u.cases.push({ area: a, pos, voice: null, near: false, smashed: false });
       }
     }
     // The bus, if this world has one: due at a random moment of the world's
@@ -1682,10 +1690,27 @@ const mixin = {
     if (area.elevator && cellOf(p.pos)[0] === area.elevator[0] && cellOf(p.pos)[1] === area.elevator[1]) return null;
     if (kind === 'ammo') { p.shots = this._utShotsPerCartridge(); p.beacon = 'ammo_beacon'; p.gain = 0.55; }
     else if (kind === 'credit' && u.chaos) { p.value = pickChaosCredit(rand()); p.chaosTime = true; p.beacon = CHAOS_CREDIT_BEACON[p.value]; p.gain = 0.7; }     // (9.1.32)
-    else if (kind === 'health') { p.beacon = POTION_BEACON; p.gain = 0.8; }
-    else { p.value = pickHealthCredit(); p.beacon = creditBeacon(p.value, CREDIT_VALUES); p.gain = 0.7; }
+    else if (kind === 'health') { p.value = pickHealthCredit(rand()); p.beacon = POTION_BEACON; p.gain = 0.8; }
+    else { p.value = choice(CREDIT_VALUES); p.beacon = creditBeacon(p.value, CREDIT_VALUES); p.gain = 0.7; }
     u.pickups.push(p);
     return p;
+  },
+
+  // (10.0.17) An area for a credit: one that has none yet, of points, time or health, while there is one, so that two seldom call at once.
+  _utCreditArea(list) {
+    const free = list.filter((a) => !this.ut.pickups.some((p) => p.area === a && (p.kind === 'credit' || p.kind === 'health')));
+    return choice(free.length > 1 || (free.length && list.length < 3) ? free : list);      // (with one left free, all would come there)
+  },
+
+  // (10.0.17) A Chaos world's next time credit: in the area you are in or one of the nearest, so that it can be found in time. There it
+  // stays until you take it.
+  _utLayChaosCredit() {
+    const u = this.ut;
+    if (!(u.chaosCreditsLeft > 0)) return true;
+    const far = (a) => { if (a === u.area) return 0; const gap = gapDistance(u.area, a, this.playerPos); return Number.isFinite(gap) ? gap : 1e4 + nearestPointOf(a, this.playerPos)[1]; };
+    const lie = u.world.areas.filter((a) => a.kind === 'event' || PICKUP_KINDS.includes(a.kind)).map((a) => [far(a), a]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+    for (const a of [...shuffle(lie.slice(0, CHAOS_CREDIT_AREAS)), ...lie.slice(CHAOS_CREDIT_AREAS)]) if (this._utSpawnPickup('credit', a)) { u.chaosCreditsLeft -= 1; return true; }
+    return !lie.length;
   },
 
   // (10.0.16) A Chaos world's health credit, where it has one (chaos-health.js): in one of its areas, once; it does not come back.
@@ -1694,7 +1719,7 @@ const mixin = {
     if (!u || !u.world || u.place !== 'world') return false;
     const lie = u.world.areas.filter((a) => a.kind === 'event' || PICKUP_KINDS.includes(a.kind));
     if (!lie.length) return true;             // (a world with nowhere to lay it: none)
-    const p = this._utSpawnPickup('health', choice(lie));
+    const p = this._utSpawnPickup('health', this._utCreditArea(lie));
     if (p) p.value = value;
     return !!p;
   },
@@ -1714,22 +1739,16 @@ const mixin = {
       this._utOpenChest();
     } else if (p.kind === 'health') {
       this._chaosHealthTake(p.value);
+      if (!u.chaos) u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'health' });     // (anywhere in the world, a safe zone too)
     } else if (p.kind === 'credit') {
       this.audio.play(p.chaosTime ? chaosCreditCoins(p.value) : creditCoins(p.value, CREDIT_VALUES));     // (10.0.0: one, two or three coins)
-      // (9.1.32) In a Chaos world, its seconds, wherever it lay, said as a glass case's are.
-      if (p.chaosTime) { this._utChaosTime(p.value); this.tts.speak(`${moreTime(p.value)}.`, { interrupt: true }); }
-      else this._utHealthCredit(p.value);
+      // (9.1.32) In a Chaos world, its seconds, wherever it lay. (10.0.17, Russell: "it shouldn't be saying the time you get out loud";
+      // the beacon and the coins say it, as in every level.) The next comes by the same wait, somewhere near you.
+      if (p.chaosTime) { this._utChaosTime(p.value); if (u.chaosCreditsLeft > 0) u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'chaosTime' }); return; }
+      this._utScore(p.value, { safeOk: true });      // (10.0.17: in a safe zone too; until 10.0.14 one taken there paid nothing, though its coins rang)
       // A credit taken in a safe zone comes back out in a dangerous area.
       u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'credit', danger: true });
     }
-  },
-
-  // (10.0.15) A credit's health, said as a glass case's is.
-  _utHealthCredit(n) {
-    const u = this.ut;
-    u.hp += n;
-    if (u.hp > 35) u.lowWarned = false;
-    this.tts.speak(`${n} health.`, { interrupt: true });
   },
 
   _utSpawnTowerItem(a) {
@@ -1991,6 +2010,7 @@ const mixin = {
       if (t.at > 0 || noSpawn) continue;
       u.timers.splice(u.timers.indexOf(t), 1);
       const w = u.world;
+      if (t.kind === 'chaosTime') { if (!this._utLayChaosCredit()) { t.at = 2.0; u.timers.push(t); } continue; }
       let area = t.area;
       if (!area) {
         const plain = (a) => PICKUP_KINDS.includes(a.kind);     // (9.0.0)
@@ -2004,6 +2024,7 @@ const mixin = {
         const none = (a) => !u.pickups.some((p) => p.kind === 'ammo' && p.area === a);
         if (t.kind === 'ammo' && yours && (yours.kind === 'battle' || yours.kind === 'island' || yours.kind === 'cursed') && none(yours)) area = yours;
         else if (t.kind === 'ammo') { const empty = pool.filter(none); if (empty.length) pool = empty; }
+        else if (t.kind === 'credit' || t.kind === 'health') area = pool.length ? this._utCreditArea(pool) : null;
         if (!area) area = choice(pool.length ? pool : w.areas);
       }
       // No spot found this time (a crowded area): tried again in a moment.
@@ -2502,7 +2523,7 @@ const mixin = {
       // the chaos credits of that worth use everywhere.)
       if (rand() < 0.3) {
         if (u.chaos) { const v = pickChaosCredit(rand()); u.seabed.pickups.push({ kind: 'credit', chaosTime: true, pos: spot(), value: v, beacon: CHAOS_CREDIT_BEACON[v], gain: 0.7 }); }
-        else { const v = pickHealthCredit(); u.seabed.pickups.push({ kind: 'credit', pos: spot(), value: v, beacon: creditBeacon(v, CREDIT_VALUES), gain: 0.7 }); }
+        else { const v = choice(CREDIT_VALUES); u.seabed.pickups.push({ kind: 'credit', pos: spot(), value: v, beacon: creditBeacon(v, CREDIT_VALUES), gain: 0.7 }); }
       }
       // A treasure chest, on about one seabed in three: far from the lift.
       if (rand() < CHEST_CHANCE) {
@@ -2643,12 +2664,11 @@ const mixin = {
         if (p.kind === 'ammo') { u.ammo += p.shots; this.audio.play('ammo'); this._utScore(POINTS.ammo); }
         else if (p.kind === 'chest') this._utOpenChest();
         else if (p.chaosTime) {
-          // (8.4.34) A Chaos world's seabed credit: its seconds onto the chaos clock, said as a glass case's are.
+          // (8.4.34) A Chaos world's seabed credit: its seconds onto the chaos clock. (10.0.17: nothing said.)
           this.audio.play(chaosCreditCoins(p.value));
           this._utChaosTime(p.value);
-          this.tts.speak(`${moreTime(p.value)}.`, { interrupt: true });
         }
-        else { this.audio.play(creditCoins(p.value, CREDIT_VALUES)); this._utHealthCredit(p.value); }
+        else { this.audio.play(creditCoins(p.value, CREDIT_VALUES)); this._utScore(p.value); }
       }
     }
     const lp = posOf(s.origin[0], s.origin[1]);
@@ -3029,19 +3049,12 @@ const mixin = {
       u.enemies.push(e);
       came += 1;
     }
-    // A chaos world stage's case holds a chaos time credit, and nothing else.
-    if (u.chaos) {
-      const v = c.credit || pickChaosCredit(rand());
-      this._utChaosTime(v);
-      this.audio.play(chaosCreditCoins(v), { keep: true });
-      u.lastCase = { kind: 'chaos_time', came, seconds: v };
-      this.tts.speak(`${moreTime(v)}.`, { interrupt: true });
-      return;
-    }
+    // (10.0.17) A chaos world stage's case holds what one here does, all but time: that is for the credits. (Until then, a chaos time
+    // credit and nothing else; now that a credit is worth 40 to 60 seconds, a world's cases would give far too much.)
     // The reward, one of five (web 6.0.0: health whatever you have, on top, even over 100).
     // (No points while the compass holds the world frozen, as everywhere; so then it is
     // not points. A frozen world takes the attack away altogether, so this is only a guard.)
-    const kinds = ['shots', 'time', 'items'];
+    const kinds = u.chaos ? ['shots', 'items'] : ['shots', 'time', 'items'];
     if (!u.compass.frozen) kinds.push('points');
     kinds.push('health');
     const kind = choice(kinds);
@@ -3049,6 +3062,7 @@ const mixin = {
     if (kind === 'points') {
       const got = Math.round(CASE_POINTS * this._utMultiplier());
       u.points += got;
+      if (u.chaos) this.chaosPoints = (this.chaosPoints || 0) + got;      // (10.0.17)
       words = `${got} ${plural(got, 'point')}`;
     } else if (kind === 'shots') {
       const got = came + randint(CASE_SHOTS_OVER[0], CASE_SHOTS_OVER[1]);
@@ -3516,7 +3530,7 @@ const mixin = {
     const from = cellOf(this.playerPos);
     const things = [];
     for (const p of u.pickups) {
-      const name = p.kind === 'ammo' ? 'ammo' : p.kind === 'credit' ? (p.chaosTime ? `a ${p.value} credit` : `${p.value} health`) : p.kind === 'health' ? `${p.value} health` : null;
+      const name = p.kind === 'ammo' ? 'ammo' : p.kind === 'credit' ? `a ${p.value} credit` : p.kind === 'health' ? `${p.value} health` : null;
       if (name) things.push({ name, pos: p.pos });
     }
     const item = a.kind === 'tower' ? u.towerItems.get(a.id) : null;

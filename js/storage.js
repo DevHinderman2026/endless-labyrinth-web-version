@@ -111,13 +111,15 @@ const REWARDS_RESET = Date.UTC(2026, 11, 20, 12, 27, 0);
 // (9.1.47, Russell, 22 December 2026: Chaos's levels brought in line with the modes; "reset the scores for chaos mode".) Again, score only.
 // (10.0.0, Russell, the same day: Chaos earns time only by time credits; asked, he chose "Reset them".) Again, score only.
 // (10.0.15, Russell, 23 December 2026: smaller credits, and the clock runs on at an open exit; asked, he chose "Reset them".) Again, score only.
-const CHAOS_RESET = Date.UTC(2026, 11, 23, 21, 21, 0);
+// (10.0.17, Russell, the same evening: credits of 40 to 60 seconds in one level of three; asked, he chose "Reset both", Chaos and World Survival.) Again, score only.
+const CHAOS_RESET = Date.UTC(2026, 11, 23, 22, 50, 0);
 // (10.0.15, Russell, the same day: World Survival's credits are health, not points, and its potions are gone; "we'll have to reset the scores". Tower Mode's too: its potion is a health credit now, and asked, he chose "Reset them".) Score only.
-const WORLDS_RESET = CHAOS_RESET;
+const TOWER_RESET = Date.UTC(2026, 11, 23, 21, 21, 0);
+const WORLDS_RESET = CHAOS_RESET;     // (10.0.17: its credits are points again)
 // (9.1.35, Russell, the same day: no breaks in Wizard any more.) Wizard's board, score only.
 const WIZARD_RESET = Date.UTC(2026, 11, 20, 15, 8, 0);
 export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 14, 16, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: CAVES_RESET,
-  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: CHAOS_RESET, tower: WORLDS_RESET,
+  standard: Date.UTC(2026, 10, 29, 5, 0, 0), chaos: CHAOS_RESET, tower: TOWER_RESET,
   park_attractions: REWARDS_RESET, wizard: WIZARD_RESET,
   ultimate: WORLDS_RESET, museum: Date.UTC(2026, 11, 7, 9, 10, 0),
   cursed: CURSED_RESET, findvoice: FINDVOICE_RESET };   // (8.4.48, Russell: "we need to reset the score" for The Cursed Park, with more rides at once without end, the wizard twice as strong and feat lives at most every two levels; score only, 9:45 AM Eastern 7 December)   // (8.4.44, Russell: a much tighter clock in every museum; reset again, score only, 4:10 AM Eastern 7 December; 8.4.43: 3:45 AM)

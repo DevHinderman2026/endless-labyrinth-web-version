@@ -1,16 +1,17 @@
 // Chaos Mode's health credit (web 10.0.16, Russell, 23 December 2026: "for the health credits, we can use the potion chime like what we
 // had in tower mode, then when you collected it, it's a potion drink and then the voice tells you how many health you have ... they can
-// appear randomly in chaos"; one level in three, he chose). 5, 10 or 15 health, the 10 the common one, as in World Survival Mode and Tower
-// Mode, beside the level's time credits and never in place of one. In those two modes every credit is health, so there it spins as a
-// credit does; here the spinning beacons and coins are time, the chime and the drink are health.
+// appear randomly in chaos"; one level in three, he chose; 10.0.17, the same evening: one in five). 5, 10 or 15 health, the 10 the common one, as in World Survival Mode and Tower
+// Mode. The spinning beacons and coins are time; the chime and the drink are health. (10.0.17: never in a level that has a time credit,
+// as two calling at once "distract from the task"; a world apart. And in World Survival Mode too, where the spinning beacons are points
+// again: "the health credits should just use the same logic as chaos". Tower Mode's one credit a floor still spins.)
 // It lies in any kind of level, once a level, from its start, until it is taken or the level is left. Three kinds lay it their own way:
 // a road (driving.js, a thing on the road that comes again if you drive past it), a volcanic cave (volcanic.js: not taken, it lies in the
 // next cave too) and a world (ultimate.js, a pickup in one of its areas). On an island it lies on the sand only: the air vents of a seabed
 // have the same chime, quietly, under their bubbling (island.js).
 import { BATTLE_BEACON_BOOST } from './ultimate.js';
-import { pickHealthCredit, POTION_BEACON, POTION_DRINK } from './chaos-credits.js';
+import { CHAOS_CREDIT_EVERY, pickHealthCredit, POTION_BEACON, POTION_DRINK } from './chaos-credits.js';
 
-export const CHAOS_HEALTH_CHANCE = 1 / 3;
+export const CHAOS_HEALTH_CHANCE = 1 / 5;    // of all levels; none has both, and one in three has a time credit
 export const CHAOS_HEALTH_APART = 10.0;      // units from a time credit, so that two beacons are never in one place
 const CHAOS_HEALTH_RETRY = 1.0;              // seconds until it is tried again, when the level has no room for it just now
 const LOW = 35;                              // (chaos.js CHAOS_LOW)
@@ -22,7 +23,9 @@ export const chaosHealthMixin = {
   _chaosHealthRoll() {
     this._chaosHealthGone();
     if (typeof window !== 'undefined' && window.__elNoChests) return;
-    if (rand() < CHAOS_HEALTH_CHANCE) this.chaosHealth = { value: pickHealthCredit(rand()), state: this.state, pos: null, cell: null, channel: null, wait: 0, laid: false };
+    const both = this.state === 'ultimate' || (typeof window !== 'undefined' && window.__elCredits);
+    const chance = both ? CHAOS_HEALTH_CHANCE : this.chaosCreditsLeft > 0 ? 0 : CHAOS_HEALTH_CHANCE / (1 - 1 / CHAOS_CREDIT_EVERY);
+    if (rand() < chance) this.chaosHealth = { value: pickHealthCredit(rand()), state: this.state, pos: null, cell: null, channel: null, wait: 0, laid: false };
   },
 
   _chaosHealthGone() {

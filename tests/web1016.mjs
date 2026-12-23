@@ -18,6 +18,7 @@ const KINDS = ['standard', 'battle', 'tower', 'findvoice', 'abyss', 'park', 'mus
 const r = await page.evaluate(async (KINDS) => {
   const g = window.__el.game; const a = window.__el.audio; const sleep = (ms) => new Promise((x) => setTimeout(x, ms)); const out = { kinds: {} };
   g.scores.settings.turnTold = true;
+  window.__elCredits = true;      // (10.0.17: only one level in three has a time credit, and none has both; here every level does)
   const raf = window.requestAnimationFrame.bind(window); void raf;
   let want = null; const roll = g._chaosHealthRoll;
   g._chaosHealthRoll = function f() { if (want === null) return roll.call(this); const n = Math.random; if (want) { let i = 0; Math.random = () => (i++ === 0 ? 0 : n()); } else Math.random = () => 0.99; try { roll.call(this); } finally { Math.random = n; } };
@@ -51,7 +52,7 @@ const r = await page.evaluate(async (KINDS) => {
           g.utNoClock = true; let p = null; for (let i = 0; i < 200 && !p; i++) { g.frame(1 / 30); await sleep(1); p = g.ut.pickups.find((x) => x.kind === 'health'); }
           if (!p) { res.err = 'no health in the world'; continue; }
           const u = g.ut; u.hp = 60; names.length = 0; said.length = 0; const n0 = u.pickups.filter((x) => x.kind === 'credit').length; g._utTakePickup(p);
-          if (u.hp === 60 + value && p.beacon === 'potion_beacon' && names.includes('potion_drink') && said.includes(`${value} health. You have ${60 + value}.`) && n0 >= 2 && !g.chaosHealth && !u.timers.some((x) => x.kind === 'health')) res.ok += 1; else res.err = [u.hp, n0, said.join('|')].join();
+          if (u.hp === 60 + value && p.beacon === 'potion_beacon' && names.includes('potion_drink') && said.includes(`${value} health. You have ${60 + value}.`) && n0 >= 1 && !g.chaosHealth && !u.timers.some((x) => x.kind === 'health')) res.ok += 1; else res.err = [u.hp, n0, said.join('|')].join();
           continue;
         }
         only(); names.length = 0; step(2);
@@ -95,7 +96,7 @@ check(Object.entries(r.kinds).every(([k, v]) => ['standard', 'edge'].includes(k)
 check(r.kinds.drive.again, 'driven past on a road, it comes again');
 check(r.kinds.volcanic.next, 'not taken in one cave, it lies in the next');
 check(r.kinds.island.hushed && r.kinds.island.back, 'silent while you are down on a seabed, and there again after');
-check(Math.abs(r.share - 1 / 3) < 0.03, `in one level in three (${r.share.toFixed(3)})`);
+check(Math.abs(r.share - 1 / 5) < 0.03, `in one level in five since 10.0.17 (${r.share.toFixed(3)})`);
 check(Object.keys(r.vals).join() === '5,10,15' && r.vals[10] > 1.6 * r.vals[5] && r.vals[10] > 1.6 * r.vals[15], `5, 10 or 15, the 10 the common one (${JSON.stringify(r.vals)})`);
 check(r.left[0] && !r.left[1] && !r.left[2], `the level left, it is gone (${r.left})`);
 check(r.menu[0] && !r.menu[1], `and with the run (${r.menu})`);

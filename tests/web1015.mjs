@@ -8,8 +8,8 @@ let failures = 0;
 const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) failures += 1; };
 const C = await import('../js/modes/chaos-credits.js');
 const n = {}; for (let i = 0; i < 40000; i++) { const v = C.pickChaosCredit(Math.random()); n[v] = (n[v] || 0) + 1; }
-check(Object.keys(n).join() === '5,10,15' && Math.abs(n[10] / 40000 - 0.5) < 0.02 && Math.abs(n[5] / 40000 - 0.25) < 0.02, `credits of 5, 10 and 15, half of them 10: ${JSON.stringify(n)}`);
-check(new Set([5, 10, 15].map((v) => C.CHAOS_CREDIT_BEACON[v])).size === 3 && new Set([5, 10, 15].map((v) => C.chaosCreditCoins(v))).size === 3, 'three beacons, and one, two or three coins, as before');
+check(Object.keys(n).join() === '40,50,60' && Math.abs(n[50] / 40000 - 0.5) < 0.02 && Math.abs(n[40] / 40000 - 0.25) < 0.02, `(10.0.17) credits of 40, 50 and 60, half of them 50: ${JSON.stringify(n)}`);
+check(new Set([40, 50, 60].map((v) => C.CHAOS_CREDIT_BEACON[v])).size === 3 && new Set([40, 50, 60].map((v) => C.chaosCreditCoins(v))).size === 3, 'three beacons, and one, two or three coins, as before');
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage();
 const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
@@ -20,7 +20,7 @@ await page.keyboard.press('ArrowUp');
 await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
 const r = await page.evaluate(async () => {
   const g = window.__el.game; const sleep = (ms) => new Promise((x) => setTimeout(x, ms)); const out = { exits: {}, waits: {} };
-  g.scores.settings.turnTold = true;
+  g.scores.settings.turnTold = true; window.__elCredits = true;
   const level = async (kind) => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g._toMenu(''); } g.startChaos(); await sleep(60); g.chaosPreview = null; g._chaosClearEverything(); g.chaosPlayed = 0; g.chaosNext = kind; g._setupChaosLevel(); g.timeLeft = 200; g.towerHp = 1e6; await sleep(150); };
   // Two seconds of play, and what the clock lost. (The page's own frames are left out.)
   const raf = window.requestAnimationFrame; void raf;
@@ -47,7 +47,7 @@ const r = await page.evaluate(async () => {
   // World Survival: health credits, no potions, and the turning ticks ring where you stand.
   g._stopRunSounds(); g.runId += 1; g._toMenu(''); g.startUltimate(); g.utNoClock = true; await sleep(300); const u = g.ut; const a = window.__el.audio;
   out.ws = { said: [], hp: [], points: 0 }; const speak = g.tts.speak.bind(g.tts); g.tts.speak = (t, o) => { out.ws.said.push(t); return speak(t, o); };
-  for (const v of [5, 10, 15]) { const p = { kind: 'credit', area: u.area, value: v, pos: [0, 0], voice: null }; u.pickups.push(p); u.hp = 95; const p0 = u.points; g._utTakePickup(p); out.ws.hp.push(u.hp - 95); out.ws.points += u.points - p0; }
+  for (const v of [5, 10, 15]) { const p = { kind: 'health', area: u.area, value: v, pos: [0, 0], voice: null }; u.pickups.push(p); u.hp = 95; const p0 = u.points; g._utTakePickup(p); out.ws.hp.push(u.hp - 95); out.ws.points += u.points - p0; }
   u.hp = 10; for (let i = 0; i < 30; i++) { u.hp = 10; g.frame(1 / 30); } out.ws.potions = u.pickups.filter((p) => p.kind === 'potion').length; out.ws.say = ['5 health.', '10 health.', '15 health.', '10 health, 12 steps.'].every((x) => window.__el.speech.bella.canSay(x));
   const play = a.play.bind(a); let tick = null; a.play = (nm, o) => { const v = play(nm, o); if (/^ut_(tick|click)/.test(nm)) tick = v; return v; };
   g._utTick(1); await sleep(80); const taps = tick && tick.wet ? [...tick.wet.taps.values()].filter((t) => t.want > 0.05).map((t) => t.bus.room) : []; out.ws.tick = [u.area.room, taps.join(), !!(tick && tick.direct)];
@@ -64,8 +64,8 @@ for (const [k, [open, lost]] of Object.entries(r.exits)) check(open === true && 
 check(r.between[0] === false && r.between[1] > 0.02, `a Chaos battle with nothing after you: the clock runs (${r.between})`);
 check(r.battleMode === true, 'Battle Mode itself: it waits, as before');
 check(Object.values(r.waits).every((v) => v === 0), `it waits between levels, in an elevator and while a character speaks: ${JSON.stringify(r.waits)}`);
-check(r.credit && [5, 10, 15].includes(r.credit[0]) && r.credit[1] < r.credit[0] - 1.5, `a credit fetched with the exit open costs the time it takes (${r.credit})`);
-check(r.ws.hp.join() === '5,10,15' && r.ws.points === 0 && r.ws.potions === 0 && r.ws.say, `World Survival: credits give 5, 10 and 15 health and no points; no potion with 10 health left (${JSON.stringify(r.ws)})`);
+check(r.credit && [40, 50, 60].includes(r.credit[0]) && r.credit[1] < r.credit[0] - 1.5, `a credit fetched with the exit open costs the time it takes (${r.credit})`);
+check(r.ws.hp.join() === '5,10,15' && r.ws.points === 0 && r.ws.potions === 0 && r.ws.say, `World Survival: health credits give 5, 10 and 15 and no points; no potion with 10 health left (${JSON.stringify(r.ws)})`);
 check(r.ws.tick[1].split(',').includes(r.ws.tick[0]), `a turning tick rings in the place you stand in (${r.ws.tick})`);
 check(r.tower.n === 40 && Object.keys(r.tower.vals).join() === '5,10,15' && new Set(Object.values(r.tower.vals)).size === 3, `Tower Mode: a credit on every won floor (${JSON.stringify(r.tower.vals)})`);
 check(r.tower.took[0] === 0 && !r.tower.took[1] && /health\./.test(r.tower.took[2]), `taken: its health on top, and said (${r.tower.took})`);

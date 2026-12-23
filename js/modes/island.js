@@ -573,7 +573,6 @@ const mixin = {
     this.islandReinforced = 0;
     this.islandSaved = null;        // what was on the island when you last left it
     this.islandCreditRolled = false;
-    this.islandSeabedCredit = null;
     const ang = uniform(0, 2 * Math.PI);
     this.islandGuardianPost = [Math.cos(ang) * ISLAND_GUARDIAN_POST, Math.sin(ang) * ISLAND_GUARDIAN_POST];
     this._islandSetupSurface();
@@ -933,18 +932,7 @@ const mixin = {
     if (this.islandDiver) put('diver', 20.0, 44.0);
     put('vent', 12.0, 35.0);
     this.islandVentTimer = 0.0;
-    // Drawn once per island, like the island's own credit (chaos only).
-    if (this.chaosMode) {
-      if (this.islandSeabedCredit === null || this.islandSeabedCredit === undefined) {
-        // Decided at the first dive: a value, or 0 for none.
-        // (10.0.0: always one, beside those on the sand.)
-        this.islandSeabedCredit = typeof window !== 'undefined' && window.__elNoChests ? 0 : pickChaosCredit(rand());
-      }
-      if (this.islandSeabedCredit) {
-        // Still there until it is collected, at a new spot each dive.
-        this._islandMaybeCredit(1.0, 15.0, 42.0, SEABED_ARENA, taken, this.islandSeabedCredit, true);
-      }
-    }
+    // (Chaos: no time credit down here since 10.0.17; the level's one, where it has one, is on the sand. 10.0.0 to 10.0.16: always one.)
     this._islandRestock(taken);
     // Nothing is said. What is down here is there to be found by ear.
   },
@@ -977,14 +965,14 @@ const mixin = {
     return this._islandPlace(12.0, 38.0, ISLAND_ARENA - 3.0, this.islandItems.map((it) => it.pos), (this.islandGuardianHp || 0) > 0 ? [[...this.islandGuardianPost]] : []);
   },
 
-  _islandMaybeCredit(chance, lo, hi, limit, avoid, value = null, seabed = false) {
-    // Chaos only: perhaps lay a chaos time credit here, on the island or the seabed.
+  _islandMaybeCredit(chance, lo, hi, limit, avoid, value = null) {
+    // Chaos only: perhaps lay a chaos time credit here, on the sand.
     if (!this.chaosMode || rand() >= chance) return;
     value = value || pickChaosCredit(rand());
     const far = (limit === ISLAND_ARENA && (this.islandGuardianHp || 0) > 0) ? [[...this.islandGuardianPost]] : [];
     // On an island, a step inside the shore, for the same reason as the treasure.
     const pos = this._islandPlace(lo, hi, limit === ISLAND_ARENA ? limit - 3.0 : limit, avoid, far);
-    this.islandItems.push({ kind: 'credit', pos, value, seabed,
+    this.islandItems.push({ kind: 'credit', pos, value,
       ch: this.audio.play(CHAOS_CREDIT_BEACON[value] || `credit_beacon_${value}`, { loops: -1, volume: 0.0 }) });
   },
 
@@ -1009,8 +997,7 @@ const mixin = {
       this.audio.play('ammo');
     } else if (kind === 'credit') {
       this.timeLeft += it.value;
-      if (it.seabed) this.islandSeabedCredit = 0;        // collected: this seabed has no more
-      else if (this.chaosMode) this._chaosCreditTook();
+      if (this.chaosMode) this._chaosCreditTook();
       this.lastBeepSecond = -1;
       this.audio.play(chaosCreditCoins(it.value));     // (10.0.0: one, two or three coins)
     } else if (kind === 'vent') {

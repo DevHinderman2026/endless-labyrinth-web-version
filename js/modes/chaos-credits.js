@@ -12,19 +12,20 @@ import { RULES } from '../sound-rules.js';
 
 // (10.0.15, Russell, 23 December 2026: "there's too much time still being allotted with the credits": 5, 10 and 15, the 10 the
 // common one, he chose. With them the chaos clock no longer stops once an exit is open: see chaos.js _chaosExitOpen.)
-export const CHAOS_CREDIT_VALUES = [5, 10, 15];
+// (10.0.17, Russell, the same evening: "having two appear in one level is actually quite annoying ... they distract from the task";
+// "set the credits back to 40, 50 or 60 seconds and they should appear every few levels". The 50 the common one.)
+export const CHAOS_CREDIT_VALUES = [40, 50, 60];
 export const CHAOS_CREDIT_WEIGHTS = [25, 50, 25];
 // (10.0.0, Russell, 22 December 2026: "everything gets a few seconds ... let's just convert it all to time credits ...
 // you earn time through time credits in chaos mode".) Nothing else in Chaos Mode gives time any more: not an enemy, a
-// car, a case, a ride, a chest or a finished level. Every level has time credits lying in it from its start (his choice),
-// this many of them, one more on every kind from the third step of the run and another from the fifth. They are heard one
-// at a time: take one, and a moment later the next is heard, so two beacons never spin at once. Until then a level gave
-// 15 to 30 seconds in small rewards (a museum 60), which is about what its credits are worth.
-export const CHAOS_CREDITS = { standard: 2, battle: 2, tower: 2, drive: 2, island: 2, findvoice: 2, abyss: 2, edge: 2, park: 2, museum: 4,
-  toymemory: 2, cursed: 2, wizard: 2, monastery: 2 };
-export const CHAOS_CREDIT_MORE_AT = [3, 5];      // the run's steps (two minutes each) from which every level has one more
+// car, a case, a ride, a chest or a finished level.
+// (10.0.17) One level in every three has one, he chose, and never more than one; until then every level had two or more, heard one after
+// another. The three are dealt, not rolled: of each three levels exactly one has it, at random which (chaos.js _chaosCreditDeal), so that
+// bad luck can never leave a run more than four levels without time. A world is not counted among the three: at three to five minutes of the chaos clock
+// it has credits of its own, one lying at a time, about one for each of its minutes (ultimate.js _utLayChaosCredit).
+export const CHAOS_CREDIT_EVERY = 3;
+export const CHAOS_WORLD_CREDIT_SECONDS = 60;    // of a world's length, for each credit it has
 export const CHAOS_CREDIT_NEXT = 1.0;            // seconds of quiet between taking one and hearing the next
-export function chaosCreditsFor(kind, step) { return CHAOS_CREDITS[kind] ? CHAOS_CREDITS[kind] + CHAOS_CREDIT_MORE_AT.filter((s) => step >= s).length : 0; }
 // The three spinning beacons, lowest and slowest for the smallest (their names are from their first worth).
 // (9.1.50, Russell, 22 December 2026: "have those same sound signatures applied, the same beacons applied to every
 // mode that has credits, so that a player can tell the time that they're getting before they find one".) Every mode's

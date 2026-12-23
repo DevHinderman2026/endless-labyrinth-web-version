@@ -581,7 +581,7 @@ const score = await page.evaluate(() => {
   return { safePoints, gotAmmo, creditPoints, timers, mult: g._utMultiplier() };
 });
 check(score.safePoints === 0 && score.gotAmmo > 0, 'a cartridge taken in the safe zone gives ammo but no points');
-check(score.creditPoints === 0, `(10.0.15) a credit is health, and gives no points: ${score.creditPoints}`);
+check(score.creditPoints === Math.round(40 * score.mult), `(10.0.17) a credit is points again, times the multiplier: ${score.creditPoints}`);
 check(score.timers.includes('ammo:safe') && score.timers.includes('credit:danger'), 'the safe zone\'s cartridge comes back there; the credit comes back in a dangerous area: ' + score.timers.join(', '));
 
 // --------------------------------------------------------------- pause freezes the countdown; game over

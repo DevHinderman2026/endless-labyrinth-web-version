@@ -81,21 +81,21 @@ const cave = await page.evaluate(async () => {
   const put = (v) => { const vc = g.vc; vc.bounds = [-60, -60, 60, 60]; vc.hole = [0, -48]; vc.bombs = []; g.playerPos = [0, 0]; vc.speed = 0; g._vcHushCredit(vc); vc.chaosCredit = v; vc.credit = { pos: [0, -14], value: v, beacon: C.CHAOS_CREDIT_BEACON[v], pickup: C.chaosCreditCoins(v), voice: null }; };
   const start = () => { t.menu(); g.startChaos(); g.chaosPreview = null; g._chaosClearEverything(); g.chaosNext = 'volcanic'; g._setupChaosLevel(); g.timeLeft = 500; };
   start(); for (let i = 0; i < 200 && g.state !== 'volcanic'; i++) await new Promise((r) => setTimeout(r, 20));
-  for (const v of [5, 10, 15]) { put(v); g.updateVolcanic(0.016); g.updateVolcanic(0.016); lay[v] = t.loops(); }
+  for (const v of [40, 50, 60]) { put(v); g.updateVolcanic(0.016); g.updateVolcanic(0.016); lay[v] = t.loops(); }
   out.lay = lay; out.level = Math.max(...g._vcLevels([0, -14], 0.27, 90, 0.08).slice(0, 2));
   const c = g.vc.credit; out.voice = c.voice && c.voice.name;
   g._vcIntoHole(); out.drop = t.loops().length;
-  start(); put(15); g.updateVolcanic(0.016); const before = g.timeLeft; g.playerPos = [0, -13]; g.updateVolcanic(0.016); out.took = Math.round(g.timeLeft - before); out.after = t.loops().length;
-  put(15); g.updateVolcanic(0.016); const on = t.loops().length; t.menu(); out.left = [on, t.loops().length];
+  start(); put(60); g.updateVolcanic(0.016); const before = g.timeLeft; g.playerPos = [0, -13]; g.updateVolcanic(0.016); out.took = Math.round(g.timeLeft - before); out.after = t.loops().length;
+  put(60); g.updateVolcanic(0.016); const on = t.loops().length; t.menu(); out.left = [on, t.loops().length];
   // The next cave of the level keeps a credit not taken, with its own beacon.
-  start(); put(15); g._vcBegin({ chaos: true, depth: 2, holes: 2 }); const n = g.vc.credit; out.next = n && [n.value, n.beacon]; t.menu();
+  start(); put(60); g._vcBegin({ chaos: true, depth: 2, holes: 2 }); const n = g.vc.credit; out.next = n && [n.value, n.beacon]; t.menu();
   return out;
 });
-check(same(cave.lay, { 5: [LOW], 10: [MID], 15: [HIGH] }), 'Chaos caves, one beacon at a time: ' + JSON.stringify(cave.lay));
+check(same(cave.lay, { 40: [LOW], 50: [MID], 60: [HIGH] }), 'Chaos caves, one beacon at a time: ' + JSON.stringify(cave.lay));
 check(cave.level < 0.27, `quiet there (${cave.level.toFixed(2)} of full at fourteen units)`);
 check(cave.drop === 0 && cave.after === 0 && same(cave.left, [1, 0]), 'it stops down the hole, when taken, and when the cave is left: ' + JSON.stringify([cave.drop, cave.after, cave.left]));
-check(cave.took === 15, `and gives its time (${cave.took})`);
-check(same(cave.next, [15, HIGH]), 'the next cave keeps it, with its beacon: ' + JSON.stringify(cave.next));
+check(cave.took === 60, `and gives its time (${cave.took})`);
+check(same(cave.next, [60, HIGH]), 'the next cave keeps it, with its beacon: ' + JSON.stringify(cave.next));
 
 // 10.0.0: one coin, two or three as a credit is taken, in every mode; the shower of coins only as a chest is opened.
 const coins = await page.evaluate(async () => {
@@ -108,11 +108,11 @@ const coins = await page.evaluate(async () => {
   t.menu(); g.startGame('battle'); out.battle = {}; for (let i = 0; i < 60; i++) { g._battleSpawnCredit(); const c = g.timeCredit; g.playerPos = [c.x, c.y]; heard = []; g._battleUpdateCredit(); kinds(out.battle, c.value); }
   for (const chaos of [false, true]) {
     const o = out[chaos ? 'chaosRoad' : 'road'] = {}; t.menu(); g.startDrive();
-    for (const v of chaos ? [5, 10, 15] : [10, 20, 30]) { const x = new RoadThing('credit', g.driveLane, g.driveDist + 0.5, { value: v }); x.chaos = chaos; g.driveThings = [x]; heard = []; g.updateDriveMode(0.016); kinds(o, v); }
+    for (const v of chaos ? [40, 50, 60] : [10, 20, 30]) { const x = new RoadThing('credit', g.driveLane, g.driveDist + 0.5, { value: v }); x.chaos = chaos; g.driveThings = [x]; heard = []; g.updateDriveMode(0.016); kinds(o, v); }
   }
   // A Chaos labyrinth's credit, an island's, and one of a level without credit code of its own (a museum's).
   const chaos = async (kind) => { t.menu(); g.startChaos(); g.chaosPreview = null; g._chaosClearEverything(); g.chaosNext = kind; g._setupChaosLevel(); g.timeLeft = 500; for (let i = 0; i < 100 && kind === 'museum' && !g.mu; i++) await new Promise((r) => setTimeout(r, 20)); };
-  await chaos('island'); out.island = {}; for (const v of [5, 10, 15]) { heard = []; { const it = { kind: 'credit', value: v, pos: [...g.playerPos] }; g.islandItems.push(it); g._islandTake(it); } kinds(out.island, v); }
+  await chaos('island'); out.island = {}; for (const v of [40, 50, 60]) { heard = []; { const it = { kind: 'credit', value: v, pos: [...g.playerPos] }; g.islandItems.push(it); g._islandTake(it); } kinds(out.island, v); }
   t.menu(); const [ev] = E.checkEvent({ id: 't', name: 'T', start: '2026-12-01T00:00:00Z', end: '2027-01-10T00:00:00Z', time_credits: { enabled: true, values: [30, 60, 90], weights: [1, 1, 1] } });
   g.state = 'events_menu'; g.startEvent(ev); out.event = {}; for (let i = 0; i < 60; i++) { g._eventSpawnCredit(); const c = g.evCredits.pop(); out.event[c.value] = c.pickup; c.channel.stop(); }
   await chaos('battle'); heard = []; g._chaosChestOpen(); out.chest = took();

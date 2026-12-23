@@ -414,10 +414,10 @@ const mixin = {
       deepest: Math.max(depth, prev ? prev.deepest || 0 : 0),
     };
     vc.spot = lay.spot;
-    // (9.1.32, Russell: credits on any kind of Chaos level, never gone until taken or the level is left.) About
-    // one Volcanic level in three has one, from its first cave; not taken there, it lies in the next cave too.
+    // (9.1.32, Russell: credits on any kind of Chaos level, never gone until taken or the level is left.) Not taken in one
+    // cave, it lies in the next cave too.
     if (chaos) {
-      const had = (prev && prev.chaos && prev.chaosCredit) || (typeof window !== 'undefined' && window.__elNoChests ? 0 : pickChaosCredit(rand()));     // (10.0.0: every cave has one)
+      const had = (prev && prev.chaos && prev.chaosCredit) || (this._chaosCreditHere() ? pickChaosCredit(rand()) : 0);     // (10.0.17: where the level has one; every cave had, from 10.0.0)
       vc.chaosCredit = had || 0;
       const pos = vc.chaosCredit ? lay.spot() : null;
       if (pos) vc.credit = { pos, value: vc.chaosCredit, beacon: CHAOS_CREDIT_BEACON[vc.chaosCredit], pickup: chaosCreditCoins(vc.chaosCredit), voice: null };
@@ -772,6 +772,7 @@ const mixin = {
     this._vcHushCredit(vc);
     vc.credit = null;
     vc.chaosCredit = 0;
+    if (vc.chaos) this._chaosCreditTook();
     this.timeLeft += c.value;
     this.lastBeepSecond = -1;
     if (this.audio.has(c.pickup)) this.audio.play(c.pickup, { keep: true });

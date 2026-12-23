@@ -19,6 +19,7 @@ await page.keyboard.press('ArrowUp');
 await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
 await page.evaluate(() => {
   const g = window.__el.game; const a = window.__el.audio; const t = window.__t = {};
+  window.__elCredits = true;      // (10.0.17: one level in three has a time credit; here every level does)
   t.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   t.menu = () => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } };
   t.level = async (kind, played = 0) => {
@@ -32,7 +33,7 @@ await page.evaluate(() => {
 });
 
 // Every credit of a level taken one after another: how many there are, what they pay, and never two at once.
-for (const [kind, want] of [['standard', 2], ['battle', 2], ['tower', 2], ['findvoice', 2], ['abyss', 2], ['edge', 2], ['park', 2], ['museum', 4], ['toymemory', 2], ['cursed', 2], ['wizard', 2], ['monastery', 2], ['island', 2], ['drive', 2]]) {
+for (const [kind, want] of [['standard', 1], ['battle', 1], ['tower', 1], ['findvoice', 1], ['abyss', 1], ['edge', 1], ['park', 1], ['museum', 1], ['toymemory', 1], ['cursed', 1], ['wizard', 1], ['monastery', 1], ['island', 1], ['drive', 1]]) {
   const r = await page.evaluate(async (k) => {
     const g = window.__el.game; const t = window.__t; const out = { took: 0, most: 0, off: 0, sounds: 0, ahead: true };
     await t.level(k);
@@ -54,22 +55,22 @@ for (const [kind, want] of [['standard', 2], ['battle', 2], ['tower', 2], ['find
     }
     out.left = t.beacons().length; t.menu(); return out;
   }, kind);
-  check(r.took === want && r.most === 1 && r.off === 0 && r.sounds <= 1 && r.left === 0 && r.ahead, `${kind}: ${r.took} credits, one at a time, each its own time (${JSON.stringify(r)})`);
+  check(r.took === want && r.most === 1 && r.off === 0 && r.sounds <= 1 && r.left === 0 && r.ahead, `${kind}: ${r.took} credit, its own time (${JSON.stringify(r)})`);
 }
 
 const more = await page.evaluate(async () => {
   const C = await import('./js/modes/chaos-credits.js'); const g = window.__el.game; const t = window.__t; const out = {};
-  out.steps = [1, 2, 3, 4, 5, 9].map((s) => C.chaosCreditsFor('battle', s)).join(); await t.level('battle', 250); out.at = g.chaosCreditsLeft;
-  await t.level('volcanic'); const v = g.vc.credit; g._vcTakeAll = null; out.cave = !!v; g.vc.chaosCredit = 0; g.vc.credit = null; g._vcBegin({ chaos: true, depth: 2, holes: 3 }); out.nextCave = !!g.vc.credit;
+  void C; await t.level('battle', 500); out.at = g.chaosCreditsLeft;
+  await t.level('volcanic'); const v = g.vc.credit; g._vcTakeAll = null; out.cave = !!v; g._vcBegin({ chaos: true, depth: 2, holes: 3 }); out.nextCave = !!g.vc.credit;
   await t.level('ultimate'); for (let i = 0; i < 100 && !g.ut; i++) await t.sleep(20); const u = g.ut; const lying = () => u.pickups ? [...u.pickups].filter((p) => p.kind === 'credit').length : null; out.world = lying();
   // What used to pay: a kill, a chest, a gift, a box, a hole, a ride.
   const free = async (kind, f) => { await t.level(kind); const b = g.timeLeft; f(); return Math.round((g.timeLeft - b) * 10) / 10; };
   out.free = [await free('standard', () => g.nextLevel()), await free('findvoice', () => g._fvFound()), await free('toymemory', () => g._chaosChestOpen()), await free('battle', () => g._chaosChestOpen()), await free('park', () => g._utScore && 0)];
   t.menu(); return out;
 });
-check(more.steps === '2,2,3,3,4,4' && more.at === 3, `one more from four minutes in, another from eight (${more.steps}; ${more.at})`);
-check(more.cave && more.nextCave, 'a credit in every volcanic cave');
-check(more.world === null || (more.world >= 2 && more.world <= 3), `two or three lie in a world (${more.world})`);
+check(more.at === 1, `(10.0.17) never more than one, however long the run (${more.at})`);
+check(more.cave && more.nextCave, 'a volcanic cave\'s credit, not taken, lies in the next cave too');
+check(more.world === 1, `(10.0.17) one at a time in a Chaos world (${more.world})`);
 check(more.free.every((x) => x === 0), `a finished level, a voice found and a chest give no time (${more.free})`);
 // An event's background zones, each heard from its own spot (Russell, 22 December 2026).
 const zones = await page.evaluate(async () => {
