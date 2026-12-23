@@ -54,7 +54,7 @@ const run = await page.evaluate(async () => {
   return out;
 });
 check(run.start === 180, `three minutes to begin with (${run.start})`);
-check(run.low, 'the low chant is the first thing heard');
+check(!run.low, '(10.0.13) no chant before the first key');
 check(run.voices === 8 && run.silent, `eight voices wait, unheard (${run.voices})`);
 check(run.keySounds === 1 && run.inside, 'one key is shaken, inside the wing');
 check(run.monks === 4 && run.singing === 4, `four keys, four monks singing (${run.monks}, ${run.singing})`);

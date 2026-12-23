@@ -1897,7 +1897,7 @@ export class AudioEngine {
   // loop on (game.js BATTLE_CROWD_COPY).
   // `clear` (3D only, web 6.3.3): placed, but heard past the world's filter and fade, as
   // a 'direct' sound is: the compass's guide, which must stand out of the frozen world's muffle.
-  play(name, { loops = 0, volume = 1.0, fadeMs = 0, at = null, pos = null, height = 0, areaMix = null, direct = false, send = null, keep = false, wide = false, offset = 0, clear = false } = {}) {
+  play(name, { loops = 0, volume = 1.0, fadeMs = 0, at = null, pos = null, height = 0, areaMix = null, direct = false, send = null, keep = false, wide = false, offset = 0, clear = false, echo = null } = {}) {
     const pair = this.entries.get(name);
     if (!pair || !pair.dry) return null;
     if (loops === -1) {
@@ -1946,8 +1946,10 @@ export class AudioEngine {
       const mix = areaMix || (direct ? null : this.listenerMix);
       if (mix) v.areaMix = { ...mix };
       if (send !== null && send !== undefined) { v.send = send; v.sendSet = true; }
+      if (echo) v.echo = echo;     // (10.0.13) this room's echo, wherever you are: see begin
     } else {
       if (send !== null && send !== undefined) { v.send = send; v.sendSet = true; }
+      if (echo) v.echo = echo;     // (10.0.13) this room's echo, wherever you are: see begin
     }
     if (!this.spatial && this.binaural) {
       // A sound played at a place is heard from that place.
@@ -2323,8 +2325,11 @@ export class Voice {
     // step with it, so it stops, pauses and fades with it as the desktop's does.
     // Anything else sends into the room's convolver; a loop sound played once gets
     // the plain room's first take, as the desktop's one-shot echo of a loop.
+    // (10.0.13) `echo`: a sound with a room of its own (the Monastery's choir, always in its church) keeps that room's echo,
+    // even where there is none. Not in the 3D worlds, whose echo is each area's.
     const rooms = RULES.ROOMS[this.name] || [];
-    const loopWet = (a.room && this.send > 0 && rooms.includes(a.room) && this.loop && !a.spatial)
+    const room = this.echo || a.room;
+    const loopWet = (a.room && !this.echo && this.send > 0 && rooms.includes(a.room) && this.loop && !a.spatial)
       ? a._loopWet(a.room, this.name, buf) : null;
     if (a.spatial && !this.direct && this.send > 0 && (rooms.length || this.pair.dry.made || this.sendSet)) {
       // 3D: the echo is sent to the buses of the areas the sound is in (see
@@ -2346,11 +2351,11 @@ export class Voice {
       const br = this._branch(loopWet, true);
       this.wet = { buffer: loopWet, fade: br.fade, split: br.split, wl: br.gl, wr: br.gr, merge: br.merge, panner: br.panner, wide: br.wide };
       this.wetScale = loopWet.__round || ECHO_ROUND;      // (9.1.7: all round, as loud as it was; see ECHO_ROUND)
-    } else if (a.room && this.send > 0 && (rooms.includes(a.room) || (this.sendSet && !a.spatial))) {
+    } else if (room && this.send > 0 && (rooms.includes(room) || (this.sendSet && !a.spatial))) {
       const takes = RULES.TAKES[this.name] || 1;
       const once = !this.loop && (this.pair.dry.loop || reverbIsLoop(this.name));
-      const conv = once ? a._convolver(a.room, 0, true)
-        : (a._convolver(a.room, Math.floor(Math.random() * takes)) || a._convolver(a.room, 0));
+      const conv = once ? a._convolver(room, 0, true)
+        : (a._convolver(room, Math.floor(Math.random() * takes)) || a._convolver(room, 0));
       if (conv) {
         const ctx = this.ctx;
         const split = ctx.createChannelSplitter(2);

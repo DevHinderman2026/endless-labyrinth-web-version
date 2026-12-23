@@ -52,12 +52,15 @@ export const MK_CHOIR_FLOOR = 0.35;             // a monk is never quieter than 
 export const MK_CHOIR_MORE = [0.06, 1.35];      // each monk after the places are full: this much stronger, at most this
 export const MK_CHOIR_EASE = 1.2;               // seconds a voice takes to come in
 export const MK_CHOIR_SEND = 0.35;              // its echo
+// (10.0.13, Russell: "the monk chant should always have reverb", the halls as they are.) The choir rings like the great church
+// in every wing, even the garden, which has no echo; your steps, the keys and the rest ring as the wing does. In Chaos the
+// choir had the echo of whatever wing the level was in, and in the garden none.
+export const MK_CHOIR_ROOM = 'cathedral';
 export const MK_CELL_AFTER = 0.35;              // the cell's lock, after the key is taken; its monk sings from MK_SING_AFTER
 export const MK_SING_AFTER = 1.9;
 // The walk into the next wing, in seconds from a second after its key was taken.
 export const MK_WALK = { bell: 1.6, door: 3.2, air: 3.8, steps: [4.2, 4.65, 5.1, 5.55], there: 6.4 };
 export const MK_CHOIR_WALK = 0.3;               // the choir's share of itself while you walk
-export const MK_LOW_GAIN = 0.55;
 // The wings, in order, and round again: a background the game has had for its events, and the room it rings like.
 export const MK_WINGS = [
   { say: 'the chapel', air: 'evt_amb_cathedral', room: 'cathedral', level: 0.8 },
@@ -71,7 +74,6 @@ export const MK_KEY = 'mk_key';
 export const MK_KEY_TAKEN = 'mk_key_taken';
 export const MK_CELL = 'mk_cell';
 export const MK_BELL = 'mk_bell';
-export const MK_LOW = 'mk_low';
 export const MK_HIGH = 'mk_high';
 export const MK_DOOR = 'mu_door_open';          // the Museum's heavy door
 const STEPS = ['step_stone_1', 'step_stone_2', 'step_stone_3', 'step_stone_4'];
@@ -81,7 +83,7 @@ export const MK_EXIT_REACH = 3.0;
 export const MK_CHAOS_HALF = 36.0;
 
 const ROOMS = ['lab', 'tower', 'battle', 'cathedral', 'hall'];
-for (const n of [MK_KEY, MK_KEY_TAKEN, MK_CELL, MK_BELL, MK_LOW, MK_HIGH]) { RULES.ROOMS[n] = ROOMS; RULES.FAMILY[n] = n === MK_KEY ? 'beacon' : 'event'; }
+for (const n of [MK_KEY, MK_KEY_TAKEN, MK_CELL, MK_BELL, MK_HIGH]) { RULES.ROOMS[n] = ROOMS; RULES.FAMILY[n] = n === MK_KEY ? 'beacon' : 'event'; }
 
 // ------------------------------------------------------------------ helpers
 const rand = () => Math.random();   // (read afresh each time, as every mode does)
@@ -124,7 +126,7 @@ const mixin = {
   _mkBegin({ chaos, quota = 0, far = 1, wing = 0, adopt = null }) {
     if (this.mk) this._mkStopAll();
     for (const n of MK_VOICES) this.audio.prepare(n, `monastery:${n}`);
-    for (const n of [MK_BELL, MK_LOW, MK_HIGH, MK_DOOR]) if (this.audio.has(n)) this.audio.prepare(n, `monastery:${n}`);
+    for (const n of [MK_BELL, MK_HIGH, MK_DOOR]) if (this.audio.has(n)) this.audio.prepare(n, `monastery:${n}`);
     const mk = this.mk = {
       run: this.runId, chaos, quota, far, wing, keys: 0, monks: 0,
       key: null, credit: null, wait: 0.4, later: [], walk: null, exit: null, amb: null,
@@ -135,7 +137,7 @@ const mixin = {
     this._mkEnter(wing, 0.6, adopt);
     // Every voice of the choir is started in one moment, unheard, once all are decoded.
     Promise.all(MK_VOICES.map((n) => this.audio.prepare(n))).then(() => { if (this.mk === mk && !mk.stopped) mk.ready = true; });
-    if (!chaos && this.audio.has(MK_LOW)) mk.low = this.audio.play(MK_LOW, { volume: MK_LOW_GAIN, keep: true });      // the first sound of the monastery
+    // (10.0.13, Russell: no chant before the first key. Until then the low chant, mk_low, was heard here in the regular mode.)
   },
 
   // You are in a wing: its size, its air and its echo, you in the middle, and the monks you have in a ring round it.
@@ -303,7 +305,7 @@ const mixin = {
   // (Two places with the same man sing a twentieth of a second apart, so they are two men.)
   _mkSinger(i) {
     const name = MK_VOICES[i % MK_VOICES.length];
-    return this.audio.has(name) ? this.audio.play(name, { loops: -1, volume: 0.0, send: MK_CHOIR_SEND, offset: 0.047 * Math.floor(i / MK_VOICES.length) }) : null;
+    return this.audio.has(name) ? this.audio.play(name, { loops: -1, volume: 0.0, send: MK_CHOIR_SEND, echo: MK_CHOIR_ROOM, offset: 0.047 * Math.floor(i / MK_VOICES.length) }) : null;
   },
 
   // ---------------------------------------------------------------- Chaos: the exit
@@ -374,7 +376,6 @@ const mixin = {
     if (!mk || mk.stopped) return;
     mk.stopped = true;
     for (const o of [mk.key, mk.credit, mk.exit, mk.amb, ...mk.choir]) this._mkQuiet(o);
-    if (mk.low) { mk.low.stop(); mk.low = null; }
     mk.later = []; mk.walk = null;
     for (const k of [...this.audio.pins.keys()]) if (k.startsWith('monastery:')) this.audio.pins.delete(k);
   },
@@ -383,7 +384,7 @@ const mixin = {
 // ------------------------------------------------------------------ help
 const HELP_SECTIONS = [
   ['The Monastery', [
-    { title: 'The Monastery', sound: null, desc: 'The Monastery, new in 10.0.0, is a calm mode under Classic Modes: nothing in it can hurt you. You walk a dark monastery with three minutes on the clock and find as many keys as you can. Every key frees a monk from his cell, and he joins the chant, so the choir grows round you as you score.' },
+    { title: 'The Monastery', sound: null, desc: 'The Monastery, new in 10.0.0, is a calm mode under Classic Modes: nothing in it can hurt you. You walk a dark monastery with three minutes on the clock and find as many keys as you can. Every key frees a monk from his cell, and he joins the chant, so the choir grows round you as you score. Until your first key nobody sings. The choir always rings as in a great church, whichever wing you are in, while everything else sounds as the wing itself does.' },
     { title: 'The Monastery Keys', sound: null, desc: 'One key at a time lies in the monastery, and you hear it as a ring of keys shaken again and again from where it lies: louder as you come closer, and duller when it is behind you. Turn until it is straight ahead, walk to it, and step onto it to take it. A cell unlocks somewhere round you, its monk begins to sing from there, and the next key is shaken a moment later. Each key lies a little farther from you than the last.' },
     { title: 'The Monastery Time and Credits', sound: null, desc: 'You start with three minutes, and the run ends when the time runs out. Time credits lie among the keys, one at a time, worth 10, 20 or 30 seconds. Each is marked by its spinning beacon, the same three as in every other mode, higher and faster for more, and as you take it you hear one coin, two or three. A credit never disappears: it stays until you take it, and comes with you into the next wing.' },
     { title: 'The Monastery Wings', sound: null, desc: 'Every fifth monk opens a new wing. The great bell tolls, the heavy door opens, and you walk through by yourself, with the choir coming along; the clock waits until you are there. You can hear which wing you are in: the chapel, the garden with its birds, the library, the room with the fire, the crypt with its dripping water, and the bell tower in the wind, and then the chapel again. Each wing is bigger than the last.' },
@@ -400,7 +401,7 @@ const HELP_DEMOS = [
     { title: 'A Cell Unlocked', sound: MK_CELL, desc: 'The lock of a monk\'s cell, from where his cell is. He begins to sing a moment later.' },
     { title: 'A Monk', sound: MK_VOICES[0], desc: 'One monk singing alone, as after your first key.' },
     { title: 'The Great Bell', sound: MK_BELL, desc: 'The bell that tolls when a new wing opens.' },
-    { title: 'The Low Chant', sound: MK_LOW, desc: 'The low chant you hear as you arrive.' },
+    { title: 'The High Chant', sound: MK_HIGH, desc: 'The choir\'s last words, heard as your time runs out if you have freed at least one monk.' },
   ]],
 ];
 
@@ -430,7 +431,8 @@ export default {
   stopAll(game) { if (game.mk) game._mkStopAll(); },
   finish(game) {
     const n = game.mk ? game.mk.keys : 0;
-    if (game.audio.has(MK_HIGH)) game.audio.play(MK_HIGH, { volume: 0.6, keep: true });      // the choir's last words
+    // The choir's last words. (10.0.13: only if there is a choir.)
+    if (game.mk && game.mk.monks > 0 && game.audio.has(MK_HIGH)) game.audio.play(MK_HIGH, { volume: 0.6, keep: true, echo: MK_CHOIR_ROOM });
     return { key: BOARD, score: n, message: `Time's up. You found ${n} ${plural(n, 'key')}, and reached ${game.mk ? MK_WINGS[game.mk.wing % MK_WINGS.length].say : 'the chapel'}. ` };
   },
   room(game) { return game.mk ? MK_WINGS[game.mk.wing % MK_WINGS.length].room : 'cathedral'; },
