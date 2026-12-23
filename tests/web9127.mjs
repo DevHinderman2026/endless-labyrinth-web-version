@@ -16,7 +16,7 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
 // ---------------------------------------------------------------- Node: the rules
 const M = await import(pathToFileURL(path.resolve('js/modes/cursedpark.js')).href);
 const S = await import(pathToFileURL(path.resolve('js/storage.js')).href);
-check(M.CP_PRIZE_LIVES === undefined && M.CP_PRIZE_SHOTS === 5, '(10.0.9) beating the wizard: five shots, and no lives');
+check(M.CP_PRIZE_LIVES === 1 && M.CP_PRIZE_SHOTS === 5, '(10.0.10) beating the wizard: one life and five shots');
 const hits = [0, 1, 2, 3, 4, 5, 6, 7, 12, 19].map(M.cpFightHits).join();
 check(hits === '10,14,18,20,24,28,32,36,56,84', `his hits: as before to level 30, then four more every fight without end (${hits})`);
 const waits = [0, 5, 6, 10, 15, 40].map((k) => M.cpFightDistract(k).join('-')).join();
@@ -74,7 +74,7 @@ const r = await page.evaluate(async () => {
 console.log(JSON.stringify(r));
 check(r.wizard.state === 'wizard' && r.wizard.wz && r.wizard.shots === 5, "Battle Mode's menu, Wizard: his fight at once, with five shots");
 check(r.level === 35 && r.need === 32, `level 35: he needs thirty-two hits (${r.need})`);
-check(r.down && r.lives[1] === 3 && /^5 more shots\. 3 lives/.test(r.said), `beaten: "${r.said}"`);
+check(r.down && r.lives[1] === 4 && /^1 more life\. 5 more shots\. 4 lives/.test(r.said), `beaten: "${r.said}"`);
 const real = errors.filter((e) => !/github|CORS|Failed to fetch/i.test(e));
 check(real.length === 0, 'no page errors' + (real.length ? ': ' + real.slice(0, 3).join(' | ') : ''));
 await browser.close();
