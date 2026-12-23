@@ -20,7 +20,7 @@
 
 import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { ROAD_AMMO_APART } from '../ammo-spacing.js';
-import { CHAOS_CREDIT_BEACON, CHAOS_CREDIT_VALUES, creditBeacon, creditTier } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, CHAOS_CREDIT_VALUES, creditBeacon, creditTier, POTION_BEACON } from './chaos-credits.js';     // (9.1.32)
 
 // ------------------------------------------------------------------ constants
 // Three lanes: left, middle, right. Odd, so there is a middle one to sit in.
@@ -104,6 +104,7 @@ const DRIVE_SKIDS = ['drv_skid_1', 'drv_skid_2', 'drv_skid_3'];
 // credit (chaos.js _chaosSetupDrive, chaosRoadCredit). Driven past, it is never lost: it lies on the road
 // again this many metres ahead of you (when every lane has a car, a little more), until it is taken or the road is left (Russell).
 const CHAOS_CREDIT_AGAIN = [250.0, 500.0];
+const CHAOS_HEALTH_FIRST = [350.0, 900.0];     // (10.0.16) the road until a Chaos level's health credit, where it has one
 
 const STATE = 'drive';
 
@@ -131,7 +132,7 @@ function roundHalfEven(x) {
 // player's own distance rising toward it.
 export class RoadThing {
   constructor(kind, lane, dist, { value = 0, speed = 0.0, track = 1.0, oncoming = false } = {}) {
-    this.kind = kind;           // 'car' | 'ammo' | 'credit' (| 'exit' in chaos)
+    this.kind = kind;           // 'car' | 'ammo' | 'credit' (| 'exit' | 'health' in chaos)
     this.lane = lane;
     this.dist = dist;
     this.value = value;         // credit seconds, unused otherwise
@@ -353,7 +354,7 @@ const mixin = {
 
   // Lanes with a credit or ammo still ahead of the player.
   _driveItemLanesAhead() {
-    return new Set(this.driveThings.filter((t) => ['credit', 'ammo', 'exit'].includes(t.kind) && t.dist > this.driveDist).map((t) => t.lane));
+    return new Set(this.driveThings.filter((t) => ['credit', 'ammo', 'exit', 'health'].includes(t.kind) && t.dist > this.driveDist).map((t) => t.lane));
   },
 
   // A lane for a credit or ammo with no oncoming car in it, or null.
@@ -379,7 +380,7 @@ const mixin = {
     } else {
       // (8.4.45) Never within ROAD_AMMO_APART metres of another cartridge or a credit ahead, in any lane
       // (js/ammo-spacing.js): with no such stretch of road, this slot is left empty.
-      const ahead = this.driveThings.filter((t) => (t.kind === 'ammo' || t.kind === 'credit') && t.dist > this.driveDist).map((t) => t.dist);
+      const ahead = this.driveThings.filter((t) => (t.kind === 'ammo' || t.kind === 'credit' || t.kind === 'health') && t.dist > this.driveDist).map((t) => t.dist);
       let dist = null;
       for (let i = 0; i < 12 && dist === null; i++) {
         const d = this.driveDist + uniform(DRIVE_MIN_SPAWN, DRIVE_HORIZON);
@@ -427,6 +428,24 @@ const mixin = {
     if (this.chaosMode) { this.chaosRoadCreditSeen = true; this.driveNextCredit = Infinity; return; }
     const gap = this._driveCreditGap();
     this.driveNextCredit = this.driveDist + DRIVE_HORIZON + gap;
+  },
+
+  // (10.0.16) A Chaos road's health credit (chaos-health.js), by the rules of its time credit: driven past, or cleared by a crash, it
+  // comes again further on. Never beside a time credit, so that you need not choose between two lanes.
+  _driveChaosHealth(h) {
+    if (h.next === undefined) h.next = this.driveDist + uniform(CHAOS_HEALTH_FIRST[0], CHAOS_HEALTH_FIRST[1]);
+    if (h.onRoad || this.driveDist + DRIVE_HORIZON < h.next) return;
+    if (this._chaosLevelWon() && !h.heard) return;
+    const near = this.driveThings.some((t) => t.kind === 'credit' && Math.abs(t.dist - this.driveDist - DRIVE_HORIZON) < 60.0);
+    const lane = near ? null : this._driveItemLane();
+    if (lane === null) { h.next = this.driveDist + DRIVE_HORIZON + DRIVE_ITEM_RETRY; return; }
+    this.driveThings.push(new RoadThing('health', lane, this.driveDist + uniform(DRIVE_HORIZON * 0.88, DRIVE_HORIZON), { value: h.value }));
+    h.onRoad = h.heard = true;
+  },
+
+  _driveChaosHealthMissed() {
+    const h = this.chaosHealth;
+    if (h) { h.onRoad = false; h.next = this.driveDist + uniform(CHAOS_CREDIT_AGAIN[0], CHAOS_CREDIT_AGAIN[1]); }
   },
 
   // Lay down the next thing on the road, always beyond the reaction floor. False
@@ -533,6 +552,7 @@ const mixin = {
         // Behind and gone. Cars that get away are not a penalty, just a miss.
         // (9.1.32: a Chaos credit driven past comes again further on.)
         if (t.kind === 'credit' && t.chaos && this.chaosRoadCredit) this.driveNextCredit = this.driveDist + uniform(CHAOS_CREDIT_AGAIN[0], CHAOS_CREDIT_AGAIN[1]);
+        if (t.kind === 'health') this._driveChaosHealthMissed();
         if (t.channel) t.channel.stop();
         this.driveThings.splice(this.driveThings.indexOf(t), 1);
         continue;
@@ -591,6 +611,18 @@ const mixin = {
         continue;
       }
 
+      if (t.kind === 'health') {
+        if (t.channel === null && gap < DRIVE_HORIZON) t.channel = this.audio.play(POTION_BEACON, { loops: -1 });
+        if (t.channel) t.channel.setVolume(Math.min(1.0, left * 1.35), Math.min(1.0, right * 1.35));
+        if (loGap < 5.0 && hiGap > -5.0 && t.lane === this.driveLane) {
+          if (t.channel) { t.channel.stop(); t.channel = null; }
+          this.driveThings.splice(this.driveThings.indexOf(t), 1);
+          this.chaosHealth = null;
+          this._chaosHealthTake(t.value);
+        }
+        continue;
+      }
+
       if (t.kind === 'exit') {
         // Chaos only: the way out of this stretch of road.
         if (t.channel === null) t.channel = this.audio.play('exit_morse', { loops: -1 });
@@ -625,6 +657,7 @@ const mixin = {
       if (Math.abs(t.dist - this.driveDist) < 30.0) {
         // (9.1.48: a Chaos road's credit cleared with it comes again further on, as one driven past does; it was gone for good.)
         if (t.kind === 'credit' && t.chaos && this.chaosRoadCredit) this.driveNextCredit = this.driveDist + uniform(CHAOS_CREDIT_AGAIN[0], CHAOS_CREDIT_AGAIN[1]);
+        if (t.kind === 'health') this._driveChaosHealthMissed();
         if (t.channel) t.channel.stop();
         this.driveThings.splice(this.driveThings.indexOf(t), 1);
       }

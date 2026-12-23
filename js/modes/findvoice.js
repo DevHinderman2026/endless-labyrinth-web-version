@@ -638,7 +638,7 @@ const mixin = {
   updateFindVoice(dt) {
     const fv = this.fv;
     if (!fv || this.isPaused) return;
-    // A chaos stage runs on the chaos clock (it waits while the exit is open).
+    // A chaos stage runs on the chaos clock (it runs on when the exit is open: 10.0.15).
     if (fv.chaos && this._advanceTimer(dt)) return;
     if (this.state !== STATE || this.fv !== fv) return;
     if (fv.exit) {

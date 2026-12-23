@@ -47,7 +47,7 @@
 import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { aliasRecording } from './events/sounds.js';
 import { AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
-import { CHAOS_CREDIT_BEACON, chaosCreditCoins, CREDIT_BEACONS, CREDIT_COINS, creditBeacon, pickChaosCredit } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, chaosCreditCoins, CREDIT_BEACONS, CREDIT_COINS, creditBeacon, pickChaosCredit, POTION_BEACON, POTION_DRINK } from './chaos-credits.js';     // (9.1.32)
 import { wrapAngle, QUARTER, aimToward } from '../turning.js';
 import { RULES } from '../sound-rules.js';
 
@@ -394,7 +394,7 @@ const mixin = {
     this.vcNames = new Map(this._vcNames());
     echoEverywhere([...this.vcNames.values(), ...Array.from({ length: VC_ENGINE_BANDS }, (_, i) => `engine_${i}`),
       ...Array.from({ length: 20 }, (_, i) => `prox_${i}`), ...VC_CREDIT_PICKUPS,
-      ...CREDIT_BEACONS]);
+      ...CREDIT_BEACONS, POTION_BEACON, POTION_DRINK]);
     for (const [stem, name] of this.vcNames) if (name) this.audio.prepare(name, `volcanic:${stem}`);
     const lay = laid || layCave(depth);
     // (8.2.6: the hole may lie any way from you, so the cave is no longer turned to the way you face.)
@@ -413,6 +413,7 @@ const mixin = {
       engine: keep ? keep.engine : null, band: keep ? keep.band : -1,
       deepest: Math.max(depth, prev ? prev.deepest || 0 : 0),
     };
+    vc.spot = lay.spot;
     // (9.1.32, Russell: credits on any kind of Chaos level, never gone until taken or the level is left.) About
     // one Volcanic level in three has one, from its first cave; not taken there, it lies in the next cave too.
     if (chaos) {
@@ -774,6 +775,25 @@ const mixin = {
     this.timeLeft += c.value;
     this.lastBeepSecond = -1;
     if (this.audio.has(c.pickup)) this.audio.play(c.pickup, { keep: true });
+  },
+
+  // (10.0.16) A Chaos cave's health credit (chaos-health.js): in each cave of the level until it is taken, away from the time credit.
+  _vcChaosHealth(h) {
+    const vc = this.vc;
+    if (h.vc === vc) return;
+    h.vc = vc; h.laid = false; h.pos = null; h.wait = 0;
+    for (let i = 0; i < 40 && !h.laid; i++) {
+      const p = vc.spot ? vc.spot() : null;
+      if (!p) break;
+      if (vc.credit && Math.hypot(p[0] - vc.credit.pos[0], p[1] - vc.credit.pos[1]) < (i < 30 ? 10 : 6)) continue;
+      h.pos = p; h.laid = true;
+    }
+    if (!h.laid) h.wait = Infinity;      // (no room in this cave: the next one, perhaps)
+  },
+
+  _vcChaosHealthLevels(pos) {
+    const [l, r] = this._vcLevels(pos, VC_CREDIT_GAIN * listenLevel(this.vc.depth), VC_CREDIT_RANGE, VC_CREDIT_FLOOR);
+    return [l, r, Math.hypot(pos[0] - this.playerPos[0], pos[1] - this.playerPos[1]) < VC_REACH];
   },
 
   // Its beacon stopped: taken, blown up, down the hole, or the cave left. (_vcCredit starts it again if it still lies there.)

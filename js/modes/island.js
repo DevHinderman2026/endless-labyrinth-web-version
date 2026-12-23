@@ -968,8 +968,13 @@ const mixin = {
   // (10.0.0) The sand's next credit, once you stand on it (false: not now).
   _islandNextCredit() {
     if (this.islandPhase !== 'island' || this.islandRide) return false;
-    this._islandMaybeCredit(1.0, 12.0, 38.0, ISLAND_ARENA, [[...this.playerPos], ...this.islandItems.map((it) => it.pos)]);
+    this._islandMaybeCredit(1.0, 12.0, 38.0, ISLAND_ARENA, [[...this.playerPos], ...this.islandItems.map((it) => it.pos), ...(this.chaosHealth && this.chaosHealth.pos ? [this.chaosHealth.pos] : [])]);
     return true;
+  },
+
+  // (10.0.16) Where a Chaos island's health credit lies, on the sand (chaos-health.js).
+  _islandChaosHealth() {
+    return this._islandPlace(12.0, 38.0, ISLAND_ARENA - 3.0, this.islandItems.map((it) => it.pos), (this.islandGuardianHp || 0) > 0 ? [[...this.islandGuardianPost]] : []);
   },
 
   _islandMaybeCredit(chance, lo, hi, limit, avoid, value = null, seabed = false) {

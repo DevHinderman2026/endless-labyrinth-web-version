@@ -61,7 +61,11 @@ export function pickChaosCredit(roll = Math.random()) {
 // ------------------------------------------------------------------ credits that are health (10.0.15)
 // (Russell, 23 December 2026: World Survival Mode's point credits and its potions became these, "five health for the lowest credit,
 // 10 health for the second, and then 15 health for the third"; and, asked the same day, Tower Mode's potion too: one on every floor,
-// once its rival is down.) The same three beacons and coins as every credit; the 10 the common one. Chaos has none: its credits are time.
+// once its rival is down.) The same three beacons and coins as every credit; the 10 the common one.
+// (10.0.16, Russell, the same day: Chaos has them after all, one level in three, told apart by the old potion's chime and drink: chaos-health.js.)
+export const POTION_BEACON = 'potion_beacon';
+export const POTION_DRINK = 'potion_drink';
+for (const name of [POTION_BEACON, POTION_DRINK]) RULES.ROOMS[name] = [...new Set([...(RULES.ROOMS[name] || []), 'lab', 'tower', 'battle', 'tunnel', 'cathedral', 'hall'])];     // (as the credits' beacons)
 export const HEALTH_CREDITS = [5, 10, 15];
 export const HEALTH_CREDIT_WEIGHTS = [25, 50, 25];
 export function pickHealthCredit(roll = Math.random()) {

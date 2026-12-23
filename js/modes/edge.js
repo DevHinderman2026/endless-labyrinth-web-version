@@ -518,12 +518,28 @@ const mixin = {
     if (!ed || ed.falling || ed.done || ed.credit) return false;
     let at = 0; let near = Infinity;
     ed.ledge.forEach((c, i) => { const d = Math.hypot(c[0] - ed.cell[0], c[1] - ed.cell[1]); if (d < near) { near = d; at = i; } });
-    const ahead = ed.ledge.slice(at + 2);
+    const h = this.chaosHealth && this.chaosHealth.cell;
+    const ahead = ed.ledge.slice(at + 2).filter((c) => !h || c[0] !== h[0] || c[1] !== h[1]);
     if (!ahead.length) { this.chaosCreditsLeft = 0; return true; }      // (the far side: no more on this crossing)
     const value = pickChaosCredit(rand());
     ed.credit = { cell: ahead[randint(0, ahead.length - 1)], value, beacon: CHAOS_CREDIT_BEACON[value], pickup: chaosCreditCoins(value), voice: null };
     return true;
   },
+
+  // (10.0.16) A Chaos crossing's health credit (chaos-health.js): a stone of the ledge ahead of you, two or more from the time credit
+  // where the ledge is long enough; heard as the time credit is.
+  _edChaosHealthCell() {
+    const ed = this.ed;
+    if (!ed || ed.falling || ed.done) return null;
+    let at = 0; let near = Infinity;
+    ed.ledge.forEach((c, i) => { const d = Math.hypot(c[0] - ed.cell[0], c[1] - ed.cell[1]); if (d < near) { near = d; at = i; } });
+    const free = ed.ledge.slice(at + 1).filter((c) => (c[0] !== ed.cell[0] || c[1] !== ed.cell[1]) && (c[0] !== ed.exit[0] || c[1] !== ed.exit[1]));
+    const from = (gap) => free.filter((c) => !ed.credit || Math.hypot(c[0] - ed.credit.cell[0], c[1] - ed.credit.cell[1]) >= gap);
+    const cells = from(2).length ? from(2) : from(1);
+    return cells.length ? [...cells[randint(0, cells.length - 1)]] : null;
+  },
+
+  _edChaosHealthLevels(pos) { return this._edLevels(pos, ED_CREDIT_GAIN, ED_CREDIT_RANGE, ED_CREDIT_FLOOR, true); },
 
   // ---------------------------------------------------------------- the exit
   _edUpdateBuzzer(dt) {

@@ -67,7 +67,7 @@ import {
   randomFloor, routeToward,
 } from './ultimate/world.js';
 import { KIND_NAMES, FIGHTING, OLD_KINDS } from './ultimate/kinds.js';
-import { CHAOS_CREDIT_BEACON, CHEST_COINS, chaosCreditCoins, creditBeacon, creditCoins, HEALTH_CREDITS, pickChaosCredit, pickHealthCredit } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, CHEST_COINS, chaosCreditCoins, creditBeacon, creditCoins, HEALTH_CREDITS, pickChaosCredit, pickHealthCredit, POTION_BEACON } from './chaos-credits.js';     // (9.1.32)
 import { AREAS, areaMixin, makeAreaSounds } from './ultimate/areas.js';
 import { PARK_SEND } from './ultimate/areas/park.js';
 
@@ -1682,9 +1682,21 @@ const mixin = {
     if (area.elevator && cellOf(p.pos)[0] === area.elevator[0] && cellOf(p.pos)[1] === area.elevator[1]) return null;
     if (kind === 'ammo') { p.shots = this._utShotsPerCartridge(); p.beacon = 'ammo_beacon'; p.gain = 0.55; }
     else if (kind === 'credit' && u.chaos) { p.value = pickChaosCredit(rand()); p.chaosTime = true; p.beacon = CHAOS_CREDIT_BEACON[p.value]; p.gain = 0.7; }     // (9.1.32)
+    else if (kind === 'health') { p.beacon = POTION_BEACON; p.gain = 0.8; }
     else { p.value = pickHealthCredit(); p.beacon = creditBeacon(p.value, CREDIT_VALUES); p.gain = 0.7; }
     u.pickups.push(p);
     return p;
+  },
+
+  // (10.0.16) A Chaos world's health credit, where it has one (chaos-health.js): in one of its areas, once; it does not come back.
+  _utChaosHealth(value) {
+    const u = this.ut;
+    if (!u || !u.world || u.place !== 'world') return false;
+    const lie = u.world.areas.filter((a) => a.kind === 'event' || PICKUP_KINDS.includes(a.kind));
+    if (!lie.length) return true;             // (a world with nowhere to lay it: none)
+    const p = this._utSpawnPickup('health', choice(lie));
+    if (p) p.value = value;
+    return !!p;
   },
 
   _utTakePickup(p) {
@@ -1700,6 +1712,8 @@ const mixin = {
       else u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'ammo' });
     } else if (p.kind === 'chest') {
       this._utOpenChest();
+    } else if (p.kind === 'health') {
+      this._chaosHealthTake(p.value);
     } else if (p.kind === 'credit') {
       this.audio.play(p.chaosTime ? chaosCreditCoins(p.value) : creditCoins(p.value, CREDIT_VALUES));     // (10.0.0: one, two or three coins)
       // (9.1.32) In a Chaos world, its seconds, wherever it lay, said as a glass case's are.
@@ -3502,7 +3516,7 @@ const mixin = {
     const from = cellOf(this.playerPos);
     const things = [];
     for (const p of u.pickups) {
-      const name = p.kind === 'ammo' ? 'ammo' : p.kind === 'credit' ? (p.chaosTime ? `a ${p.value} credit` : `${p.value} health`) : null;
+      const name = p.kind === 'ammo' ? 'ammo' : p.kind === 'credit' ? (p.chaosTime ? `a ${p.value} credit` : `${p.value} health`) : p.kind === 'health' ? `${p.value} health` : null;
       if (name) things.push({ name, pos: p.pos });
     }
     const item = a.kind === 'tower' ? u.towerItems.get(a.id) : null;

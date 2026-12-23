@@ -2016,7 +2016,7 @@ const mixin = {
     cp.clock += dt;
     cp.grace = Math.max(0, cp.grace - dt);
     if (cp.chaos) {
-      // The chaos clock (which waits once the exit is open: chaos.js _chaosExitOpen). (Bug sweep, 6 December
+      // The chaos clock (which runs on when the exit is open: chaos.js _chaosExitOpen). (Bug sweep, 6 December
       // 2026: and in the moment between the wizard's fall and his exit sounding, as the level is won; as
       // Toy Memory's hold after its last box.)
       const won = cp.wz && cp.fight && cp.fight.down && !cp.exit;

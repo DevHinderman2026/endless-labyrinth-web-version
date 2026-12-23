@@ -685,6 +685,8 @@ export class Game {
     this.chaosChest = null; this.chaosChestRolled = false;
     if (this.chaosCredit && this.chaosCredit.channel) this.chaosCredit.channel.stop();
     this.chaosCredit = null;
+    if (this.chaosHealth && this.chaosHealth.channel) this.chaosHealth.channel.stop();
+    this.chaosHealth = null;
     for (const group of [this.obstacles, this.ammoPickups]) for (const t of group || []) if (t.channel) t.channel.stop();
     this.level = 1;
     this.playerPos = [0.0, 0.0];
@@ -1039,15 +1041,20 @@ export class Game {
 
   // (10.0.0) A Chaos labyrinth's next credit: an open cell a short walk from where you stand.
   _labNextCredit() {
-    const at = [Math.round(this.playerPos[0]), Math.round(this.playerPos[1])];
-    const far = labFootSteps(this.grid, this.gridSize, at);
-    const steps = (p) => far.get(key(p[0], p[1]));
-    const cells = (this.labReach || []).filter((p) => { const w = steps(p); return w !== undefined && w >= CREDIT_STEPS[0] && w <= CREDIT_STEPS[1] + 6 && w <= Math.hypot(p[0] - at[0], p[1] - at[1]) + 4; });
+    const h = this.chaosHealth && this.chaosHealth.pos;
+    const cells = this._labCreditCells().filter((p) => !h || p[0] !== h[0] || p[1] !== h[1]);
     if (!cells.length) return false;
     const [cx, cy] = choice(cells);
     this.timeCredit = new TimeCredit(cx, cy, false, true);
     this.timeCredit.channel = this.audio.play(this.timeCredit.beaconName, { loops: -1 });
     return true;
+  }
+
+  _labCreditCells() {
+    const at = [Math.round(this.playerPos[0]), Math.round(this.playerPos[1])];
+    const far = labFootSteps(this.grid, this.gridSize, at);
+    const steps = (p) => far.get(key(p[0], p[1]));
+    return (this.labReach || []).filter((p) => { const w = steps(p); return w !== undefined && w >= CREDIT_STEPS[0] && w <= CREDIT_STEPS[1] + 6 && w <= Math.hypot(p[0] - at[0], p[1] - at[1]) + 4; });
   }
 
   _updateTimeCredit() {

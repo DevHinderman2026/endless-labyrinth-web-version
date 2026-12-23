@@ -1110,7 +1110,7 @@ const mixin = {
     if (ab.windIn > 0) { ab.wind = Math.min(1.0, ab.wind + dt / AB_LAND_WIND_IN); if (ab.wind >= 1.0) ab.windIn = 0; this._abDuck(); }
     // (8.1.0) Riding the elevator up from below the Edge: the chaos clock waits.
     if (ab.lift && ab.lift.ride) { this._abUpdateRide(dt); return; }
-    // The clock: a run's own, or the chaos clock (it waits while the exit is open).
+    // The clock: a run's own, or the chaos clock (it runs on when the exit is open: 10.0.15).
     // (8.5.15, Russell, 8 December 2026: caught with two seconds left, he lost a life, and the clock ran
     // out while he found his bearings again.) In The Abyss itself the case clock waits through a catch's
     // grace: a catch costs a life, never the clock as well. (Chaos's clock runs on: a catch there costs health.)
