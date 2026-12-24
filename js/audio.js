@@ -299,6 +299,8 @@ function widePanner(ctx) {
 }
 
 // A glide that ends: from where the parameter is now, straight to v.
+const STOP_FADE = 0.008;     // (10.0.21) seconds over which a stopped sound is brought to nothing (Voice._softStop)
+
 function glideTo(p, v, now, secs) {
   p.cancelScheduledValues(now);
   p.setValueAtTime(p.value, now);
@@ -599,7 +601,7 @@ function listenerPerSlice(ctx) {
   // (HRTF) data the first time a page makes such a panner, and until it has, every placed sound passes through unplaced; the
   // moment the data arrived, a second or two into a visit's first run, whatever was sounding dropped out for a few
   // thousandths of a second and jumped to its place. Now the data loads while the sounds do. Nothing is heard through it.
-  try { const p = ctx.createPanner(); p.panningModel = 'HRTF'; ctx.hrtfReady = p; } catch (e) { /* loaded with the first placed sound, as before */ }
+  try { const p = ctx.createPanner(); p.panningModel = 'HRTF'; perSlice(p, PANNER_PARAMS); ctx.hrtfReady = p; } catch (e) { /* loaded with the first placed sound, as before */ }
   return ctx;
 }
 
@@ -2780,11 +2782,38 @@ export class Voice {
     this.sources = [];
   }
 
+  // (10.0.21, the bug hunt; Russell, 24 December 2026: "Yes, fade every stopped sound".) A sound that is sounding when it is
+  // stopped ended on whatever sample it had reached, a step to nothing in one sample: a click, at every one of the modes'
+  // stops (a shot enemy's voice, a beacon at a pickup, a buzz that has gone by, the loops of a finished level). Now its level
+  // is brought to nothing over STOP_FADE (8 thousandths of a second) and its sources stop at the end of that. Everything
+  // else about a stop is as it was, at once: it is `stopped`, it holds no sources, it is no longer live. Not when the engine
+  // is not running (a stop scheduled then would sound when the phone gives the sound back), not for a sound that is held
+  // or has not begun to sound (played and stopped in the same instant, it stays silent): those stop at once, as before.
+  // False if it could not be done, and then the sources are cut as before.
+  _softStop() {
+    try {
+      const ctx = this.ctx;
+      if (!ctx || ctx.state !== 'running' || this.paused || this.ended || !this.dry || !this.sources.length) return false;
+      const now = ctx.currentTime;
+      if (!(now > this.begunAt)) return false;
+      for (const br of [this.dry, this.far, this.dull, this.wet && this.wet.buffer ? this.wet : null]) {
+        if (br && br.fade) glideTo(br.fade.gain, 0, now, STOP_FADE);
+      }
+      for (const s of this.sources) {
+        s.onended = null;
+        try { s.stop(now + STOP_FADE); } catch (e) { /* not started */ }
+        setTimeout(() => { try { s.disconnect(); } catch (e) { /* gone */ } }, 250);
+      }
+      this.sources = [];
+      return true;
+    } catch (e) { return false; }
+  }
+
   stop() {
     if (this.stopped) return;
     this.stopped = true;
     for (const f of this.followers.splice(0)) f.stop();
-    this._stopSources();
+    if (!this._softStop()) this._stopSources();
     this._endTail(0.03);
     this.audio.live.delete(this);
     setTimeout(() => this._disconnect(), 4000);

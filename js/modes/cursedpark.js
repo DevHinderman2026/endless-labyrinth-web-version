@@ -1471,7 +1471,7 @@ const mixin = {
         const kept = { ...this.scores.settings.wizardSaid };     // (a new object: saving takes a setting whose value is still the same one for unchanged)
         // (10.0.21, the bug hunt) The Cursed Park's opening lines and the duel's are two lists: each keeps its own record
         // of what has been said (they shared the name `fight`, so one mode wiped or filled the other's).
-        const keptKey = asDuel ? `duel.${type}` : type;
+        const keptKey = asDuel && type === 'fight' ? 'duel.fight' : seen;     // (only `fight` is in both lists; the others keep the names they are already saved under)
         const said = (Array.isArray(kept[keptKey]) ? kept[keptKey] : []).filter((i) => list[i - 1]);
         const left = pool.filter((i) => !said.includes(i));
         const last = said[said.length - 1];
