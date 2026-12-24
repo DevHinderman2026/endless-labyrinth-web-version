@@ -7,8 +7,11 @@
 // Damage, each kind with a sound of its own and a supply it needs (his choice: match supplies to damage):
 //   a hole in the hull    rushing water, below               planks
 //   a burst pipe          hissing steam, below               a clamp
-//   a fire                crackling, on either deck          sand      left alone it spreads, and at last burns through the hull
+//   a fire                crackling, on either deck          sand      left alone it burns through the hull, and is a hole
 //   the engine failing    it slows and grows deep            coal      while it does, nothing is pumped out
+// (11.0.1, Russell, the same evening: "only one damage sequence at a time because having multiple I think would make it too
+// hard") There is never more than one of them. The next comes a while after a repair, sooner and sooner; what makes a storm
+// hard is that the water comes in faster.
 // The supplies are in fixed stores, each heard by its own material, and you carry two. Standing at the damage with the right
 // one, three blows mend it. The engine pumps the water out while it runs well: with nothing leaking, the water falls.
 //
@@ -52,21 +55,20 @@ export const SH_SUPPLIES = {
 };
 export const SH_CALL_EVERY = 1.2;               // the stores of your deck are heard in turn, while you have a hand free
 export const SH_CALL_RATE = 0.85;
-// Damage: its loop, the supply that mends it, the water it lets in a second (a full ship is 1), and how often it comes against the others.
+// Damage: its loop, the supply that mends it, the water it lets in a second (a full ship is 1; more as the storm grows:
+// SH_WORSE), and how often it comes against the others.
 export const SH_DAMAGE = {
-  hole: { loop: 'sh_leak', supply: 'planks', water: 0.0078, weight: 4, from: 0 },
-  pipe: { loop: 'sh_steam', supply: 'clamp', water: 0.005, weight: 2, from: 60 },
+  hole: { loop: 'sh_leak', supply: 'planks', water: 0.0145, weight: 4, from: 0 },
+  pipe: { loop: 'sh_steam', supply: 'clamp', water: 0.0130, weight: 2.5, from: 60 },
   fire: { loop: 'sh_fire', supply: 'sand', water: 0, weight: 2, from: 130 },
-  engine: { loop: null, supply: 'coal', water: 0.0015, weight: 1, from: 210 },
+  engine: { loop: null, supply: 'coal', water: 0.0055, weight: 1.5, from: 210 },
 };
+export const SH_WORSE = 1.8;                    // at the storm's worst the water comes in this much faster again
 export const SH_PUMP = 0.0092;                  // what the engine pumps out a second
 export const SH_HARD_AT = 600;                  // seconds until the storm is at its worst
-export const SH_DAMAGE_EVERY = [15.0, 9.5];     // seconds from one to the next: in a calm sea, and at its worst
-export const SH_DAMAGE_MOST = [2, 5];           // at once: one more every SH_MOST_EVERY seconds
-export const SH_MOST_EVERY = 130;
-export const SH_IDLE = 5.0;                     // with nothing broken, the next comes within this many seconds
-export const SH_FIRE_SPREAD = 28.0;             // seconds a fire burns before it spreads
-export const SH_FIRES = 3;
+export const SH_REST = [9.0, 2.5];              // seconds from a repair to the next damage: in a calm sea, and at its worst
+export const SH_FIRE_BURNS = [30.0, 18.0];      // seconds a fire burns before it is through the hull
+export const SH_ROCKS_WATER = 0.15;             // what the rocks let in when something is broken already: there is never a second damage
 // Waves: from this many seconds on, this often, and the breaking one's sound, slowed, so that you hear it for a second and
 // three quarters before it breaks.
 export const SH_WAVE = 'sh_wave';                // (Water Park's wave, slowed two and a half times)
@@ -245,12 +247,11 @@ const mixin = {
   // ---------------------------------------------------------------- damage
   _shTaken() { return [SH_STAIRS, SH_WHEEL, SH_ENGINE, ...Object.values(SH_SUPPLIES).map((s) => s.pos)]; },
 
-  _shSpot(deck, side = false, near = null) {
+  _shSpot(deck, side = false) {
     const others = [...this._shTaken(), ...this.sh.damage.filter((d) => d.deck === deck).map((d) => d.pos)];
     let best = null; let bestGap = -1;
     for (let i = 0; i < 200; i++) {
-      const p = near ? [clamp(near[0] + uniform(-9, 9), -12, 12), clamp(near[1] + uniform(-9, 9), -27, 27)]
-        : [side ? (rand() < 0.5 ? -12.5 : 12.5) : uniform(-12, 12), uniform(-27, 27)];
+      const p = [side ? (rand() < 0.5 ? -12.5 : 12.5) : uniform(-12, 12), uniform(-27, 27)];
       const gap = Math.min(...others.map((q) => dist2(p, q)), dist2(p, this.playerPos) + 2);
       if (gap >= 7) return p;
       if (gap > bestGap) { best = p; bestGap = gap; }
@@ -271,7 +272,7 @@ const mixin = {
 
   _shPick() {
     const t = this._shTime(); const sh = this.sh;
-    const kinds = Object.entries(SH_DAMAGE).filter(([k, d]) => t >= d.from && (k !== 'engine' || (!this._shFailing() && sh.engineRest <= 0)) && (k !== 'fire' || sh.damage.filter((x) => x.kind === 'fire').length < SH_FIRES));
+    const kinds = Object.entries(SH_DAMAGE).filter(([k, d]) => t >= d.from && (k !== 'engine' || (!this._shFailing() && sh.engineRest <= 0)) );
     // The first time a kind may come, it comes.
     const fresh = kinds.find(([k, d]) => d.from > 0 && !sh.met?.has(k));
     let pick = fresh && rand() < 0.7 ? fresh[0] : null;
@@ -283,20 +284,15 @@ const mixin = {
   _shTrouble(dt) {
     const sh = this.sh; const h = this._shHard();
     sh.engineRest = Math.max(0, sh.engineRest - dt);
-    if (!sh.damage.length) sh.nextIn = Math.min(sh.nextIn, SH_IDLE);
-    const most = Math.min(SH_DAMAGE_MOST[1], SH_DAMAGE_MOST[0] + Math.floor(this._shTime() / SH_MOST_EVERY));
-    if (sh.damage.length < most) sh.nextIn -= dt;
-    if (sh.nextIn <= 0) { sh.nextIn = lerp(SH_DAMAGE_EVERY, h) * uniform(0.8, 1.2); this._shBreak(this._shPick()); }
-    for (const d of [...sh.damage]) {
+    if (!sh.damage.length) { sh.nextIn -= dt; if (sh.nextIn <= 0) this._shBreak(this._shPick()); }
+    const d = sh.damage[0];
+    if (d) {
       d.age += dt;
-      if (d.kind !== 'fire' || d.age < SH_FIRE_SPREAD) continue;
-      d.age = 0;
-      // A fire left alone spreads; when it can spread no further, it burns through the hull.
-      if (sh.damage.filter((x) => x.kind === 'fire').length < SH_FIRES) this._shBreak('fire', this._shSpot(d.deck, false, d.pos), d.deck);
-      else if (sh.damage.length < SH_DAMAGE_MOST[1] + 2) this._shBreak('hole');
+      // A fire left alone burns through the hull, and there is a hole where it was, on the lower deck.
+      if (d.kind === 'fire' && d.age >= lerp(SH_FIRE_BURNS, h)) { this._shQuiet(d, 400); sh.damage = []; this._shBreak('hole'); }
     }
     // The water.
-    const inflow = sh.damage.reduce((s, d) => s + SH_DAMAGE[d.kind].water, 0) * (1 + 0.5 * h);
+    const inflow = sh.damage.reduce((s, x) => s + SH_DAMAGE[x.kind].water, 0) * (1 + SH_WORSE * h);
     sh.water = clamp(sh.water + (inflow - (this._shFailing() ? 0 : SH_PUMP)) * dt, 0, 1);
     if (sh.water >= 1) this._shSinks();
   },
@@ -351,7 +347,7 @@ const mixin = {
       if (s >= 1) {
         this._shQuiet(k, 1500); sh.rocks = null;
         this._shOne('sh_crash', { volume: 0.95 });
-        this._shBreak('hole'); if (this._shHard() > 0.6) this._shBreak('hole');
+        if (sh.damage.length) { sh.water = Math.min(1, sh.water + SH_ROCKS_WATER); this._shOne(choice(SPLASH), { volume: 1.0 }); } else this._shBreak('hole');
         if (!sh.wheel) this._shKnocked(k.side);
       }
       return;
@@ -420,6 +416,7 @@ const mixin = {
     this._shQuiet(d, 350);
     sh.damage = sh.damage.filter((x) => x !== d);
     if (d.kind === 'engine') sh.engineRest = 40;
+    sh.nextIn = lerp(SH_REST, this._shHard()) * uniform(0.7, 1.3);
     sh.repairs += 1;
     this._shOne('wp_ding', { volume: 0.8 });
     if (sh.chaos && sh.repairs >= sh.quota) this._shOpenExit();
@@ -561,13 +558,13 @@ const HELP_SECTIONS = [
   ['The Ship', [
     { title: 'The Ship', sound: null, desc: 'The Ship is a mode of its own on the main menu. You are alone on a big ship in a growing storm, and she is breaking apart. Find the damage by ear, fetch the right supply, and mend it before she fills with water. There is no time limit: the run lasts until the ship sinks. Your score is the number of repairs you make.' },
     { title: 'The Ship The Two Decks', sound: null, desc: 'The ship points north. She has two decks, eleven steps wide and twenty-one steps long, joined by stairs near the middle of the east side; you hear them by their usual chimes. Walk onto the stairs and you change decks. On the upper deck are the open sea, the wheel at the bow, in the north, and the sand. Below are the engine at the stern, in the south, and the planks, the clamps and the coal. Most of the damage is below, and only the lower deck has water in it. From one deck you hear the damage of the other faintly, muffled, from the stairs.' },
-    { title: 'The Ship Damage and Supplies', sound: null, desc: 'Every kind of damage has its own sound and needs its own supply. Rushing water is a hole in the hull: it needs planks, and it is the most common. Hissing steam is a burst pipe: it needs a clamp. Crackling is a fire, on either deck: it needs sand, and if you leave it, it spreads, and in the end burns through the hull. When the engine slows down and grows deep, it is failing: it needs coal.' },
+    { title: 'The Ship Damage and Supplies', sound: null, desc: 'Only one thing is ever broken at a time, so there is only one damage to listen for. Every kind of damage has its own sound and needs its own supply. Rushing water is a hole in the hull: it needs planks, and it is the most common. Hissing steam is a burst pipe: it needs a clamp. Crackling is a fire, on either deck: it needs sand, and if you leave it for about half a minute, it burns through the hull and becomes a hole. When the engine slows down and grows deep, it is failing: it needs coal.' },
     { title: 'The Ship Finding and Carrying Supplies', sound: null, desc: 'Each supply has one store that never moves and never runs out, and you hear it by its material: wood knocking for the planks, forward on the west side; metal for the clamps, forward on the east side; tumbling coal, aft on the west side; and sand, on the upper deck, a little aft on the west side. The stores of your deck are heard in turn while you have a hand free. Walk onto a store to take one. You can carry two supplies, of the same kind or of different kinds. Tap with two fingers at a store to take another; if both hands are full, it takes the place of the one you have held longest.' },
     { title: 'The Ship Repairing', sound: null, desc: 'Walk to the damage with the right supply and tap with two fingers three times. You hear every blow, and a chime when it is mended. The water keeps coming in until the last blow. With the wrong supplies in your hands, the voice tells you what you need.' },
     { title: 'The Ship The Water', sound: null, desc: 'Holes let in the most water, and burst pipes less. While the engine runs well it pumps water out all the time, so with nothing leaking the ship slowly dries. When it fails, nothing is pumped out and the ship fills faster. You hear how full she is on the lower deck: your steps are dry, then they splash, then you wade, and the engine grows duller and quieter. Double tap for a report: how full the ship is, what you carry, your repairs, the deck you are on, and the way you face. When the ship is full, she sinks, and the run is over.' },
     { title: 'The Ship Storm Waves', sound: null, desc: 'Before long, storm waves hit the ship, on both decks. You hear each one rising from the left or the right for nearly two seconds before it breaks. Stand still as it breaks and nothing happens. If you take a step just as it breaks, it knocks you down: you drop everything you carry, and it takes you a moment to stand up. Repairing is standing still, and at the wheel you hold on, so you are safe there.' },
-    { title: 'The Ship Rocks and the Wheel', sound: null, desc: 'Now and then there are rocks ahead. The ship\'s bell at the wheel rings three times, and you hear surf in front of the ship, to the left or the right, coming closer. Go to the wheel at the bow of the upper deck and walk onto it. You then face north and hold the wheel. Swipe away from the rocks: right if they are on your left, left if they are on your right. The ship turns, and the surf passes by. Swipe down to step back and let go of the wheel. You have about twenty-four seconds at first, less later. If you are too late, or steer toward them, they tear a new hole in the hull.' },
-    { title: 'The Ship The Storm', sound: null, desc: 'A run begins in a calm sea with nothing but holes. Then the storm waves come, then burst pipes, rocks, fires, and at last trouble with the engine. All the while damage comes faster, up to five at once, and you hear the wind and the rain grow. After about ten minutes the storm is at its worst, if she is still afloat.' },
+    { title: 'The Ship Rocks and the Wheel', sound: null, desc: 'Now and then there are rocks ahead. The ship\'s bell at the wheel rings three times, and you hear surf in front of the ship, to the left or the right, coming closer. Go to the wheel at the bow of the upper deck and walk onto it. You then face north and hold the wheel. Swipe away from the rocks: right if they are on your left, left if they are on your right. The ship turns, and the surf passes by. Swipe down to step back and let go of the wheel. You have about twenty-four seconds at first, less later. If you are too late, they tear a hole in the hull; if something is broken already, a lot of water comes in at once instead. Steering toward them brings them closer.' },
+    { title: 'The Ship The Storm', sound: null, desc: 'A run begins in a calm sea with nothing but holes. Then the storm waves come, then burst pipes, rocks, fires, and at last trouble with the engine. There is never more than one damage at a time, but the next one comes sooner after each repair, the water pours in faster, and you hear the wind and the rain grow. After about ten minutes the storm is at its worst, if she is still afloat.' },
     { title: 'The Ship in Chaos Mode', sound: null, desc: 'Chaos Mode has Ship levels too: you know one by the engine and the creaking of the ship. She already has some water in her, and all the storm\'s dangers may come. Make three repairs at the start of a run, one more for every two minutes played, up to six, and then the damage stops and the exit sounds on your deck. The chaos clock runs all the time. If the ship sinks first, you lose forty-five seconds, and the next level begins.' },
   ]],
 ];

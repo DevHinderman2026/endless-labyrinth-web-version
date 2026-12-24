@@ -68,7 +68,7 @@ try {
   // ---- a voyage by a fair sailor: every part of it, and nothing left behind
   let r = await page.evaluate(async () => { const t = window.__t; const g = window.__el.game; t.ship(); const r = await t.sail({ think: 2, steer: true, two: true, max: 1500 }); await t.sleep(700);
     r.live = [...window.__el.audio.live].filter((v) => v.loop && !v.fadingOut && !v.stopped).map((v) => v.name); r.over = t.said.filter((x) => /has sunk/.test(x)).pop(); r.board = JSON.parse(localStorage.getItem('endless-labyrinth-web')).scores.ship; return r; });
-  check(r.t > 150 && r.t < 900 && r.repairs >= 6 && r.kinds.hole && r.kinds.pipe && r.waves > 3 && r.rocks > 1 && !r.bad.length, `a voyage lasts minutes and has everything in it (${r.t} s, ${r.repairs} repairs, ${JSON.stringify(r.kinds)}, ${r.waves} waves, ${r.rocks} rocks)`);
+  check(r.t > 150 && r.t < 900 && r.repairs >= 6 && r.kinds.hole && r.kinds.pipe && r.waves > 3 && r.rocks > 1 && r.most === 1 && !r.bad.length, `a voyage lasts minutes and has everything in it (${r.t} s, ${r.repairs} repairs, ${JSON.stringify(r.kinds)}, ${r.waves} waves, ${r.rocks} rocks)`);
   check(r.state === 'game_over' && !r.live.length && r.board >= r.repairs && /You made \d+ repairs? and kept her afloat/.test(r.over), `she sinks, the run ends, nothing goes on sounding and the score is kept (${r.live}; ${(r.over || '').slice(0, 90)})`);
 
   await fresh2();
@@ -102,8 +102,9 @@ try {
     const wave = async (at) => { sh.hands = ['sand', 'planks']; sh.down = 0; sh.wave = null; sh.waveIn = 0.001; await keep(0.04); g.playerPos = [0, 6]; const w2 = sh.wave; for (let i = 0; i < 30 * 3; i++) { sh.waveIn = 1e9; await keep(1 / 30); if (at && w2.t >= at && !w2.stepped) { w2.stepped = true; g.input('down'); } } return sh.hands.length; };
     out.waves = [await wave(0), await wave(1.0), await wave(1.7)];
     sh.wave = null; sh.waveIn = 0.001; await keep(0.5); const wv = sh.wave; g.input('pause'); const t1 = wv.t; await t.sleep(300); await t.frames(1); out.pause = wv.t === t1 && wv.voice.paused; g.input('pause'); await keep(0.1); out.resumed = !wv.voice.paused;
-    // A fire left alone spreads, and burns through.
-    sh.wave = null; sh.waveIn = 1e9; sh.damage = []; g._shBreak('fire', [0, 0], 1); for (let i = 0; i < 30 * 100 && !sh.damage.some((x) => x.kind === 'hole'); i++) { sh.nextIn = 1e9; sh.rocksIn = 1e9; sh.waveIn = 1e9; await t.frames(1 / 30); } out.fires = [sh.damage.filter((x) => x.kind === 'fire').length, sh.damage.some((x) => x.kind === 'hole')];
+    // One damage at a time (11.0.1): a fire left alone becomes a hole; rocks on top of a damage let water in, and break nothing more.
+    sh.wave = null; sh.waveIn = 1e9; sh.rocks = null; sh.rocksIn = 1e9; sh.damage = []; sh.water = 0; g._shBreak('fire', [0, 0], 1); let ft = 0; let fm = 0; while (sh.damage[0].kind === 'fire' && ft < 60) { sh.rocksIn = 1e9; sh.waveIn = 1e9; await t.frames(1 / 30); ft += 1 / 30; fm = Math.max(fm, sh.damage.length); } out.fires = [Math.round(ft), sh.damage.length, sh.damage[0].kind, sh.damage[0].deck, fm];
+    sh.rocksIn = 0.001; await keep(0.1); sh.water = 0.1; sh.rocks.t = sh.rocks.len - 0.02; await keep(0.1); out.rocks2 = [sh.damage.length, +(sh.water).toFixed(2)]; quiet(); sh.water = 0;
     // What the voice said that is not recorded.
     const B = window.__el.speech.bella; const lines = ['Planks.', 'A clamp.', 'Coal.', 'Sand.', 'You need planks.', 'You need a clamp.', 'You need coal.', 'You need sand.', 'The wheel.', 'Upper deck.', 'Lower deck.', 'You dropped everything.', 'Knocked down.', 'The ship sank. Forty-five seconds lost.', 'Your hands are empty.', ...[0, 0.1, 0.25, 0.5, 0.7, 0.9].map(M.waterWord)];
     const K = Object.keys(M.SH_SUPPLIES); for (const x of K) { lines.push(M.handsWord([x])); for (const y of K) lines.push(M.handsWord([x, y])); } for (const n of [0, 1, 2, 17, 45]) lines.push(`${n} repair${n === 1 ? '' : 's'}.`, `${n % 6} of 6 repairs.`, `All ${3 + n % 4} repairs made.`, 'No clock here.');
@@ -121,7 +122,7 @@ try {
   check(r.crash.join() === 'true,0,true' && r.held, 'too late, they tear a hole and knock you down');
   check(r.waves.join() === '2,2,0', `a wave: standing still or stopping in time is safe, a step as it breaks is not (${r.waves})`);
   check(r.pause && r.resumed, 'a pause holds a wave');
-  check(r.fires[0] === 3 && r.fires[1], 'a fire spreads to three, then burns through the hull');
+  check(r.fires[0] >= 18 && r.fires[0] <= 31 && r.fires.slice(1).join() === '1,hole,0,1' && r.rocks2[0] === 1 && r.rocks2[1] > 0.2, `one damage at a time: a fire left alone becomes a hole, and rocks on top of a damage let water in (${r.fires}; ${r.rocks2})`);
   check(!r.unsaid.length, `every line is recorded (missing: ${r.unsaid.join(' | ')})`);
 
   // ---- Chaos: won by its repairs, or sunk
