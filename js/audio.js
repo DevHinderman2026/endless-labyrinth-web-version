@@ -103,13 +103,45 @@ const WIDE_TRIM = { underwater: 0.46 };
 // thing in the game's sound: Battle Mode alone has four wide backgrounds at once (its air, its
 // drums and the crowd's two copies), which would have been eight more panners; this way the
 // whole game gains two, however many backgrounds play.
+// (10.0.20; Russell, 23 December 2026: "can we spread it out a little bit more so the speakers are spread out so when you
+// actually turn, you can hear more of the room ambience changing". They already stood as far apart as four can; what kept a turn from being
+// heard was that the north played what the west played and the south what the east did. He heard three ways side by side and chose the third.)
+// Each side of the room has something of its own now:
+// - The north and south play another moment of the same recording, half the loop on (`far`, Voice._widen), at 0.8 of the west and east, not
+//   half: they are no longer the same sound, so they no longer narrow the room facing north. A bird, a voice or a drip is on one side of
+//   the room, and you turn to it or away from it.
+// - The two pairs have a tone of their own (WIDE_TONE: decibels at three pitches): what the west and east have more of, the north and south
+//   have less of, so that a steady sound with nothing in it to turn to, water or wind, changes too.
+// Music, beats and ticks, and drones whose harmony moves on, would be heard twice out of step: those keep the same moment, a few
+// thousandths of a second late, at half level, as they were from 9.1.6 (WIDE_IN_STEP; picked by measuring every background's beat and how well
+// its harmony agrees with itself half a loop on). So does any recording not named in WIDE_OWN_MOMENT.
+// The levels (WIDE_FOUR, and WIDE_FOUR_STEP for those in step) are set so that a background is as loud as it was: measured on 26 of them.
 const WIDE_BACK_DELAYS = [0.011, 0.017];
 const WIDE_BACK_FROM = 300;
-const WIDE_FOUR = 0.87;
-const WIDE_BACK_LEVEL = 0.5;
+const WIDE_FOUR = 0.63;
+const WIDE_FOUR_STEP = 0.71;
+const WIDE_BACK_LEVEL = 0.8;
+const WIDE_BACK_STEP = 0.5;
+const WIDE_SHIFT = 0.5;              // of the loop: how far on the north and south are
+const WIDE_SHIFT_CROWD = 0.25;       // Battle's crowd plays twice already, half a loop apart (game.js BATTLE_CROWD_COPY): a quarter on, all four are different moments
+const WIDE_SHIFT_LEAST = 5;          // seconds: a loop shorter than this keeps the same moment
+const WIDE_TONE = [[600, 5], [1800, -5], [5000, 5]];     // hertz, decibels for the west and east (the other way about for the north and south)
+const WIDE_TONE_Q = 0.9;
+const WIDE_OWN_MOMENT = /^(?:lab_\d|tow_\d|island_\d|bat_(?:01|03|06|07|10)_|evt_amb_|event_amb_(?:cathedral|night)|underwater$|wp_park$|tm_ambience$|vc_air$|vc_lava$)/;
+const WIDE_IN_STEP = /clock|organ|strings|monastery|witch|choir|graveyard|haunted_space|amb_space$/;
+export function ownMoment(name, seconds) {
+  const stem = String(name).replace(/^event_(?:amb|sting|sfx)_file_/, '');
+  return seconds >= WIDE_SHIFT_LEAST && WIDE_OWN_MOMENT.test(stem) && !WIDE_IN_STEP.test(stem);
+}
+// A pair's tone: in at the first, out of the last.
+function wideTone(ctx, sign) {
+  const list = WIDE_TONE.map(([hz, db]) => { const f = ctx.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = hz; f.Q.value = WIDE_TONE_Q; f.gain.value = db * sign; return f; });
+  for (let i = 1; i < list.length; i++) list[i - 1].connect(list[i]);
+  return { list, first: list[0], last: list[list.length - 1] };
+}
 const WIDE_BACK_AFTER = 0.25;
 const WIDE_BACK_FADE = 0.3;
-const WIDE_BACK = new WeakMap();    // the mix -> { north, south, dn, ds, users }
+const WIDE_BACK = new WeakMap();    // the mix -> { north, south, dn, ds, sides, users }
 // (9.1.7) A looping sound's echo played all round (Voice._branch), against the same echo through the
 // two wide speakers as it had been: the speakers made it louder, by an amount of its own for each echo
 // (measured on the 165 echoes of the labyrinth, the arena, the tower and the cathedral: 1.03 to 2.68
@@ -119,7 +151,7 @@ const WIDE_BACK = new WeakMap();    // the mix -> { north, south, dn, ds, users 
 // measured figure for 158 of the 165, half a decibel on the whole); ECHO_ROUND stands in for an echo
 // that came without one.
 export const ECHO_ROUND = 1.25;
-export const WIDE_SPEAKERS = { gain: WIDE_GAIN, four: WIDE_FOUR, back: WIDE_BACK_LEVEL, delays: WIDE_BACK_DELAYS, from: WIDE_BACK_FROM, after: WIDE_BACK_AFTER, fade: WIDE_BACK_FADE };   // (for the tests)
+export const WIDE_SPEAKERS = { gain: WIDE_GAIN, four: WIDE_FOUR, back: WIDE_BACK_LEVEL, step: { four: WIDE_FOUR_STEP, back: WIDE_BACK_STEP }, shift: WIDE_SHIFT, tone: WIDE_TONE, q: WIDE_TONE_Q, delays: WIDE_BACK_DELAYS, from: WIDE_BACK_FROM, after: WIDE_BACK_AFTER, fade: WIDE_BACK_FADE };   // (for the tests)
 const BIG_KEEP = 3;
 // A looping sound's own echoes (see _loopWet) are kept up to this many bytes.
 const LOOP_WET_KEEP = 32e6;
@@ -1720,10 +1752,12 @@ export class AudioEngine {
       for (const h of [hn, hs]) { h.type = 'highpass'; h.frequency.value = WIDE_BACK_FROM; h.Q.value = Math.SQRT1_2; }
       dn.connect(hn); ds.connect(hs);
       hn.connect(north); hs.connect(south);
-      north.connect(bus); south.connect(bus);
+      // (10.0.20) Both through their own tone; and the way every wide background's west and east take to theirs.
+      const tone = wideTone(ctx, -1); const sides = wideTone(ctx, 1);
+      north.connect(tone.first); south.connect(tone.first); tone.last.connect(bus); sides.last.connect(bus);
       Voice._place(north, 0, 0, -1, ctx.currentTime, true);
       Voice._place(south, 0, 0, 1, ctx.currentTime, true);
-      set = { north, south, dn, ds, hn, hs, users: 0 };
+      set = { north, south, dn, ds, hn, hs, tone, sides, users: 0 };
       WIDE_BACK.set(bus, set);
     } else if (set.users <= 0) {
       for (const [p, z] of [[set.north, -1], [set.south, 1]]) {
@@ -2032,6 +2066,7 @@ export class Voice {
     this.paused = false;
     this.ended = false;
     this.sources = [];
+    this.far = null;          // (10.0.20) a wide background's other moment, in the north and south (_widen)
     this.offset = 0;
     // Binaural 3D (see AudioEngine.spatialOn): where the sound is, relative to the
     // player ([x, height, z]: z positive is behind), which areas' echoes it rings
@@ -2121,9 +2156,11 @@ export class Voice {
       const shelf = ctx.createBiquadFilter();
       shelf.type = 'highshelf'; shelf.frequency.value = WIDE_BACK_FROM; shelf.gain.value = 0;
       lift.connect(shelf);
-      shelf.connect(this.audio.bus);
+      // (10.0.20: out plain until the north and south are added, then through the pair's own tone, see _widen.)
+      const plain = ctx.createGain();
+      shelf.connect(plain); plain.connect(this.audio.bus);
       // (The merged pair is left unconnected: nothing of this sound goes out plain.)
-      wide = { west, east, lift, shelf, level };
+      wide = { west, east, lift, shelf, plain, level };
       return { buffer, fade, split, gl, gr, merge, panner, wide };
     }
     if ((this.placed || this.binPlaced) && share) {
@@ -2157,28 +2194,71 @@ export class Voice {
   // `instant`: there from the first sample (the 3D worlds); otherwise brought in over
   // WIDE_BACK_FADE while its west and east come down. Only the sound itself: its dull copy
   // and its echo keep two.
+  // (10.0.20) What goes there is another moment of the recording, played by a source of its own (`this.far`, a branch as the others are:
+  // it starts, holds, fades and stops with them), except where that would be out of step (ownMoment); and each pair has its tone.
   _widen(instant = false) {
     const br = this.dry;
     const w = br && br.wide;
-    if (!w || w.back || this.stopped || this.ended || !br.buffer || br.buffer.numberOfChannels < 2) return;
+    if (!w || w.back || this.stopped || this.ended || this.fadingOut || !br.buffer || br.buffer.numberOfChannels < 2) return;
     const ctx = this.ctx;
     const now = ctx.currentTime;
     try {
       const set = this.audio.wideBack();
+      const own = this.loop && ownMoment(this.name, br.buffer.duration);
+      const four = own ? WIDE_FOUR : WIDE_FOUR_STEP;
       const back = [ctx.createGain(), ctx.createGain()];
-      const level = w.level * WIDE_FOUR * WIDE_BACK_LEVEL;
-      for (const g of back) {
-        if (instant) g.gain.value = level;
-        else { g.gain.value = 0; g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(level, now + WIDE_BACK_FADE); }
-      }
-      const down = 20 * Math.log10(WIDE_FOUR);      // (decibels, as a shelf is set)
-      if (instant) w.shelf.gain.value = down;
-      else { w.shelf.gain.setValueAtTime(0, now); w.shelf.gain.linearRampToValueAtTime(down, now + WIDE_BACK_FADE); }
-      br.gl.connect(back[0]); br.gr.connect(back[1]);
+      const toned = ctx.createGain();
+      const level = w.level * four * (own ? WIDE_BACK_LEVEL : WIDE_BACK_STEP);
+      const to = (param, from, v) => {
+        if (instant) param.value = v;
+        else { param.value = from; param.setValueAtTime(from, now); param.linearRampToValueAtTime(v, now + WIDE_BACK_FADE); }
+      };
+      for (const g of back) to(g.gain, 0, level);
+      to(w.shelf.gain, 0, 20 * Math.log10(four));      // (decibels, as a shelf is set)
+      to(toned.gain, 0, 1); to(w.plain.gain, 1, 0);
+      w.shelf.connect(toned); toned.connect(set.sides.first);
+      const from = own ? this._farBranch(now) : br;
+      from.gl.connect(back[0]); from.gr.connect(back[1]);
       back[0].connect(set.dn); back[1].connect(set.ds);
       set.users += 1;
-      w.back = back; w.set = set;
+      w.back = back; w.set = set; w.from = from; w.toned = toned;
     } catch (e) { /* it keeps its two speakers */ }
+  }
+
+  // (10.0.20) The other moment of a wide background: its own source, with the levels and the fade that the clean sound has now.
+  _farBranch(now) {
+    const ctx = this.ctx; const br = this.dry;
+    const fade = ctx.createGain(); const split = ctx.createChannelSplitter(2);
+    const gl = ctx.createGain(); const gr = ctx.createGain();
+    fade.connect(split); split.connect(gl, 0); split.connect(gr, 1);
+    for (const [mine, its] of [[gl.gain, br.gl.gain], [gr.gain, br.gr.gain]]) {
+      const v = (SENT.get(its) || [0])[0];
+      mine.value = v; mine.setValueAtTime(v, now); SENT.set(mine, [v, now]);
+    }
+    const far = this.far = { buffer: br.buffer, fade, split, gl, gr, shift: (/stadium_crowd/.test(this.name) ? WIDE_SHIFT_CROWD : WIDE_SHIFT) * br.buffer.duration, src: null };
+    // Already playing (a sound outside the 3D worlds, a quarter of a second on): it joins in, in step. Otherwise it starts with the rest.
+    if (this.sources.length && !this.paused) {
+      const in_ = this.fadeMs / 1000; const done = in_ > 0 ? (now - this.begunAt) / in_ : 1;
+      if (done < 1) { fade.gain.setValueAtTime(Math.max(0, done), now); fade.gain.linearRampToValueAtTime(1, this.begunAt + in_); }
+      const s = ctx.createBufferSource(); s.buffer = far.buffer; s.loop = true; s.connect(fade);
+      s.start(now, (Math.max(0, now - this.startedAt) + far.shift) % far.buffer.duration);
+      far.src = s; this.sources.push(s);
+    }
+    return far;
+  }
+
+  // It goes: the sound was given a direction, or is over.
+  _dropFar() {
+    const far = this.far;
+    if (!far) return;
+    this.far = null;
+    if (far.src) {
+      const i = this.sources.indexOf(far.src);
+      if (i >= 0) this.sources.splice(i, 1);
+      try { far.src.stop(); } catch (e) { /* not started */ }
+      try { far.src.disconnect(); } catch (e) { /* gone */ }
+    }
+    for (const n of [far.fade, far.split, far.gl, far.gr]) { try { n.disconnect(); } catch (e) { /* already */ } }
   }
 
   // A branch's wide speakers let go: its own west and east, and its way into the shared
@@ -2187,11 +2267,11 @@ export class Voice {
     const w = br && br.wide;
     if (!w) return;
     if (w.back) {
-      try { br.gl.disconnect(w.back[0]); br.gr.disconnect(w.back[1]); } catch (e) { /* already */ }
+      try { w.from.gl.disconnect(w.back[0]); w.from.gr.disconnect(w.back[1]); } catch (e) { /* already */ }
       if (w.set && !w.off) w.set.users = Math.max(0, w.set.users - 1);
       w.off = true;
     }
-    for (const n of [w.west, w.east, w.lift, w.shelf, ...(w.back || [])]) { if (!n) continue; try { n.disconnect(); } catch (e) { /* already */ } }
+    for (const n of [w.west, w.east, w.lift, w.shelf, w.plain, w.toned, ...(w.back || [])]) { if (!n) continue; try { n.disconnect(); } catch (e) { /* already */ } }
   }
 
   static _place(panner, x, y, z, now, instant, same = false) {
@@ -2385,7 +2465,7 @@ export class Voice {
     // Nothing has sounded yet: the first levels are set outright, not glided to
     // (the desktop sets a channel's volume before it is ever mixed).
     this.begunAt = now;
-    for (const br of [this.dry, this.dull, this.wet && this.wet.buffer ? this.wet : null]) {
+    for (const br of [this.dry, this.far, this.dull, this.wet && this.wet.buffer ? this.wet : null]) {
       if (!br) continue;
       if (this.fadeMs > 0) {
         br.fade.gain.setValueAtTime(0, now);
@@ -2423,7 +2503,7 @@ export class Voice {
       // (8.2.0) Its nodes belong to the old engine and go when it is closed (_renew).
       // (8.2.15) The old copy fades itself out over `late` (it used to go under the old
       // engine's whole output, which took every other sound there with it).
-      for (const br of [this.dry, this.dull, this.wet]) {
+      for (const br of [this.dry, this.far, this.dull, this.wet]) {
         if (br && br.fade) { try { glideTo(br.fade.gain, 0, oldCtx.currentTime, late); } catch (e) { /* closed already */ } }
       }
       for (const s of this.sources) { s.onended = null; try { s.stop(oldCtx.currentTime + late); } catch (e) { /* not started */ } }
@@ -2433,7 +2513,7 @@ export class Voice {
       this._disconnect();
     }
     this.ctx = this.audio.ctx;
-    this.dry = this.dull = this.wet = null;
+    this.dry = this.dull = this.wet = this.far = null;
     // (8.2.12) A time on the old engine's clock; the new one starts again from nothing, and
     // against it a held loop's echo was taken for "still being brought back" and cut dead.
     this.echoBack = undefined;
@@ -2450,7 +2530,7 @@ export class Voice {
     // (6.3.6) A placed one-shot starts a few milliseconds on (START_LEAD), so that its
     // panner's new place has surely reached the sound's own thread before its first sample.
     if (!this.loop && this.dry && this.dry.panner) now += START_LEAD;
-    for (const br of [this.dry, this.dull, this.wet && this.wet.buffer ? this.wet : null]) {
+    for (const br of [this.dry, this.far, this.dull, this.wet && this.wet.buffer ? this.wet : null]) {
       if (!br) continue;
       const s = this.ctx.createBufferSource();
       s.buffer = br.buffer;
@@ -2459,7 +2539,7 @@ export class Voice {
       // (6.3.7: a baked echo carried on while its old self still rings starts a moment
       // later, that much further on, so it is still in step: see resume.)
       const late = br === this.wet ? echoLate : 0;
-      if (this.loop) s.start(now + late, (offset + late) % br.buffer.duration);
+      if (this.loop) s.start(now + late, (offset + late + (br.shift || 0)) % br.buffer.duration);
       else if (offset < br.buffer.duration) s.start(now, offset);
       else continue;
       br.src = s;
@@ -2481,6 +2561,7 @@ export class Voice {
   }
 
   _disconnect() {
+    this._dropFar();
     for (const br of [this.dry, this.dull]) {
       if (!br) continue;
       try { br.merge.disconnect(); } catch (e) { /* already */ }
@@ -2555,6 +2636,7 @@ export class Voice {
       // (6.3.0: the wide pair's own panners go too, not only their way out. 9.1.6: and its
       // way into the north and south speakers, if it has one.)
       Voice._wideOff(br);
+      if (br === this.dry) this._dropFar();
       br.wide = null;
     } else {
       try { br.merge.disconnect(); } catch (e) { /* already */ }
@@ -2653,6 +2735,7 @@ export class Voice {
     }
     this._set(this.dry.gl.gain, l * dg, instant);
     this._set(this.dry.gr.gain, r * dg, instant);
+    if (this.far) { this._set(this.far.gl.gain, l * dg, instant); this._set(this.far.gr.gain, r * dg, instant); }      // (10.0.20)
     this.refreshWet(instant);
   }
 
@@ -2707,7 +2790,7 @@ export class Voice {
     if (this.stopped || !this.dry) { this.stop(); return; }
     this.fadingOut = true;
     const now = this.ctx.currentTime;
-    for (const br of [this.dry, this.dull, this.wet && this.wet.buffer ? this.wet : null]) {
+    for (const br of [this.dry, this.far, this.dull, this.wet && this.wet.buffer ? this.wet : null]) {
       if (!br) continue;
       const g = br.fade.gain;
       g.cancelScheduledValues(now);

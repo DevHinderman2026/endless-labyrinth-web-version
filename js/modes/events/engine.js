@@ -11,7 +11,7 @@ import { saysLives, status as eventStatus, describeDuration, hasClock, ITEMS_NEE
 import { aliasRecording, addMade, fromBuffer, ringPeriodCopy, warpCopy, padded, ensureCopies } from './sounds.js';
 // 6.0.0: the one mono copy every placed sound uses (audio.js); events no longer keep their
 // own averaged copy, so a recording is folded the same way here as everywhere else.
-import { monoCopy, centred } from '../../audio.js';
+import { monoCopy, centred, ownMoment } from '../../audio.js';
 import { uniform, randint, randrange, choice, sample, choices, random, shuffle } from './py.js';
 
 import { gestureWords } from './wording.js';
@@ -112,6 +112,14 @@ const CLIMB_SAY_BEFORE = 0.5;
 const ZONE_LEVEL = 0.75;              // the background zones together, at their loudest
 const ZONE_BASE_LEVEL = 0.45;         // the event's main background, when it has zones over it
 const ZONE_REACH = 1.1;               // a zone fades out this many half-widths of the room from its spot
+// (10.0.20; Russell, 23 December 2026: "Make sure this is built into background zones too".) A zone is a stretch of the room, not a point:
+// its recording is heard from both edges of it, another moment at each (half the loop on), the edges as far apart as a stretch this wide is
+// from where you stand: narrow across the room, all round you in its middle. So as you turn, its own sounds pass you one by one.
+// Music and ticks, which would be out of step, and any zone past the fourth, keep the one spot (each edge is an HRTF panner more).
+const ZONE_WIDE = 0.4;               // half its width, in half-widths of the room
+const ZONE_SPREAD = [0.44, 1.4];     // radians either side of its middle: the least (25 degrees) and the most (80)
+const ZONE_TWINS = 4;
+const ZONE_TWIN_LEVEL = Math.SQRT1_2;
 const ZONE_NEAR = 3.0;                // units: this close to a zone's spot its way from you is held (10.0.0)
 const ZONE_SMOOTH = 0.6;              // seconds the air takes to settle after a step
 const EVENT_HAZARD_REACH = 2.5;       // a hazard this close has reached you
@@ -1137,6 +1145,8 @@ export const EngineMixin = {
       const th = new Thing(x, y);
       th.channel = this.audio.play(name, { loops: -1, volume: 0.0, fadeMs: 400 });
       th.value = 0.0;
+      const pair = this.audio.entries.get(name); const secs = pair && pair.dry && pair.dry.frames ? pair.dry.frames / 44100 : 0;
+      if (th.channel && this.evZones.length < ZONE_TWINS && ownMoment(name, secs)) th.extra = this.audio.play(name, { loops: -1, volume: 0.0, fadeMs: 400, offset: secs / 2 });
       this.evZones.push(th);
     });
     this._eventUpdateZones(10.0);
@@ -1164,7 +1174,12 @@ export const EngineMixin = {
         const n = Math.hypot(w[0], w[1]);
         th.way = n > 0.05 ? [w[0] / n, w[1] / n] : to;
       }
-      if (th.channel) { th.channel.atRel = th.way; th.channel.setVolume(th.value, th.value); }
+      if (!th.channel) return;
+      if (!th.extra) { th.channel.atRel = th.way; th.channel.setVolume(th.value, th.value); return; }
+      th.half = Math.max(ZONE_SPREAD[0], Math.min(ZONE_SPREAD[1], Math.atan2(ZONE_WIDE * this.arenaLimit, d)));
+      const c = Math.cos(th.half); const s = Math.sin(th.half); const [wx, wy] = th.way; const v = th.value * ZONE_TWIN_LEVEL;
+      th.channel.atRel = [wx * c + wy * s, wy * c - wx * s]; th.channel.setVolume(v, v);
+      th.extra.atRel = [wx * c - wy * s, wy * c + wx * s]; th.extra.setVolume(v, v);
     });
   },
 

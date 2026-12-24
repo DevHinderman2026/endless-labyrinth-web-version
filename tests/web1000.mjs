@@ -77,8 +77,13 @@ const zones = await page.evaluate(async () => {
   const S = await import('./js/modes/events/schema.js'); const g = window.__el.game; const t = window.__t; const out = {}; t.menu();
   const [ev, bad] = S.checkEvent({ id: 't', name: 'T', start: '2026-12-01T00:00:00Z', end: '2027-01-10T00:00:00Z', ambience: 'evt_amb_cathedral.ogg', ambience_zones: ['evt_amb_river.ogg', 'evt_amb_campfire.ogg', 'evt_amb_clock.ogg', 'evt_amb_morning_birds.ogg'] });
   out.bad = bad; g.state = 'events_menu'; g.startEvent(ev); g.playerPos = [0, 0];
-  const at = () => g.evZones.map((z) => { const d = Math.hypot(z.x - g.playerPos[0], z.y - g.playerPos[1]); return [z.channel.atRel, [(z.x - g.playerPos[0]) / d, (z.y - g.playerPos[1]) / d]]; });
-  g._eventUpdateZones(10); out.n = g.evZones.length; const off = (l) => Math.max(...l.map(([p, q]) => Math.hypot(p[0] - q[0], p[1] - q[1]))); out.start = off(at());
+  const at = () => g.evZones.map((z) => { const d = Math.hypot(z.x - g.playerPos[0], z.y - g.playerPos[1]); const c = z.channel.atRel; const e = z.extra ? z.extra.atRel : c; const m = [c[0] + e[0], c[1] + e[1]]; const n = Math.hypot(m[0], m[1]) || 1; return [[m[0] / n, m[1] / n], [(z.x - g.playerPos[0]) / d, (z.y - g.playerPos[1]) / d]]; });
+  g._eventUpdateZones(10); out.n = g.evZones.length;
+  // (10.0.20) Each zone's two edges, and the event's own background.
+  const wide = (z) => Math.round(2 * Math.acos(Math.min(1, z.channel.atRel[0] * z.way[0] + z.channel.atRel[1] * z.way[1])) * 180 / Math.PI);
+  out.edges = g.evZones.map((z) => z.extra ? wide(z) : 0); for (let i = 0; i < 100 && !(g.evZones[0].extra.dry && g.evZones[0].channel.dry); i++) await t.sleep(50);
+  { const z = g.evZones[0]; out.apart = +(Math.abs(z.extra.startedAt - z.channel.startedAt) / z.channel.dry.buffer.duration).toFixed(2); g.playerPos = [z.x + 0.5, z.y]; for (let i = 0; i < 100; i++) g._eventUpdateZones(0.05); out.inside = wide(z); g.playerPos = [0, 0]; g._eventUpdateZones(10); g.evZones.forEach((q) => { const d = Math.hypot(q.x, q.y); q.way = [q.x / d, q.y / d]; }); g._eventUpdateZones(10); }
+  for (let i = 0; i < 100 && !(g.ambienceChannel.dry && g.ambienceChannel.far); i++) await t.sleep(50); out.main = [g.ambienceChannel.name, !!g.ambienceChannel.far, !!(g.ambienceChannel.dry && g.ambienceChannel.dry.wide && g.ambienceChannel.dry.wide.back)]; const off = (l) => Math.max(...l.map(([p, q]) => Math.hypot(p[0] - q[0], p[1] - q[1]))); out.start = off(at());
   out.behind = at().filter(([p]) => p[1] > 0.3).length; out.ahead = at().filter(([p]) => p[1] < -0.3).length;
   const lv = () => g.evZones.map((z) => z.value.toFixed(3)).join(); const l0 = lv(); g._face(2, true); g._eventUpdateZones(10); out.turned = off(at()); out.level = lv() === l0;
   g.playerPos = [12, -9]; for (let i = 0; i < 200; i++) g._eventUpdateZones(0.05); out.walked = off(at());
@@ -87,6 +92,8 @@ const zones = await page.evaluate(async () => {
 });
 check(!zones.bad.length && zones.n === 4 && zones.placed, 'an event with four zones: ' + JSON.stringify(zones.bad));
 check(zones.start < 0.01 && zones.turned < 0.01 && zones.walked < 0.05 && zones.behind === 2 && zones.ahead === 2, `each from where it is, two ahead and two behind, however you turn or walk (${[zones.start, zones.turned, zones.walked].map((x) => x.toFixed(3))})`);
+check(zones.edges[2] === 0 && [0, 1, 3].every((i) => zones.edges[i] >= 50 && zones.edges[i] <= 100) && zones.inside === 160 && Math.abs(zones.apart - 0.5) < 0.02, `(10.0.20) each zone has two edges, half its recording apart, ${zones.edges} degrees from the middle of the room, ${zones.inside} inside one; the clock keeps one spot (${zones.apart})`);
+check(zones.main[1] && zones.main[2], `(10.0.20) an event's own background has another moment in the north and south too (${zones.main})`);
 check(zones.level && zones.held, 'as loud as before, and steady in the middle of one');
 check(errors.length === 0, 'no errors on the page: ' + errors.slice(0, 3).join(' | '));
 await browser.close();

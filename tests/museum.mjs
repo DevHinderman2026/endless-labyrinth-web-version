@@ -701,7 +701,7 @@ const chaos = await page.evaluate(async () => {
 check(chaos.state === 'museum' && chaos.chaos && chaos.count === 3, 'Chaos has museums: three memories the first time');
 check(chaos.time === 0, `a memory puts no time on the chaos clock (7.2.15): ${chaos.time}`);
 check(!chaos.doneSaid, '(10.0.0) completing the museum gives no time, and says none');
-check(chaos.hp === 150, `(9.1.32) chaos health has no cap: 145 and a level's five make 150: ${chaos.hp}`);
+check(chaos.hp === 145, `(10.0.18) a finished level gives no health: 145 stays 145: ${chaos.hp}`);
 check(JSON.stringify(chaos.room) === JSON.stringify([null, null, 180, null]), `(8.4.32) a chaos world stage's health has no cap either, as World Survival Mode's: ${JSON.stringify(chaos.room)}`);
 check(chaos.door && chaos.clockRuns, 'every memory found: the door, and (10.0.15) the chaos clock runs on');
 check(chaos.next && chaos.points === 20, 'the door leads on to the next level, for twenty points');
