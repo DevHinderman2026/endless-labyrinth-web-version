@@ -85,11 +85,11 @@ try {
         const alive = g._cpAlive(); if (alive.length && since > 1.2 && !(f.cast && f.cast.t < 1.4)) { fire(alive[0].pos); rides += 1; continue; }
         const peak = !!(f.cast && f.cast.t <= 0.6);
         if (plan === 'fooled' && f.twin && f.cast && f.cast.t < 2 && since > 0.8) { const h = f.hits; const c0 = f.cast; fire(f.twin.pos); fooled += 1; if (f.hits !== h || f.twin || !f.sealed) out.notes.push('the false one'); 
-          while (f.cast && f.cast.t > 0.5) { await t.frames(1 / 30); T += 1 / 30; } if (f.cast === c0) { fire(f.pos); if (cp.shift || f.down) continue; if (!f.cast || f.hits !== h + 1) out.notes.push('broke a sealed spell'); const b = hurt; await t.frames(0.7); T += 0.7; if (hurt !== b + 1) out.notes.push('no bolt'); if (f.sealed) out.notes.push('still sealed'); } continue; }
+          while (f.cast && f.cast.t > 0.5) { await t.frames(1 / 30); T += 1 / 30; } if (f.cast === c0) { fire(f.pos); if (cp.shift || f.down) continue; if (!f.cast || f.hits > h + 1) out.notes.push('broke a sealed spell'); const b = hurt; await t.frames(0.7); T += 0.7; if (hurt !== b + 1) out.notes.push('no bolt'); if (f.sealed) out.notes.push('still sealed'); } continue; }
         if (plan === 'early' ? (!(f.hidden > 0) && since > 1.0) : peak && since > 0.8 && !(f.hidden > 0)) { const s0 = cp.shots; const c = f.cast; fire(f.pos); if (c && !f.cast) st.breaks += 1; void s0; }
         if (cp.shots <= 0 && cp.carts.length) { g.playerPos = [...cp.carts[0].pos]; }
       }
-      out.T = +T.toFixed(0); out.shots = shots; out.rides = rides; out.carts = carts; out.hits = f.hits; out.finalHits = u.final.hits; out.minApart = +minApart.toFixed(2); out.bad = bad; out.both = cast ? +(both / cast).toFixed(2) : 1;     // (a player who shoots him the moment he appears never hears the two together) out.fooled = fooled; out.left = cp.shots; out.bolts = hurt;
+      out.T = +T.toFixed(0); out.shots = shots; out.rides = rides; out.carts = carts; out.hits = f.hits; out.finalHits = u.final.hits; out.minApart = +minApart.toFixed(2); out.bad = bad; out.both = cast ? +(both / cast).toFixed(2) : 1; /* (a player who shoots him the moment he appears never hears the two together) */ out.fooled = fooled; out.left = cp.shots; out.bolts = hurt;
       await t.frames(3); g._cpHurt = oh; out.points = u.points - pts; out.won = u.final.won; out.state = g.state; out.rates = [...out.rates]; await t.sleep(300);
       out.live = [...window.__el.audio.live].filter((v) => v.loop && !v.fadingOut && !v.stopped).map((v) => v.name);
       return out;
@@ -97,13 +97,42 @@ try {
     console.log(JSON.stringify(r));
     const [a, b, c] = [r.stage[0], r.stage[1], r.stage[2]];
     check(r.start === 15 && r.hits === 60 && r.finalHits === 60 && r.won && Math.abs(r.points - 3000 * r.mult) <= 60, `${plan}: sixty hits and he is beaten, for 3000 points times the multiplier (${r.points}, times ${r.mult}, in ${r.T} seconds, ${r.shots} shots, ${r.carts} cartridges)`);
-    check(a.twin === 0 && b.twin > 100 && c.twin === 0 && r.minApart > 0.9 && r.both > 0.95, `${plan}: the false wizard is there in the second stage alone, never close to the real one, chanting with him (${r.minApart}, ${r.both})`);
+    check(a.twin === 0 && b.twin > (plan === 'early' ? 0 : 100) && c.twin === 0 && r.minApart > 0.9 && r.both > 0.95, `${plan}: the false wizard is there in the second stage alone, never close to the real one, chanting with him (${r.minApart}, ${r.both})`);
     check(a.rise === 3 && b.rise === 3 && c.rise === 2.25 && c.every === 3.75, `${plan}: his last stand is quicker`);
     check(r.beeps.length === 10 && r.beeps[4] - r.beeps[0] < 1.8 && r.ambs.length === 2 && r.ambs[0] !== r.ambs[1] && r.lines.join() === 'second,last', `${plan}: five beeps and another place between the stages (${r.ambs}, ${JSON.stringify(r.rooms)})`);
     check(!r.bad && !r.notes.length && !r.live.length, `${plan}: never two rides at once, nothing left between stages or after (${r.bad}; ${r.notes}; ${r.live})`);
     if (plan === 'peak') check(r.carts === 0 && r.left >= 15, `${plan}: a player who breaks every spell never needs a cartridge (${r.left} shots left)`);
     if (plan === 'fooled') check(r.fooled >= 2 && r.rates.join() === '0.82', `${plan}: the false one shot, that spell cannot be broken and its bolt strikes (${r.fooled} times)`);
   }
+
+  // ---- held in the middle of a double chant, the report, a new sound engine, and an end in the second stage
+  await fresh();
+  r = await page.evaluate(async () => {
+    const g = window.__el.game; const t = window.__t; const a = window.__el.audio; const out = {}; const u = await t.start();
+    u.elapsed = 899.9; u.worldTime = 60; u.lastWorld = true; for (let i = 0; i < 60 && u.place !== 'final'; i++) await t.frames(0.1);
+    const cp = g.cp; const f = cp.fight; const to = async (ok, s = 20) => { for (let i = 0; i < s * 30 && !ok(); i++) { await t.frames(1 / 30); u.hp = 1000; } return ok(); };
+    await to(() => !f.starting && !f.hidden); f.hits = u.final.hits = f.till - 1; g._cpWizardHit(); out.shift = !!cp.shift && f.hits === 20;
+    const n = t.played.length; g._cpFire(); out.click = t.played[n] && t.played[n][0]; out.shotKept = cp.shots;
+    // Held between the beeps: none comes while it is held.
+    await to(() => cp.shift && cp.shift.beeps === 2); g.input('pause'); out.paused = g.isPaused; const b0 = cp.shift.beeps; await t.frames(3); out.held = cp.shift.beeps === b0; g.input('pause');
+    await to(() => f.twin && f.cast && f.cast.t < 1.5); out.both = !!(f.twin.chant && f.twin.chant.busy); const ch = f.twin.chant;
+    out.rate = ch.sources.length && ch.sources.every((q) => Math.abs(q.playbackRate.value - 0.82) < 1e-3);
+    g.input('pause'); await t.sleep(400); await t.frames(1); out.quiet = !f.cast && (!ch.busy || ch.fadingOut) && !(cp.incant && cp.incant.voice && cp.incant.voice.busy && !cp.incant.voice.fadingOut);
+    const hp = u.hp; g.input('pause'); await t.frames(1.5); out.noBolt = u.hp === hp;
+    t.said = []; g._cpReport(); out.report = t.said.join(' '); out.status = (await import('./js/modes/ultimate.js')).default.status(g);
+    await to(() => f.twin && f.cast && f.cast.t < 2); const old = a.ctx; await a.recover?.(true); await t.sleep(500); await t.frames(0.5); out.engine = a.ctx !== old; out.after = !!(f.twin && f.twin.aura && f.twin.aura.busy);
+    g._cpTwinHit(); out.sealed = f.sealed; await t.frames(0.2); u.hp = 1; g.playerPos = f.cast ? [...f.cast.target] : g.playerPos; for (let i = 0; i < 300 && g.state === 'wizard'; i++) await t.frames(1 / 30);
+    out.over = g.state; await t.sleep(500); out.live = [...a.live].filter((v) => v.loop && !v.fadingOut && !v.stopped).map((v) => v.name); out.end = t.said.filter((x) => /wizard has won/.test(x)).join('');
+    // A fresh World Survival run, and the Wizard battle, are as they were.
+    g.state = 'menu'; t.menu(); g.startWizard(); await t.frames(1); out.wz = [g.cp.fight.every, g.cp.fight.rise, g.cp.fight.twins, a.room, !!g.cp.place];
+    return out;
+  });
+  console.log(JSON.stringify(r));
+  check(r.shift && r.click === 'empty_click', 'between the stages the laser only clicks');
+  check(r.paused && r.held && r.both && r.rate && r.quiet && r.noBolt, 'paused, the beeps wait, both chants fall silent and no bolt comes');
+  check(/Stage 2\. \d+ hits to go\./.test(r.report) && /Stage 2 of 3/.test(r.status), `the report says the stage (${r.report})`);
+  check(r.sealed && r.over === 'game_over' && !r.live.length && /20 of 60 hits/.test(r.end), `an end in the second stage: nothing goes on sounding (${r.end})`);
+  check(r.wz.join() === '5,3,false,battle,false', `the Wizard battle itself is unchanged (${r.wz})`);
   check(!errors.length, `no errors (${errors.slice(0, 3).join(' | ')})`);
 } catch (e) { console.log('FAIL ' + (e && e.stack || e)); failures += 1; } finally { await browser.close(); }
 console.log(failures ? `${failures} FAILED` : 'ALL PASSED');

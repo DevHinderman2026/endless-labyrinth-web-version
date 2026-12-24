@@ -48,7 +48,7 @@ const toFinal = () => page.evaluate(async () => {
 const a = await toFinal();
 check(a.state === 'wizard' && a.ult && a.place === 'final', 'at fifteen minutes (9.0.0; ten until then) the world fades away and the wizard\'s final round begins in his arena');
 check(a.shots === 15 && a.ammo === 15, `with the run's own ammo, filled up to fifteen (10.0.11) (${a.shots} shots)`);
-check(a.need === 100 && a.speed === 5.25 && JSON.stringify(a.range) === '[10,10]', `(8.9.10) 100 hits, his top speed, (9.0.5) a ride every ten seconds: ${a.need}, ${a.speed}, ${JSON.stringify(a.range)}`);
+check(a.need === 60 && a.speed === 5.25 && JSON.stringify(a.range) === '[10,10]', `(10.2.0) 60 hits, his top speed, (9.0.5) a ride every ten seconds: ${a.need}, ${a.speed}, ${JSON.stringify(a.range)}`);
 check(a.started && !a.spatial && !a.clock && a.mult === 1.4, `(8.4.39) no clock in his fight; the multiplier as earned (×${a.mult})`);
 check(/^wizard\.duel\.ultimate\.[1-7]$/.test(a.opening), '(8.4.39) he greets you with one of his seven World Survival lines: ' + a.opening);
 
@@ -66,9 +66,9 @@ const fight = await page.evaluate(async () => {
   // His bolt, then a ride.
   cp.grace = 0; g._cpHurt(null); out.afterBolt = u.hp;
   cp.grace = 0; g._cpHurt({ kind: 'duck' }); out.afterRide = u.hp;
-  // A cartridge when low: Ultimate's three to six shots.
-  cp.shots = 1; u.ammo = 1; for (const c of cp.carts) if (c.voice) c.voice.stop(); cp.carts = []; g._cpUpdateCarts();
-  out.cart = cp.carts.length === 1 && cp.carts[0].shots >= 3 && cp.carts[0].shots <= 6;
+  // A cartridge once you have no shots (10.2.0; from two until then): Ultimate's three to six shots.
+  cp.shots = 1; u.ammo = 1; cp.carts = []; g._cpUpdateCarts(); out.none = !cp.carts.length; cp.shots = 0; for (const c of cp.carts) if (c.voice) c.voice.stop(); cp.carts = []; g._cpUpdateCarts();
+  cp.shots = 1; out.cart = out.none && cp.carts.length === 1 && cp.carts[0].shots >= 3 && cp.carts[0].shots <= 6;
   // Enter's report and the status line.
   g._cpReport(); out.report = window.__said[window.__said.length - 1] || '';
   out.status = g._statusLine();
@@ -92,14 +92,14 @@ const fight = await page.evaluate(async () => {
   return out;
 });
 check(fight.laser, 'the laser fires with World Survival\'s sound and spends the run\'s ammo');
-check(fight.hits === 5 && fight.points === 5 * Math.round(25 * 1.4), `every hit is worth 25 points times the multiplier (${fight.points} for five)`);
+check(fight.hits === 5 && fight.points === 5 * Math.round(40 * 1.4), `(10.2.0) every hit is worth 40 points times the multiplier (${fight.points} for five)`);
 check(fight.afterBolt === 75 && fight.afterRide === 60, `his bolt costs 25 health, a ride 15 (${fight.afterBolt}, ${fight.afterRide})`);
-check(fight.cart, 'running low, a cartridge of three to six shots appears');
-check(new RegExp(`^The wizard\\. ${100 - fight.total} hits to go\\. 60 health\\. 1 shot\\. \\d+ points\\. Facing`).test(fight.report), 'the report: ' + fight.report);
+check(fight.cart, '(10.2.0) with no shots left, and only then, a cartridge of three to six shots appears');
+check(new RegExp(`^The wizard\\. Stage 1\\. ${60 - fight.total} hits to go\\. 60 health\\. 1 shot\\. \\d+ points\\. Facing`).test(fight.report), 'the report: ' + fight.report);
 check(/^World Survival Mode\. The wizard\./.test(fight.status), 'the status line: ' + fight.status);
 check(fight.stillOn && fight.saidLeft.length === 0 && fight.beeps === 0, `(8.4.39) no clock: two minutes on the fight goes on, with no time said (${fight.saidLeft.length}) and no beeps (${fight.beeps})`);
 check(fight.taunts.length >= 8 && fight.taunts.every(([t, n]) => t === 'taunt' && n !== 2), `(8.4.39) he taunts now and then (${fight.taunts.length} of 60 hits), never about lives`);
-check(fight.state === 'game_over' && new RegExp(`^The wizard has won\\. ${fight.total} of 100 hits\\. You scored \\d+ points, survived 15 minutes`).test(fight.over), 'health gone: ' + fight.over.slice(0, 120));
+check(fight.state === 'game_over' && new RegExp(`^The wizard has won\\. ${fight.total} of 60 hits\\. You scored \\d+ points, survived 15 minutes`).test(fight.over), 'health gone: ' + fight.over.slice(0, 120));
 check(fight.board === fight.score, `the score is on the World Survival board (${fight.board})`);
 
 // (8.4.41) His rides grow with the fight: one at once at first, then one more each minute, up to five kinds.
@@ -126,7 +126,7 @@ const win = await page.evaluate(async () => {
   for (let i = 0; i < 30 * 4 && g.state === 'wizard'; i++) g.frame(1 / 30);
   return { state: g.state, gained: u.points - p0, over: window.__said.find((t) => /^You defeated the wizard!/.test(t)) || '' };
 });
-check(win.state === 'game_over' && win.gained === Math.round((100 * 25 + 500) * 1.4) && /^You defeated the wizard! You scored/.test(win.over), `beating him: 500 times the multiplier on top of the hits (${win.gained}), and the run ends in triumph`);
+check(win.state === 'game_over' && win.gained === Math.round((60 * 40 + 600) * 1.4) && /^You defeated the wizard! You scored/.test(win.over), `beating him: 600 times the multiplier on top of the hits (${win.gained}), and the run ends in triumph`);
 
 // Losing to him.
 await toFinal();
@@ -135,7 +135,7 @@ const lose = await page.evaluate(async () => {
   u.hp = 20; cp.grace = 0; g._cpHurt(null);
   return { state: g.state, over: window.__said.find((t) => /^The wizard has won\./.test(t)) || '' };
 });
-check(lose.state === 'game_over' && /^The wizard has won\. 0 of 100 hits\. You scored/.test(lose.over), 'his bolt takes your last health: ' + lose.over.slice(0, 80));
+check(lose.state === 'game_over' && /^The wizard has won\. 0 of 60 hits\. You scored/.test(lose.over), 'his bolt takes your last health: ' + lose.over.slice(0, 80));
 
 // (8.4.40) Ultimate 2.5 times harder by ten minutes: chasers at once 3 to 7, speed up to 60%; Chaos unchanged.
 const harder = await page.evaluate(() => {
