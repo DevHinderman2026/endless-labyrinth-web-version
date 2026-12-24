@@ -562,7 +562,9 @@ const PAUSE_BEEP_NAMES = new Set(['mk_key',     // (10.0.21: The Monastery's key
 const PAUSE_LINES = ['mu_line_', 'ut_cast_', 'ua_', 'fv_guide_'];     // (10.0.22: Find the Voice's guide too, as in World Survival)
 const PAUSE_HELD = new Set(['sm_line', 'cp_wizard_line', 'ut_slide', 'wp_wave', 'wp_coaster_curve_1', 'wp_coaster_curve_2', 'wp_coaster_drop',
   // (10.0.21, the bug hunt) the tower rival's wind-ups, "your only warning": they played out during a pause and the throw then came unwarned
-  'enemy_windup', 'enemy_windup_2', 'enemy_windup_3', 'enemy_windup_full']);
+  'enemy_windup', 'enemy_windup_2', 'enemy_windup_3', 'enemy_windup_full',
+  // (11.0.0) The Ship: the damage you walk to by ear, the rocks, the wave and the bell
+  'sh_leak', 'sh_steam', 'sh_fire', 'sh_surf', 'sh_wave', 'sh_bell']);
 export function isPauseBeep(name) {
   if (PAUSE_HELD.has(name) || PAUSE_LINES.some((k) => name.startsWith(k))) return true;
   if (name.startsWith('event_beacon_hazard_')) return false;
@@ -2317,6 +2319,15 @@ export class Voice {
         if (instant) { p.cancelScheduledValues(now); p.setValueAtTime(v, now); } else glideTo(p, v, now, PLACE_GLIDE);
       }
     } else panner.setPosition(x, y, z);
+  }
+
+  // (11.0.0) A sound under way slowed or quickened, and so deeper or higher: the ship's engine as it fails.
+  setRate(rate) {
+    if (!(rate > 0) || this.ended || this.stopped) return;
+    const now = this.ctx.currentTime; const old = this.rate || 1;
+    if (this.paused) this.rate = rate;
+    else { const at = Math.max(0, now - this.startedAt) * old; this.rate = rate; if (this.dry) this.startedAt = now - at / rate; }
+    if (this.ctx === this.audio.ctx) for (const s of this.sources) glideTo(s.playbackRate, rate, now, 0.05);
   }
 
   // Move a placed sound (3D). Nothing happens outside the 3D world.

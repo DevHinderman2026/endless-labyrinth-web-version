@@ -269,6 +269,7 @@ export const HELP_ORDER = [
   ['Story Mode', ['Story Mode']],
   ['Classic Modes', ['Standard Mode', 'Battle Mode', 'Toy Memory', 'Wizard', 'Driving Mode', 'Volcanic Caves', 'Tower Mode', 'Island Mode', 'Water Park', 'The Monastery']],
   ['Dark Modes', ['Find the Voice', 'The Abyss', 'The Edge', 'The Cursed Park', 'The Museum']],
+  ['The Ship', ['The Ship']],     // (11.0.0)
   ['World Survival Mode', ['World Survival Mode']],
   ['Chaos Mode', ['Chaos Mode']],
   ['Events', ['Events']],
@@ -578,11 +579,11 @@ export class Game {
   _menuTop() {
     const items = this._menuItems();
     const groups = this._menuGroups();
-    const known = new Set(['story', 'ultimate', 'chaos', 'events', 'event_score', ...Object.values(groups).flatMap((g) => g.keys)]);
+    const known = new Set(['story', 'ship', 'ultimate', 'chaos', 'events', 'event_score', ...Object.values(groups).flatMap((g) => g.keys)]);
     // (A mode not placed in a group, should one ever be added without one: before High Scores.)
     const other = items.map((i) => i.key).filter((k) => !known.has(k));
     const has = (k) => items.some((i) => i.key === k);
-    return [...['story'].filter(has), 'classic', 'dark', ...['ultimate', 'chaos', 'events', 'event_score'].filter(has), ...other, 'scores', 'weekly', 'settings', 'leave'];     // (8.9.0: the Weekly Leaderboard)
+    return [...['story'].filter(has), 'classic', 'dark', ...['ship', 'ultimate', 'chaos', 'events', 'event_score'].filter(has), ...other, 'scores', 'weekly', 'settings', 'leave'];     // (8.9.0: the Weekly Leaderboard)
   }
 
   _menuKeys() {
@@ -1723,7 +1724,7 @@ export class Game {
     };
     // In the desktop's _score_lines order; a board it does not list goes after.
     // (8.2.0: Toy Memory, Battle's sub mode, right after Battle's board.)
-    const order = ['toymemory', 'wizard', 'chaos', 'tower', 'drive', 'drive_distance', 'volcanic', 'island', 'findvoice', 'abyss', 'edge', 'park_attractions', 'monastery', 'cursed', 'museum', 'ultimate'];
+    const order = ['toymemory', 'wizard', 'chaos', 'tower', 'drive', 'drive_distance', 'volcanic', 'island', 'findvoice', 'abyss', 'edge', 'park_attractions', 'monastery', 'cursed', 'museum', 'ship', 'ultimate'];
     const rank = (b) => (order.includes(b.key) ? order.indexOf(b.key) : order.length);
     const boards = MODES.flatMap((md) => md.boards || []).map((b, i) => [b, i])
       .sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([b]) => b);

@@ -59,7 +59,7 @@ async function context(opts, { ranges = true } = {}) {
   });
   const names = h.flat.map(([n]) => n);
   // (8.3.0, Russell: the help grouped as the main menu is, each mode's demos inside its own section.)
-  check(h.groups.map(([g]) => g).join('|') === 'General|Story Mode|Classic Modes|Dark Modes|World Survival Mode|Chaos Mode|Events', `the game's help is grouped as the main menu: ${h.groups.map(([g]) => g).join(', ')}`);
+  check(h.groups.map(([g]) => g).join('|') === 'General|Story Mode|Classic Modes|Dark Modes|The Ship|World Survival Mode|Chaos Mode|Events', `the game's help is grouped as the main menu: ${h.groups.map(([g]) => g).join(', ')}`);
   check(h.groups[2][1].join('|') === 'Standard Mode|Battle Mode|Toy Memory|Wizard|Driving Mode|Volcanic Caves|Tower Mode|Island Mode|Water Park|The Monastery'
     && h.groups[3][1].join('|') === 'Find the Voice|The Abyss|The Edge|The Cursed Park|The Museum', `Classic Modes and Dark Modes hold their modes, sub modes after their parents: ${h.groups[2][1].join(', ')} / ${h.groups[3][1].join(', ')}`);
   check(!names.some((n) => /^Demos/.test(n)) && names[names.length - 1] === 'Events', `no demos sections of their own any more, and Events last: ${names.join(', ')}`);

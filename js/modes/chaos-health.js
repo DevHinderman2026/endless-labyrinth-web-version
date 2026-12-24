@@ -67,6 +67,7 @@ export const chaosHealthMixin = {
   _chaosHealthThere() {
     if (this.pk && (this.pk.at || this.pk.ride)) return false;
     if (this.cp && this.cp.under) return false;
+    if (this.sh && this.sh.deck) return false;     // (11.0.0: it lies on the ship's lower deck)
     if (this.state === 'island') return this.islandPhase === 'island' && !this.islandRide;
     if (this.state === 'edge') return !!this.ed && !this.ed.falling && !this.ed.done;
     if (this.state === 'volcanic') return !!this.vc && !this.vc.drop && !this.vc.boom && !this.vc.done;

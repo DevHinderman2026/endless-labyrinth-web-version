@@ -122,7 +122,11 @@ export const LEXICON = Object.freeze({
   "christmas": "kɹˈɪsməs", "chrome": "kɹˈOm", "chromebook": "kɹˈOmbˌʊk", "chromevox": "kɹˈOmvˌɑks",
   "circle": "sˈɜɹkᵊl", "city": "sˈɪɾi", "clank": "klˈæŋk", "claude": "klˈɔd", "clean": "klˈin",
   "clear": "klˈɪɹ", "cleared": "klˈɪɹd", "clearer": "klˈɪɹəɹ", "clearing": "klˈɪɹɪŋ",
-  "click": "klˈɪk", "clicked": "klˈɪkt", "clicks": "klˈɪks", "tear": "tˈɛɹ", "tricks": "tɹˈɪks", "climb": "klˈIm", "climbed": "klˈImd",
+  "click": "klˈɪk", "clicked": "klˈɪkt", "clicks": "klˈɪks", "tear": "tˈɛɹ", "tricks": "tɹˈɪks",
+  // (11.0.0, The Ship)
+  "wheel": "wˈil", "deck": "dˈɛk", "knocked": "nˈɑkt", "sank": "sˈæŋk", "repair": "ɹəpˈɛɹ", "repairs": "ɹəpˈɛɹz", "sinking": "sˈɪŋkɪŋ",
+  "planks": "plˈæŋks", "clamp": "klˈæmp", "clamps": "klˈæmps", "coal": "kˈOl", "loads": "lˈOdz", "buckets": "bˈʌkəts",
+  "climb": "klˈIm", "climbed": "klˈImd",
   "climbing": "klˈImɪŋ", "climbs": "klˈImz", "clinks": "klˈɪŋks", "clock": "klˈɑk",
   "clockwork": "klˈɑkwˌɜɹk", "close": "klˈOs", "closed": "klˈOzd", "closely": "klˈOsli",
   "closeness": "klˈOsnəs", "closer": "klˈOsəɹ", "closes": "klˈOzᵻz", "closing": "klˈOzɪŋ",

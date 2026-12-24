@@ -85,7 +85,8 @@ check(setup.menu.indexOf('Water Park') === setup.menu.indexOf('Island Mode') + 1
   && setup.menu.indexOf('The Cursed Park') === setup.menu.indexOf('The Abyss') + 1
   && setup.menu.indexOf('The Museum') === setup.menu.indexOf('The Cursed Park') + 1
   && setup.menu[0] === 'Story Mode'
-  && setup.menu.indexOf('World Survival Mode') === setup.menu.indexOf('The Museum') + 1
+  && setup.menu.indexOf('The Ship') === setup.menu.indexOf('The Museum') + 1
+  && setup.menu.indexOf('World Survival Mode') === setup.menu.indexOf('The Ship') + 1
   && setup.menu.indexOf('Chaos Mode') === setup.menu.indexOf('World Survival Mode') + 1
   && setup.menu.findIndex((m) => /^Events\b(?!.*High)/.test(m)) === setup.menu.indexOf('Chaos Mode') + 1
   && setup.menu.findIndex((m) => /^Event High Scores/.test(m)) === setup.menu.indexOf('Chaos Mode') + 2

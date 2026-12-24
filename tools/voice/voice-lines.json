@@ -21061,6 +21061,555 @@
 "from": [
 "js/daily.js"
 ]
+},
+{
+"name": "vb_sh_1",
+"kind": "line",
+"end": 1,
+"text": "The wheel.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_2",
+"kind": "line",
+"end": 1,
+"text": "Upper deck.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_3",
+"kind": "line",
+"end": 1,
+"text": "Lower deck.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_4",
+"kind": "line",
+"end": 1,
+"text": "You dropped everything.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_5",
+"kind": "line",
+"end": 1,
+"text": "Knocked down.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_6",
+"kind": "line",
+"end": 1,
+"text": "The ship sank.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_7",
+"kind": "line",
+"end": 1,
+"text": "Forty-five seconds lost.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_8",
+"kind": "line",
+"end": 1,
+"text": "Your hands are empty.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_9",
+"kind": "line",
+"end": 1,
+"text": "0 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_10",
+"kind": "line",
+"end": 1,
+"text": "1 repair.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_11",
+"kind": "line",
+"end": 1,
+"text": "repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_12",
+"kind": "line",
+"end": 1,
+"text": "The ship is dry.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_13",
+"kind": "line",
+"end": 1,
+"text": "A little water.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_14",
+"kind": "line",
+"end": 1,
+"text": "A quarter full.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_15",
+"kind": "line",
+"end": 1,
+"text": "Half full.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_16",
+"kind": "line",
+"end": 1,
+"text": "Three quarters full.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_17",
+"kind": "line",
+"end": 1,
+"text": "Nearly sinking.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_18",
+"kind": "line",
+"end": 1,
+"text": "Planks.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_19",
+"kind": "line",
+"end": 1,
+"text": "You need planks.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_20",
+"kind": "line",
+"end": 1,
+"text": "You carry planks.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_21",
+"kind": "line",
+"end": 1,
+"text": "You carry two planks.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_22",
+"kind": "line",
+"end": 1,
+"text": "You carry planks and a clamp.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_23",
+"kind": "line",
+"end": 1,
+"text": "You carry planks and coal.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_24",
+"kind": "line",
+"end": 1,
+"text": "You carry planks and sand.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_25",
+"kind": "line",
+"end": 1,
+"text": "A clamp.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_26",
+"kind": "line",
+"end": 1,
+"text": "You need a clamp.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_27",
+"kind": "line",
+"end": 1,
+"text": "You carry a clamp.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_28",
+"kind": "line",
+"end": 1,
+"text": "You carry two clamps.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_29",
+"kind": "line",
+"end": 1,
+"text": "You carry a clamp and coal.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_30",
+"kind": "line",
+"end": 1,
+"text": "You carry a clamp and sand.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_31",
+"kind": "line",
+"end": 1,
+"text": "Coal.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_32",
+"kind": "line",
+"end": 1,
+"text": "You need coal.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_33",
+"kind": "line",
+"end": 1,
+"text": "You carry coal.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_34",
+"kind": "line",
+"end": 1,
+"text": "You carry two loads of coal.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_35",
+"kind": "line",
+"end": 1,
+"text": "You carry coal and sand.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_36",
+"kind": "line",
+"end": 1,
+"text": "Sand.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_37",
+"kind": "line",
+"end": 1,
+"text": "You need sand.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_38",
+"kind": "line",
+"end": 1,
+"text": "You carry sand.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_39",
+"kind": "line",
+"end": 1,
+"text": "You carry two buckets of sand.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_40",
+"kind": "line",
+"end": 1,
+"text": "All 3 repairs made.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_41",
+"kind": "line",
+"end": 1,
+"text": "0 of 3 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_42",
+"kind": "line",
+"end": 1,
+"text": "1 of 3 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_43",
+"kind": "line",
+"end": 1,
+"text": "2 of 3 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_44",
+"kind": "line",
+"end": 1,
+"text": "All 4 repairs made.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_45",
+"kind": "line",
+"end": 1,
+"text": "0 of 4 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_46",
+"kind": "line",
+"end": 1,
+"text": "1 of 4 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_47",
+"kind": "line",
+"end": 1,
+"text": "2 of 4 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_48",
+"kind": "line",
+"end": 1,
+"text": "3 of 4 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_49",
+"kind": "line",
+"end": 1,
+"text": "All 5 repairs made.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_50",
+"kind": "line",
+"end": 1,
+"text": "0 of 5 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_51",
+"kind": "line",
+"end": 1,
+"text": "1 of 5 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_52",
+"kind": "line",
+"end": 1,
+"text": "2 of 5 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_53",
+"kind": "line",
+"end": 1,
+"text": "3 of 5 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_54",
+"kind": "line",
+"end": 1,
+"text": "4 of 5 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_55",
+"kind": "line",
+"end": 1,
+"text": "All 6 repairs made.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_56",
+"kind": "line",
+"end": 1,
+"text": "0 of 6 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_57",
+"kind": "line",
+"end": 1,
+"text": "1 of 6 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_58",
+"kind": "line",
+"end": 1,
+"text": "2 of 6 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_59",
+"kind": "line",
+"end": 1,
+"text": "3 of 6 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_60",
+"kind": "line",
+"end": 1,
+"text": "4 of 6 repairs.",
+"from": [
+"js/modes/ship.js"
+]
+},
+{
+"name": "vb_sh_61",
+"kind": "line",
+"end": 1,
+"text": "5 of 6 repairs.",
+"from": [
+"js/modes/ship.js"
+]
 }
 ],
 "guide": [

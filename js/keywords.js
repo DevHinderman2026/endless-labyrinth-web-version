@@ -133,6 +133,7 @@ const SENTENCES = [
   [/\bSwipes up and down move\b/g, 'The up and down arrows move'],
   [/Quitting a run by pausing with three fingers, then a triple tap, keeps nothing from it\./g, 'Quitting a run with Escape keeps nothing from it.'],
   [/Swipes move you a step at a time, T on a keyboard tells you the clock,/g, 'The arrow keys move you a step at a time, T tells you the clock,'],
+  [/Swipe away from the rocks: right if they are on your left, left if they are on your right\./g, 'Press the arrow key away from the rocks: right if they are on your left, left if they are on your right.'],     // (11.0.0, The Ship)
   [/\bwith a two-finger tap\b/g, 'with Space'],
   // Gesture Practice is not offered on a computer; these are only for safety.
   [/New here\? Try Gesture Practice, on this menu\. /g, ''],

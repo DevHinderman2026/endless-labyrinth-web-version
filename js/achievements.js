@@ -26,6 +26,7 @@ export const MODE_STEPS = [
   ['edge', 'The Edge', (v) => count(v, 'crossing'), [1, 3, 6]],
   ['park_attractions', 'Water Park', (v) => count(v, 'attraction'), [5, 15, 30]],
   ['monastery', 'The Monastery', (v) => count(v, 'key'), [10, 20, 35]],     // (10.0.0)
+  ['ship', 'The Ship', (v) => count(v, 'repair'), [8, 16, 28]],     // (11.0.0)
   ['cursed', 'The Cursed Park', (v) => count(v, 'ride'), [15, 50, 100]],
   ['museum', 'The Museum', (v) => count(v, 'soul'), [1, 3, 6]],
   ['ultimate', 'World Survival', (v) => count(v, 'point'), [1000, 5000, 15000]],

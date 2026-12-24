@@ -26,6 +26,7 @@ export const MODES = [
   { name: 'The Cursed Park', level: 'Hard', clock: false, kinds: ['fight'], creatures: true, where: 'inside Dark Modes', about: 'The rides hunt you in silence; shoot them down with a lightning pistol.' },
   { name: 'The Museum', level: 'Medium', clock: true, kinds: ['puzzle', 'explore'], creatures: true, where: 'inside Dark Modes', about: 'Free a character\'s soul by finding every memory by its tune, past bottomless pools.' },
   { name: 'World Survival', level: 'Very hard', clock: false, kinds: ['explore', 'fight'], creatures: true, where: 'on the main menu', about: 'Survive in one huge world that regenerates at random, without warning.' },
+  { name: 'The Ship', level: 'Hard', clock: false, kinds: ['explore', 'puzzle'], creatures: false, where: 'on the main menu', about: 'Keep a sinking ship afloat: find the damage by ear, and fetch the right supply to mend it.' },
   { name: 'Chaos', level: 'Hardest', clock: true, kinds: ['explore', 'fight', 'drive', 'puzzle'], creatures: true, where: 'on the main menu', about: 'Every kind of level, chosen at random, against a single five-minute clock.' },
 ];
 

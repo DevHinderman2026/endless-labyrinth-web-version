@@ -159,6 +159,14 @@
   "voice-cast5": {
    "file": "voice-cast5-bab6e9d196.elpack",
    "bytes": 1011947
+  },
+  "ship": {
+   "file": "ship-40bf868159.elpack",
+   "bytes": 1512846
+  },
+  "voice-bella9": {
+   "file": "voice-bella9-89100fa7a7.elpack",
+   "bytes": 505951
   }
  }
 }
