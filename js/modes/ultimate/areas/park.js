@@ -15,9 +15,10 @@
 // As in the Water Park (js/modes/park.js, whose sounds these are), each attraction is
 // found by its own sound:
 //   the water slide     its staircase beacon. Reach it: you climb by yourself, ride down, and splash into its pool.
-//   the tipping bucket  the water filling it, louder as it fills; three bells a second apart, and a second
-//                       after the third, the dump. Stand under it for a second, between dumps. Caught under
-//                       the dump: the whistle.
+//   the tipping bucket  the water filling it, louder as it fills; over its last three seconds, three bells a second
+//                       apart, and a second after the third, the dump; as the last of the water falls, a bell says
+//                       run under it, and it fills again (10.0.22: exactly as in the Water Park). Stand under it
+//                       for a second, between dumps. Caught under the dump: the whistle.
 //   the wave pool       its waves breaking at its edge. Walk in at the edge; the token's bell pings on the far
 //                       side. You hear each wave rise before it breaks: stand still as it breaks, or it
 //                       carries you three steps back.
@@ -70,12 +71,11 @@ export const PARK_FLOOR = 0.3;
 export const PARK_ENTER = 4.0;
 export const PARK_BACK = 9.0;                   // three steps: where the whistle sets you back, from the attraction
 export const PK_FILL = 6.0;
-export const PK_COUNT = 3;                      // bells, a second apart, then a second more
+export const PK_COUNT = 3;                      // bells, a second apart, over the last seconds of the filling
 export const PK_DUMP = 1.2;
 export const PK_DRENCH = 4.5;
 export const PK_UNDER = 4.0;
 export const PK_GRAB = 1.0;
-export const PK_SILENT_AFTER = 1.2;             // the bucket makes no sound for this long after it dumps (8.9.13)
 export const PK_WAVE_LONG = [24.0, 33.0];
 export const PK_WAVE_WIDE = 7.5;
 export const PK_WAVE_EVERY = 5.5;
@@ -141,6 +141,15 @@ export default {
     x.atts = x.atts.filter((o) => !o.hidden).concat(x.atts.filter((o) => o.hidden));
   },
 
+  // The bucket's bell, over six seconds long: each new one, and the dump, fades the one before, so the countdown is three
+  // clear strokes. (Never below 0.4 in the park itself; from a neighbour as it carries, and not at all from further off.)
+  _bell(g, a, at, here) {
+    this._bellFade(at);
+    const lv = this._beacon(g, a, at);
+    at.bell = g._uaShot(PK_BUCKET_BELL, at.pos, here ? Math.max(0.4, lv) : lv, { keep: true, ...S });
+  },
+  _bellFade(at) { if (at.bell && at.bell.busy) at.bell.fadeout(250); at.bell = null; },
+
   _beacon(g, a, at) { return g._utReach(a, at.pos, PARK_RANGE, PARK_FLOOR); },
   _won(g, a, at) {
     at.done = true;
@@ -165,20 +174,27 @@ export default {
     const u = g.ut; const x = a.x;
     for (const at of x.atts) {
       if (at.kind === 'bucket' && !at.done) {
-        // Filling, the three bells, the dump, a moment of silence, and again.
+        // (10.0.22, Russell, 24 December 2026: "Yes, match Water Park") Filling, with the three bells over the end of it; the
+        // dump; a bell that says run under it, and filling again at once. (The water used to stop at the first bell, and the
+        // silence after the dump was twice as long, with no bell at its end.)
         at.t += dt;
         const under = here && dist2(at.pos, g.playerPos) <= PK_UNDER;
-        if (at.stage === 'fill') { if (at.t >= PK_FILL) { at.stage = 'count'; at.t = 0; at.bells = 0; } }
-        else if (at.stage === 'count') {
-          if (at.bells < PK_COUNT && at.t >= at.bells) { at.bells += 1; const lv = this._beacon(g, a, at); g._uaShot(PK_BUCKET_BELL, at.pos, here ? Math.max(0.4, lv) : lv, { keep: true, ...S }); }     // (never below 0.4 in the park itself; from a neighbour as it carries, and not at all from further off)
-          if (at.t >= PK_COUNT) {
-            at.stage = 'dump'; at.t = 0;
+        if (at.stage === 'fill') {
+          const due = PK_COUNT - Math.ceil(PK_FILL - at.t - 1e-9) + 1;      // how many bells should have rung by now
+          if (due >= 1 && due <= PK_COUNT && at.bells < due) { at.bells = due; this._bell(g, a, at, here); }
+          if (at.t >= PK_FILL) {
+            at.stage = 'dump'; at.t = 0; at.caught = false;
+            this._bellFade(at);
             g._uaShot(PK_BUCKET_DUMP, at.pos, this._beacon(g, a, at), { keep: true, ...S });
-            if (here && dist2(at.pos, g.playerPos) <= PK_DRENCH) { at.under = 0; this._whistle(g, a, at); }
           }
-        } else if (at.stage === 'dump') { if (at.t >= PK_DUMP + PK_SILENT_AFTER) { at.stage = 'fill'; at.t = 0; } }
+        }
+        if (at.stage === 'dump') {
+          // Under it, or close beside it, as the water comes down: caught.
+          if (here && !at.caught && dist2(at.pos, g.playerPos) <= PK_DRENCH) { at.caught = true; this._whistle(g, a, at); }
+          if (at.t >= PK_DUMP) { at.stage = 'fill'; at.t = 0; at.bells = 0; this._bell(g, a, at, here); }
+        }
         // Under it for a second, between dumps, and the token is yours.
-        if (under && at.stage !== 'dump') { at.under += dt; if (at.under >= PK_GRAB) this._won(g, a, at); } else if (!under) at.under = 0;
+        if (under && at.stage !== 'dump') { at.under += dt; if (at.under >= PK_GRAB) { this._bellFade(at); this._won(g, a, at); } } else at.under = 0;
       } else if (at.kind === 'wave' && !at.done) {
         at.t += dt;
         if (at.t >= PK_WAVE_EVERY) {
@@ -220,6 +236,7 @@ export default {
     const d = dist2(g.playerPos, at.pos); const go = Math.min(d, PK_WAVE_BACK * STEP);
     if (d > 1e-6) g.playerPos = [g.playerPos[0] + (at.pos[0] - g.playerPos[0]) / d * go, g.playerPos[1] + (at.pos[1] - g.playerPos[1]) / d * go];
     g.stride = null;
+    at.carriedAt = at.broke;
     g._uaShot(PK_SPLASH, null, 0.8, S);
     g._utListenerMix();
   },
@@ -230,7 +247,7 @@ export default {
     for (const at of x.atts) {
       if (at.hidden || at.kind === 'slide') continue;
       const lv = at.done ? 0 : this._beacon(g, a, at);
-      if (at.kind === 'bucket') g._uaLoop(at, 'voice', PK_BUCKET_FILL, at.pos, at.stage === 'fill' ? lv * (0.35 + 0.65 * Math.min(1, at.t / PK_FILL)) : 0, S);
+      if (at.kind === 'bucket') g._uaLoop(at, 'voice', PK_BUCKET_FILL, at.pos, at.stage === 'fill' ? lv * (0.6 + 0.4 * Math.min(1, at.t / PK_FILL)) : 0, S);
       else if (at.kind === 'coaster') g._uaLoop(at, 'voice', COASTER_CHAIN, at.pos, u.sub && u.sub.at === at ? 0 : lv, S);
       else if (at.kind === 'duck') g._uaLoop(at, 'voice', PK_ORGAN, at.pos, at.round ? lv * 0.35 : lv, S);
       else if (at.kind === 'wave') g._uaLoop(at, 'ping', PK_PING, at.far, here && this._inWave(at, g.playerPos) ? Math.max(0.25, 1 - dist2(at.far, g.playerPos) / 60) * 0.8 : 0, S);
@@ -267,7 +284,7 @@ export default {
       if (at.kind === 'wave' && this._inWave(at, p)) {
         // A step just as a wave breaks, or just after, is a step into it.
         at.stepAt = now();
-        if (at.stepAt - at.broke <= PK_WAVE_HIT[1]) this._carried(g, a, at);
+        if (at.stepAt - at.broke <= PK_WAVE_HIT[1] && at.carriedAt !== at.broke) { this._carried(g, a, at); return; }     // (10.0.22: once for each wave, and nothing else is walked into from where you stood)
       } else if (at.kind === 'duck' && !at.round && dist2(at.pos, p) <= PARK_ENTER) {
         g.stride = null;
         g._uaShot(PK_DING, at.pos, 1.0, { keep: true, ...S });

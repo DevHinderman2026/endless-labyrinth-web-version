@@ -100,6 +100,17 @@ try {
   check(r.near === 0 && r.looked > 100 && r.growl === 0, `a creature running to the lightning keeps away from you and does not growl (${JSON.stringify(r)})`);
   check(r.block && r.held && r.on, 'the Edge area: no pause in the fall, and the quit question holds its scream');
 
+  // The water park area: the bucket's round exactly as in the Water Park, and the duck stand's counter.
+  r = await page.evaluate(async () => {
+    const g = window.__el.game; const t = window.__t; const u = g.ut; const out = {}; const P = (await import('./js/modes/ultimate/areas/park.js')).default; const base = u.world.areas[0];
+    const at = { kind: 'bucket', pos: [...base.centre], done: false, voice: null, t: 0, stage: 'fill', under: 0, bells: 0 }; const duck = { kind: 'duck', pos: [base.centre[0] + 20, base.centre[1]], done: false, voice: null, round: null }; const a = { ...base, kind: 'park', x: { atts: [at, duck] } };
+    u.area = a; g.playerPos = [at.pos[0], at.pos[1] + 12]; const log = []; const real = g._uaShot; let time = 0; g._uaShot = (n) => { log.push(`${n === 'wp_bucket_dump' ? 'dump' : n === 'evt_bell_real_6' ? 'bell' : n}@${time.toFixed(0)}`); return null; }; const water = [];
+    for (let i = 0; i < 30 * 13; i++) { time = i / 30; P.update(g, a, 1 / 30, true); if (i % 30 === 15) water.push(at.stage === 'fill' ? 1 : 0); } out.log = log.join(' '); out.water = water.join('');
+    P.stepped(g, { ...a, x: a.x }); g.playerPos = [duck.pos[0], duck.pos[1] + 3]; P.stepped(g, a); out.round = !!duck.round; out.step = P.beforeStep(g, a); duck.round = null; out.free = P.beforeStep(g, a); g._uaShot = real; u.area = base; return out;
+  });
+  check(r.log === 'bell@3 bell@4 bell@5 dump@6 bell@7 bell@10 bell@11 bell@12' && r.water.startsWith('111111'), `the bucket: three bells over the end of its filling, the dump, and a bell as it fills again (${r.log}; ${r.water})`);
+  check(r.round && r.step === false && r.free === null, 'at the duck stand you cannot step away, and afterwards you can');
+
   // The cursed park area's rides at its doorway.
   r = await page.evaluate(async () => {
     const g = window.__el.game; const t = window.__t; const u = g.ut; const out = {}; const C = Object.values(await import('./js/modes/ultimate/areas/cursed.js')).find((x) => x && x._wake); const a = { ...u.world.areas[0], kind: 'cursed', x: { rides: [], wakeIn: [], stepAt: -9 } };

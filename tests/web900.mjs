@@ -546,7 +546,7 @@ r = await page.evaluate(() => {
       const pts = u.points;
       if (at.kind === 'bucket') {
         // Caught under the dump: the whistle, set back, nothing lost.
-        T.put(a, at.pos); at.stage = 'count'; at.t = 2.99; at.bells = 3; T.frames(2);
+        T.put(a, at.pos); at.stage = 'fill'; at.t = 5.99; at.bells = 3; T.frames(2);
         const back = Math.hypot(g.playerPos[0] - at.pos[0], g.playerPos[1] - at.pos[1]);
         // Under it for a second between dumps: the token.
         at.stage = 'fill'; at.t = 0; at.under = 0; T.put(a, at.pos); T.frames(40);
