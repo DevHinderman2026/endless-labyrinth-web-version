@@ -69,7 +69,7 @@ export const EDGE_BUZZ_RANGE = ED_BUZZ_RANGE;
 export const EDGE_BUZZ_FLOOR = ED_BUZZ_FLOOR;
 export const EDGE_FALL_SECONDS = 5.0;           // tune: the fall, before you land below (Chaos's Edge levels fall for 8.3)
 export const EDGE_BELOW_CASES = 2;
-export const EDGE_BELOW_CREATURES = [1, 3];     // early in a run, and at its peak (10.0.22, the smaller areas: [1, 4] until then)
+export const EDGE_BELOW_CREATURES = [1, 3];     // early in a run, and at its peak (10.1.0, the smaller areas: [1, 4] until then)
 export const EDGE_BELOW_RANGE = 60.0;           // how far the things below carry, never quieter than ...
 export const EDGE_BELOW_FLOOR = 0.12;
 export const EDGE_LIFT_FROM = [15.0, 30.0];
@@ -220,7 +220,7 @@ export default {
     const last = u.hp - g._utDamage() <= 0;
     if (g.audio.has(ED_LAND)) g._utPlay(ED_LAND, null, { keep: true, direct: last });
     if (!g._uaHurt('fall', { quiet: true, say: true })) return;
-    const lo = 1; const hi = AREA_CELLS - 2;     // (10.0.22: under the whole area, so that the smaller one still has room below; it was under the chasm alone)
+    const lo = 1; const hi = AREA_CELLS - 2;     // (10.1.0: under the whole area, so that the smaller one still has room below; it was under the chasm alone)
     const b = { x0: (a.x0 + lo) * CELL, x1: (a.x0 + hi) * CELL, y0: (a.y0 + lo) * CELL, y1: (a.y0 + hi) * CELL };
     sub.b = b;
     g.playerPos = [...a.x.buzzerPos];

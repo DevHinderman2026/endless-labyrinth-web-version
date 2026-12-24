@@ -104,7 +104,7 @@ export const BOARD = 'ultimate';
 // Web 9.0.4 (Russell, 10 December 2026): too little time to find the areas from the other modes: three to
 // five minutes in Ultimate Mode (about three or four worlds in the fifteen minutes, which stay), two to three
 // in a Chaos world; and the compass now leads to the nearest area not yet finished (_utRouteTarget).
-// (10.0.22, Russell, 24 December 2026: "3 to 5 minutes is way too long for a world regeneration. What if it was 30 seconds to a
+// (10.1.0, Russell, 24 December 2026: "3 to 5 minutes is way too long for a world regeneration. What if it was 30 seconds to a
 // minute and then the world areas were much smaller and then chaos mode would match that") Thirty seconds to a minute, about
 // twenty worlds a run, of four to six areas 17 steps across; and two rules of the clocks, both his:
 // - every clock waits while there is nothing you can do (_utHelpless): the elevator, the bus, the slide, a fall, a drop;
@@ -152,7 +152,7 @@ export const NO_SPAWN_FROM = 3;                 // nothing new appears in the la
 export const FADE_OUT = 2.0;                    // the old world fades over its last two seconds
 export const SILENCE = 0;                       // between worlds: none, the next world fills in the moment the count reaches zero (was 0.6)
 export const FADE_IN = 0.5;                     // the new world's rise (was 1.0)
-export const SAFE_SECONDS = 3.0;                // after a new world fades in (10.0.22: with worlds of half a minute; 5.0 until then)
+export const SAFE_SECONDS = 3.0;                // after a new world fades in (10.1.0: with worlds of half a minute; 5.0 until then)
 export const EASY_SECONDS = 120;                // the easy stretch
 export const START_HP = 100;
 // What a run begins with in hand, drawn afresh for every run (Russell, 10 Nov:
@@ -165,17 +165,17 @@ export const DAMAGE_START = 5;                  // a hit in the easy stretch
 export const DAMAGE_CAP = 30;                   // (8.4.39, Russell: the hardest near ten minutes; 25, Tower's cap, until then) death still takes at least four hits
 export const DAMAGE_PER_MINUTE = 10 / 3;        // (8.4.39: 5 to 30 over 7.5 minutes, full at about nine and a half minutes) 3.0 in 8.4.34;           // after the easy stretch, toward the cap (8.4.34, Russell: twice as fast, full by about minute nine; 1.5 until then)
 export const ENEMIES_EASY = [1, 2];             // chasers per battle or island area in the easy stretch (1 to 1 until 9 Nov; Russell: a bit more)
-export const ENEMIES_MAX = 3;                  // (8.4.39, Russell: full at about nine and a half minutes; 8 until then)                   // chasers in one area (10, then 6 until 9 Nov); a tower area always has one thrower (10.0.22: an area has a quarter of the floor it had, so as crowded as before; 10 until then)
-export const ENEMIES_PER_MINUTE = 0.3;          // (8.4.39: 1 to 10 over 7.5 minutes) 2.0 in 8.4.34;          // the base count rises this fast after the easy stretch (8.4.34, Russell: twice as fast; 1.0 until then) (10.0.22: 1 to 3 over the same time; 1.2 until then)
+export const ENEMIES_MAX = 3;                  // (8.4.39, Russell: full at about nine and a half minutes; 8 until then)                   // chasers in one area (10, then 6 until 9 Nov); a tower area always has one thrower (10.1.0: an area has a quarter of the floor it had, so as crowded as before; 10 until then)
+export const ENEMIES_PER_MINUTE = 0.3;          // (8.4.39: 1 to 10 over 7.5 minutes) 2.0 in 8.4.34;          // the base count rises this fast after the easy stretch (8.4.34, Russell: twice as fast; 1.0 until then) (10.1.0: 1 to 3 over the same time; 1.2 until then)
 export const SPEED_RISE = 0.25;                 // speed multiplier added over SPEED_RISE_MINUTES
 export const SPEED_RISE_MINUTES = 10;
-export const SPEED_WELL = 1.02;                 // a world done well: enemies this much faster (10.0.22: about twenty worlds a run, not four; 1.10 until then)
+export const SPEED_WELL = 1.02;                 // a world done well: enemies this much faster (10.1.0: about twenty worlds a run, not four; 1.10 until then)
 export const SPEED_CAP = 1.5;
-export const WELL_POINTS = 20;                  // doing well in a world: at least this many base points... (10.0.22: a shorter world; 60 until then)
-export const WELL_DAMAGE = 5;                  // ...with no more damage than this (10.0.22: a shorter world; 25 until then)
+export const WELL_POINTS = 20;                  // doing well in a world: at least this many base points... (10.1.0: a shorter world; 60 until then)
+export const WELL_DAMAGE = 5;                  // ...with no more damage than this (10.1.0: a shorter world; 25 until then)
 export const CHASER_SPEED = 2.2;                // units a second at the start (was 2.6; the player's run is about 14)
 export const CHASER_TOUCH = 1.6;
-export const CHASER_PUSH = 12.0;                // a chaser that struck is set back this far (10.0.22: a smaller area; 15.0 until then)
+export const CHASER_PUSH = 12.0;                // a chaser that struck is set back this far (10.1.0: a smaller area; 15.0 until then)
 // Web 6.3.3 (Russell, 21 November 2026: late in a run, "there's so many enemies, I can't
 // even get around them, I'm always stuck at a wall"). With up to ENEMIES_MAX chasers
 // in an area all coming straight at you, they closed in from every side and pinned you.
@@ -183,7 +183,7 @@ export const CHASER_PUSH = 12.0;                // a chaser that struck is set b
 // by glass count among them), the nearest waiting ones first; the rest wait their turn,
 // wandering their area at least CHASER_KEEP_OFF from you, and never strike. Shoot one
 // and the next comes, as Battle Mode's waves do. They still get faster and hit harder.
-export const CHASERS_AT_ONCE = 2;     // (10.0.22: fewer of them, in a smaller place; 3 until then)
+export const CHASERS_AT_ONCE = 2;     // (10.1.0: fewer of them, in a smaller place; 3 until then)
 // (8.4.40, Russell, 7 December 2026: "still fairly easy" by ten minutes; he asked for it 2.5 times harder, and
 // chose two levers for it: more chasers at once and faster enemies. Ultimate Mode only: Chaos's world stages
 // keep CHASERS_AT_ONCE, SPEED_RISE and SPEED_CAP.) After the easy stretch, the chasers that may come for you
@@ -191,14 +191,14 @@ export const CHASERS_AT_ONCE = 2;     // (10.0.22: fewer of them, in a smaller p
 // in a straight line to ULT_PEAK_SECONDS; the speed ceiling (worlds done well included) is ULT_SPEED_CAP.
 // (8.4.41, Russell: three times, not 2.5: nine at once by ten minutes (was 7), 75% faster (was 60%),
 // ceiling 2.1 (was 1.9); and the tower thrower takes ULT_THROWER_HITS_MAX hits by ten minutes.)
-export const ULT_CHASERS_AT_ONCE_MAX = 3;     // (10.0.22: every one there is, at the peak; 9 until then)
+export const ULT_CHASERS_AT_ONCE_MAX = 3;     // (10.1.0: every one there is, at the peak; 9 until then)
 export const ULT_SPEED_RISE = 0.75;
 export const ULT_SPEED_CAP = 2.1;
 // (8.4.41, Russell: "by eight or nine minutes ... the enemy is only taking three hits until it's dead. It
 // should probably take like 11 or 12.") In Ultimate Mode a tower thrower takes one hit in the easy stretch,
 // then more in a straight line to ULT_THROWER_HITS_MAX at ten minutes: 4 at four minutes, 7 at six, 9 at
 // eight, 11 at about nine and a quarter, 12 at ten. Chaos's worlds keep THROWER_HITS_MINUTES.
-export const ULT_THROWER_HITS_MAX = 5;     // (10.0.22: one that takes twelve could never be brought down before the world ended; 12 until then)
+export const ULT_THROWER_HITS_MAX = 4;     // (10.1.0: one that takes twelve could never be brought down before the world ended; 12 until then)
 export const ULT_PEAK_SECONDS = 600;
 // Web 9.0.0 (Russell: "the same climb stretched over the longer run", the same peak as before). In
 // Ultimate Mode every measure of danger reads the run's time divided by this (_utT): the easy stretch is
@@ -210,7 +210,7 @@ export const ULT_PEAK_SECONDS = 600;
 // minutes, and it stays there. No single number is higher than before. Chaos's worlds keep the slower climb.)
 export const ULT_STRETCH = RUN_SECONDS / 1200;
 export const CHAOS_STRETCH = RUN_SECONDS / 600;
-export const CHASER_KEEP_OFF = 9.0;            // units: four steps (10.0.22: a smaller area; 12.0 until then)
+export const CHASER_KEEP_OFF = 9.0;            // units: four steps (10.1.0: a smaller area; 12.0 until then)
 export const HIT_COOLDOWN = 2.0;                // between strikes (was 1.0)
 export const RESPAWN_ENEMY = [8, 15];           // seconds after a kill
 export const RESPAWN_PICKUP = [10, 20];         // ammo and credits, out in the world
@@ -218,8 +218,8 @@ export const SAFE_AMMO_EVERY = 15;              // a safe zone's one cartridge c
 export const AMMO_SHOTS = [3, 6];               // shots in every cartridge, the whole run (Russell, 9 Nov: they grew with the minutes and ammo piled up past 400)
 export const BATTLE_BEACON_BOOST = 2.0;         // cartridge and credit beacons in a battle area, over the drums, drone and crowd (Russell, 9 Nov: hard to hear)
 export const AMMO_PER_ENEMY = 0.6;              // cartridges in the world per enemy, never under AMMO_MIN
-export const AMMO_MIN = 2;     // (10.0.22: a smaller world; 3 until then)
-// (10.0.22, Russell, 24 December 2026: "Mixed at random") One or two credits a world, each of them points or health; in a Chaos
+export const AMMO_MIN = 2;     // (10.1.0: a smaller world; 3 until then)
+// (10.1.0, Russell, 24 December 2026: "Mixed at random") One or two credits a world, each of them points or health; in a Chaos
 // world, time or health. You never know which until you hear its beacon. Taken, it is gone until the next world. (Until then two or
 // three of points and three or four of health at a time, coming back after ten to twenty seconds; in Chaos time credits, one at a time.)
 export const CREDITS_A_WORLD = [1, 2];
@@ -235,7 +235,7 @@ export const CREDIT_VALUES = [40, 50, 60];      // points, times the multiplier
 // again, and beside them lie as many health credits (5, 10 or 15), by the same rules, with Chaos's chime, drink and words (chaos-health.js).
 export const LOW_AMMO_FROM = 5;
 export const POINTS = { chaser: 10, thrower: 20, ammo: 5 };
-export const MULTIPLIER_STEP = 0.1;             // times 1, 1.5, 2 ... by world (10.0.22: about twenty worlds a run, not four, so it climbs to about the same; 0.5 until then)
+export const MULTIPLIER_STEP = 0.1;             // times 1, 1.5, 2 ... by world (10.1.0: about twenty worlds a run, not four, so it climbs to about the same; 0.5 until then)
 export const HEAR_RANGE = 70.0;                 // enemies and pickups fade to nothing by here, inside their area
 export const AMBIENCE_RANGE = 15.0;             // a neighbouring area's air, and its pickups, reach this far past its border or doorway (was 45)
 export const AMBIENCE_LEVEL = 0.8;
@@ -263,7 +263,7 @@ export const PARK_AFTER = 1.5;                  // ... and after this many secon
 const AREA_LOOPS = ['amb', 'ambIn', 'drums', 'drumsIn', 'crowd', 'crowdIn'];   // an area's air: each background's placed copy and its wide one
 export const REACH = 1.6;                       // (until web 4.0.0: walking into the elevator was coming this near its middle; now it is stepping onto its square)
 export const PICKUP_REACH = 3.2;                // a cartridge, credit or tower item: its cell or the next (Battle, Tower and Island take theirs within 3 units)
-export const ITEM_NEAR = [9.0, 24.0];          // a tower item lies this far from you when it appears, as on a tower floor (was anywhere in the area) (10.0.22: a smaller area; [12.0, 30.0] until then)
+export const ITEM_NEAR = [9.0, 24.0];          // a tower item lies this far from you when it appears, as on a tower floor (was anywhere in the area) (10.1.0: a smaller area; [12.0, 30.0] until then)
 export const THROWER_SECONDS = 120;             // a tower rival's difficulty rises one point this often (30, then 45 until 9 Nov: Russell, even 5 to 10 minutes in it should not be that hard)
 export const THROWER_HITS_MINUTES = 4;          // and the hits it takes never exceed 1 + minutes played / this (was 2)
 export const THROWER_MAX = 20;                  // its difficulty never goes above this here (tower mode's own cap is 40)
@@ -275,7 +275,7 @@ export const COMPASS_BEEP_TURNING = 0.16;       // while you turn with the compa
 // a guide now: a soft beep from the next turn of the walking route, which you walk to;
 // reach that turn and it beeps from the one after, until you are there. It says only the
 // goal and how many steps: "Compass on. Safe zone, 23 steps."
-// (10.0.22, Russell, 24 December 2026: it "freezes the player for about 30 seconds that can obviously be removed".) It never
+// (10.1.0, Russell, 24 December 2026: it "freezes the player for about 30 seconds that can obviously be removed".) It never
 // stops the world now, nor muffles it, and can be turned on again at once: while it was frozen the regeneration's clock ran on,
 // and half a minute of that is a whole world now. From 6.0.0 it froze the world for up to thirty seconds, then rested fifteen.
 export const GUIDE_LEVEL = 0.6;                 // the guide's beep (the compass beep's old level)
@@ -287,7 +287,7 @@ export const WALL_TOUCH = 0.45;                 // the wall's level when you sli
 // (Web 4.0.0 to 4.1.2 said once, on a device's first run, that turning had changed.
 // Since 5.0.0 nothing is announced inside the game: the Update History says it.)
 export const COMPASS_NEAR_RANGE = 60;           // units: how far the compass briefing looks for things to pick up
-export const COMPASS_NEAR_COUNT = 1;            // how many it names (10.0.22: three until then)
+export const COMPASS_NEAR_COUNT = 1;            // how many it names (10.1.0: three until then)
 export const ARENA = (AREA_CELLS - 1) / 2 * CELL;   // an area, as a tower floor sees it: 31.5 each way
 export const SEABED_RANGE = 60.0;               // how far the seabed's things carry (web 5.0.0, with the bigger seabed; was 30)
 export const SEABED_FLOOR = 0.12;               // and they are never quieter than this, however far (Island Mode's own floor): everything down there can be found by ear
@@ -296,7 +296,7 @@ const seaLevel = (d) => Math.max(SEABED_FLOOR, 1 - d / SEABED_RANGE);
 // three has one, far from the lift. Swim onto it and it opens: an assortment,
 // worth more than a glass case, and the voice says only what was inside.
 export const CHEST_CHANCE = 1 / 3;
-export const CHEST_FAR = 5;                     // squares: at least this far from the lift (10.0.22: a smaller seabed; 7 until then)
+export const CHEST_FAR = 5;                     // squares: at least this far from the lift (10.1.0: a smaller seabed; 7 until then)
 export const CHEST_GAIN = 0.7;
 export const CHEST_REWARDS = [2, 3];            // how many different things are inside
 export const CHEST_SHOTS = [6, 10];
@@ -304,7 +304,7 @@ export const CHEST_POINTS = 100;                // times the multiplier
 export const CHEST_HEALTH = 40;
 export const CHEST_FULL_HEAL = 0.1;             // the chance its health is a full heal instead
 export const CHEST_ITEMS = [4, 6];              // a bundle of tower items
-export const CHEST_TIME = 20;                   // seconds more in the world above (10.0.22: a shorter world; 90 until then)
+export const CHEST_TIME = 20;                   // seconds more in the world above (10.1.0: a shorter world; 90 until then)
 export const CHEST_TIME_CHANCE = 0.1;           // and how often a chest holds them
 // Its sounds, and the strokes of swimming along the seabed (recordings from
 // Pixabay, in the ultimate pack since 5.0.0): the chest calls with a sparkling
@@ -405,7 +405,7 @@ export const WATER_PARK = /ocean|river|waterfall|rain|marsh|underwater|water_dri
 export const SLIDE_POINTS = 15;                 // a ride, times the multiplier (the one thing a safe zone pays for)
 export const SLIDE_CLIMB = 2.6;                 // seconds up the stairs
 export const SLIDE_DOWN = 3.0;                  // seconds down the slide
-export const SLIDE_LAND_AWAY = 12.0;            // you come up at least this far from the slide (10.0.22: a smaller park; 15.0 until then)
+export const SLIDE_LAND_AWAY = 12.0;            // you come up at least this far from the slide (10.1.0: a smaller park; 15.0 until then)
 export const SLIDE_BEACON_GAIN = 0.8;
 // (9.1.15, Russell, 16 December 2026: a water park must sound like a hall.) A slide stands in a water park
 // area, so its beacon, the climb, the rush and the splash ring in the park's hall as much as every other
@@ -419,8 +419,8 @@ function slideEcho(sl) { return sl && sl.area && sl.area.kind === 'park' ? { sen
 // of a minute from nearby, half a minute from the far end of the world. The doors
 // open, you climb down, they close, and it drives off. At most one a world, never
 // in a world's last minute, so the ride is never cut short by the regeneration.
-export const BUS_CHANCE = 0.85;                 // of a world having a bus at all (10.0.22: in most worlds; 0.67 until then)
-// (10.0.22, Russell, 24 December 2026: "they would appear a lot more often, but the rides I'd say would only be five seconds at
+export const BUS_CHANCE = 0.85;                 // of a world having a bus at all (10.1.0: in most worlds; 0.67 until then)
+// (10.1.0, Russell, 24 December 2026: "they would appear a lot more often, but the rides I'd say would only be five seconds at
 // most", and where it goes: "Safe zone if hurt, otherwise something new".) It comes to any plain floor, a water park or a safe
 // zone, however near a safe zone is; until then only 45 steps or more from one, and the ride was ten to twenty seconds.
 export const BUS_APPEARS = [4, 16];             // from this many seconds in, to this many before the regeneration: it takes ten to pull up
@@ -441,7 +441,7 @@ export const BUS_GO_AT = 3.1;                   // the ride begins, or the bus d
 export const BUS_PULL_STOP = 9.8;               // the air brakes, in the recording: the bus has stopped
 export const BUS_PULL_GAIN = 0.9;
 export const BUS_IDLE_GAIN = 0.9;
-// The bus's own echo (10.0.22): a cabin eleven metres long, two and a half wide and two high, of glass, metal and seats. Made by
+// The bus's own echo (10.1.0): a cabin eleven metres long, two and a half wide and two high, of glass, metal and seats. Made by
 // the game: the first reflections off the windows and the roof come within a few thousandths of a second, and all of it is gone
 // in a quarter of one. BUS_ECHO: its place among the areas' echoes (areas/road.js ROAD_ECHO is 900001).
 export const BUS_CABIN = 'ut_bus_cabin';
@@ -512,7 +512,7 @@ export const SWIM_STROKES = ['ut_swim_1', 'ut_swim_2', 'ut_swim_3', 'ut_swim_4']
 export const CASE_KINDS = ['battle', 'island', 'labyrinth'];   // never a safe zone (nothing can hurt you there), never a tower area (no laser there)
 export const PICKUP_KINDS = ['labyrinth', 'island', 'tower', 'battle', 'cursed', 'road', 'cave'];   // (9.0.0) where cartridges and credits may lie: a plain floor
 export const CASE_CHANCE = 0.5;                 // each such area, until the world has CASE_MAX
-export const CASE_MAX = 2;     // (10.0.22: a smaller world; 3 until then)
+export const CASE_MAX = 2;     // (10.1.0: a smaller world; 3 until then)
 // The most health a chaos run can hold (7.2.16, Russell: there was no cap); here, not in
 // chaos.js, so this file need not import chaos.js (which would make a loop of imports).
 export const CHAOS_HEALTH_MAX = Infinity;       // (8.4.32, Russell: no cap on Chaos health; 150 from 7.2.16)
@@ -544,8 +544,8 @@ export const CASE_UNLINED = 45 * DEG;           // turned further off than this,
 // Protection while you line up (web 5.0.0): within three steps of a case not yet
 // broken, nothing can hit you, for at most this long in all at any one case.
 export const CASE_GUARD_RANGE = 9.0;            // units: three steps
-export const CASE_GUARD_SECONDS = 8;     // (10.0.22: a shorter world; 15 until then)
-export const CASE_HUNTERS = [[1, 0.35], [2, 0.45], [3, 0.20]];   // how many come, and how often: mostly two or three, five if you are very unlucky (10.0.22: a smaller area; [[2, 0.35], [3, 0.40], [4, 0.15], [5, 0.10]] until then)
+export const CASE_GUARD_SECONDS = 8;     // (10.1.0: a shorter world; 15 until then)
+export const CASE_HUNTERS = [[1, 0.35], [2, 0.45], [3, 0.20]];   // how many come, and how often: mostly two or three, five if you are very unlucky (10.1.0: a smaller area; [[2, 0.35], [3, 0.40], [4, 0.15], [5, 0.10]] until then)
 export const HUNTER_FROM = [60, 50, 40, 30, 20, 14];   // units: they start as far from you as the area has floor, trying the furthest first (70 is out of earshot)
 export const HUNTER_QUIET = 1.2;                // seconds before one can be heard at all, wherever it started ...
 export const HUNTER_RISE = 2.0;                 // ... and seconds over which its sound then comes up to what the distance gives
@@ -554,7 +554,7 @@ export const GLASS_RADIUS = 6.5;                // units: the broken glass lies 
 export const STEPS_GLASS = ['ut_glass_step_1', 'ut_glass_step_2', 'ut_glass_step_3', 'ut_glass_step_4'];
 export const CASE_POINTS = 60;                  // times the multiplier, as everything you earn
 export const CASE_SHOTS_OVER = [1, 3];          // shots: this many more than the chasers that are coming
-export const CASE_TIME = 15;                    // seconds put back on the world's clock (web 5.0.0; was 30) (10.0.22: a shorter world; 60 until then)
+export const CASE_TIME = 15;                    // seconds put back on the world's clock (web 5.0.0; was 30) (10.1.0: a shorter world; 60 until then)
 export const CASE_HEALTH = 30;
 export const CASE_ITEMS = [2, 3];
 // Chaos Mode's world stage (web 6.0.0, website only; Russell, 19 Nov): a random
@@ -608,11 +608,11 @@ export const GIFT_WATER = { shots: [2, 4], health: [10, 15] };
 export const GIFT_ITEMS = [3, 5];
 export const GIFT_BUNDLE = { shots: [3, 5], health: [10, 15], items: [1, 2] };
 export const GIFT_RARE_CHANCE = 0.1;            // in every group: sixty more seconds in this world, or a treasure chest (half each)
-export const GIFT_MINUTES = 20;                 // (8.4.34, Russell: with the shorter worlds; two minutes until then) (10.0.22: a shorter world; 60 until then)
+export const GIFT_MINUTES = 20;                 // (8.4.34, Russell: with the shorter worlds; two minutes until then) (10.1.0: a shorter world; 60 until then)
 // The world's mercy: only after a story line that is a hint, by luck, once the
 // character has finished talking.
 export const MERCY_CHANCE = 0.3;
-export const MERCY_SECONDS = 10;     // (10.0.22: a shorter world; 35 until then)
+export const MERCY_SECONDS = 10;     // (10.1.0: a shorter world; 35 until then)
 export const MERCY_SOUND = 'evt_magic_twinkle';
 // The gifts' chances are rolled here (the tests roll their own).
 export const GIFT_DICE = { roll: () => Math.random() };
@@ -1567,7 +1567,7 @@ const mixin = {
   _utListenerMix() {
     this.audio.listenerMix = this._utAboard() ? { [BUS_ECHO]: 1 } : this._utMixAt(this.playerPos);
   },
-  // (10.0.22) Inside the bus: from its doors opening for you until it has brought you there.
+  // (10.1.0) Inside the bus: from its doors opening for you until it has brought you there.
   _utAboard() { const u = this.ut; return !!u && u.place === 'bus' && !!u.bus && (u.bus.stage === 'boarding' || u.bus.stage === 'riding'); },
 
   // Keep a placed loop up to date: level by distance, place, behind, echo mix.
@@ -1863,7 +1863,7 @@ const mixin = {
     // wait again. Greetings and call-backs never hold anything. In Ultimate Mode the run's clock and the
     // world's; in a Chaos world the world's clock and the chaos clock. (A deliberate exception to the
     // clock rule of 7 December 2026.)
-    // (10.0.22, Russell, 24 December 2026) And while there is nothing you can do: the elevator, the bus, the slide, a fall, a drop.
+    // (10.1.0, Russell, 24 December 2026) And while there is nothing you can do: the elevator, the bus, the slide, a fall, a drop.
     const hush = this._utStoryNear() || this._utHelpless();
     u.hush = hush;
     const ct = hush ? 0 : dt;
@@ -1877,7 +1877,7 @@ const mixin = {
     if (!u.chaos && !this.utNoClock && this._utRunClock()) return;   // (utNoClock: the long tests' runs, which play for far more than ten minutes)
     if (u.safe > 0) u.safe -= dt;
     if (u.hitCooldown > 0) u.hitCooldown -= dt;
-    // (10.0.22, Russell, 24 December 2026) It does not end while you are busy in a place of its own: WORLD_WAIT seconds of that in
+    // (10.1.0, Russell, 24 December 2026) It does not end while you are busy in a place of its own: WORLD_WAIT seconds of that in
     // each world, all visits together; then it ends all the same, and the next one takes you with it.
     const holds = !hush && !u.lastWorld && u.waited < WORLD_WAIT && u.worldTime - ct <= COUNT_FROM && this._utBusy();
     if (holds) u.waited += ct; else u.worldTime -= ct;
@@ -1919,7 +1919,7 @@ const mixin = {
       return;
     }
     this._utUpdateTurn(dt);
-    // (10.0.22: the guide beeps while you play; the compass no longer freezes the world.)
+    // (10.1.0: the guide beeps while you play; the compass no longer freezes the world.)
     if (u.compass.on) this._utGuideTick(dt);
     if (u.sub) {
       // (9.0.0) In a place of an area's own (a drive, a cave, a fall, the abyss below): the world goes on
@@ -1950,13 +1950,13 @@ const mixin = {
     this._utUpdateSounds(dt);
   },
 
-  // (10.0.22) Nothing you can do: in the elevator, either way; on the bus, from its doors opening until you step off; on the water
+  // (10.1.0) Nothing you can do: in the elevator, either way; on the bus, from its doors opening until you step off; on the water
   // slide; falling off the Edge, and in the elevator up from below it; dropping through a cave's hole; the seconds after a bomb.
   _utHelpless() {
     const u = this.ut; const s = u && u.sub;
     return !!u && (u.place === 'ride' || u.place === 'bus' || u.place === 'slide' || (!!s && (s.stage === 'fall' || s.stage === 'ride' || s.drop > 0 || s.hold > 0)));
   },
-  // (10.0.22) Busy in a place of its own: the seabed, a drive, a cave, the diving pool, the abyss below the Edge.
+  // (10.1.0) Busy in a place of its own: the seabed, a drive, a cave, the diving pool, the abyss below the Edge.
   _utBusy() {
     const u = this.ut;
     return u.place === 'seabed' || (!!u.sub && BUSY_SUBS.includes(u.sub.place));
@@ -2371,7 +2371,7 @@ const mixin = {
   },
 
   // ---------------------------------------------------------------- the bus
-  // (10.0.22) Where it takes you: with your health low, the nearest safe zone; otherwise the farthest area not yet finished, or,
+  // (10.1.0) Where it takes you: with your health low, the nearest safe zone; otherwise the farthest area not yet finished, or,
   // with none left, a safe zone. Never the area you are in; null when there is nowhere.
   _utBusGoal() {
     const u = this.ut;
@@ -2480,7 +2480,7 @@ const mixin = {
     b.stage = 'boarding'; b.t = 0; b.stepped = false; b.closed = false;
     this.stride = null;
     if (b.doorVoice) b.doorVoice.fadeout(200);
-    // (10.0.22, Russell, 24 December 2026: "there should be its own reverberation when you're inside a bus") From here until you are
+    // (10.1.0, Russell, 24 December 2026: "there should be its own reverberation when you're inside a bus") From here until you are
     // set down, all you hear of the bus rings in its own small cabin; the steps rang in the place outside, the ride not at all.
     busCabin(this.audio);
     this._utRefreshRooms(); this._utListenerMix();
@@ -2579,7 +2579,7 @@ const mixin = {
       // the mode stays in one system and nothing above is misplaced.
       const [ex, ey] = a.elevator;
       u.seabed = { area: a, grid: makeSeabed(), origin: [ex, ey], pickups: [], under: null, bubbleTimer: uniform(BUBBLES_FIRST[0], BUBBLES_FIRST[1]), hum: null, breath: null };
-      // The seabed's own supply: two or three cartridges, and now and then a credit.
+      // The seabed's own supply: two or three cartridges.
       // (10.0.22, Russell, 24 December 2026: "One supply for each world".) It is laid the first time you ride down from this
       // island; what you take stays taken until the world regenerates. (Every dive laid it all afresh: four dives in one
       // world gave some 55 shots and 205 points, in complete safety.)
@@ -2595,13 +2595,7 @@ const mixin = {
         return posOf(ex + g.half, ey);
       };
       if (!laid) for (let i = 0; i < randint(2, 3); i++) u.seabed.pickups.push({ kind: 'ammo', pos: spot(), shots: this._utShotsPerCartridge(), beacon: 'ammo_beacon', gain: 0.55 });
-      // (8.4.34, Russell, 6 December 2026: in a Chaos world stage the seabed's credit is a chaos time
-      // credit, as every other credit there is, not points: ten, fifteen or twenty seconds, with the beacon
-      // the chaos credits of that worth use everywhere.)
-      if (!laid && rand() < 0.3) {
-        if (u.chaos) { const v = pickChaosCredit(rand()); u.seabed.pickups.push({ kind: 'credit', chaosTime: true, pos: spot(), value: v, beacon: CHAOS_CREDIT_BEACON[v], gain: 0.7 }); }
-        else { const v = choice(CREDIT_VALUES); u.seabed.pickups.push({ kind: 'credit', pos: spot(), value: v, beacon: creditBeacon(v, CREDIT_VALUES), gain: 0.7 }); }
-      }
+      // (10.1.0: no credit lies down here now. A world has one or two, up where you walk: CREDITS_A_WORLD.)
       // A treasure chest, on about one seabed in three: far from the lift.
       if (!laid && rand() < CHEST_CHANCE) {
         let at = null;
@@ -3464,7 +3458,7 @@ const mixin = {
     this._utPlay(compassName(step), pos, { volume: GUIDE_LEVEL, send: 0, keep: true, clear: true });
   },
 
-  // A double tap with the compass on (10.0.22, Russell: "A short version"): where you are, the goal and how far, and the nearest
+  // A double tap with the compass on (10.1.0, Russell: "A short version"): where you are, the goal and how far, and the nearest
   // thing worth picking up. (With it off, a double tap is the report, as ever.)
   _utCompassDescribe() {
     const u = this.ut;
@@ -3649,7 +3643,7 @@ function input(game, g) {
   // A swipe left or right, or one press of an arrow: a quick turn (the compass
   // on or off; a held turn arrives through turnInput, below).
   if (g === 'left' || g === 'right') { game._utTurnQuick(g === 'right' ? 1 : -1); return; }
-  // (10.0.22) A double tap with the compass on: where you are, where it leads, the nearest thing to pick up. Off: the report.
+  // (10.1.0) A double tap with the compass on: where you are, where it leads, the nearest thing to pick up. Off: the report.
   if (g === 'enter') { if (u.compass.on) game._utCompassDescribe(); else game._utReport(); return; }
   if (g === 'space') { game._utAttack(); return; }
   if (g === 'up' || g === 'down') game._utStep(g);

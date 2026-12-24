@@ -24,7 +24,7 @@ export const CHAOS_CREDIT_WEIGHTS = [25, 50, 25];
 // (10.0.17) One level in every three has one, he chose, and never more than one; until then every level had two or more, heard one after
 // another. The three are dealt, not rolled: of each three levels exactly one has it, at random which (chaos.js _chaosCreditDeal), so that
 // bad luck can never leave a run more than four levels without time. A world is not counted among the three: it has one or two credits
-// of its own, each time or health (10.0.22: ultimate.js CREDITS_A_WORLD).
+// of its own, each time or health (10.1.0: ultimate.js CREDITS_A_WORLD).
 export const CHAOS_CREDIT_EVERY = 3;
 export const CHAOS_CREDIT_NEXT = 1.0;            // seconds of quiet between taking one and hearing the next
 // The three spinning beacons, lowest and slowest for the smallest (their names are from their first worth).

@@ -363,7 +363,7 @@ export const LEXICON = Object.freeze({
   "miss": "mˈɪs", "missed": "mˈɪst", "misses": "mˈɪsᵻz", "missing": "mˈɪsɪŋ", "mission": "mˈɪʃən",
   "missions": "mˈɪʃənz", "misstep": "mɪsstˈɛp", "mix": "mˈɪks", "mixed": "mˈɪkst",
   "mixes": "mˈɪksᵻz", "moaning": "mˈOnɪŋ", "mode": "mˈOd", "models": "mˈɑdᵊlz", "modes": "mˈOdz",
-  "mole": "mˈOl", "moles": "mˈOlz", "moment": "mˈOmənt", "moments": "mˈOmənts",
+  "mole": "mˈOl", "moles": "mˈOlz", "moment": "mˈOmənt", "moments": "mˈOmənts", "monastery": "mˈɑnəstˌɛɹi",
   "monkeys": "mˈʌŋkiz", "mood": "mˈud", "moor": "mˈʊɹ", "more": "mˈɔɹ", "morning": "mˈɔɹnɪŋ",
   "morse": "mˈɔɹs", "most": "mˈOst", "mostly": "mˈOstli", "mother": "mˈʌðəɹ",
   "mountain": "mˈWntᵊn", "mouth": "mˈWθ", "move": "mˈuv", "moved": "mˈuvd", "moves": "mˈuvz", "moving": "mˈuvɪŋ",

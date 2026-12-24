@@ -542,8 +542,8 @@ const mixin = {
     try { const cv = this._smVoices(); if (cv.has(ln)) cv.peek(ln); } catch (e) { /* said by the device */ }
   },
 
-  // Chapter 19's compass: on (it names the goal and how far, the room goes quiet, and
-  // its beep guides you), or off.
+  // Chapter 19's compass: on (it names the goal and how far, and its
+  // beep guides you), or off.
   _smCompass(on, quiet = false) {
     const room = this.sm.room;
     if (!room || !room.compass || room.arrived) return;
@@ -554,11 +554,7 @@ const mixin = {
       room.beep = 0.3;
       const steps = Math.max(1, Math.round(dist2(room.goal, this.playerPos) / SM_STEP));
       this.tts.speak(`Compass on. Safe zone, ${steps} ${steps === 1 ? 'step' : 'steps'}.`, { interrupt: true });
-      if (this.sm.bg) this.sm.bg.setVolume(0.15);
-    } else {
-      if (!quiet) this.tts.speak('Compass off.', { interrupt: true });
-      if (this.sm.bg) this.sm.bg.setVolume(0.6);
-    }
+    } else if (!quiet) this.tts.speak('Compass off.', { interrupt: true });
   },
 
   // The task line heard out: the room's sounds start, and the task counts from now. The

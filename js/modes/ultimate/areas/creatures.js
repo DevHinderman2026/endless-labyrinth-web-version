@@ -71,7 +71,7 @@ export function makeField(b, n, avoid = []) {
   const spot = () => [uniform(b.x0, b.x1), uniform(b.y0, b.y1)];
   const f = { b, spot, creatures: [], cover: 0, strikeIn: uniform(1.5, 4.0), lastThunder: null, lastStep: -9, smashIn: 0, smashers: [] };
   for (let i = 0; i < n; i++) {
-    let best = null; let gap = -Infinity;     // (10.0.22: the best there is, however crowded the floor)
+    let best = null; let gap = -Infinity;     // (10.1.0: the best there is, however crowded the floor)
     for (let t = 0; t < 80; t++) {
       const p = spot();
       const d = Math.min(...[...avoid.map(([q, r]) => dist2(p, q) - r), ...f.creatures.map((c) => dist2(p, c.pos) - 15.0), Infinity]);
@@ -140,7 +140,7 @@ export function fieldUpdate(g, f, dt, level) {
   if (f.strikeIn <= 0) {
     f.strikeIn = uniform(AB_STRIKE_GAP[0], AB_STRIKE_GAP[1]);
     let at = f.spot();
-    for (let i = 0; i < 30 && dist2(at, g.playerPos) < AB_STRIKE_FROM; i++) { const p = f.spot(); if (dist2(p, g.playerPos) > dist2(at, g.playerPos)) at = p; }     // (10.0.22: in a small area, the furthest found)
+    for (let i = 0; i < 30 && dist2(at, g.playerPos) < AB_STRIKE_FROM; i++) { const p = f.spot(); if (dist2(p, g.playerPos) > dist2(at, g.playerPos)) at = p; }     // (10.1.0: in a small area, the furthest found)
     const bank = had(g.audio, AB_THUNDERS);
     if (bank.length) {
       const pool = bank.length > 1 ? bank.filter((n) => n !== f.lastThunder) : bank;

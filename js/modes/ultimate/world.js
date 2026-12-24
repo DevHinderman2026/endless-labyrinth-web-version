@@ -17,7 +17,7 @@
 //
 // Web 9.0.0 (Russell, 9 December 2026): every other mode of the game is a kind of
 // area too (ultimate/kinds.js): four to six areas a world since
-// 10.0.22, in Chaos too. The kinds that would bleed into their neighbours are
+// 10.1.0, in Chaos too. The kinds that would bleed into their neighbours are
 // always walled with doorways, as labyrinths are, and two pairs of kinds never stand
 // side by side. An Edge area is carved here: a solid rim of floor all the way round
 // it, a chasm inside, and the buzzer in the middle, reached by a gravel ledge one step
@@ -30,7 +30,7 @@ import { KINDS as ALL_KINDS, WALLED, AREAS_ULTIMATE, dealKinds, arrangeKinds } f
 import { layCrossing, ED_PLATFORM, ED_EXIT_DEPTH, ED_EXIT_WIDE } from '../edge-rules.js';
 
 export const CELL = 3.0;
-// (10.0.22, Russell, 24 December 2026: worlds of 30 to 60 seconds, so "the world areas were much smaller"; his choice of the
+// (10.1.0, Russell, 24 December 2026: worlds of 30 to 60 seconds, so "the world areas were much smaller"; his choice of the
 // size: 17 steps, about half as wide, and four to six areas. 33 and eight to twelve until then.)
 export const AREA_CELLS = 17;          // an area is this many cells square (51 units)
 export const PITCH = AREA_CELLS + 1;   // slot to slot: the shared border line takes one cell
@@ -38,12 +38,12 @@ export const WORLD_AREAS = AREAS_ULTIMATE;
 export const KINDS = ALL_KINDS;
 // The Edge (9.0.0): the rim is this many cells wide all the way round, so the chasm
 // can always be walked past and never cuts the world in half.
-export const EDGE_RIM = 2;             // (10.0.22: four in the larger areas)
+export const EDGE_RIM = 2;             // (10.1.0: four in the larger areas)
 // (9.1.12) Each of its four crossings is a crossing of The Edge itself (edge-rules.js layCrossing) with this
 // many bends: as a crossing of The Edge's own run a little way in, or of Chaos's Edge levels (six to twelve).
 // With the rim four wide the buzzer in the middle is thirteen stones in from the rim, so a ledge has ten
 // stones forward, as it has had since 9.0.5, and what it has sideways is The Edge's own.
-// (10.0.22) In the smaller areas the rim is two wide and the buzzer six stones in: a ledge of five stones forward, with four
+// (10.1.0) In the smaller areas the rim is two wide and the buzzer six stones in: a ledge of five stones forward, with four
 // bends, and the buzzer stands in the middle of the open stone, two stones from the end of the ledge, straight ahead of it.
 export const EDGE_BENDS = [4];
 export const EDGE_EXIT = 2;            // stones from the ledge's last to the buzzer
@@ -56,7 +56,7 @@ export const EDGE_RUN = [1, 2];
 export const LAB_DENSITY = [0.10, 0.16];   // (0.16 to 0.24 at first: too many turns for the compass)
 export const DOOR_CELLS = 2;           // a doorway is this many cells wide
 export const OPEN_BORDER_CHANCE = 0.45;
-export const SEABED_CELLS = 16;        // the seabed under an island: 17 squares each way, eight steps from the lift to its edge (10.0.22, with the smaller areas; 24, Island Mode's own, from web 5.0.0)
+export const SEABED_CELLS = 16;        // the seabed under an island: 17 squares each way, eight steps from the lift to its edge (10.1.0, with the smaller areas; 24, Island Mode's own, from web 5.0.0)
 
 // A seeded random source, so a world can be made again (the tests), or
 // Math.random when none is given.
@@ -234,7 +234,7 @@ export function carveEdge(a, floor, r = Math.random) {
   // In The Edge's plan the starting square's north row is y = -P and the ledge's first stone y = -P - 1. Here
   // the rim is the starting square: the ledge's first stone is the inner square's first row (depth 0), and the
   // exit, the buzzer, is at depth `mid`: plan y = -(P + 1 + mid), straight ahead of the start (plan x = 0).
-  // (10.0.22: the exit of the plan is the far side of the open stone; the buzzer is EDGE_EXIT stones in, so ED_EXIT_DEPTH - EDGE_EXIT nearer.)
+  // (10.1.0: the exit of the plan is the far side of the open stone; the buzzer is EDGE_EXIT stones in, so ED_EXIT_DEPTH - EDGE_EXIT nearer.)
   const want = [0, -(P + 1 + mid + ED_EXIT_DEPTH - EDGE_EXIT)];
   const local = ([x, y]) => [mid + x, -y - P - 1];      // a stone of the plan, in the inner square's cells, coming in from the north
   const ox = a.x0 + EDGE_RIM; const oy = a.y0 + EDGE_RIM;

@@ -22,7 +22,7 @@ export const chaosHealthMixin = {
   // As a level begins, last of all: has it one? (Tests that count everything turn it off with the credits: window.__elNoChests.)
   _chaosHealthRoll() {
     this._chaosHealthGone();
-    if (this.state === 'ultimate') return;     // (10.0.22: a world deals its own credits, time or health: ultimate.js CREDITS_A_WORLD)
+    if (this.state === 'ultimate') return;     // (10.1.0: a world deals its own credits, time or health: ultimate.js CREDITS_A_WORLD)
     if (typeof window !== 'undefined' && window.__elNoChests) return;
     const both = (typeof window !== 'undefined' && window.__elCredits);
     const chance = both ? CHAOS_HEALTH_CHANCE : this.chaosCreditsLeft > 0 ? 0 : CHAOS_HEALTH_CHANCE / (1 - 1 / CHAOS_CREDIT_EVERY);

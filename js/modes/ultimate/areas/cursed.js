@@ -43,10 +43,10 @@ export const CP_BOARD = 'wp_board';
 // recording of waves breaking, not The Cursed Park's lapping. Now it laps as there (cursedpark.js _cpPool):
 // a water step every DIVE_LAP_EVERY seconds from the point of its edge nearest you. The loop is gone.
 export const CP_LAPS = ['ut_water_step_1', 'ut_water_step_2', 'ut_water_step_3', 'ut_water_step_4'];   // park.js PK_WADE
-export const CURSED_AT_ONCE = [1, 3];           // rides hunting at once: early in a run, and at its peak (10.0.22, the smaller areas: [1, 5] until then)
+export const CURSED_AT_ONCE = [1, 3];           // rides hunting at once: early in a run, and at its peak (10.1.0, the smaller areas: [1, 5] until then)
 export const CURSED_SPEED = [3.0, 4.75];        // units a second (a walk is about six)
-export const CURSED_WAKE_FROM = 24.0;           // a ride wakes at least this far from you (10.0.22, the smaller areas: 40.0 until then)
-export const CURSED_RESPAWN = [4, 8];          // seconds after one is destroyed before another wakes (10.0.22, the smaller areas: [8, 15] until then)
+export const CURSED_WAKE_FROM = 24.0;           // a ride wakes at least this far from you (10.1.0, the smaller areas: 40.0 until then)
+export const CURSED_RESPAWN = [4, 8];          // seconds after one is destroyed before another wakes (10.1.0, the smaller areas: [8, 15] until then)
 export const CURSED_AIM = 0.77;                 // a shot takes what is within about fifty degrees of straight ahead
 export const CURSED_RANGE = 80.0;               // how far a ride is heard
 // (9.1.15, Russell, 16 December 2026: shooting the diving pool from far off missed, "that same bug that we

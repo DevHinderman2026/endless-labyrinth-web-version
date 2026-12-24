@@ -113,11 +113,13 @@ const REWARDS_RESET = Date.UTC(2026, 11, 20, 12, 27, 0);
 // (10.0.15, Russell, 23 December 2026: smaller credits, and the clock runs on at an open exit; asked, he chose "Reset them".) Again, score only.
 // (10.0.17, Russell, the same evening: credits of 40 to 60 seconds in one level of three; asked, he chose "Reset both", Chaos and World Survival.) Again, score only.
 // (10.0.18, Russell, the same evening: credits of 60 to 80 seconds; asked, he chose "Reset them", Chaos alone.) Again, score only.
-const CHAOS_RESET = Date.UTC(2026, 11, 23, 23, 16, 0);
+// (10.1.0, Russell, 24 December 2026: worlds of thirty seconds to a minute, credits of time or health in them; asked, he chose
+// "World Survival and Chaos, and this week's board".) Again, score only, World Survival's below too.
+const CHAOS_RESET = Date.UTC(2026, 11, 24, 17, 11, 0);
 // (10.0.15, Russell, the same day: World Survival's credits are health, not points, and its potions are gone; "we'll have to reset the scores". Tower Mode's too: its potion is a health credit now, and asked, he chose "Reset them".) Score only.
 const TOWER_RESET = Date.UTC(2026, 11, 23, 21, 21, 0);
 // (10.0.19, Russell, the same evening: twice as hard; asked, he chose "Reset them".) World Survival alone, score only.
-const WORLDS_RESET = Date.UTC(2026, 11, 23, 23, 36, 0);     // (10.0.17: its credits are points again)
+const WORLDS_RESET = Date.UTC(2026, 11, 24, 17, 11, 0);     // (10.0.17: its credits are points again)
 // (9.1.35, Russell, the same day: no breaks in Wizard any more.) Wizard's board, score only.
 const WIZARD_RESET = Date.UTC(2026, 11, 20, 15, 8, 0);
 export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 14, 16, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: CAVES_RESET,

@@ -70,7 +70,7 @@ export const ROAD_FIRST_FEATURE = [300.0, 900.0];
 export const ROAD_SKIDS = ['drv_skid_1', 'drv_skid_2', 'drv_skid_3'];
 
 // ------------------------------------------------------------------ Ultimate Mode's own
-export const ROAD_SECONDS = [12, 18];           // one drive, at a good pace ... (10.0.22, the smaller areas: [20, 30] until then)
+export const ROAD_SECONDS = [12, 18];           // one drive, at a good pace ... (10.1.0, the smaller areas: [20, 30] until then)
 export const ROAD_PACE = 40.0;                  // ... of this many metres a second: 480 to 720 metres of road
 export const ROAD_PEAK_SECONDS = 180;           // (9.0.10) the run's peak drives as Driving does three minutes in
 export const ROAD_IDLE = 'engine_0';
