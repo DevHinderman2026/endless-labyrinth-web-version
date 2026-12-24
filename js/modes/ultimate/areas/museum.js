@@ -37,14 +37,14 @@ export const MU_STAMP = 'mu_stamp';
 export const MU_FIREWORKS = [['mu_firework_1', 0.15], ['mu_firework_2', 0.30], ['mu_firework_3', 0.17], ['mu_firework_4', 0.82]];
 export const MU_SPLASH = 'evt_water_splash';
 export const MU_STEPS = ['step_stone_1', 'step_stone_2', 'step_stone_3', 'step_stone_4'];
-export const MUSEUM_MEMORIES = [2, 3];
-export const MUSEUM_CREATURES = [1, 2];         // early in a run, and at its peak
-export const MUSEUM_POOLS = 3;
+export const MUSEUM_MEMORIES = [2, 2];     // (10.0.22, the smaller areas: [2, 3] until then)
+export const MUSEUM_CREATURES = [1, 1];         // early in a run, and at its peak (10.0.22, the smaller areas: [1, 2] until then)
+export const MUSEUM_POOLS = 2;     // (10.0.22, the smaller areas: 3 until then)
 export const MUSEUM_AIR = 0.6;                  // the character's world, softly
 export const MU_CASE_SHARE = 1 / 3;
 export const MU_FIERY_SHARE = 1 / 4;
 export const MU_TAKE = 3.5;
-export const MU_MEMORY_APART = 18.0;
+export const MU_MEMORY_APART = 15.0;     // (10.0.22, the smaller areas: 18.0 until then)
 export const MU_TUNE_RANGE = 90.0;
 export const MU_TUNE_GAIN = 0.7;
 export const MU_TUNE_FLOOR = 0.25;
@@ -146,7 +146,7 @@ export default {
     // The memories, the pools round them, and where the creatures sleep.
     x.memories = [];
     const n = randint(MUSEUM_MEMORIES[0], MUSEUM_MEMORIES[1]);
-    for (let i = 0; i < n; i++) x.memories.push({ id: i, pos: clearSpot(a, x.memories.map((m) => m.pos), MU_MEMORY_APART, 12.0), inCase: rand() < MU_CASE_SHARE, fiery: rand() < MU_FIERY_SHARE, taken: false, voice: null });
+    for (let i = 0; i < n; i++) x.memories.push({ id: i, pos: clearSpot(a, x.memories.map((m) => m.pos), MU_MEMORY_APART, 9.0), inCase: rand() < MU_CASE_SHARE, fiery: rand() < MU_FIERY_SHARE, taken: false, voice: null });
     x.pools = [];
     const fits = (pos, r) => insideOf(a, pos, r + 9.0) && x.pools.every((q) => dist2(pos, q.pos) > q.r + r + 2 * MU_PATH + 1) && x.memories.every((m) => dist2(pos, m.pos) > r + MU_PATH + 0.5);
     for (const m of x.memories) {

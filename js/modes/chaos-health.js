@@ -22,8 +22,9 @@ export const chaosHealthMixin = {
   // As a level begins, last of all: has it one? (Tests that count everything turn it off with the credits: window.__elNoChests.)
   _chaosHealthRoll() {
     this._chaosHealthGone();
+    if (this.state === 'ultimate') return;     // (10.0.22: a world deals its own credits, time or health: ultimate.js CREDITS_A_WORLD)
     if (typeof window !== 'undefined' && window.__elNoChests) return;
-    const both = this.state === 'ultimate' || (typeof window !== 'undefined' && window.__elCredits);
+    const both = (typeof window !== 'undefined' && window.__elCredits);
     const chance = both ? CHAOS_HEALTH_CHANCE : this.chaosCreditsLeft > 0 ? 0 : CHAOS_HEALTH_CHANCE / (1 - 1 / CHAOS_CREDIT_EVERY);
     if (rand() < chance) this.chaosHealth = { value: pickHealthCredit(rand()), state: this.state, pos: null, cell: null, channel: null, wait: 0, laid: false };
   },
@@ -51,7 +52,6 @@ export const chaosHealthMixin = {
       h.wait -= dt;
       if (h.wait > 0) return;
       h.wait = CHAOS_HEALTH_RETRY;
-      if (h.state === 'ultimate') { if (this._utChaosHealth(h.value)) this.chaosHealth = null; return; }     // (from here on the world has it)
       this._chaosHealthPlace(h);
       if (!h.laid) return;
     }

@@ -8,8 +8,7 @@
 // is not an area: he stays the final round.
 //
 // His rules for how a world is put together:
-// - a world of Ultimate Mode holds 8 to 12 areas; a Chaos world is a small world of 3
-//   or 4, of any kind;
+// - a world holds 4 to 6 areas (10.0.22), in Chaos too;
 // - one of each new kind at most; the old five may repeat;
 // - always a safe zone, and in Ultimate Mode at least two areas with enemies (battle,
 //   island, tower or cursed rides);
@@ -28,8 +27,8 @@ export const FIGHTING = ['battle', 'island', 'tower', 'cursed'];
 // ultimate/world.js carveEdge.)
 export const WALLED = ['labyrinth', 'cursed', 'abyss', 'museum', 'voice', 'toys', 'edge'];
 export const NEVER_NEIGHBOURS = [['toys', 'battle'], ['cursed', 'abyss']];
-export const AREAS_ULTIMATE = [8, 12];
-export const AREAS_CHAOS = [3, 4];
+export const AREAS_ULTIMATE = [4, 6];      // (10.0.22, Russell, 24 December 2026; a Chaos world is the same. Eight to twelve from 9.0.0.)
+export const AREAS_CHAOS = AREAS_ULTIMATE;
 export const FIGHTING_MIN = 2;
 
 // What each kind is called: "a museum", "in a museum" (the compass and the report).

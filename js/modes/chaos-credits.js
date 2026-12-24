@@ -23,10 +23,9 @@ export const CHAOS_CREDIT_WEIGHTS = [25, 50, 25];
 // car, a case, a ride, a chest or a finished level.
 // (10.0.17) One level in every three has one, he chose, and never more than one; until then every level had two or more, heard one after
 // another. The three are dealt, not rolled: of each three levels exactly one has it, at random which (chaos.js _chaosCreditDeal), so that
-// bad luck can never leave a run more than four levels without time. A world is not counted among the three: at three to five minutes of the chaos clock
-// it has credits of its own, one lying at a time, a little less in all than its length (ultimate.js _utLayChaosCredit).
+// bad luck can never leave a run more than four levels without time. A world is not counted among the three: it has one or two credits
+// of its own, each time or health (10.0.22: ultimate.js CREDITS_A_WORLD).
 export const CHAOS_CREDIT_EVERY = 3;
-export const CHAOS_WORLD_CREDIT_SECONDS = 85;    // of a world's length, for each credit it has
 export const CHAOS_CREDIT_NEXT = 1.0;            // seconds of quiet between taking one and hearing the next
 // The three spinning beacons, lowest and slowest for the smallest (their names are from their first worth).
 // (9.1.50, Russell, 22 December 2026: "have those same sound signatures applied, the same beacons applied to every

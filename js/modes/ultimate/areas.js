@@ -146,7 +146,6 @@ export const areaMixin = {
   _uaHurt(by, { say = false, quiet = false } = {}) {
     const u = this.ut;
     u.safe = 0; u.hitCooldown = 0;
-    if (u.compass.frozen) this._utCompassThaw();
     const warned = u.lowWarned;
     this._utHurt(by, { quiet });
     if (this.ut !== u || this.state !== STATE) return false;
@@ -157,7 +156,7 @@ export const areaMixin = {
   // set down, the moment after another hit). True when it struck; then see whether the run goes on.
   _uaTouch(by) {
     const u = this.ut;
-    if (u.safe > 0 || u.hitCooldown > 0 || u.compass.frozen) return false;
+    if (u.safe > 0 || u.hitCooldown > 0) return false;
     this._utHurt(by);
     return true;
   },

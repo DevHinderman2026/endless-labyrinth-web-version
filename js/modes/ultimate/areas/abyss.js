@@ -17,9 +17,9 @@ import { aliasRecording } from '../../events/sounds.js';
 import { PAY, randint, choice, byClimb, clearSpot, boundsOf, had } from './common.js';
 import { AB_BACKGROUND, AB_STEPS_GLASS, makeField, fieldStep, fieldSmash, fieldUpdate, fieldSounds } from './creatures.js';
 
-export const ABYSS_CASES = [3, 5];
-export const ABYSS_CREATURES = [2, 6];          // early in a run, and at its peak
-export const ABYSS_CASE_APART = 18.0;
+export const ABYSS_CASES = [2, 3];     // (10.0.22, the smaller areas: [3, 5] until then)
+export const ABYSS_CREATURES = [1, 3];          // early in a run, and at its peak (10.0.22, the smaller areas: [2, 6] until then)
+export const ABYSS_CASE_APART = 14.0;     // (10.0.22, the smaller areas: 18.0 until then)
 
 export default {
   kind: 'abyss',

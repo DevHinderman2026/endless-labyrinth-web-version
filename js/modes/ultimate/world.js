@@ -16,8 +16,8 @@
 // This file has no sound and no DOM in it, so Node can test it (tests/world.mjs).
 //
 // Web 9.0.0 (Russell, 9 December 2026): every other mode of the game is a kind of
-// area too (ultimate/kinds.js): eight to twelve areas a world in Ultimate Mode, three
-// or four in a Chaos world. The kinds that would bleed into their neighbours are
+// area too (ultimate/kinds.js): four to six areas a world since
+// 10.0.22, in Chaos too. The kinds that would bleed into their neighbours are
 // always walled with doorways, as labyrinths are, and two pairs of kinds never stand
 // side by side. An Edge area is carved here: a solid rim of floor all the way round
 // it, a chasm inside, and the buzzer in the middle, reached by a gravel ledge one step
@@ -30,18 +30,23 @@ import { KINDS as ALL_KINDS, WALLED, AREAS_ULTIMATE, dealKinds, arrangeKinds } f
 import { layCrossing, ED_PLATFORM, ED_EXIT_DEPTH, ED_EXIT_WIDE } from '../edge-rules.js';
 
 export const CELL = 3.0;
-export const AREA_CELLS = 33;          // an area is this many cells square (99 units; 22 until the first play test, Russell: 1.5 times bigger)
+// (10.0.22, Russell, 24 December 2026: worlds of 30 to 60 seconds, so "the world areas were much smaller"; his choice of the
+// size: 17 steps, about half as wide, and four to six areas. 33 and eight to twelve until then.)
+export const AREA_CELLS = 17;          // an area is this many cells square (51 units)
 export const PITCH = AREA_CELLS + 1;   // slot to slot: the shared border line takes one cell
-export const WORLD_AREAS = AREAS_ULTIMATE;   // (9.0.0: 8 to 12; 5 to 10 until then)
+export const WORLD_AREAS = AREAS_ULTIMATE;
 export const KINDS = ALL_KINDS;
 // The Edge (9.0.0): the rim is this many cells wide all the way round, so the chasm
 // can always be walked past and never cuts the world in half.
-export const EDGE_RIM = 4;
+export const EDGE_RIM = 2;             // (10.0.22: four in the larger areas)
 // (9.1.12) Each of its four crossings is a crossing of The Edge itself (edge-rules.js layCrossing) with this
 // many bends: as a crossing of The Edge's own run a little way in, or of Chaos's Edge levels (six to twelve).
 // With the rim four wide the buzzer in the middle is thirteen stones in from the rim, so a ledge has ten
 // stones forward, as it has had since 9.0.5, and what it has sideways is The Edge's own.
-export const EDGE_BENDS = [8, 10, 12];
+// (10.0.22) In the smaller areas the rim is two wide and the buzzer six stones in: a ledge of five stones forward, with four
+// bends, and the buzzer stands in the middle of the open stone, two stones from the end of the ledge, straight ahead of it.
+export const EDGE_BENDS = [4];
+export const EDGE_EXIT = 2;            // stones from the ledge's last to the buzzer
 // A doorway into an Edge area is this many cells wide, in the exact middle of its side.
 export const EDGE_DOOR_CELLS = 3;
 // (9.0.0 to 9.1.11: the platform in the middle was this many cells each way from its middle, five across, and
@@ -51,7 +56,7 @@ export const EDGE_RUN = [1, 2];
 export const LAB_DENSITY = [0.10, 0.16];   // (0.16 to 0.24 at first: too many turns for the compass)
 export const DOOR_CELLS = 2;           // a doorway is this many cells wide
 export const OPEN_BORDER_CHANCE = 0.45;
-export const SEABED_CELLS = 24;        // the seabed under an island: 25 squares each way, 36 units from the lift to its edge, about Island Mode's own seabed (web 5.0.0; it was 12, a small floor)
+export const SEABED_CELLS = 16;        // the seabed under an island: 17 squares each way, eight steps from the lift to its edge (10.0.22, with the smaller areas; 24, Island Mode's own, from web 5.0.0)
 
 // A seeded random source, so a world can be made again (the tests), or
 // Math.random when none is given.
@@ -223,13 +228,14 @@ export function makeWorld(opts = {}) {
 // straight ahead of the doorway you come in by, with the buzzer straight ahead beyond it. All four end at
 // the one buzzer in the middle, each at its own open stone, three wide and three deep.
 export function carveEdge(a, floor, r = Math.random) {
-  const size = AREA_CELLS - 2 * EDGE_RIM;              // the inner square: 25 cells
-  const mid = Math.floor(size / 2);                     // 12: the buzzer, and the middle of each side
+  const size = AREA_CELLS - 2 * EDGE_RIM;              // the inner square: 13 cells
+  const mid = Math.floor(size / 2);                     // 6: the buzzer, and the middle of each side
   const P = ED_PLATFORM;
   // In The Edge's plan the starting square's north row is y = -P and the ledge's first stone y = -P - 1. Here
   // the rim is the starting square: the ledge's first stone is the inner square's first row (depth 0), and the
   // exit, the buzzer, is at depth `mid`: plan y = -(P + 1 + mid), straight ahead of the start (plan x = 0).
-  const want = [0, -(P + 1 + mid)];
+  // (10.0.22: the exit of the plan is the far side of the open stone; the buzzer is EDGE_EXIT stones in, so ED_EXIT_DEPTH - EDGE_EXIT nearer.)
+  const want = [0, -(P + 1 + mid + ED_EXIT_DEPTH - EDGE_EXIT)];
   const local = ([x, y]) => [mid + x, -y - P - 1];      // a stone of the plan, in the inner square's cells, coming in from the north
   const ox = a.x0 + EDGE_RIM; const oy = a.y0 + EDGE_RIM;
   const world = ([px, py]) => [ox + px, oy + py];
@@ -242,15 +248,15 @@ export function carveEdge(a, floor, r = Math.random) {
       const lay = layCrossing(bends, r);
       if (lay.exit[0] === want[0] && lay.exit[1] === want[1]) return { lay, bends };
     }
-    // (Never in practice.) Two forward, one to the side, by turns: ten forward, straight to the buzzer.
+    // (Never in practice.) Two forward, one to the side, two forward, back, and one forward: straight to the buzzer.
     const ledge = []; let x = 0; let y = -P;
-    for (let i = 0; i < 5; i++) { for (let k = 0; k < 2; k++) { y -= 1; ledge.push([x, y]); } if (i < 4) { x += i % 2 ? -1 : 1; ledge.push([x, y]); } }
+    for (const [dx, n] of [[0, 2], [1, 1], [0, 2], [-1, 1], [0, 1]]) for (let k = 0; k < n; k++) { if (dx) x += dx; else y -= 1; ledge.push([x, y]); }
     const patch = [];
     for (let d = 1; d <= ED_EXIT_DEPTH; d++) for (let w = -ED_EXIT_WIDE; w <= ED_EXIT_WIDE; w++) patch.push([x + w, y - d]);
-    return { lay: { ledge, patch, exit: [x, y - ED_EXIT_DEPTH] }, bends: 8 };
+    return { lay: { ledge, patch, exit: [x, y - ED_EXIT_DEPTH] }, bends: 4 };
   };
   let crossings = null;
-  for (let attempt = 0; attempt < 50; attempt++) {
+  for (let attempt = 0; attempt < 200; attempt++) {
     crossings = [];
     for (let side = 0; side < 4; side++) {
       const { lay, bends } = oneCrossing();
@@ -297,7 +303,7 @@ export function edgeFaults(a, crossings, buzzer) {
     if (cr.patch.length !== ED_EXIT_DEPTH * (2 * ED_EXIT_WIDE + 1)) faults.push(`side ${cr.side}: the open stone is not three by three`);
     const last = L[L.length - 1]; const before = L[L.length - 2];
     const dir = [last[0] - before[0], last[1] - before[1]];
-    if (last[0] + dir[0] * ED_EXIT_DEPTH !== buzzer[0] || last[1] + dir[1] * ED_EXIT_DEPTH !== buzzer[1]) faults.push(`side ${cr.side}: the buzzer is not straight ahead of the last stone`);
+    if (last[0] + dir[0] * EDGE_EXIT !== buzzer[0] || last[1] + dir[1] * EDGE_EXIT !== buzzer[1]) faults.push(`side ${cr.side}: the buzzer is not straight ahead of the last stone`);
     if (Math.abs(L[0][0] - cr.door[0]) + Math.abs(L[0][1] - cr.door[1]) !== 1 || !inRim(cr.door)) faults.push(`side ${cr.side}: the ledge does not leave from its door`);
     let run = 1;
     L.forEach((c, i) => {

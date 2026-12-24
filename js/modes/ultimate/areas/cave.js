@@ -31,12 +31,12 @@ export const CAVE_MAX_SPEED = 18.7;
 export const CAVE_ACCEL = 7.0;
 export const CAVE_COAST = 2.5;
 export const CAVE_BRAKE = 5.0;
-export const CAVE_HOLE = [40.0, 80.0];          // units from where you enter: a random distance
-export const CAVE_EDGE_PAST = 24.0;             // units of cavern beyond the hole, and round you
+export const CAVE_HOLE = [30.0, 55.0];          // units from where you enter: a random distance (10.0.22, the smaller areas: [40.0, 80.0] until then)
+export const CAVE_EDGE_PAST = 18.0;             // units of cavern beyond the hole, and round you (10.0.22, the smaller areas: 24.0 until then)
 // (9.1.25) One or two early in a run, four at its peak. It said ten, but the bombs on the way that could not fit
 // took every try and none went elsewhere, so a cave had about three at most; Russell chose to keep about that many,
 // now that the rest go elsewhere in the cavern (as in Volcanic Caves).
-export const CAVE_BOMBS = [[1, 2], 4];
+export const CAVE_BOMBS = [[1, 1], 3];     // (10.0.22, the smaller areas: [[1, 2], 4] until then)
 export const CAVE_ON_THE_WAY = 0.6;
 export const CAVE_WAY_WIDE = 5.0;
 export const CAVE_BOMB_APART = 14.0;

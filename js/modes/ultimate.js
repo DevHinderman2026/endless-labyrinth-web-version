@@ -67,9 +67,10 @@ import {
   randomFloor, routeToward,
 } from './ultimate/world.js';
 import { KIND_NAMES, FIGHTING, OLD_KINDS } from './ultimate/kinds.js';
-import { CHAOS_CREDIT_BEACON, CHAOS_WORLD_CREDIT_SECONDS, CHEST_COINS, chaosCreditCoins, creditBeacon, creditCoins, pickChaosCredit, pickHealthCredit, POTION_BEACON } from './chaos-credits.js';     // (9.1.32)
+import { CHAOS_CREDIT_BEACON, CHEST_COINS, chaosCreditCoins, creditBeacon, creditCoins, pickChaosCredit, pickHealthCredit, POTION_BEACON } from './chaos-credits.js';     // (9.1.32)
 import { AREAS, areaMixin, makeAreaSounds } from './ultimate/areas.js';
 import { PARK_SEND } from './ultimate/areas/park.js';
+import { ARRIVE_SAFE } from './ultimate/areas/common.js';
 
 import {
   DEG, TWO_PI, QUARTER, TURN_SLOW, TURN_FAST, TURN_EASE, TURN_STEP, TURN_STEPS, TURN_QUICK, TURN_LIMIT, TURN_BRIEF,
@@ -103,7 +104,16 @@ export const BOARD = 'ultimate';
 // Web 9.0.4 (Russell, 10 December 2026): too little time to find the areas from the other modes: three to
 // five minutes in Ultimate Mode (about three or four worlds in the fifteen minutes, which stay), two to three
 // in a Chaos world; and the compass now leads to the nearest area not yet finished (_utRouteTarget).
-export const WORLD_SECONDS = [180, 300];
+// (10.0.22, Russell, 24 December 2026: "3 to 5 minutes is way too long for a world regeneration. What if it was 30 seconds to a
+// minute and then the world areas were much smaller and then chaos mode would match that") Thirty seconds to a minute, about
+// twenty worlds a run, of four to six areas 17 steps across; and two rules of the clocks, both his:
+// - every clock waits while there is nothing you can do (_utHelpless): the elevator, the bus, the slide, a fall, a drop;
+// - a world does not end while you are busy in a place of its own (_utBusy): the seabed, a drive, a cave, a dive, the abyss
+//   below the Edge; the run's clock and the Chaos clock go on. WORLD_WAIT seconds of that a world, all visits together ("if the
+//   user stays down on the seabed for the full 15 minutes, then they could cheat"); then the five beeps, and it takes you with it.
+export const WORLD_SECONDS = [30, 60];
+export const WORLD_WAIT = 30;
+const BUSY_SUBS = ['drive', 'cave', 'dive', 'below'];
 // (9.1.32, Russell, 20 December 2026: "it can match the regular ultimate worlds exactly") A Chaos world is
 // a world of Ultimate Mode now: as long, as large, with the same bus rides and the same rise of danger.
 // (9.0.0 to 9.1.31: three or four areas for two to three minutes.)
@@ -142,7 +152,7 @@ export const NO_SPAWN_FROM = 3;                 // nothing new appears in the la
 export const FADE_OUT = 2.0;                    // the old world fades over its last two seconds
 export const SILENCE = 0;                       // between worlds: none, the next world fills in the moment the count reaches zero (was 0.6)
 export const FADE_IN = 0.5;                     // the new world's rise (was 1.0)
-export const SAFE_SECONDS = 5.0;                // after a new world fades in
+export const SAFE_SECONDS = 3.0;                // after a new world fades in (10.0.22: with worlds of half a minute; 5.0 until then)
 export const EASY_SECONDS = 120;                // the easy stretch
 export const START_HP = 100;
 // What a run begins with in hand, drawn afresh for every run (Russell, 10 Nov:
@@ -155,17 +165,17 @@ export const DAMAGE_START = 5;                  // a hit in the easy stretch
 export const DAMAGE_CAP = 30;                   // (8.4.39, Russell: the hardest near ten minutes; 25, Tower's cap, until then) death still takes at least four hits
 export const DAMAGE_PER_MINUTE = 10 / 3;        // (8.4.39: 5 to 30 over 7.5 minutes, full at about nine and a half minutes) 3.0 in 8.4.34;           // after the easy stretch, toward the cap (8.4.34, Russell: twice as fast, full by about minute nine; 1.5 until then)
 export const ENEMIES_EASY = [1, 2];             // chasers per battle or island area in the easy stretch (1 to 1 until 9 Nov; Russell: a bit more)
-export const ENEMIES_MAX = 10;                  // (8.4.39, Russell: full at about nine and a half minutes; 8 until then)                   // chasers in one area (10, then 6 until 9 Nov); a tower area always has one thrower
-export const ENEMIES_PER_MINUTE = 1.2;          // (8.4.39: 1 to 10 over 7.5 minutes) 2.0 in 8.4.34;          // the base count rises this fast after the easy stretch (8.4.34, Russell: twice as fast; 1.0 until then)
+export const ENEMIES_MAX = 3;                  // (8.4.39, Russell: full at about nine and a half minutes; 8 until then)                   // chasers in one area (10, then 6 until 9 Nov); a tower area always has one thrower (10.0.22: an area has a quarter of the floor it had, so as crowded as before; 10 until then)
+export const ENEMIES_PER_MINUTE = 0.3;          // (8.4.39: 1 to 10 over 7.5 minutes) 2.0 in 8.4.34;          // the base count rises this fast after the easy stretch (8.4.34, Russell: twice as fast; 1.0 until then) (10.0.22: 1 to 3 over the same time; 1.2 until then)
 export const SPEED_RISE = 0.25;                 // speed multiplier added over SPEED_RISE_MINUTES
 export const SPEED_RISE_MINUTES = 10;
-export const SPEED_WELL = 1.10;                 // a world done well: enemies this much faster
+export const SPEED_WELL = 1.02;                 // a world done well: enemies this much faster (10.0.22: about twenty worlds a run, not four; 1.10 until then)
 export const SPEED_CAP = 1.5;
-export const WELL_POINTS = 60;                  // doing well in a world: at least this many base points...
-export const WELL_DAMAGE = 25;                  // ...with no more damage than this
+export const WELL_POINTS = 20;                  // doing well in a world: at least this many base points... (10.0.22: a shorter world; 60 until then)
+export const WELL_DAMAGE = 5;                  // ...with no more damage than this (10.0.22: a shorter world; 25 until then)
 export const CHASER_SPEED = 2.2;                // units a second at the start (was 2.6; the player's run is about 14)
 export const CHASER_TOUCH = 1.6;
-export const CHASER_PUSH = 15.0;                // a chaser that struck is set back this far
+export const CHASER_PUSH = 12.0;                // a chaser that struck is set back this far (10.0.22: a smaller area; 15.0 until then)
 // Web 6.3.3 (Russell, 21 November 2026: late in a run, "there's so many enemies, I can't
 // even get around them, I'm always stuck at a wall"). With up to ENEMIES_MAX chasers
 // in an area all coming straight at you, they closed in from every side and pinned you.
@@ -173,7 +183,7 @@ export const CHASER_PUSH = 15.0;                // a chaser that struck is set b
 // by glass count among them), the nearest waiting ones first; the rest wait their turn,
 // wandering their area at least CHASER_KEEP_OFF from you, and never strike. Shoot one
 // and the next comes, as Battle Mode's waves do. They still get faster and hit harder.
-export const CHASERS_AT_ONCE = 3;
+export const CHASERS_AT_ONCE = 2;     // (10.0.22: fewer of them, in a smaller place; 3 until then)
 // (8.4.40, Russell, 7 December 2026: "still fairly easy" by ten minutes; he asked for it 2.5 times harder, and
 // chose two levers for it: more chasers at once and faster enemies. Ultimate Mode only: Chaos's world stages
 // keep CHASERS_AT_ONCE, SPEED_RISE and SPEED_CAP.) After the easy stretch, the chasers that may come for you
@@ -181,14 +191,14 @@ export const CHASERS_AT_ONCE = 3;
 // in a straight line to ULT_PEAK_SECONDS; the speed ceiling (worlds done well included) is ULT_SPEED_CAP.
 // (8.4.41, Russell: three times, not 2.5: nine at once by ten minutes (was 7), 75% faster (was 60%),
 // ceiling 2.1 (was 1.9); and the tower thrower takes ULT_THROWER_HITS_MAX hits by ten minutes.)
-export const ULT_CHASERS_AT_ONCE_MAX = 9;
+export const ULT_CHASERS_AT_ONCE_MAX = 3;     // (10.0.22: every one there is, at the peak; 9 until then)
 export const ULT_SPEED_RISE = 0.75;
 export const ULT_SPEED_CAP = 2.1;
 // (8.4.41, Russell: "by eight or nine minutes ... the enemy is only taking three hits until it's dead. It
 // should probably take like 11 or 12.") In Ultimate Mode a tower thrower takes one hit in the easy stretch,
 // then more in a straight line to ULT_THROWER_HITS_MAX at ten minutes: 4 at four minutes, 7 at six, 9 at
 // eight, 11 at about nine and a quarter, 12 at ten. Chaos's worlds keep THROWER_HITS_MINUTES.
-export const ULT_THROWER_HITS_MAX = 12;
+export const ULT_THROWER_HITS_MAX = 5;     // (10.0.22: one that takes twelve could never be brought down before the world ended; 12 until then)
 export const ULT_PEAK_SECONDS = 600;
 // Web 9.0.0 (Russell: "the same climb stretched over the longer run", the same peak as before). In
 // Ultimate Mode every measure of danger reads the run's time divided by this (_utT): the easy stretch is
@@ -200,7 +210,7 @@ export const ULT_PEAK_SECONDS = 600;
 // minutes, and it stays there. No single number is higher than before. Chaos's worlds keep the slower climb.)
 export const ULT_STRETCH = RUN_SECONDS / 1200;
 export const CHAOS_STRETCH = RUN_SECONDS / 600;
-export const CHASER_KEEP_OFF = 12.0;            // units: four steps
+export const CHASER_KEEP_OFF = 9.0;            // units: four steps (10.0.22: a smaller area; 12.0 until then)
 export const HIT_COOLDOWN = 2.0;                // between strikes (was 1.0)
 export const RESPAWN_ENEMY = [8, 15];           // seconds after a kill
 export const RESPAWN_PICKUP = [10, 20];         // ammo and credits, out in the world
@@ -208,10 +218,12 @@ export const SAFE_AMMO_EVERY = 15;              // a safe zone's one cartridge c
 export const AMMO_SHOTS = [3, 6];               // shots in every cartridge, the whole run (Russell, 9 Nov: they grew with the minutes and ammo piled up past 400)
 export const BATTLE_BEACON_BOOST = 2.0;         // cartridge and credit beacons in a battle area, over the drums, drone and crowd (Russell, 9 Nov: hard to hear)
 export const AMMO_PER_ENEMY = 0.6;              // cartridges in the world per enemy, never under AMMO_MIN
-export const AMMO_MIN = 3;
-export const CREDITS_AT_ONCE = [2, 3];
-export const HEALTH_AT_ONCE = [3, 4];           // (10.0.22, Russell: "increase the supply of health credits in each world", "3 or 4 at a time"; as many as the point credits until then)
-const CHAOS_CREDIT_AREAS = 3;                   // (10.0.17) a Chaos world's next time credit is in one of this many areas, the nearest to you
+export const AMMO_MIN = 2;     // (10.0.22: a smaller world; 3 until then)
+// (10.0.22, Russell, 24 December 2026: "Mixed at random") One or two credits a world, each of them points or health; in a Chaos
+// world, time or health. You never know which until you hear its beacon. Taken, it is gone until the next world. (Until then two or
+// three of points and three or four of health at a time, coming back after ten to twenty seconds; in Chaos time credits, one at a time.)
+export const CREDITS_A_WORLD = [1, 2];
+export const CREDIT_HEALTH_SHARE = 0.5;
 export const CREDIT_VALUES = [40, 50, 60];      // points, times the multiplier
 // (10.0.15, Russell, 23 December 2026: "get rid of all of the potions and those point credits ... convert them into health",
 // "five for the lowest, 10 for the second, 15 for the third", "and then points are given when you actually do things in the world".)
@@ -223,7 +235,7 @@ export const CREDIT_VALUES = [40, 50, 60];      // points, times the multiplier
 // again, and beside them lie as many health credits (5, 10 or 15), by the same rules, with Chaos's chime, drink and words (chaos-health.js).
 export const LOW_AMMO_FROM = 5;
 export const POINTS = { chaser: 10, thrower: 20, ammo: 5 };
-export const MULTIPLIER_STEP = 0.5;             // times 1, 1.5, 2 ... by world
+export const MULTIPLIER_STEP = 0.1;             // times 1, 1.5, 2 ... by world (10.0.22: about twenty worlds a run, not four, so it climbs to about the same; 0.5 until then)
 export const HEAR_RANGE = 70.0;                 // enemies and pickups fade to nothing by here, inside their area
 export const AMBIENCE_RANGE = 15.0;             // a neighbouring area's air, and its pickups, reach this far past its border or doorway (was 45)
 export const AMBIENCE_LEVEL = 0.8;
@@ -251,30 +263,21 @@ export const PARK_AFTER = 1.5;                  // ... and after this many secon
 const AREA_LOOPS = ['amb', 'ambIn', 'drums', 'drumsIn', 'crowd', 'crowdIn'];   // an area's air: each background's placed copy and its wide one
 export const REACH = 1.6;                       // (until web 4.0.0: walking into the elevator was coming this near its middle; now it is stepping onto its square)
 export const PICKUP_REACH = 3.2;                // a cartridge, credit or tower item: its cell or the next (Battle, Tower and Island take theirs within 3 units)
-export const ITEM_NEAR = [12.0, 30.0];          // a tower item lies this far from you when it appears, as on a tower floor (was anywhere in the area)
+export const ITEM_NEAR = [9.0, 24.0];          // a tower item lies this far from you when it appears, as on a tower floor (was anywhere in the area) (10.0.22: a smaller area; [12.0, 30.0] until then)
 export const THROWER_SECONDS = 120;             // a tower rival's difficulty rises one point this often (30, then 45 until 9 Nov: Russell, even 5 to 10 minutes in it should not be that hard)
 export const THROWER_HITS_MINUTES = 4;          // and the hits it takes never exceed 1 + minutes played / this (was 2)
 export const THROWER_MAX = 20;                  // its difficulty never goes above this here (tower mode's own cap is 40)
 export const COMPASS_HOLD_MS = 1000;
 export const COMPASS_BEEP_EVERY = 0.45;
 export const COMPASS_BEEP_TURNING = 0.16;       // while you turn with the compass on, so the pitch follows the turn
-// Web 6.0.0 (Russell, 19 November 2026): the compass stays on for at most
-// COMPASS_MAX_ON seconds, then turns itself off without a word, and cannot be
-// turned on again for COMPASS_REST seconds: with it on nothing can move, and a
-// player could otherwise freeze the enemies and wait out a world. Turning it off
-// and on again does not start the half minute afresh: only COMPASS_REST seconds
-// with it off does.
-export const COMPASS_MAX_ON = 30;
-export const COMPASS_REST = 15;
 // Web 6.3.3 (Russell, 21 November 2026: the compass's descriptions were "way too long"
 // to get you to the safe zone; "there needs to be a better direct way"). The compass is
 // a guide now: a soft beep from the next turn of the walking route, which you walk to;
-// reach that turn and it beeps from the one after, until you are there. It comes on
-// with the world frozen, as it always has, for COMPASS_MAX_ON seconds of freezing at
-// most (then COMPASS_REST seconds before it can freeze again): you turn and listen, and
-// a double tap describes the world as the compass used to. Your first step lets the
-// world move again, and the guide carries on while you play. It says only the goal and
-// how many steps: "Compass on. Safe zone, 23 steps."
+// reach that turn and it beeps from the one after, until you are there. It says only the
+// goal and how many steps: "Compass on. Safe zone, 23 steps."
+// (10.0.22, Russell, 24 December 2026: it "freezes the player for about 30 seconds that can obviously be removed".) It never
+// stops the world now, nor muffles it, and can be turned on again at once: while it was frozen the regeneration's clock ran on,
+// and half a minute of that is a whole world now. From 6.0.0 it froze the world for up to thirty seconds, then rested fifteen.
 export const GUIDE_LEVEL = 0.6;                 // the guide's beep (the compass beep's old level)
 const GOAL_WORDS = { 'the safe zone': 'Safe zone', 'the way out': 'The way out', 'the bus': 'The bus', 'the way up': 'The way up' };
 // ---- turning (web 4.0.0; shared with every mode that turns since 5.0.0: js/turning.js).
@@ -284,7 +287,7 @@ export const WALL_TOUCH = 0.45;                 // the wall's level when you sli
 // (Web 4.0.0 to 4.1.2 said once, on a device's first run, that turning had changed.
 // Since 5.0.0 nothing is announced inside the game: the Update History says it.)
 export const COMPASS_NEAR_RANGE = 60;           // units: how far the compass briefing looks for things to pick up
-export const COMPASS_NEAR_COUNT = 3;            // how many it names
+export const COMPASS_NEAR_COUNT = 1;            // how many it names (10.0.22: three until then)
 export const ARENA = (AREA_CELLS - 1) / 2 * CELL;   // an area, as a tower floor sees it: 31.5 each way
 export const SEABED_RANGE = 60.0;               // how far the seabed's things carry (web 5.0.0, with the bigger seabed; was 30)
 export const SEABED_FLOOR = 0.12;               // and they are never quieter than this, however far (Island Mode's own floor): everything down there can be found by ear
@@ -293,7 +296,7 @@ const seaLevel = (d) => Math.max(SEABED_FLOOR, 1 - d / SEABED_RANGE);
 // three has one, far from the lift. Swim onto it and it opens: an assortment,
 // worth more than a glass case, and the voice says only what was inside.
 export const CHEST_CHANCE = 1 / 3;
-export const CHEST_FAR = 7;                     // squares: at least this far from the lift
+export const CHEST_FAR = 5;                     // squares: at least this far from the lift (10.0.22: a smaller seabed; 7 until then)
 export const CHEST_GAIN = 0.7;
 export const CHEST_REWARDS = [2, 3];            // how many different things are inside
 export const CHEST_SHOTS = [6, 10];
@@ -301,7 +304,7 @@ export const CHEST_POINTS = 100;                // times the multiplier
 export const CHEST_HEALTH = 40;
 export const CHEST_FULL_HEAL = 0.1;             // the chance its health is a full heal instead
 export const CHEST_ITEMS = [4, 6];              // a bundle of tower items
-export const CHEST_TIME = 90;                   // seconds more in the world above
+export const CHEST_TIME = 20;                   // seconds more in the world above (10.0.22: a shorter world; 90 until then)
 export const CHEST_TIME_CHANCE = 0.1;           // and how often a chest holds them
 // Its sounds, and the strokes of swimming along the seabed (recordings from
 // Pixabay, in the ultimate pack since 5.0.0): the chest calls with a sparkling
@@ -402,7 +405,7 @@ export const WATER_PARK = /ocean|river|waterfall|rain|marsh|underwater|water_dri
 export const SLIDE_POINTS = 15;                 // a ride, times the multiplier (the one thing a safe zone pays for)
 export const SLIDE_CLIMB = 2.6;                 // seconds up the stairs
 export const SLIDE_DOWN = 3.0;                  // seconds down the slide
-export const SLIDE_LAND_AWAY = 15.0;            // you come up at least this far from the slide
+export const SLIDE_LAND_AWAY = 12.0;            // you come up at least this far from the slide (10.0.22: a smaller park; 15.0 until then)
 export const SLIDE_BEACON_GAIN = 0.8;
 // (9.1.15, Russell, 16 December 2026: a water park must sound like a hall.) A slide stands in a water park
 // area, so its beacon, the climb, the rush and the splash ring in the park's hall as much as every other
@@ -416,18 +419,15 @@ function slideEcho(sl) { return sl && sl.area && sl.area.kind === 'park' ? { sen
 // of a minute from nearby, half a minute from the far end of the world. The doors
 // open, you climb down, they close, and it drives off. At most one a world, never
 // in a world's last minute, so the ride is never cut short by the regeneration.
-export const BUS_CHANCE = 0.67;                 // of a world having a bus at all
-// (9.1.32: not used any more; a Chaos world's buses are Ultimate Mode's, ULT_BUS_APPEARS and ULT_BUS_RIDE.)
-export const BUS_APPEARS = [10, 15];            // from this many seconds in, to this many before the regeneration (8.4.37: 10 and 35 in 8.4.35, 20 and 60 until then; a ride is at most ten seconds now, and the doors about three)
-export const ULT_BUS_APPEARS = [10, 30];        // (9.0.0) World Survival Mode's rides are up to twenty seconds, so its bus never comes in a world's last half minute
-export const BUS_FAR_STEPS = 45;                // a safe zone at least this many steps' walk away: the bus comes
-// (8.4.37, Russell, 7 December 2026: with worlds of 45 to 90 seconds the rides must be much shorter, in
-// Ultimate Mode and Chaos's worlds alike.) 5 to 10 seconds; 15 to 30 until then.
-export const BUS_RIDE = [5, 10];                // seconds on the road, from BUS_FAR_STEPS away to BUS_FAREST_STEPS or more
-export const ULT_BUS_RIDE = [10, 20];           // (9.0.0, Russell) in World Survival Mode's longer worlds; Chaos's worlds keep five to ten
-export const BUS_FAREST_STEPS = 150;
-export const BUS_NEAR = [10, 25];               // it stands this far from you
-export const BUS_RETRY = 10;                    // seconds before it looks again, when the safe zone was near
+export const BUS_CHANCE = 0.85;                 // of a world having a bus at all (10.0.22: in most worlds; 0.67 until then)
+// (10.0.22, Russell, 24 December 2026: "they would appear a lot more often, but the rides I'd say would only be five seconds at
+// most", and where it goes: "Safe zone if hurt, otherwise something new".) It comes to any plain floor, a water park or a safe
+// zone, however near a safe zone is; until then only 45 steps or more from one, and the ride was ten to twenty seconds.
+export const BUS_APPEARS = [4, 16];             // from this many seconds in, to this many before the regeneration: it takes ten to pull up
+export const BUS_RIDE = [3, 5];                 // seconds on the road, by how far it goes
+export const BUS_FAREST = 150.0;                // units: that far, or further, is the longest ride
+export const BUS_NEAR = [9, 21];                // it stands this far from you
+export const BUS_RETRY = 2;                     // seconds before it looks again, when it could not pull up where you were
 // Getting on and off is brisk (Russell, 8 Nov: it was too slow): each door
 // recording is cut short with a fade, the steps come as the doors open, and the
 // bus is away as soon as its doors have shut.
@@ -441,6 +441,12 @@ export const BUS_GO_AT = 3.1;                   // the ride begins, or the bus d
 export const BUS_PULL_STOP = 9.8;               // the air brakes, in the recording: the bus has stopped
 export const BUS_PULL_GAIN = 0.9;
 export const BUS_IDLE_GAIN = 0.9;
+// The bus's own echo (10.0.22): a cabin eleven metres long, two and a half wide and two high, of glass, metal and seats. Made by
+// the game: the first reflections off the windows and the roof come within a few thousandths of a second, and all of it is gone
+// in a quarter of one. BUS_ECHO: its place among the areas' echoes (areas/road.js ROAD_ECHO is 900001).
+export const BUS_CABIN = 'ut_bus_cabin';
+export const BUS_ECHO = 900002;
+export const BUS_INSIDE_SEND = 0.3;             // how much of the ride goes into it (its steps and doors as much as anywhere)
 export const BUS_WINDOWS = 0.25;                // how much of the world comes through the windows on the ride
 // Sheltered (Russell, 8 Nov): on the bus the whole world, and in a safe zone the
 // world beyond its borders, sounds further off: quieter and dulled, as if through
@@ -506,7 +512,7 @@ export const SWIM_STROKES = ['ut_swim_1', 'ut_swim_2', 'ut_swim_3', 'ut_swim_4']
 export const CASE_KINDS = ['battle', 'island', 'labyrinth'];   // never a safe zone (nothing can hurt you there), never a tower area (no laser there)
 export const PICKUP_KINDS = ['labyrinth', 'island', 'tower', 'battle', 'cursed', 'road', 'cave'];   // (9.0.0) where cartridges and credits may lie: a plain floor
 export const CASE_CHANCE = 0.5;                 // each such area, until the world has CASE_MAX
-export const CASE_MAX = 3;
+export const CASE_MAX = 2;     // (10.0.22: a smaller world; 3 until then)
 // The most health a chaos run can hold (7.2.16, Russell: there was no cap); here, not in
 // chaos.js, so this file need not import chaos.js (which would make a loop of imports).
 export const CHAOS_HEALTH_MAX = Infinity;       // (8.4.32, Russell: no cap on Chaos health; 150 from 7.2.16)
@@ -538,9 +544,9 @@ export const CASE_UNLINED = 45 * DEG;           // turned further off than this,
 // Protection while you line up (web 5.0.0): within three steps of a case not yet
 // broken, nothing can hit you, for at most this long in all at any one case.
 export const CASE_GUARD_RANGE = 9.0;            // units: three steps
-export const CASE_GUARD_SECONDS = 15;
-export const CASE_HUNTERS = [[2, 0.35], [3, 0.40], [4, 0.15], [5, 0.10]];   // how many come, and how often: mostly two or three, five if you are very unlucky
-export const HUNTER_FROM = [70, 60, 50, 40, 30, 20, 14];   // units: they start as far from you as the area has floor, trying the furthest first (70 is out of earshot)
+export const CASE_GUARD_SECONDS = 8;     // (10.0.22: a shorter world; 15 until then)
+export const CASE_HUNTERS = [[1, 0.35], [2, 0.45], [3, 0.20]];   // how many come, and how often: mostly two or three, five if you are very unlucky (10.0.22: a smaller area; [[2, 0.35], [3, 0.40], [4, 0.15], [5, 0.10]] until then)
+export const HUNTER_FROM = [60, 50, 40, 30, 20, 14];   // units: they start as far from you as the area has floor, trying the furthest first (70 is out of earshot)
 export const HUNTER_QUIET = 1.2;                // seconds before one can be heard at all, wherever it started ...
 export const HUNTER_RISE = 2.0;                 // ... and seconds over which its sound then comes up to what the distance gives
 export const HUNTER_SPEED = [6.5, 10.0];        // units a second, from the start of a run to the enemies' fastest: three to four and a half times an area's own chasers at the start (2.2), but always slower than your run (14)
@@ -548,7 +554,7 @@ export const GLASS_RADIUS = 6.5;                // units: the broken glass lies 
 export const STEPS_GLASS = ['ut_glass_step_1', 'ut_glass_step_2', 'ut_glass_step_3', 'ut_glass_step_4'];
 export const CASE_POINTS = 60;                  // times the multiplier, as everything you earn
 export const CASE_SHOTS_OVER = [1, 3];          // shots: this many more than the chasers that are coming
-export const CASE_TIME = 60;                    // seconds put back on the world's clock (web 5.0.0; was 30)
+export const CASE_TIME = 15;                    // seconds put back on the world's clock (web 5.0.0; was 30) (10.0.22: a shorter world; 60 until then)
 export const CASE_HEALTH = 30;
 export const CASE_ITEMS = [2, 3];
 // Chaos Mode's world stage (web 6.0.0, website only; Russell, 19 Nov): a random
@@ -602,11 +608,11 @@ export const GIFT_WATER = { shots: [2, 4], health: [10, 15] };
 export const GIFT_ITEMS = [3, 5];
 export const GIFT_BUNDLE = { shots: [3, 5], health: [10, 15], items: [1, 2] };
 export const GIFT_RARE_CHANCE = 0.1;            // in every group: sixty more seconds in this world, or a treasure chest (half each)
-export const GIFT_MINUTES = 60;                 // (8.4.34, Russell: with the shorter worlds; two minutes until then)
+export const GIFT_MINUTES = 20;                 // (8.4.34, Russell: with the shorter worlds; two minutes until then) (10.0.22: a shorter world; 60 until then)
 // The world's mercy: only after a story line that is a hint, by luck, once the
 // character has finished talking.
 export const MERCY_CHANCE = 0.3;
-export const MERCY_SECONDS = 35;
+export const MERCY_SECONDS = 10;     // (10.0.22: a shorter world; 35 until then)
 export const MERCY_SOUND = 'evt_magic_twinkle';
 // The gifts' chances are rolled here (the tests roll their own).
 export const GIFT_DICE = { roll: () => Math.random() };
@@ -642,6 +648,49 @@ function pointToSegment(x, y, a, b) {
 }
 
 export { spokenTime };     // (10.0.12: js/clock.js; the museum takes it from here)
+
+// ------------------------------------------------------------------ the bus's cabin
+// Its echo, laid where the areas' echoes are kept, at the sound engine's own rate (made again when that changes).
+export function busCabin(audio) {
+  const ctx = audio.ctx; const k = BUS_CABIN + '#0';
+  if (!ctx || !audio.irBuffers) return null;
+  const have = audio.irBuffers.get(k);
+  if (have && have.sampleRate === ctx.sampleRate) return have;
+  const rate = ctx.sampleRate; const n = Math.floor(rate * 0.3);
+  const buf = ctx.createBuffer(2, n, rate);
+  // The mirror images of you in its six sides: you sit left of the middle, toward the front.
+  const size = [2.5, 2.0, 11.0]; const at = [0.8, 1.2, 4.0]; const ear = [0.09, 0, 0]; const keeps = [0.86, 0.80, 0.80];
+  const L = buf.getChannelData(0); const R = buf.getChannelData(1);
+  let seed = 4711; const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
+  for (let i = -34; i <= 34; i++) for (let j = -42; j <= 42; j++) for (let m = -8; m <= 8; m++) {
+    const bounces = Math.abs(i) + Math.abs(j) + Math.abs(m);
+    if (!bounces || Math.hypot(i * size[0], j * size[1], m * size[2]) > 100) continue;
+    const img = [i, j, m].map((q, a) => q * size[a] + (q % 2 ? size[a] - at[a] : at[a]));
+    // (The sound itself is a little in front of you, so that no two ways round are the same length.)
+    const g = Math.pow(keeps[0], Math.abs(i)) * Math.pow(keeps[1], Math.abs(j)) * Math.pow(keeps[2], Math.abs(m)) * (noise() < 0 ? -1 : 1);
+    for (const [ch, side] of [[L, -1], [R, 1]]) {
+      const d = Math.hypot(img[0] - at[0] - side * ear[0], img[1] - at[1] - 0.15, img[2] - at[2] + 0.6);
+      const s = Math.floor(d / 343 * rate);
+      if (s < n) ch[s] += g / Math.max(0.6, d);
+    }
+  }
+  // Each reflection loses its highs on the seats and the roof lining, the later ones more; and the last of it dies to nothing.
+  for (const ch of [L, R]) {
+    let lp = 0; let hp = 0; let x1 = 0; let sum = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / rate; const hz = 1800 + 6500 * Math.exp(-t / 0.05); const c = 1 - Math.exp(-2 * Math.PI * hz / rate);
+      lp += c * (ch[i] - lp);
+      hp = 0.985 * (hp + lp - x1); x1 = lp;
+      ch[i] = hp * Math.min(1, (n - i) / (rate * 0.05));
+      sum += ch[i] * ch[i];
+    }
+    const k2 = BUS_CABIN_LEVEL / Math.sqrt(sum || 1);
+    for (let i = 0; i < n; i++) ch[i] *= k2;
+  }
+  audio.irBuffers.set(k, buf);
+  return buf;
+}
+const BUS_CABIN_LEVEL = 1.0;
 
 // ------------------------------------------------------------------ the game's own sounds
 // Made by the game itself (no recording, no credit): the low-ammo tones, highest
@@ -780,7 +829,7 @@ const mixin = {
       world: null, area: null, areaSounds: new Map(), enemies: [], projectiles: [], towerItems: new Map(),
       pickups: [], timers: [], respawn: new Map(), hitCooldown: 0, lowWarned: false,
       place: 'world', ride: null, seabed: null, lift: null, liftArmed: false, dingTimer: 0,
-      compass: { on: false, t: 0, used: 0, rest: 0, lock: 0, frozen: false, goal: null }, prox: 0, steps: [],
+      compass: { on: false, t: 0, goal: null }, prox: 0, steps: [],
       face: 0, turn: null, turnWas: null,   // the way you face (radians clockwise from north), the turn in progress, if any, and a held turn only just let go (_utTurnEnd)
       voices: new Set(), shots: new Set(),
       chaos: false,
@@ -839,7 +888,7 @@ const mixin = {
     u.shots.clear();
     if (u.ride && u.ride.voice) u.ride.voice.stop();
     if (u.bus && u.bus.pullVoice) u.bus.pullVoice.stop();
-    if (u.compass.on) { u.compass.on = false; u.compass.frozen = false; this.audio.setMuffle(false, 0.01); }
+    if (u.compass.on) u.compass.on = false;
     this.audio.listenerMix = null;
     if (this.audio.spatial) this.audio.spatialOff({ now: true });
     if (this.audio.trimBig) this.audio.trimBig();
@@ -1136,13 +1185,12 @@ const mixin = {
     return randint(AMMO_SHOTS[0], AMMO_SHOTS[1]);
   },
 
-  // Points earned now: nothing in a safe zone, nothing while the compass has the world
-  // frozen (web 6.3.3: with the world moving again, the guide on, points are earned).
+  // Points earned now: nothing in a safe zone.
   // (9.0.0, Russell) `fight`: points from an enemy or a cursed ride. Only those count toward a world
   // done well (WELL_POINTS); until then every point did.
   _utScore(base, { safeOk = false, fight = false } = {}) {
     const u = this.ut;
-    if (u.compass.frozen || (this._utInSafeZone() && !safeOk)) return;
+    if (this._utInSafeZone() && !safeOk) return;
     const got = Math.round(base * this._utMultiplier());
     u.points += got;
     if (fight) u.worldPoints += base;
@@ -1179,7 +1227,7 @@ const mixin = {
     u.enemies = []; u.projectiles = []; u.pickups = []; u.timers = []; u.respawn = new Map();
     u.towerItems = new Map();    // (the items in your hands stay there: they are carried like ammo)
     u.place = 'world'; u.ride = null; u.rideMix = null; u.seabed = null; u.lift = null; u.liftArmed = false; u.dingTimer = 0; u.slide = null; u.slides = []; u.slideRides = 0; u.cases = []; u.glass = []; u.bus = null; u.busAt = null; u.shSafe = 0; u.shBus = 0;
-    u.paid = new Set(); u.sub = null; u.hush = false;     // (9.0.0) what has paid in this world; the place of an area's own you are in (a drive, a fall, the abyss below); the clocks waiting for a story
+    u.paid = new Set(); u.sub = null; u.hush = false; u.waited = 0;     // (9.0.0) what has paid in this world; the place of an area's own you are in (a drive, a fall, the abyss below); the clocks waiting for a story
     this._utCompassOff(true);
     u.worldPoints = 0; u.worldDamage = 0;
     u.steps = [];
@@ -1284,13 +1332,12 @@ const mixin = {
       for (const a of shuffle(dangerous.filter((x) => x !== order[i]))) if (this._utSpawnPickup('ammo', a)) break;
     }
     for (const a of w.areas.filter((x) => x.kind === 'event')) this._utSpawnPickup('ammo', a, { safe: true });
-    // (10.0.17) World Survival: two or three point credits and as many of health, no two in one area while there is another. A Chaos world:
-    // time credits, one at a time, about one for each minute of it.
-    if (u.chaos) {
-      u.chaosCreditsLeft = Math.max(1, Math.round(u.worldLen / CHAOS_WORLD_CREDIT_SECONDS));
-      this._utLayChaosCredit();
-    } else {
-      for (const [kind, many] of [['credit', CREDITS_AT_ONCE], ['health', HEALTH_AT_ONCE]]) for (let i = randint(many[0], many[1]); i > 0; i--) { const a = this._utCreditArea(w.areas.filter((x) => x.kind === 'event' || PICKUP_KINDS.includes(x.kind))); if (a) this._utSpawnPickup(kind, a); }
+    // The world's credits (CREDITS_A_WORLD): no two in one area while there is another.
+    const holds = w.areas.filter((x) => x.kind === 'event' || PICKUP_KINDS.includes(x.kind));
+    for (let i = randint(CREDITS_A_WORLD[0], CREDITS_A_WORLD[1]); i > 0 && holds.length; i--) {
+      const kind = rand() < CREDIT_HEALTH_SHARE ? 'health' : 'credit';
+      const first = this._utCreditArea(holds);
+      for (const a of [first, ...shuffle(holds.filter((x) => x !== first))]) if (this._utSpawnPickup(kind, a)) break;
     }
     // (9.0.0: the water slides are the water park areas' own now, laid by _uaSetupAll through _utAddSlide.)
     u.slide = null;
@@ -1306,11 +1353,10 @@ const mixin = {
         if (pos) u.cases.push({ area: a, pos, voice: null, near: false, smashed: false });
       }
     }
-    // The bus, if this world has one: due at a random moment of the world's
-    // middle; it comes the first time, from then, that a safe zone is far from you.
+    // The bus, if this world has one: due at a random moment; it comes the first time, from then, that you are where it can stop.
     u.bus = null;
-    const ba = ULT_BUS_APPEARS;
-    u.busAt = (rand() < BUS_CHANCE && u.worldTime > ba[0] + ba[1] + 10) ? uniform(ba[0], u.worldTime - ba[1]) : null;
+    const ba = BUS_APPEARS;
+    u.busAt = (rand() < BUS_CHANCE && u.worldTime > ba[0] + ba[1]) ? uniform(ba[0], u.worldTime - ba[1]) : null;
     if (u.chaos && !CHAOS_WORLD_BUSES) u.busAt = null;
     u.busElapsed = 0;
     // The safe zones' characters (each character in one zone a world).
@@ -1502,8 +1548,6 @@ const mixin = {
       tick: (k) => this._utTick(k),
       click: () => this._utClick(),
       // Landed on its step: with the compass on, the guide beeps at once for the new way.
-      // (Until web 6.3.3 every landing also described what lay that way: Russell, "the
-      // descriptions are way too long". A double tap with the world frozen says it now.)
       landed: () => {
         if (!u.compass.on) return;
         u.compass.t = COMPASS_BEEP_EVERY;
@@ -1521,8 +1565,10 @@ const mixin = {
   // own (a footstep, the countdown, a pickup's chime, the laser): set whenever the
   // player moves or the world changes under them.
   _utListenerMix() {
-    this.audio.listenerMix = this._utMixAt(this.playerPos);
+    this.audio.listenerMix = this._utAboard() ? { [BUS_ECHO]: 1 } : this._utMixAt(this.playerPos);
   },
+  // (10.0.22) Inside the bus: from its doors opening for you until it has brought you there.
+  _utAboard() { const u = this.ut; return !!u && u.place === 'bus' && !!u.bus && (u.bus.stage === 'boarding' || u.bus.stage === 'riding'); },
 
   // Keep a placed loop up to date: level by distance, place, behind, echo mix.
   // (10.0.2) A thing in the next area is heard by way of the doorway, never through the wall between (_utHeardAt).
@@ -1564,7 +1610,7 @@ const mixin = {
     // and the splash ring in it, as in the Water Park.)
     if (u.place !== 'world' && u.place !== 'bus' && u.place !== 'slide' && u.place !== 'coaster') { this.audio.setAreaRooms([]); return; }
     const near = this._utNearAreas();
-    this.audio.setAreaRooms(near.map((a) => ({ id: a.id, room: a.room, stretch: a.stretch })));
+    this.audio.setAreaRooms([...near.map((a) => ({ id: a.id, room: a.room, stretch: a.stretch })), ...(this._utAboard() ? [{ id: BUS_ECHO, room: BUS_CABIN, stretch: 1 }] : [])]);
   },
 
   _utNearAreas() {
@@ -1647,7 +1693,7 @@ const mixin = {
   // (9.0.1) `quiet`: no blow and no crowd, the health only (the Edge's landing, whose thud is the cue).
   _utHurt(by, { quiet = false } = {}) {
     const u = this.ut;
-    if (u.safe > 0 || u.hitCooldown > 0 || u.compass.frozen) return;
+    if (u.safe > 0 || u.hitCooldown > 0) return;
     if (u.place === 'bus' || u.place === 'slide' || u.place === 'coaster') return;   // aboard the bus, on the slide or on the roller coaster, nothing reaches you
     const dmg = this._utDamage();
     u.hp = Math.max(0, u.hp - dmg);
@@ -1716,28 +1762,6 @@ const mixin = {
     return choice(free.length > 1 || (free.length && list.length < 3) ? free : list);      // (with one left free, all would come there)
   },
 
-  // (10.0.17) A Chaos world's next time credit: in the area you are in or one of the nearest, so that it can be found in time. There it
-  // stays until you take it.
-  _utLayChaosCredit() {
-    const u = this.ut;
-    if (!(u.chaosCreditsLeft > 0)) return true;
-    const far = (a) => { if (a === u.area) return 0; const gap = gapDistance(u.area, a, this.playerPos); return Number.isFinite(gap) ? gap : 1e4 + nearestPointOf(a, this.playerPos)[1]; };
-    const lie = u.world.areas.filter((a) => a.kind === 'event' || PICKUP_KINDS.includes(a.kind)).map((a) => [far(a), a]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
-    for (const a of [...shuffle(lie.slice(0, CHAOS_CREDIT_AREAS)), ...lie.slice(CHAOS_CREDIT_AREAS)]) if (this._utSpawnPickup('credit', a)) { u.chaosCreditsLeft -= 1; return true; }
-    return !lie.length;
-  },
-
-  // (10.0.16) A Chaos world's health credit, where it has one (chaos-health.js): in one of its areas, once; it does not come back.
-  _utChaosHealth(value) {
-    const u = this.ut;
-    if (!u || !u.world || u.place !== 'world') return false;
-    const lie = u.world.areas.filter((a) => a.kind === 'event' || PICKUP_KINDS.includes(a.kind));
-    if (!lie.length) return true;             // (a world with nowhere to lay it: none)
-    const p = this._utSpawnPickup('health', this._utCreditArea(lie));
-    if (p) p.value = value;
-    return !!p;
-  },
-
   _utTakePickup(p) {
     const u = this.ut;
     const safe = this._utInSafeZone();
@@ -1753,15 +1777,12 @@ const mixin = {
       this._utOpenChest();
     } else if (p.kind === 'health') {
       this._chaosHealthTake(p.value);
-      if (!u.chaos) u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'health' });     // (anywhere in the world, a safe zone too)
     } else if (p.kind === 'credit') {
       this.audio.play(p.chaosTime ? chaosCreditCoins(p.value) : creditCoins(p.value, CREDIT_VALUES));     // (10.0.0: one, two or three coins)
       // (9.1.32) In a Chaos world, its seconds, wherever it lay. (10.0.17, Russell: "it shouldn't be saying the time you get out loud";
-      // the beacon and the coins say it, as in every level.) The next comes by the same wait, somewhere near you.
-      if (p.chaosTime) { this._utChaosTime(p.value); if (u.chaosCreditsLeft > 0) u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'chaosTime' }); return; }
+      // the beacon and the coins say it, as in every level.)
+      if (p.chaosTime) { this._utChaosTime(p.value); return; }
       this._utScore(p.value, { safeOk: true });      // (10.0.17: in a safe zone too; until 10.0.14 one taken there paid nothing, though its coins rang)
-      // A credit taken in a safe zone comes back out in a dangerous area.
-      u.timers.push({ at: uniform(RESPAWN_PICKUP[0], RESPAWN_PICKUP[1]), kind: 'credit', danger: true });
     }
   },
 
@@ -1819,12 +1840,10 @@ const mixin = {
     const u = this.ut;
     if (!u || this.isPaused) return;
     // (8.2.12) A fresh sound engine in the middle of a run (js/audio.js _renew) makes the 3D
-    // world's chain anew, open and at full level. So the compass's muffle was gone while it
-    // still held the world frozen, and a regeneration's fade-out with it. Both are put back
-    // in the first frame on the new engine.
+    // world's chain anew, open and at full level. So a regeneration's fade-out was gone; it is put
+    // back in the first frame on the new engine.
     if (u.engine !== this.audio.ctx) {
       if (u.engine) {
-        if (u.compass.frozen) this.audio.setMuffle(true, 0.01);
         if (u.phase === 'fading') this.audio.setWorldLevel(0, Math.max(0.05, u.worldTime));
       }
       u.engine = this.audio.ctx;
@@ -1844,7 +1863,8 @@ const mixin = {
     // wait again. Greetings and call-backs never hold anything. In Ultimate Mode the run's clock and the
     // world's; in a Chaos world the world's clock and the chaos clock. (A deliberate exception to the
     // clock rule of 7 December 2026.)
-    const hush = this._utStoryNear();
+    // (10.0.22, Russell, 24 December 2026) And while there is nothing you can do: the elevator, the bus, the slide, a fall, a drop.
+    const hush = this._utStoryNear() || this._utHelpless();
     u.hush = hush;
     const ct = hush ? 0 : dt;
     // A chaos world stage runs on the chaos clock too (its end is the run's end).
@@ -1857,9 +1877,10 @@ const mixin = {
     if (!u.chaos && !this.utNoClock && this._utRunClock()) return;   // (utNoClock: the long tests' runs, which play for far more than ten minutes)
     if (u.safe > 0) u.safe -= dt;
     if (u.hitCooldown > 0) u.hitCooldown -= dt;
-    this._utCompassClock(dt);
-    // The regeneration countdown runs whatever else is happening (the compass too).
-    u.worldTime -= ct;
+    // (10.0.22, Russell, 24 December 2026) It does not end while you are busy in a place of its own: WORLD_WAIT seconds of that in
+    // each world, all visits together; then it ends all the same, and the next one takes you with it.
+    const holds = !hush && !u.lastWorld && u.waited < WORLD_WAIT && u.worldTime - ct <= COUNT_FROM && this._utBusy();
+    if (holds) u.waited += ct; else u.worldTime -= ct;
     // (8.4.47, bug review) Time won in a world (a glass case, a chest, a gift, the world's mercy) could move
     // its end into the run's last RUN_LAST_WORLD seconds, where a world is not to end (8.4.35): its five-beep
     // count then sounded over the run's own, and a new world began for a few seconds. Such a world now lasts
@@ -1890,20 +1911,15 @@ const mixin = {
     // (10.0.22, the bug hunt) The fade waits wherever the world's clock does: a character telling their story is heard, and the
     // Help or the quit question leaves it where it stood. (It ran on, and you came back to a silent world with enemies in it.)
     if (u.phase === 'fading') {
-      if (hush && u.fadeHeld !== 'story') { u.fadeHeld = 'story'; this.audio.setWorldLevel(1, 0.3); }
-      else if (!hush && u.fadeHeld) { u.fadeHeld = false; this.audio.setWorldLevel(0, Math.max(0.05, u.worldTime)); }
+      if ((hush || holds) && u.fadeHeld !== 'story') { u.fadeHeld = 'story'; this.audio.setWorldLevel(1, 0.3); }
+      else if (!hush && !holds && u.fadeHeld) { u.fadeHeld = false; this.audio.setWorldLevel(0, Math.max(0.05, u.worldTime)); }
     }
     if (u.worldTime <= 0) {
       this._utEndWorld();
       return;
     }
     this._utUpdateTurn(dt);
-    if (u.compass.on && u.compass.frozen) {
-      this._utGuideTick(dt);
-      this._utUpdateSounds(dt);   // the world keeps breathing under the muffle
-      return;
-    }
-    // (Web 6.3.3) With the world moving again, the guide carries on while you play.
+    // (10.0.22: the guide beeps while you play; the compass no longer freezes the world.)
     if (u.compass.on) this._utGuideTick(dt);
     if (u.sub) {
       // (9.0.0) In a place of an area's own (a drive, a cave, a fall, the abyss below): the world goes on
@@ -1934,8 +1950,20 @@ const mixin = {
     this._utUpdateSounds(dt);
   },
 
+  // (10.0.22) Nothing you can do: in the elevator, either way; on the bus, from its doors opening until you step off; on the water
+  // slide; falling off the Edge, and in the elevator up from below it; dropping through a cave's hole; the seconds after a bomb.
+  _utHelpless() {
+    const u = this.ut; const s = u && u.sub;
+    return !!u && (u.place === 'ride' || u.place === 'bus' || u.place === 'slide' || (!!s && (s.stage === 'fall' || s.stage === 'ride' || s.drop > 0 || s.hold > 0)));
+  },
+  // (10.0.22) Busy in a place of its own: the seabed, a drive, a cave, the diving pool, the abyss below the Edge.
+  _utBusy() {
+    const u = this.ut;
+    return u.place === 'seabed' || (!!u.sub && BUSY_SUBS.includes(u.sub.place));
+  },
+
   // (9.0.0) Whether a character is telling you a story line now, from within three steps. (9.1.48: a line heard out is over,
-  // also while the compass holds the world frozen, when nothing else noticed it, and the clocks stood still until it thawed.)
+  // also when nothing else noticed it, and the clocks stood still.)
   _utStoryNear() {
     const u = this.ut;
     if (!u.world || u.place !== 'world' || !u.area) return false;
@@ -2033,11 +2061,10 @@ const mixin = {
       if (t.at > 0 || noSpawn) continue;
       u.timers.splice(u.timers.indexOf(t), 1);
       const w = u.world;
-      if (t.kind === 'chaosTime') { if (!this._utLayChaosCredit()) { t.at = 2.0; u.timers.push(t); } continue; }
       let area = t.area;
       if (!area) {
         const plain = (a) => PICKUP_KINDS.includes(a.kind);     // (9.0.0)
-        let pool = t.danger ? w.areas.filter(plain) : w.areas.filter((a) => plain(a) || (a.kind === 'event' && t.kind !== 'ammo'));
+        let pool = w.areas.filter(plain);
         if (!pool.length) pool = w.areas.filter((a) => a.kind === 'event');
         // A cartridge comes back in an area without one, while there is such an area;
         // first of all the battle or island area you are fighting in, if it has none
@@ -2047,7 +2074,6 @@ const mixin = {
         const none = (a) => !u.pickups.some((p) => p.kind === 'ammo' && p.area === a);
         if (t.kind === 'ammo' && yours && (yours.kind === 'battle' || yours.kind === 'island' || yours.kind === 'cursed') && none(yours)) area = yours;
         else if (t.kind === 'ammo') { const empty = pool.filter(none); if (empty.length) pool = empty; }
-        else if (t.kind === 'credit' || t.kind === 'health') area = pool.length ? this._utCreditArea(pool) : null;
         if (!area) area = choice(pool.length ? pool : w.areas);
       }
       // No spot found this time (a crowded area): tried again in a moment.
@@ -2345,33 +2371,31 @@ const mixin = {
   },
 
   // ---------------------------------------------------------------- the bus
-  // How many steps the walk to the nearest safe zone is from here (null: none).
-  _utStepsToSafety() {
+  // (10.0.22) Where it takes you: with your health low, the nearest safe zone; otherwise the farthest area not yet finished, or,
+  // with none left, a safe zone. Never the area you are in; null when there is nowhere.
+  _utBusGoal() {
     const u = this.ut;
-    if (u.place !== 'world' || !u.world) return null;
-    const path = routeToward(u.world, cellOf(this.playerPos), (a) => a.kind === 'event');
-    return path ? path.length : (this._utInSafeZone() ? 0 : null);
+    const far = (a) => dist2(a.centre, this.playerPos);
+    const safe = u.world.areas.filter((a) => a.kind === 'event' && a !== u.area).sort((x, y) => far(x) - far(y))[0] || null;
+    if (u.lowWarned) return safe;
+    return this._uaUnfinished().filter((a) => a !== u.area).sort((x, y) => far(y) - far(x))[0] || safe;
   },
 
   _utUpdateBus(dt) {
     const u = this.ut;
     u.busElapsed += dt;
-    // Due, and a safe zone far away: the bus comes, near you, with its chime. Near
-    // one, it looks again in a while, until the world's last minute.
+    // Due: the bus comes, near you, with its chime, wherever you are that it can stop; else it looks again in a moment.
     if (!u.bus && u.busAt !== null && u.busElapsed >= u.busAt && u.place === 'world' && this.audio.has('ut_bus_idle')) {
-      const steps = this._utStepsToSafety();
-      if (u.worldTime <= ULT_BUS_APPEARS[1]) u.busAt = null;
-      else if (steps === null || steps < BUS_FAR_STEPS || !(PICKUP_KINDS.includes(u.area.kind) || u.area.kind === 'park')) u.busAt = u.busElapsed + BUS_RETRY;     // (9.0.0: it pulls up only on a plain floor)
+      const here = u.area;
+      if (u.worldTime < BUS_APPEARS[1] - 1) u.busAt = null;
+      else if (!(PICKUP_KINDS.includes(here.kind) || here.kind === 'park' || here.kind === 'event') || !this._utBusGoal()) u.busAt = u.busElapsed + BUS_RETRY;
       else {
-        const here = u.area;
         const pos = randomFloor(u.world, here, rand, { from: this.playerPos, minDist: BUS_NEAR[0], maxDist: BUS_NEAR[1], avoid: u.pickups.map((p) => p.pos), clearance: 4.0 })
           || randomFloor(u.world, here, rand, { from: this.playerPos, minDist: 6.0, maxDist: BUS_NEAR[1] * 1.6 });
         u.busAt = null;
         if (pos) {
-          // The ride is as long as the walk would have been far.
-          const far = Math.max(0, Math.min(1, (steps - BUS_FAR_STEPS) / (BUS_FAREST_STEPS - BUS_FAR_STEPS)));
-          const br = ULT_BUS_RIDE;
-          u.bus = { area: here, pos, stage: 'coming', t: 0, voice: null, rideVoice: null, pullVoice: null, doorVoice: null, ride: br[0] + (br[1] - br[0]) * far, steps };
+          u.bus = { area: here, pos, stage: 'coming', t: 0, voice: null, rideVoice: null, pullVoice: null, doorVoice: null, ride: BUS_RIDE[1], goal: null };
+          busCabin(this.audio);     // (its echo, ready by the time you board)
           // It pulls up where it will stand, then the chime says it has come.
           if (this.audio.has('ut_bus_arrive')) u.bus.pullVoice = this._utPlay('ut_bus_arrive', pos, { volume: 0.0, keep: true });
           else { u.bus.stage = 'waiting'; this._utBusChime(); }
@@ -2403,25 +2427,30 @@ const mixin = {
         if (b.doorVoice) b.doorAt -= b.t;
         b.stage = 'riding'; b.t = 0;
         if (b.voice) { b.voice.fadeout(800); u.voices.delete(b.voice); b.voice = null; }
-        if (this.audio.has('ut_bus_ride')) b.rideVoice = this._utPlay('ut_bus_ride', null, { loops: -1, volume: 0.9, fadeMs: 1200, send: 0 });
+        if (this.audio.has('ut_bus_ride')) b.rideVoice = this._utPlay('ut_bus_ride', null, { loops: -1, volume: 0.9, fadeMs: 700, send: BUS_INSIDE_SEND });
+        // Where to, and so for how long.
+        b.goal = this._utBusGoal() || u.area;
+        b.ride = BUS_RIDE[0] + (BUS_RIDE[1] - BUS_RIDE[0]) * Math.min(1, dist2(b.goal.centre, b.pos) / BUS_FAREST);
       }
     } else if (b.stage === 'riding') {
       if (b.t >= b.ride) {
-        // Arrived at the nearest safe zone: the engine idles at the stop, the doors open.
+        // Arrived: the engine idles at the stop, the doors open. Never set down among an area's dangers.
         b.stage = 'arriving'; b.t = 0; b.stepped = false; b.closed = false;
-        if (b.rideVoice) { b.rideVoice.fadeout(1000); u.voices.delete(b.rideVoice); b.rideVoice = null; }
-        const safe = u.world.areas.filter((a) => a.kind === 'event');
-        const near = safe.slice().sort((x, y) => dist2(x.centre, b.pos) - dist2(y.centre, b.pos))[0] || u.area;
-        const spot = randomFloor(u.world, near, rand, { avoid: u.pickups.map((p) => p.pos), clearance: 3.0 }) || posOf(...near.floorCells[0]);
+        if (b.rideVoice) { b.rideVoice.fadeout(700); u.voices.delete(b.rideVoice); b.rideVoice = null; }
+        const was = u.area; const near = b.goal;
+        const spot = this._uaClearSpotIn(near, u.enemies.filter((e) => e.area === near).map((e) => [this._utEnemyPos(e), 0]))
+          || randomFloor(u.world, near, rand, { avoid: u.pickups.map((p) => p.pos), clearance: 3.0 }) || posOf(...near.floorCells[0]);
         b.pos = spot; b.area = near;
-        this.playerPos = spot; u.area = near;
+        this.playerPos = [...spot]; u.area = near;
+        if (was !== near) this._uaCrossed(was, near);
+        if (near.kind !== 'event') u.safe = Math.max(u.safe, BUS_STEP_AT + 2 * BUS_STEP_GAP + ARRIVE_SAFE);
         this._utRefreshRooms(); this._utListenerMix();
         door('ut_bus_doors_open');
       }
     } else if (b.stage === 'arriving') {
       if (!b.stepped && b.t >= BUS_STEP_AT) { b.stepped = true; steps(); }
       if (u.place === 'bus' && b.t >= BUS_STEP_AT + 2 * BUS_STEP_GAP) {
-        // Down the last step, onto the safe zone's floor: yours to walk again.
+        // Down the last step, onto the floor: yours to walk again.
         u.place = 'world';
       }
       if (!b.closed && b.t >= BUS_CLOSE_AT) { b.closed = true; door('ut_bus_doors_close', b.pos); }
@@ -2451,6 +2480,10 @@ const mixin = {
     b.stage = 'boarding'; b.t = 0; b.stepped = false; b.closed = false;
     this.stride = null;
     if (b.doorVoice) b.doorVoice.fadeout(200);
+    // (10.0.22, Russell, 24 December 2026: "there should be its own reverberation when you're inside a bus") From here until you are
+    // set down, all you hear of the bus rings in its own small cabin; the steps rang in the place outside, the ride not at all.
+    busCabin(this.audio);
+    this._utRefreshRooms(); this._utListenerMix();
     b.doorVoice = this._utPlay('ut_bus_doors_open', null, { keep: true }); b.doorAt = 0;
   },
 
@@ -3096,11 +3129,7 @@ const mixin = {
     // (10.0.17) A chaos world stage's case holds what one here does, all but time: that is for the credits. (Until then, a chaos time
     // credit and nothing else; now that a credit is worth a minute or more, a world's cases would give far too much.)
     // The reward, one of five (web 6.0.0: health whatever you have, on top, even over 100).
-    // (No points while the compass holds the world frozen, as everywhere; so then it is
-    // not points. A frozen world takes the attack away altogether, so this is only a guard.)
-    const kinds = u.chaos ? ['shots', 'items'] : ['shots', 'time', 'items'];
-    if (!u.compass.frozen) kinds.push('points');
-    kinds.push('health');
+    const kinds = [...(u.chaos ? ['shots', 'items'] : ['shots', 'time', 'items']), 'points', 'health'];
     const kind = choice(kinds);
     let words;
     if (kind === 'points') {
@@ -3334,15 +3363,8 @@ const mixin = {
     if (u.place === 'slide') { this.tts.speak('Compass not available on the slide.', { interrupt: true }); return; }
     if (u.place === 'bus') { this.tts.speak('Compass not available on the bus.', { interrupt: true }); return; }
     if (u.sub) { this.tts.speak('Compass not available here.', { interrupt: true }); return; }     // (9.0.0)
-    // (Unfrozen for COMPASS_REST seconds or more: a fresh half minute of freezing.)
-    if ((c.rest || 0) >= COMPASS_REST) c.used = 0;
     c.on = true;
     c.t = 0;
-    // Web 6.3.3: it comes on with the world frozen, while there is freezing to spare
-    // (COMPASS_MAX_ON seconds in all, until it has been unfrozen COMPASS_REST seconds:
-    // see _utCompassClock). Without it, the guide simply comes on with the world moving.
-    c.frozen = !((c.lock || 0) > 0);
-    if (c.frozen) { this.stride = null; this.audio.setMuffle(true, 0.4); }
     // The goal and how far, and nothing more (Russell, 21 Nov: "Goal and steps only").
     const goal = this._utCompassGoal();
     c.goal = goal.name;
@@ -3353,42 +3375,9 @@ const mixin = {
   _utCompassOff(quiet = false) {
     const u = this.ut;
     if (!u.compass.on) return;
-    this._utCompassThaw();
     u.compass.on = false;
     u.compass.goal = null; u.compass.goalArea = null; u.compass.goalCell = null;
     if (!quiet) this.tts.speak('Compass off.', { interrupt: true });
-  },
-
-  // The world moves again (web 6.3.3): your first step with the compass on, the
-  // freezing time used up, or the compass off. The guide carries on if it is on.
-  _utCompassThaw() {
-    const c = this.ut.compass;
-    if (!c.frozen) return;
-    c.frozen = false;
-    c.rest = 0;
-    this.audio.setMuffle(false, 0.4);
-  },
-
-  // The compass's time limit (web 6.0.0), every frame of play. Since 6.3.3 it limits
-  // the freezing alone: frozen for COMPASS_MAX_ON seconds in all, the world moves again
-  // without a word (only the world opening up says so), the guide carrying on, and it
-  // cannot freeze again for COMPASS_REST seconds. Unfreezing and freezing again does
-  // not start the half minute afresh: only COMPASS_REST seconds unfrozen does.
-  _utCompassClock(dt) {
-    const c = this.ut.compass;
-    if (c.lock > 0) c.lock = Math.max(0, c.lock - dt);
-    if (c.on && c.frozen) {
-      c.used = (c.used || 0) + dt;
-      if (c.used >= COMPASS_MAX_ON) {
-        this._utCompassThaw();
-        c.used = 0;
-        c.lock = COMPASS_REST;
-        c.timeouts = (c.timeouts || 0) + 1;
-      }
-    } else {
-      c.rest = (c.rest || 0) + dt;
-      if (c.rest >= COMPASS_REST) c.used = 0;
-    }
   },
 
   // What the compass says as it comes on (web 6.3.3): the goal and how many steps away
@@ -3470,17 +3459,21 @@ const mixin = {
     const d = Math.hypot(dx, dy);
     const dot = d > 1e-6 ? (f[0] * dx + f[1] * dy) / d : 1;   // 1 toward it, 0 across, -1 away
     const step = Math.round((dot + 1) / 2 * 8);
-    // Placed where the turn is, and heard clear of the frozen world's muffle; no echo,
+    // Placed where the turn is, and with no echo,
     // and never crowded out by the world's one-shots.
     this._utPlay(compassName(step), pos, { volume: GUIDE_LEVEL, send: 0, keep: true, clear: true });
   },
 
-  // A double tap with the world frozen (web 6.3.3): the world described, as the compass
-  // used to say it coming on: where you are, the goal and the way to start, the nearest
-  // things worth walking to, and what lies the way you face.
+  // A double tap with the compass on (10.0.22, Russell: "A short version"): where you are, the goal and how far, and the nearest
+  // thing worth picking up. (With it off, a double tap is the report, as ever.)
   _utCompassDescribe() {
     const u = this.ut;
-    this.tts.speak(`${this._utCompassBriefing()} ${this._utCompassWords(mainIndex(u.face), true)}`.trim(), { interrupt: true });
+    const parts = [];
+    if (u.place === 'seabed') parts.push('You are on the seabed.');
+    else { const a = u.area; parts.push(`You are ${(a && KIND_NAMES[a.kind] ? KIND_NAMES[a.kind][1] : null) || 'in the world'}.`); }
+    parts.push(this._utCompassGoal().words);
+    if (u.place === 'world') { const near = this._utCompassNearby(); if (near.length) parts.push(`Nearby: ${near[0]}.`); }
+    this.tts.speak(parts.join(' '), { interrupt: true });
   },
 
   // Where the compass leads: a waiting bus; from inside a safe zone, the way out
@@ -3536,38 +3529,9 @@ const mixin = {
 
   _utRouteStep() { const leg = this._utRouteLeg(); return leg ? leg.dir : null; },
 
-  // The briefing when the compass comes on: where you are, how far the goal is
-  // and which way to start, and the nearest things worth walking to.
-  _utCompassBriefing() {
-    const u = this.ut;
-    const parts = [];
-    if (u.place === 'seabed') {
-      parts.push('You are on the seabed.');
-      const { leg } = this._utRoute();
-      parts.push(leg ? `The way up is ${this._utDistanceWords(leg)}.` : 'The way up is here.');
-      return parts.join(' ');
-    }
-    const a = u.area;
-    const where = (a && KIND_NAMES[a.kind] ? KIND_NAMES[a.kind][1] : null) || 'in the world';     // (9.0.0: every kind of area, ultimate/kinds.js)
-    parts.push(`You are ${where}.`);
-    const { target, path, leg } = this._utRoute();
-    const cap = (s) => s[0].toUpperCase() + s.slice(1);
-    if (!leg) {
-      const from = cellOf(this.playerPos);
-      const here = target.goalCell ? (target.goalCell[0] === from[0] && target.goalCell[1] === from[1]) : (a && target.isGoal && target.isGoal(a));
-      parts.push(here ? `${cap(target.name)} is here.` : `No way to ${target.name} from here.`);
-    } else parts.push(`${cap(target.name)} is ${path.length} ${plural(path.length, 'step')} away, starting ${this._utBearing(leg.dir)}.`);
-    const near = this._utCompassNearby();
-    parts.push(near.length ? `Nearby: ${near.join('; ')}.` : 'Nothing to pick up nearby.');
-    // (9.0.0) What an area of a new kind adds: where its goal is (the Edge's buzzer is named, never the path to it).
-    const am = a && AREAS[a.kind];
-    if (am && am.brief) { const s = am.brief(this, a); if (s) parts.push(s); }
-    return parts.join(' ');
-  },
-
   // The nearest things worth walking to, by the walking route: cartridges,
   // credits, a tower item, the water slide, the island's elevator, up to
-  // three, each with its route length and the way to start.
+  // COMPASS_NEAR_COUNT, each with its route length and the way to start.
   _utCompassNearby() {
     const u = this.ut; const w = u.world; const a = u.area;
     if (!w || !a) return [];
@@ -3608,76 +3572,6 @@ const mixin = {
     return `${n} ${plural(n, 'step')} away, starting ${this._utBearing(leg.dir)}`;
   },
 
-  // What the compass says for the way you face (web 4.1.0: it describes, where it
-  // used to say only "This way"). Every answer begins with the direction's name.
-  // Facing a main direction (idx 0 north, 1 east, 2 south, 3 west): how far that
-  // way is open, what stops you and what lies beyond. If it is the way to go, it
-  // says so first, and ends with the walk: "North, the way to the safe zone. Open
-  // for 6 steps, then a wall. Beyond, a tower area, 9 steps away. Walk 6 steps this
-  // way, then turn left, to face west." If it is not, it ends with where the way
-  // is: "The way to the safe zone is north, to your left." Facing between two main
-  // directions (idx -1) there is no row of squares to describe: it names the way
-  // you face and where the way to go is, in degrees. `brief`: without where the
-  // way is (the briefing has just said it).
-  _utCompassWords(idx, brief = false) {
-    const { target, leg } = this._utRoute();
-    const cap = (t) => t[0].toUpperCase() + t.slice(1);
-    // ("The way to the safe zone", "the way to the bus"; "the way out" and "the way up" as they are.)
-    const wayName = target && /^the way /.test(target.name) ? target.name : `the way to ${target ? target.name : 'go'}`;
-    if (idx < 0) {
-      const facing = `Facing ${this._utFacingWord()}.`;
-      return leg && !brief ? `${facing} ${cap(wayName)} is ${this._utBearing(leg.dir)}.` : facing;
-    }
-    const d = COMPASS_DIRS[idx];
-    const name = cap(MAIN_WORDS[idx]);
-    const way = this._utCompassWay(idx);
-    const said = way ? cap(way) + ' ' : '';
-    if (leg && leg.dir[0] === d[0] && leg.dir[1] === d[1]) {
-      const n = leg.steps;
-      const walk = `Walk ${n} ${plural(n, 'step')} this way`;
-      if (leg.arrives) return `${name}, ${wayName}. ${said}${walk}, and you are there.`;
-      // (Clockwise from the leg to the one after it is a turn to the right.)
-      const right = leg.dir[0] * leg.next[1] - leg.dir[1] * leg.next[0] > 0;
-      const next = MAIN_WORDS[COMPASS_DIRS.findIndex((o) => o[0] === leg.next[0] && o[1] === leg.next[1])];
-      return `${name}, ${wayName}. ${said}${walk}, then turn ${right ? 'right' : 'left'}, to face ${next}.`;
-    }
-    if (!leg || brief) return `${name}. ${said}`.trim() || `${name}.`;
-    return `${name}. ${said}${cap(wayName)} is ${this._utBearing(leg.dir)}.`;
-  },
-
-  // That way from here: open for how many steps, what stops you (a wall, the
-  // island's edge, the border), and the areas beyond (in reach, then in view).
-  _utCompassWay(idx) {
-    const u = this.ut; const w = u.world; const a = u.area;
-    const [dx, dy] = COMPASS_DIRS[idx];
-    if (u.place === 'seabed') {
-      const [cx, cy] = this._utSeabedCell(this.playerPos);
-      const half = u.seabed.grid.half;
-      const open = dx ? (dx > 0 ? half - cx : half + cx) : (dy > 0 ? half - cy : half + cy);
-      return open > 0 ? `open for ${open} ${plural(open, 'step')}, then the edge.` : 'the edge.';
-    }
-    if (!w || !a || u.place !== 'world') return '';
-    const [cx, cy] = cellOf(this.playerPos);
-    let open = 0; let x = cx; let y = cy; let stop = 'wall';
-    for (let i = 0; i < AREA_CELLS + 2; i++) {
-      x += dx; y += dy;
-      if (!isFloor(w, x, y)) { stop = 'wall'; break; }
-      if (areaAt(w, posOf(x, y)) !== a) { stop = 'border'; break; }
-      open += 1;
-    }
-    const toBorder = Math.max(1, dx > 0 ? a.x1 + 1 - cx : dx < 0 ? cx - (a.x0 - 1) : dy > 0 ? a.y1 + 1 - cy : cy - (a.y0 - 1));
-    const next = w.areas.find((o) => o.ax === a.ax + dx && o.ay === a.ay + dy) || null;
-    const beyond = w.areas.find((o) => o.ax === a.ax + 2 * dx && o.ay === a.ay + 2 * dy) || null;
-    const name = (o) => (KIND_NAMES[o.kind] || ['an area'])[0];     // (9.0.0)
-    const then = beyond ? `, then ${name(beyond)}` : '';
-    const steps = (n) => `${n} ${plural(n, 'step')}`;
-    if (stop === 'border') return `open to the border, ${steps(open)}, into ${name(next)}${then}.`;
-    const blocker = a.kind === 'island' ? "the island's edge" : 'a wall';
-    if (!next) return open ? `open for ${steps(open)}, then ${blocker}; the edge of the world is ${steps(toBorder)} away.` : `${blocker}; the edge of the world is ${steps(toBorder)} away.`;
-    const beyondWords = `Beyond, ${name(next)}, ${steps(toBorder)} away${then}.`;
-    return open ? `open for ${steps(open)}, then ${blocker}. ${beyondWords}` : `${blocker}. ${beyondWords}`;
-  },
-
   // ---------------------------------------------------------------- the end
   _utGameOver() {
     this._utStopWorld();
@@ -3709,7 +3603,6 @@ function reset(game) {
     game.ut.voices.clear();
     for (const v of [...game.ut.shots]) v.stop();
     game.ut.shots.clear();
-    if (game.ut.compass.on) { game.ut.compass.frozen = false; game.audio.setMuffle(false, 0.01); }
   }
   if (game.audio && game.audio.spatial) game.audio.spatialOff();
   game.ut = null;
@@ -3726,7 +3619,7 @@ function stopAll(game) {
     u.shots.clear();
     if (u.ride && u.ride.voice) u.ride.voice.stop();
     if (u.bus && u.bus.pullVoice) u.bus.pullVoice.stop();
-    if (u.compass.on) { u.compass.on = false; u.compass.frozen = false; game.audio.setMuffle(false, 0.01); }
+    if (u.compass.on) u.compass.on = false;
     // The finished run's world is let go of at once, not kept until the next
     // run replaces it (Russell, 8 Nov: the game crashed after three games). Every
     // placed sound of a world holds two HRTF panners and the areas' sounds held
@@ -3756,15 +3649,8 @@ function input(game, g) {
   // A swipe left or right, or one press of an arrow: a quick turn (the compass
   // on or off; a held turn arrives through turnInput, below).
   if (g === 'left' || g === 'right') { game._utTurnQuick(g === 'right' ? 1 : -1); return; }
-  if (u.compass.on && u.compass.frozen) {
-    // Frozen (web 6.3.3): you turn and listen to the guide; a double tap describes the
-    // world; nothing fires; your first step lets the world move, and you walk.
-    if (g === 'enter') { game._utCompassDescribe(); return; }
-    if (g === 'space') { game.audio.play('empty_click'); return; }
-    if (g === 'up' || g === 'down') { game._utCompassThaw(); game._utStep(g); }
-    return;
-  }
-  if (g === 'enter') { game._utReport(); return; }
+  // (10.0.22) A double tap with the compass on: where you are, where it leads, the nearest thing to pick up. Off: the report.
+  if (g === 'enter') { if (u.compass.on) game._utCompassDescribe(); else game._utReport(); return; }
   if (g === 'space') { game._utAttack(); return; }
   if (g === 'up' || g === 'down') game._utStep(g);
 }
@@ -3842,9 +3728,9 @@ export default {
     if (game.ut && on) { game._utTurnStop(); game._utHoldSub(); game._utHoldFade(); }     // (10.0.22: the next frame of the run lets them go)
   },
   // A run or a backward walk never carries across a regeneration or a ride, and
-  // never happens while the compass has the world frozen, on a ride, or between worlds.
+  // never happens on a ride, or between worlds.
   strideSig(game) { return game.ut ? `${game.ut.worldNo}|${game.ut.place}` : ''; },
-  blockStride(game) { const u = game.ut; return !u || u.compass.frozen || u.place === 'ride' || u.place === 'slide' || u.place === 'bus' || u.phase === 'silence' || !!(u.sub && !u.sub.walks); },
+  blockStride(game) { const u = game.ut; return !u || u.place === 'ride' || u.place === 'slide' || u.place === 'bus' || u.phase === 'silence' || !!(u.sub && !u.sub.walks); },
   // (8.4.38) The final round plays in Wizard's state; the run, its score and its end are still this mode's.
   ownsRun(game) { return !!(game.ut && game.ut.final && !game.ut.chaos && !game.chaosMode && game.cp && game.cp.ult); },
   // (8.4.35) The run's score so far, saved as it goes (game.js _liveScoreTick); not in a chaos world.

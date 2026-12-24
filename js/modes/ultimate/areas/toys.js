@@ -21,15 +21,15 @@ export const TM_OPEN = 'tm_box_open';
 export const TM_WRONGS = ['tm_wrong', 'event_wrong', 'evt_error_beep', 'boundary'];     // the events' wrong buzz, or what stands in for it (as Toy Memory's own stand-ins)
 export const TM_VANISHES = ['tm_vanish', 'evt_magic_twinkle', 'evt_harp_glissando'];
 export const TM_ENEMY_SOUNDS = [...Array(10).keys()].map((i) => 'obstacle_' + i);
-export const TOY_BOXES = [2, 3];
-export const TOY_ENEMIES = [2, 5];              // early in a run, and at its peak
+export const TOY_BOXES = [1, 2];     // (10.0.22, the smaller areas: [2, 3] until then)
+export const TOY_ENEMIES = [2, 4];              // early in a run, and at its peak (10.0.22, the smaller areas: [2, 5] until then)
 export const TOY_BEACON_GAIN = 0.7;
 export const TOY_BEACON_RANGE = 60.0;
 export const TOY_BEACON_FLOOR = 0.2;
 export const TOY_OPEN_WAIT = 1.2;               // seconds from the box opening to the toy
 export const TOY_AGAIN = 1.5;                   // (10.0.22) seconds after a pause before an interrupted toy plays
 export const TOY_AFTER_TOY = 1.5;               // seconds after the toy before the first enemy sounds
-export const TOY_ENEMY_DIST = 15.0;
+export const TOY_ENEMY_DIST = 12.0;     // (10.0.22, the smaller areas: 15.0 until then)
 export const TOY_ENEMY_LEVEL = 0.9;
 export const TOY_TURN_GAP = 0.9;
 export const TOY_ROUND_PAUSE = 2.0;
@@ -62,7 +62,7 @@ export default {
     const x = a.x;
     x.boxes = [];
     const n = randint(TOY_BOXES[0], TOY_BOXES[1]);
-    for (let i = 0; i < n; i++) x.boxes.push({ id: i, pos: clearSpot(a, x.boxes.map((b) => b.pos), 24.0, TOY_ENEMY_DIST + 6.0), solved: false, voice: null });
+    for (let i = 0; i < n; i++) x.boxes.push({ id: i, pos: clearSpot(a, x.boxes.map((b) => b.pos), 15.0, TOY_ENEMY_DIST), solved: false, voice: null });
     x.round = null;       // the box opened and its enemies, until the right one is shot
     x.hold = 0;           // the quiet before the next box sounds
     x.shotAt = -9;

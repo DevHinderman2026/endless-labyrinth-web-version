@@ -53,7 +53,7 @@ export const PK_STROKES = ['ut_dive_stroke_1', 'ut_dive_stroke_2', 'ut_dive_stro
 export const PK_KINDS = ['slide', 'dive', 'wave', 'bucket', 'duck', 'coaster'];
 export const PARK_CURVES = [4, 1.7];            // (9.1.28) the roller coaster's curves, and the seconds between them: as in the Water Park's first park
 export const PARK_CURVE_SIDE = 8.0;             // units to your side that a curve's rush is heard
-export const PARK_ATTRACTIONS = [2, 3];
+export const PARK_ATTRACTIONS = [1, 2];     // (10.0.22, the smaller areas: [2, 3] until then)
 // (9.1.15, Russell, 16 December 2026: "It kind of sounds like a room. It doesn't sound like a hall.") Every
 // attraction here was played with no echo at all: the Water Park sends each of its sounds into its hall
 // (park.js _pkPlay, PK_SEND), but here they were played plain, and the park's own recordings have no echo of
@@ -65,7 +65,7 @@ export const PARK_STRETCH = 1.5;
 export const PARK_SEND = 0.4;                   // park.js PK_SEND
 const S = { send: PARK_SEND };
 export const PARK_AIR = 0.7;                    // the park's air, kept low enough to hear every attraction
-export const PARK_APART = 24.0;
+export const PARK_APART = 18.0;     // (10.0.22, the smaller areas: 24.0 until then)
 export const PARK_RANGE = 90.0;
 export const PARK_FLOOR = 0.3;
 export const PARK_ENTER = 4.0;
@@ -76,7 +76,7 @@ export const PK_DUMP = 1.2;
 export const PK_DRENCH = 4.5;
 export const PK_UNDER = 4.0;
 export const PK_GRAB = 1.0;
-export const PK_WAVE_LONG = [24.0, 33.0];
+export const PK_WAVE_LONG = [15.0, 21.0];     // (10.0.22, the smaller areas: [24.0, 33.0] until then)
 export const PK_WAVE_WIDE = 7.5;
 export const PK_WAVE_EVERY = 5.5;
 export const PK_WAVE_BREAK = 0.75;
@@ -125,7 +125,7 @@ export default {
         x.atts.push({ kind: 'pool', pos: at.sl.pool, done: true, hidden: true });
         continue;
       }
-      at.pos = clearSpot(a, avoid, PARK_APART, 15.0);
+      at.pos = clearSpot(a, avoid, PARK_APART, 9.0);
       if (kind === 'bucket') { at.t = 0; at.stage = 'fill'; at.under = 0; at.bells = 0; }
       if (kind === 'wave') {
         // Across the pool: from its edge, where you walk in, to the token on the far side.

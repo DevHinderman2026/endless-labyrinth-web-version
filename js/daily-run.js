@@ -391,7 +391,7 @@ export const DailyRun = {
     if (ch.key === 'cursed') return !!(this.cp && this.cp.brk);
     if (ch.key === 'park') return this.state === 'park_machine';     // (9.1.48: the park's own clock stops at the token machine)
     if (ch.key === 'abyss') { const ab = this.ab; return !!(ab && (ab.hold || (!ab.chaos && !ab.below && ab.grace > 0))); }
-    if (ch.key === 'ultimate') { try { return this.state === 'ultimate' && !!this._utInSafeZone(); } catch (e) { return false; } }
+    if (ch.key === 'ultimate') { try { return this.state === 'ultimate' && (!!this._utInSafeZone() || this._utHelpless()); } catch (e) { return false; } }
     return false;
   },
 
