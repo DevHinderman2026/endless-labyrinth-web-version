@@ -78,6 +78,7 @@ export const PK_UNDER = 4.0;
 export const PK_GRAB = 1.0;
 export const PK_WAVE_LONG = [15.0, 21.0];     // (10.1.0, the smaller areas: [24.0, 33.0] until then)
 export const PK_WAVE_WIDE = 7.5;
+export const PK_WAVE_CLEAR = 12.0;              // (10.1.0) units from the line across it to any other attraction
 export const PK_WAVE_EVERY = 5.5;
 export const PK_WAVE_BREAK = 0.75;
 export const PK_WAVE_HIT = [0.45, 0.25];
@@ -115,7 +116,9 @@ export default {
     x.atts = [];
     for (const kind of shuffle([...PK_KINDS]).slice(0, randint(PARK_ATTRACTIONS[0], PARK_ATTRACTIONS[1]))) {
       const at = { kind, done: false, voice: null };
-      const avoid = x.atts.map((o) => [o.pos, 0]);
+      // (10.1.0) A wave pool's whole crossing is kept clear, not its edge alone: in a small park its far side, or its waves, could
+      // reach the next attraction, and you had its token without crossing, or were carried off from the duck stand.
+      const avoid = x.atts.flatMap((o) => (o.kind === 'wave' ? [[o.pos, 0], ...[0.35, 0.7, 1].map((k) => [[o.pos[0] + (o.far[0] - o.pos[0]) * k, o.pos[1] + (o.far[1] - o.pos[1]) * k], PK_WAVE_CLEAR - PARK_APART])] : [[o.pos, 0]]));
       if (kind === 'slide') {
         at.sl = g._utAddSlide(a, avoid.map(([p]) => p));
         if (!at.sl) continue;
@@ -129,8 +132,17 @@ export default {
       if (kind === 'bucket') { at.t = 0; at.stage = 'fill'; at.under = 0; at.bells = 0; }
       if (kind === 'wave') {
         // Across the pool: from its edge, where you walk in, to the token on the far side.
-        const b = boundsOf(a, 6.0); let far = null;
-        for (let i = 0; i < 60 && !far; i++) { const ang = uniform(0, Math.PI * 2); const d = uniform(PK_WAVE_LONG[0], PK_WAVE_LONG[1]); const p = [at.pos[0] + Math.sin(ang) * d, at.pos[1] - Math.cos(ang) * d]; if (p[0] >= b.x0 && p[0] <= b.x1 && p[1] >= b.y0 && p[1] <= b.y1) far = p; }
+        // Clear of every other attraction (a slide's pool by its own width too), or as clear as any way across can be.
+        const b = boundsOf(a, 6.0); let far = null; let best = -Infinity;
+        for (let i = 0; i < 400 && best < 0; i++) {
+          if (i && i % 40 === 0) at.pos = clearSpot(a, avoid, PARK_APART, 9.0);
+          const ang = uniform(0, Math.PI * 2); const d = uniform(PK_WAVE_LONG[0], PK_WAVE_LONG[1]);
+          const p = [at.pos[0] + Math.sin(ang) * d, at.pos[1] - Math.cos(ang) * d];
+          if (p[0] < b.x0 || p[0] > b.x1 || p[1] < b.y0 || p[1] > b.y1) continue;
+          const gap = Math.min(Infinity, ...x.atts.map((o) => pointToSegment(o.pos, at.pos, p) - (o.kind === 'pool' ? PK_WAVE_WIDE + 10.6 : PK_WAVE_CLEAR)));
+          if (gap > best) { best = gap; far = p; at.from = at.pos; }
+        }
+        if (at.from) at.pos = at.from;
         at.far = far || [clamp(at.pos[0] + PK_WAVE_LONG[0], b.x0, b.x1), at.pos[1]];
         at.t = uniform(0, PK_WAVE_EVERY); at.broke = -9; at.stepAt = -9; at.wave = null;
       }

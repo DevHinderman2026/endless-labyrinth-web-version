@@ -199,7 +199,7 @@ const rest = await page.evaluate(async () => {
       const got = u.lastChest;
       for (const k of got) seen.add(k);
       if (/chest/i.test(said) || got.length < 2 || got.length > 4) ok = false;
-      if (got.includes('shots') !== (u.ammo > b.ammo) || got.includes('items') !== (u.items > b.items) || got.includes('health') !== (u.hp > b.hp) || got.includes('time') !== (u.worldTime > b.time + 50)) ok = false;
+      if (got.includes('shots') !== (u.ammo > b.ammo) || got.includes('items') !== (u.items > b.items) || got.includes('health') !== (u.hp > b.hp) || got.includes('time') !== (u.worldTime > b.time + 15)) ok = false;
     }
     out.chest = { ok, seen: [...seen].sort().join(), words, cells: world.SEABED_CELLS, chance: ult.CHEST_CHANCE, time: ult.CHEST_TIME, caseTime: ult.CASE_TIME };
     // Its sounds (five recordings in the ultimate pack since 5.0.0), and a stroke for each step along the seabed, never a blur of them.
@@ -251,8 +251,8 @@ check(rest.chest.sounds.length === 0 && rest.chest.loop && rest.chest.beacon ===
   'the chest calls with its own looping recording and opens with the chest opening; the four underwater strokes are in the packs ' + rest.chest.sounds.join(', '));
 check(rest.chest.dive === null || (rest.chest.dive.place === 'seabed' && rest.chest.dive.burst === 1 && rest.chest.dive.later === 2 && rest.chest.dive.moved === 15),
   'each step along the seabed is a swimming stroke, and steps taken at once share one: ' + JSON.stringify(rest.chest.dive));
-check(rest.chest.ok && rest.chest.seen === 'health,items,points,shots,time' && !/chest/i.test(rest.chest.words) && rest.chest.cells === 24 && rest.chest.time === 90 && rest.chest.caseTime === 60,
-  `World Survival Mode: a treasure chest gives two or three things at once (and rarely 90 seconds), the voice says only what they are, the seabed is 25 squares across, and a glass case's time is 60 seconds: "${rest.chest.words}"`);
+check(rest.chest.ok && rest.chest.seen === 'health,items,points,shots,time' && !/chest/i.test(rest.chest.words) && rest.chest.cells === 16 && rest.chest.time === 20 && rest.chest.caseTime === 15,
+  `World Survival Mode: a treasure chest gives two or three things at once (and rarely 20 seconds), the voice says only what they are, the seabed is 17 squares across, and a glass case's time is 15 seconds: "${rest.chest.words}"`);
 check(rest.keep && rest.keep.ride === 90 && rest.keep.help === 90 && rest.keep.gap === 90 && rest.keep.road === 0, 'an elevator ride, the help and the gap between chaos levels keep the way you face; a road puts north ahead again: ' + JSON.stringify(rest.keep));
 check(!rest.drive.turns && rest.drive.facing === 0 && !rest.drive.hold, 'Driving does not turn: north stays ahead, and a slide is not a held turn there');
 

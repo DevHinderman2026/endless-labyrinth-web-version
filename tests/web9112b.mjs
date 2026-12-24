@@ -139,7 +139,7 @@ const worlds = await page.evaluate(async () => {
     face(inward);
     let guard = 0;
     while (u.area !== a && guard++ < 6) { g.input('up'); frames(1); }
-    const mid = [a.x0 + 16, a.y0 + 16];
+    const mid = [a.x0 + 8, a.y0 + 8];
     const c0 = [Math.round(g.playerPos[0] / 3), Math.round(g.playerPos[1] / 3)];
     const onLine = u.area === a && (bd.axis === 'x' ? c0[1] === mid[1] : c0[0] === mid[0]) && Math.abs(g.playerPos[0] - c0[0] * 3) < 1e-9 && Math.abs(g.playerPos[1] - c0[1] * 3) < 1e-9;
     const n0 = T.placed.length; let offMiddle = 0;

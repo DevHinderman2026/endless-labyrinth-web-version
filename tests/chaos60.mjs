@@ -198,8 +198,8 @@ const w1 = await page.evaluate(async () => {
   out.dead = { state: g.state, said: t.said[t.said.length - 1], spatial: a.spatial, loops: t.loops() };
   return out;
 });
-check(w1.state === 'ultimate' && w1.chaos && w1.spatial && w1.len >= 180 && w1.len <= 310 && w1.ammo === 5 && w1.items === 7, 'a world stage: a world from World Survival Mode, as long as its own (9.1.32), begun with the run\'s shots and items: ' + JSON.stringify([Math.round(w1.len), w1.ammo, w1.items]));
-check(w1.credits === 1 && w1.cases.length <= 3, '(10.0.17) one time credit at a time lies in the world: ' + JSON.stringify([w1.credits, w1.cases]));
+check(w1.state === 'ultimate' && w1.chaos && w1.spatial && w1.len >= 30 && w1.len <= 60 && w1.ammo === 5 && w1.items === 7, 'a world stage: a world from World Survival Mode, as long as its own (9.1.32), begun with the run\'s shots and items: ' + JSON.stringify([Math.round(w1.len), w1.ammo, w1.items]));
+check(w1.credits <= 2 && w1.cases.length <= 2, '(10.1.0) no more than two credits lie in the world: ' + JSON.stringify([w1.credits, w1.cases]));
 check(w1.consts[0] && w1.consts[1] && w1.enemies > 0, 'World Survival\'s enemies and buses come along unchanged: ' + JSON.stringify([w1.enemies, w1.busAt]));
 check(w1.ticks > 0.9, 'the chaos clock runs in a world');
 check(w1.smash && w1.smash.added === 0 && /shot|item|point|health/.test(w1.smash.said) && !/second|minute/.test(w1.smash.said), '(10.0.17) a case gives shots, items, points or health there, never time: ' + JSON.stringify(w1.smash));

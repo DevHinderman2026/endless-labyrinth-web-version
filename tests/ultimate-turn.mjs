@@ -55,7 +55,7 @@ const startRun = async () => {
       const area = u.world.areas.find((x) => x.kind === 'battle') || u.world.areas.find((x) => x.kind === 'tower') || u.world.areas.find((x) => x.kind === 'event');
       if (!area) return null;
       u.area = area; u.place = 'world'; u.slide = null; u.slides = [];
-      g.playerPos = world.posOf(area.x0 + 16, area.y0 + 16);
+      g.playerPos = world.posOf(area.x0 + 8, area.y0 + 8);
       g._utRefreshRooms(); g._utListenerMix();
       T.calm();
       return area;
@@ -527,10 +527,9 @@ check(/^\d+ health\. \d+ points?\. \d+ shots?\. \d+ items?\. (?:\d+ minutes?(?: 
 check(/ Facing east\.$/.test(report.line), 'the line on the screen says it too: ' + report.line);
 
 // --------------------------------------------------------------- 8. the compass turns you for real
-// Web 6.3.3 (Russell, 21 November 2026): the compass is a guide. It comes on with the world
-// frozen, says only the goal and how far, and a beep from the next turn of the route leads
-// you, highest when you face it; turning says nothing; a double tap while frozen describes
-// the world; the first step lets the world move, and the guide carries on.
+// Web 6.3.3 (Russell, 21 November 2026): the compass is a guide. It says only the goal and how far, and a beep
+// from the next turn of the route leads you, highest when you face it; turning says nothing. 10.1.0: the world
+// never stops for it, and a double tap with it on is a short version.
 const compass = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut; const T = window.__t; const W = T.world;
   const { COMPASS_BEEP_EVERY, COMPASS_BEEP_TURNING } = T.mod;
@@ -549,7 +548,7 @@ const compass = await page.evaluate(async () => {
   T.face(legAt * 90);
   T.spoken.length = 0;
   g.input('hold');
-  out.on = u.compass.on && u.compass.frozen; out.briefing = T.spoken[T.spoken.length - 1];
+  out.on = u.compass.on; out.briefing = T.spoken[T.spoken.length - 1];
   out.toward = beepsOver(1.0);
   // A quick turn is a real turn: it lands, says nothing, and the beep drops.
   const at = [...g.playerPos];
@@ -571,24 +570,23 @@ const compass = await page.evaluate(async () => {
   g.input('turn_end');
   out.turning = { beeps: turning.length, distinct: new Set(turning).size, slant: u.face % (Math.PI / 2) !== 0 };
   out.every = [COMPASS_BEEP_EVERY, COMPASS_BEEP_TURNING];
-  // At a slant, a double tap while frozen describes the world, the way to start in degrees.
+  // A double tap with it on: the short version.
   T.face(legAt * 90 + 45); T.spoken.length = 0; g.input('enter'); out.slantSaid = T.spoken[T.spoken.length - 1];
-  // Frozen: no shot; the first step walks, and the world moves again with the guide on.
+  // The weapon fires, a step walks, the guide stays on.
   T.face(legAt * 90);
-  const ammo = u.ammo;
+  u.ammo = 5; const ammo = u.ammo;
   g.input('space');
-  out.noShot = u.ammo === ammo && u.compass.frozen && g.playerPos[0] === at[0] && g.playerPos[1] === at[1];
+  out.shot = (u.ammo === ammo - 1 || area.kind === 'tower' || !['labyrinth', 'battle'].includes(area.kind)) && g.playerPos[0] === at[0] && g.playerPos[1] === at[1];
   g.input('up');
   out.walked = [g.playerPos[0] - at[0], g.playerPos[1] - at[1]]; out.legDir = leg.dir;
-  out.thawed = u.compass.on && !u.compass.frozen;
+  out.thawed = u.compass.on;
   g.input('hold');
   out.off = !u.compass.on;
-  // The description counts the way to start from the way you face.
-  const start = (deg) => { T.face(deg); g.input('hold'); T.spoken.length = 0; g.input('enter'); const s = T.spoken[T.spoken.length - 1]; g.input('hold'); out.lastBriefing = s; return (/ away, starting ((?:north|east|south|west), [a-z0-9 ]+)\./.exec(s || '') || [])[1]; };
+  // A way is named and placed from the way you face.
+  const start = (deg) => { T.face(deg); return g._utBearing(leg.dir); };
   g.playerPos = at;
   out.legName = ['north', 'east', 'south', 'west'][legAt];
   out.starts = [0, 1, 2, 3].map((k) => start(((legAt + 4 - k) % 4) * 90));
-  out.acrossBriefing = (start(((legAt + 3) % 4) * 90), out.lastBriefing);
   out.startSlant = start(legAt * 90 + 30);
   out.startFree = start(legAt * 90 - 72);
   T.face(0);
@@ -596,19 +594,18 @@ const compass = await page.evaluate(async () => {
 });
 if (compass.skipped) console.log('SKIP no way to go from the place chosen');
 else {
-  check(compass.on && /^Compass on\. (Safe zone|The bus|The way out), \d+ steps?\.$/.test(compass.briefing), 'the compass comes on with the world frozen and says only the goal and how far: ' + compass.briefing);
+  check(compass.on && /^Compass on\. (Safe zone|The bus|The way out), \d+ steps?\.$/.test(compass.briefing), 'the compass comes on and says only the goal and how far: ' + compass.briefing);
   check(compass.toward.length >= 2 && compass.toward.every((s) => s === 8), 'the beep is at its highest when you face the next turn of the way: ' + compass.toward.join(' '));
   check(compass.oneRight.face === (compass.legAt * 90 + 30) % 360 && compass.oneRight.stood && compass.oneRight.said === 0 && compass.oneStep.every((s) => s < 8 && s > 4),
     `one swipe right with the compass on turns you thirty degrees where you stand, saying nothing, and the beep drops a little (beeps ${compass.oneStep.join(' ')})`);
   check(compass.afterRight.face === ((compass.legAt + 1) % 4) * 90 && compass.afterRight.stood && compass.afterRight.said === 0, 'two more make the quarter turn, still in silence');
   check(compass.across.every((s) => s === 4) && compass.away.every((s) => s === 0) && compass.awaySaid === 0, `the beep drops as you turn away: across the way ${compass.across.join(' ')}, with your back to it ${compass.away.join(' ')}`);
   check(compass.turning.beeps >= 5 && compass.turning.distinct >= 3 && compass.turning.slant && compass.every[1] < compass.every[0], `while you hold a turn the beeps come quicker and their pitch follows the turn (${compass.turning.beeps} beeps, ${compass.turning.distinct} pitches in 1.2 seconds)`);
-  check(new RegExp(`^You are .* \\d+ steps? away, starting ${compass.legName}, 45 degrees to your left\\. .*Facing [a-z-]+\\.$`).test(compass.slantSaid || ''), 'at a slant a double tap describes the world, the way to start in degrees: ' + compass.slantSaid);
-  check(compass.noShot && compass.thawed && compass.walked[0] === compass.legDir[0] * 3 && compass.walked[1] === compass.legDir[1] * 3 && compass.off, 'frozen, nothing fires; facing the way, the first step goes along it and the world moves again, the guide on; holding again turns it off');
+  check(/^You are (in|on) [a-z ]+\. [A-Z][a-z ]+, \d+ steps?\.( Nearby: [^;]+\.)?$/.test(compass.slantSaid || ''), 'a double tap with it on is the short version: ' + compass.slantSaid);
+  check(compass.shot && compass.thawed && compass.walked[0] === compass.legDir[0] * 3 && compass.walked[1] === compass.legDir[1] * 3 && compass.off, 'the weapon fires; facing the way, a step goes along it, the guide on; holding again turns it off');
   const n = compass.legName;
   check(compass.starts.join('; ') === `${n}, straight ahead; ${n}, to your right; ${n}, behind you; ${n}, to your left` && compass.startSlant === `${n}, 30 degrees to your left` && compass.startFree === `${n}, 70 degrees to your right`,
-    'the description names the way to start and says where it is from the way you face: ' + compass.starts.join('; ') + '; at a slant in degrees (' + compass.startSlant + '; ' + compass.startFree + ')');
-  check(!/The way (to|out)[^.]* is /.test(compass.acrossBriefing) && / away, starting /.test(compass.acrossBriefing), 'the description says where the way is once, not twice: ' + compass.acrossBriefing);
+    'a way is named and placed from the way you face: ' + compass.starts.join('; ') + '; at a slant in degrees (' + compass.startSlant + '; ' + compass.startFree + ')');
 }
 
 // --------------------------------------------------------------- 9. the throw, the bus at the door, the lift's square
@@ -619,7 +616,7 @@ const others = await page.evaluate(async () => {
   const tw = u.world.areas.find((x) => x.kind === 'tower');
   const e = tw && u.enemies.find((x) => x.area === tw && x.kind === 'thrower');
   if (e) {
-    u.area = tw; u.place = 'world'; g.playerPos = W.posOf(tw.x0 + 16, tw.y0 + 16); g._utRefreshRooms(); g._utListenerMix(); T.calm();
+    u.area = tw; u.place = 'world'; g.playerPos = W.posOf(tw.x0 + 8, tw.y0 + 8); g._utRefreshRooms(); g._utListenerMix(); T.calm();
     const put = (deg, steps) => { const t = deg * Math.PI / 180; e.x = g.playerPos[0] - tw.centre[0] + Math.sin(t) * steps * 3; e.y = g.playerPos[1] - tw.centre[1] - Math.cos(t) * steps * 3; };
     const thrown = (faceDeg, atDeg, steps) => { T.face(faceDeg); put(atDeg, steps); e.hitsTaken = 0; e.hitsNeeded = 99; u.items = 5; g.input('space'); return { hit: e.hitsTaken === 1, spent: 5 - u.items }; };
     out.throwAhead = thrown(0, 0, 8); out.throwSide = thrown(0, 90, 8); out.throwBehind = thrown(0, 180, 8); out.throwTurned = thrown(180, 180, 8); out.throwClose = thrown(0, 180, 1.5); out.throwEdge = thrown(90, 65, 8); out.throwOutside = thrown(90, 50, 8);
@@ -738,7 +735,7 @@ const gesture = (script) => page.evaluate(async (script) => {
 }, script);
 const state = () => page.evaluate(() => { const g = window.__el.game; const u = g.ut; return { face: u ? +(u.face * 180 / Math.PI).toFixed(6) : null, turn: u && u.turn ? (u.turn.free ? 'free' : 'quick') : null, pos: [...g.playerPos], log: window.__t.log.map(([x]) => x) }; });
 const reset = (deg = 0) => page.evaluate((deg) => { const T = window.__t; T.open(); T.face(deg); T.log.length = 0; T.spoken.length = 0; }, deg);
-const ranFrom = await page.evaluate(() => { const T = window.__t; const a = T.open(); return [(a.x0 + 16) * 3, (a.y0 + 16) * 3]; });
+const ranFrom = await page.evaluate(() => { const T = window.__t; const a = T.open(); return [(a.x0 + 8) * 3, (a.y0 + 8) * 3]; });
 
 await reset();
 // A swipe: the finger slides and lifts. One quick turn, taken when it lifts.

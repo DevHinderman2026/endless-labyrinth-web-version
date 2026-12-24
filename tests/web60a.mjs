@@ -263,7 +263,7 @@ await sleep(1500);
 const ult = await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio; const u = g.ut;
   const mod = await import('./js/modes/ultimate.js');
-  const out = { WORLD_SECONDS: mod.WORLD_SECONDS, COMPASS_MAX_ON: mod.COMPASS_MAX_ON, COMPASS_REST: mod.COMPASS_REST };
+  const out = { WORLD_SECONDS: mod.WORLD_SECONDS };
   const calm = () => { for (const e of u.enemies) if (e.voice) { e.voice.stop(); u.voices.delete(e.voice); } u.enemies = []; u.respawn.clear(); u.bus = null; u.busAt = null; u.safe = 999; u.place = 'world'; };
   // The placed and the wide copies of the area's air.
   for (let i = 0; i < 10; i++) g.updateUltimateMode(1 / 30);
@@ -274,49 +274,16 @@ const ult = await page.evaluate(async () => {
   const placed = [...u.voices].filter((v) => v.placed && v.dry);
   out.placedStereo = placed.filter((v) => v.dry.buffer.numberOfChannels !== 1).map((v) => v.name);
   out.placedCount = placed.length;
-  // ---- the compass (web 6.3.3: the half minute limits the freezing; the guide stays on)
+  // ---- the compass (10.1.0: it never stops the world, and has no rest)
   const L = window.__t.listen();
   calm(); u.worldTime = 1000;
-  g.input('compass');
-  out.on = u.compass.on && u.compass.frozen;
-  let t = 0;
-  while (u.compass.frozen && t < 40) { g.updateUltimateMode(0.1); t += 0.1; u.worldTime = 1000; u.safe = 999; }
-  out.thawAfter = +t.toFixed(1);
-  out.guideOn = u.compass.on;
-  out.spokeOff = L.spoken.some((x) => /Compass off/.test(x));
-  g.input('compass');   // off
-  L.spoken.length = 0;
-  g.input('compass');   // on at once: a guide, the world not frozen
-  out.noFreeze = { on: u.compass.on, frozen: u.compass.frozen, said: L.spoken.slice() };
-  g.input('compass');   // off
-  for (let i = 0; i < 140; i++) { g.updateUltimateMode(0.1); u.worldTime = 1000; u.safe = 999; }
-  g.input('compass');   // 14 seconds on: still no freezing
-  out.stillNone = { on: u.compass.on, frozen: u.compass.frozen };
-  g.input('compass');   // off
-  for (let i = 0; i < 15; i++) { g.updateUltimateMode(0.1); u.worldTime = 1000; u.safe = 999; }
-  g.input('compass');
-  out.backFrozen = u.compass.on && u.compass.frozen;
-  // Off and on again quickly: the same half minute of freezing carries on.
-  for (let i = 0; i < 200; i++) { g.updateUltimateMode(0.1); u.worldTime = 1000; u.safe = 999; }
-  g.input('compass');   // off, at 20 seconds frozen
-  for (let i = 0; i < 20; i++) { g.updateUltimateMode(0.1); u.worldTime = 1000; u.safe = 999; }
-  g.input('compass');   // on again 2 seconds later
-  let t2 = 0;
-  while (u.compass.frozen && t2 < 40) { g.updateUltimateMode(0.1); t2 += 0.1; u.worldTime = 1000; u.safe = 999; }
-  out.carried = +t2.toFixed(1);
-  g.input('compass');   // off
-  // After the world has moved for 15 seconds, a fresh half minute.
-  for (let i = 0; i < 160; i++) { g.updateUltimateMode(0.1); u.worldTime = 1000; u.safe = 999; }
-  g.input('compass');
-  let t3 = 0;
-  while (u.compass.frozen && t3 < 40) { g.updateUltimateMode(0.1); t3 += 0.1; u.worldTime = 1000; u.safe = 999; }
-  out.fresh = +t3.toFixed(1);
-  g.input('compass');   // off
-  for (let i = 0; i < 160; i++) { g.updateUltimateMode(0.1); u.worldTime = 1000; u.safe = 999; }
+  g.input('compass'); out.on = u.compass.on;
+  for (let i = 0; i < 400; i++) g.updateUltimateMode(0.1); out.ran = Math.round(1000 - u.worldTime); out.guideOn = u.compass.on;
+  u.worldTime = 1000; g.input('compass'); L.spoken.length = 0; g.input('compass'); out.again = { on: u.compass.on, said: L.spoken.slice() }; g.input('compass');
   // ---- the world's length, and the countdown
   const lens = [];
   for (let i = 0; i < 60; i++) { u.worldTime = 0.01; g.updateUltimateMode(0.02); calm(); lens.push(u.worldLen); if (i % 10 === 9) await new Promise((r) => setTimeout(r, 200)); }
-  out.lens = { min: Math.min(...lens), max: Math.max(...lens), under150: lens.filter((x) => x < 210).length, over270: lens.filter((x) => x > 270).length };     // (9.0.4: the low and high ends of three to five minutes)     // (9.0.0: the low and high ends of two to four minutes; names kept. 8.4.39: of one to two minutes)
+  out.lens = { min: Math.min(...lens), max: Math.max(...lens), low: lens.filter((x) => x < 38).length, high: lens.filter((x) => x > 52).length };
   calm();
   L.played.length = 0;
   u.worldTime = 5.5;
@@ -366,14 +333,11 @@ const ult = await page.evaluate(async () => {
   u.safe = 999;
   return out;
 });
-check(String(ult.WORLD_SECONDS) === '180,300' && ult.lens.min >= 180 && ult.lens.max <= 300 && ult.lens.under150 > 0 && ult.lens.over270 > 0, 'World Survival: a world lasts a random three to five minutes (9.0.4; two to four from 9.0.0; one to two from 8.4.39): ' + JSON.stringify(ult.lens));
+check(String(ult.WORLD_SECONDS) === '30,60' && ult.lens.min >= 30 && ult.lens.max <= 60 && ult.lens.low > 0 && ult.lens.high > 0, 'World Survival: a world lasts a random thirty seconds to a minute (10.1.0; three to five minutes from 9.0.4): ' + JSON.stringify(ult.lens));
 check(ult.beeps === 5 && ult.regenerated, `the five countdown beeps before a new world: ${ult.beeps}`);
 check(ult.air && ult.air.placed === 1 && (ult.air.orig === 1 || ult.air.wide === 2), 'an area\'s air: the placed copy is one channel, the wide copy inside keeps both: ' + JSON.stringify(ult.air));
 check(ult.placedCount > 0 && ult.placedStereo.length === 0, `every placed sound in the world plays one channel (${ult.placedCount} placed): ` + JSON.stringify(ult.placedStereo));
-check(ult.on && ult.thawAfter >= 29.9 && ult.thawAfter <= 30.2 && ult.guideOn && !ult.spokeOff, `the compass freezes the world for thirty seconds at most, then lets it move without a word, the guide still on (${ult.thawAfter} s)`);
-check(ult.noFreeze.on && !ult.noFreeze.frozen && ult.noFreeze.said.some((x) => /^Compass on\. /.test(x)) && !ult.noFreeze.said.some((x) => /ready in/.test(x)) && ult.stillNone.on && !ult.stillNone.frozen && ult.backFrozen, 'for fifteen seconds after, it comes on as a guide without freezing the world, and then freezes it again: ' + JSON.stringify([ult.noFreeze, ult.stillNone, ult.backFrozen]));
-check(ult.carried >= 9.8 && ult.carried <= 10.2, `turning it off and on again within fifteen seconds keeps the same half minute of freezing (${ult.carried} s left)`);
-check(ult.fresh >= 29.9 && ult.fresh <= 30.2, `after the world has moved for fifteen seconds, a fresh half minute (${ult.fresh} s)`);
+check(ult.on && ult.ran === 40 && ult.guideOn && ult.again.on && ult.again.said.some((x) => /^Compass on\. /.test(x)), `the compass stays on as long as you like, the world going on, and comes on again at once (${ult.ran} s, ${JSON.stringify(ult.again)})`);
 check(ult.chest100 && ult.chest100.hp === 140 && /40 health/.test(ult.chest100.said) && ult.chest130 && ult.chest130.hp === 170, 'a chest\'s health goes on top, even at 100 and over: ' + JSON.stringify([ult.chest100, ult.chest130]));
 check(ult.chestFrom30.every((h) => h === 70 || h === 100) && ult.chestFrom30.includes(70), 'from low health a chest gives 40, or now and then a full heal to 100: ' + JSON.stringify(ult.chestFrom30));
 check(ult.caseHealth.length > 0 && ult.caseHealth.every(([hp, said]) => hp === 130 && said === '30 health.'), 'a glass case\'s health goes on top even at 100: ' + JSON.stringify(ult.caseHealth));

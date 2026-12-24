@@ -62,7 +62,7 @@ const more = await page.evaluate(async () => {
   const C = await import('./js/modes/chaos-credits.js'); const g = window.__el.game; const t = window.__t; const out = {};
   void C; await t.level('battle', 500); out.at = g.chaosCreditsLeft;
   await t.level('volcanic'); const v = g.vc.credit; g._vcTakeAll = null; out.cave = !!v; g._vcBegin({ chaos: true, depth: 2, holes: 3 }); out.nextCave = !!g.vc.credit;
-  await t.level('ultimate'); for (let i = 0; i < 100 && !g.ut; i++) await t.sleep(20); const u = g.ut; const lying = () => u.pickups ? [...u.pickups].filter((p) => p.kind === 'credit').length : null; out.world = lying();
+  await t.level('ultimate'); for (let i = 0; i < 100 && !g.ut; i++) await t.sleep(20); const u = g.ut; const lying = () => u.pickups ? [...u.pickups].filter((p) => p.kind === 'credit' || p.kind === 'health').length : null; out.world = lying();
   // What used to pay: a kill, a chest, a gift, a box, a hole, a ride.
   const free = async (kind, f) => { await t.level(kind); const b = g.timeLeft; f(); return Math.round((g.timeLeft - b) * 10) / 10; };
   out.free = [await free('standard', () => g.nextLevel()), await free('findvoice', () => g._fvFound()), await free('toymemory', () => g._chaosChestOpen()), await free('battle', () => g._chaosChestOpen()), await free('park', () => g._utScore && 0)];
@@ -70,7 +70,7 @@ const more = await page.evaluate(async () => {
 });
 check(more.at === 1, `(10.0.17) never more than one, however long the run (${more.at})`);
 check(more.cave && more.nextCave, 'a volcanic cave\'s credit, not taken, lies in the next cave too');
-check(more.world === 1, `(10.0.17) one at a time in a Chaos world (${more.world})`);
+check(more.world === 1 || more.world === 2, `(10.1.0) one or two credits in a Chaos world (${more.world})`);
 check(more.free.every((x) => x === 0), `a finished level, a voice found and a chest give no time (${more.free})`);
 // An event's background zones, each heard from its own spot (Russell, 22 December 2026).
 const zones = await page.evaluate(async () => {

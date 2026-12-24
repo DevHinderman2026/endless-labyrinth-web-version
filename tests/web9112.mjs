@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs';
 import * as rules from '../js/modes/edge-rules.js';
 import * as theEdge from '../js/modes/edge.js';
-import { carveEdge, edgeFaults, makeWorld, floodFrom, key, rng, CELL, AREA_CELLS, EDGE_RIM, EDGE_BENDS, EDGE_DOOR_CELLS, posOf, cellOf } from '../js/modes/ultimate/world.js';
+import { carveEdge, edgeFaults, makeWorld, floodFrom, key, rng, CELL, AREA_CELLS, EDGE_RIM, EDGE_BENDS, EDGE_EXIT, EDGE_DOOR_CELLS, posOf, cellOf } from '../js/modes/ultimate/world.js';
 import { WALLED } from '../js/modes/ultimate/kinds.js';
 import edge from '../js/modes/ultimate/areas/edge.js';
 
@@ -60,7 +60,7 @@ check(theEdge.mainOf === rules.mainOf && theEdge.turnCell === rules.turnCell && 
 //   - never beside itself: a stone touches, side to side, only the stone before it and the stone after it;
 //   - after a stretch forward the way on is to one side, after a stretch sideways it is forward;
 //   - it ends at open stone three wide and three deep, straight on, with the exit at its far end.
-function faultsOf({ ledge, patch, exit, startCell, fwd, ground }) {
+function faultsOf({ ledge, patch, exit, startCell, fwd, ground, deep = 3 }) {
   const out = [];
   const side = [-fwd[1], fwd[0]];
   const along = (c) => (c[0] - startCell[0]) * fwd[0] + (c[1] - startCell[1]) * fwd[1];
@@ -93,7 +93,7 @@ function faultsOf({ ledge, patch, exit, startCell, fwd, ground }) {
   if (prevStep[0] !== fwd[0] || prevStep[1] !== fwd[1]) out.push('the last stretch is not forward');
   if (patch.length !== 9) out.push('open stone not three by three');
   for (let d = 1; d <= 3; d++) for (let w = -1; w <= 1; w++) if (!patchSet.has(key(last[0] + fwd[0] * d + side[0] * w, last[1] + fwd[1] * d + side[1] * w))) out.push('open stone not straight on');
-  if (exit[0] !== last[0] + fwd[0] * 3 || exit[1] !== last[1] + fwd[1] * 3) out.push('exit not at the far end, straight ahead');
+  if (exit[0] !== last[0] + fwd[0] * deep || exit[1] !== last[1] + fwd[1] * deep) out.push('exit not where it should be, straight ahead');
   return out;
 }
 
@@ -127,13 +127,13 @@ const inRim = (a, [x, y]) => x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1 &&
     const { a, floor } = carve(s);
     if (a.crossings.length !== 4 || new Set(a.crossings.map((c) => c.side)).size !== 4) four = false;
     if (edgeFaults(a, a.crossings, a.buzzer).length) own += 1;
-    const mid = [a.x0 + 16, a.y0 + 16];
+    const mid = [a.x0 + 8, a.y0 + 8];
     for (const cr of a.crossings) {
       const fwd = INWARD[cr.side];
       // Every other crossing's stones are ground this ledge must keep clear of, as the rim is.
       const others = new Set(); for (const o of a.crossings) if (o !== cr) for (const c of [...o.ledge, ...o.patch]) others.add(key(c[0], c[1]));
       const mine = new Set(cr.patch.map((c) => key(c[0], c[1])));
-      const f = faultsOf({ ledge: cr.ledge, patch: cr.patch, exit: a.buzzer, startCell: cr.door, fwd, ground: (c) => inRim(a, c) || (others.has(key(c[0], c[1])) && !mine.has(key(c[0], c[1]))) });
+      const f = faultsOf({ ledge: cr.ledge, patch: cr.patch, exit: a.buzzer, deep: EDGE_EXIT, startCell: cr.door, fwd, ground: (c) => inRim(a, c) || (others.has(key(c[0], c[1])) && !mine.has(key(c[0], c[1]))) });
       n += 1; if (f.length) { bad += 1; example = example || `seed ${s} side ${cr.side}: ${f[0]}`; }
       lens.push(cr.ledge.length); bends.add(cr.bends);
       if (cr.side % 2 === 0 ? cr.door[0] !== mid[0] : cr.door[1] !== mid[1]) mids = false;
@@ -149,8 +149,8 @@ const inRim = (a, [x, y]) => x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1 &&
   check(four, `an Edge area of World Survival Mode has four crossings, one from each side of the rim (${N} areas)`);
   check(bad === 0 && own === 0, `each one keeps every promise The Edge's own crossings keep, by the same checker: never beside itself, never back, two straight at most, within four of its line, the open stone three by three straight on (${n} crossings, ${bad} wrong${example ? ': ' + example : ''})`);
   check(mids && rims, 'each leaves the rim from the exact middle of its side, the buzzer is in the exact middle of the area, and the rim is whole all the way round');
-  check(Math.min(...lens) >= 14 && Math.max(...lens) <= 24 && [...bends].every((b) => EDGE_BENDS.includes(b)),
-    `a ledge is ${Math.min(...lens)} to ${Math.max(...lens)} stones (it was 14 to 26), with ${[...bends].sort((p, q) => p - q).join(', ')} bends: as a crossing of The Edge or of a Chaos Edge level`);
+  check(Math.min(...lens) >= 7 && Math.max(...lens) <= 9 && [...bends].every((b) => EDGE_BENDS.includes(b)),
+    `a ledge is ${Math.min(...lens)} to ${Math.max(...lens)} stones (10.1.0; 14 to 24 in the larger areas), with ${[...bends].sort((p, q) => p - q).join(', ')} bends: as a crossing of The Edge or of a Chaos Edge level`);
 }
 
 // ------------------------------------------------------------------ 3. the same way across, by ear
@@ -216,7 +216,7 @@ const bearing = (s) => { let b = Math.atan2(s.pos[0] - s.from[0], -(s.pos[1] - s
   for (let s = 1; s <= 300; s++) {
     const { a, floor } = carve(s);
     // The doorways (as makeWorld cuts them): three cells in the middle of each side's border line.
-    const lines = { 0: [a.x0 + 16, a.y0 - 1], 1: [a.x1 + 1, a.y0 + 16], 2: [a.x0 + 16, a.y1 + 1], 3: [a.x0 - 1, a.y0 + 16] };
+    const lines = { 0: [a.x0 + 8, a.y0 - 1], 1: [a.x1 + 1, a.y0 + 8], 2: [a.x0 + 8, a.y1 + 1], 3: [a.x0 - 1, a.y0 + 8] };
     for (const cr of a.crossings) {
       const fwd = INWARD[cr.side]; const along = [-fwd[1], fwd[0]];
       for (const off of [-1, 0, 1]) {
@@ -231,7 +231,7 @@ const bearing = (s) => { let b = Math.atan2(s.pos[0] - s.from[0], -(s.pos[1] - s
         w.g.ut.face = face0;
         for (let i = 0; i < 3; i++) w.step('up');           // through the doorway and onto the rim
         tried += 1;
-        const c0 = cellOf(w.g.playerPos); const mid = [a.x0 + 16, a.y0 + 16];
+        const c0 = cellOf(w.g.playerPos); const mid = [a.x0 + 8, a.y0 + 8];
         if (cr.side % 2 === 0 ? c0[0] !== mid[0] : c0[1] !== mid[1]) onLine = false;
         const pc = posOf(c0[0], c0[1]); if (Math.abs(pc[0] - w.g.playerPos[0]) > 1e-9 || Math.abs(pc[1] - w.g.playerPos[1]) > 1e-9) centred = false;
         // By ear, turned up to 40 degrees off the way each time.
@@ -332,7 +332,7 @@ const bearing = (s) => { let b = Math.atan2(s.pos[0] - s.from[0], -(s.pos[1] - s
         for (const bd of a.borders) {
           borders += 1; neighbours += 1;
           if (bd.type !== 'door') notWalled += 1;
-          const mid = bd.axis === 'x' ? a.y0 + 16 : a.x0 + 16;
+          const mid = bd.axis === 'x' ? a.y0 + 8 : a.x0 + 8;
           const cells = bd.cells.map((c) => (bd.axis === 'x' ? c[1] : c[0])).sort((p, q) => p - q);
           if (cells.length !== EDGE_DOOR_CELLS || cells[0] !== mid - 1 || cells[2] !== mid + 1) doorsWrong += 1;
           // Straight in from the doorway's middle: the rim, then that side's ledge.
@@ -346,7 +346,7 @@ const bearing = (s) => { let b = Math.atan2(s.pos[0] - s.from[0], -(s.pos[1] - s
       }
     }
   }
-  check(edges > 300 && changed === 0 && cut === 0, `in ${worlds} whole worlds (World Survival's and Chaos's sizes) nothing made afterwards changes an Edge's chasm, ledges, doors or rim (${edges} Edge areas)`);
+  check(edges > 200 && changed === 0 && cut === 0, `in ${worlds} whole worlds (World Survival's and Chaos's sizes) nothing made afterwards changes an Edge's chasm, ledges, doors or rim (${edges} Edge areas)`);
   check(WALLED.includes('edge') && notWalled === 0 && doorsWrong === 0, `an Edge area is always walled, each neighbour reached by a doorway three cells wide in the exact middle of the side, and straight in from it lie the rim's four steps and then that side's ledge (${borders} doorways)`);
   check(split === 0, 'and every world is still in one piece: every floor cell can be reached from every other');
 }

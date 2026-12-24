@@ -65,7 +65,7 @@ const setup = await page.evaluate(async () => {
 check(setup.menu[0] === 'Story Mode' && setup.menu.indexOf('World Survival Mode') === setup.menu.indexOf('The Museum') + 1 && setup.menu.indexOf('Chaos Mode') === setup.menu.indexOf('World Survival Mode') + 1, 'main menu: Story Mode first (7.5.0); World Survival Mode between The Museum and Chaos: ' + setup.menu.join(', '));
 check(setup.names.indexOf('Story Mode') === setup.names.indexOf('General') + 1 && setup.names.indexOf('World Survival Mode') === setup.names.indexOf('The Museum') + 1 && setup.names.indexOf('Chaos Mode') === setup.names.indexOf('World Survival Mode') + 1
   && setup.names.indexOf('Demos, World Survival Mode') === setup.names.indexOf('Demos, The Museum') + 1 && setup.names.indexOf('Demos, Chaos Mode') === setup.names.indexOf('Demos, World Survival Mode') + 1, 'help sections in order: ' + setup.names.join(' | '));
-check(setup.topics === 29 && setup.demos === 25, `help: ${setup.topics} topics, ${setup.demos} demos`);
+check(setup.topics === 31 && setup.demos === 25, `help: ${setup.topics} topics, ${setup.demos} demos`);
 check(setup.silentBeforeRun.length === 0, 'every demo plays before any run' + (setup.silentBeforeRun.length ? ': silent ' + setup.silentBeforeRun.join(', ') : ''));
 check(setup.missingBeforeRun.length === 0, 'every demo sound exists before any run, for Help from the main menu' + (setup.missingBeforeRun.length ? ': missing ' + setup.missingBeforeRun.join(', ') : ''));
 check(setup.missing.length === 0, 'every demo sound exists' + (setup.missing.length ? ': missing ' + setup.missing.join(', ') : ''));
@@ -138,16 +138,16 @@ const w0 = await page.evaluate(async () => {
     towerItems: u.towerItems.size, towers: kinds.filter((k) => k === 'tower').length,
   };
 });
-check(w0.worldNo === 1 && w0.areas.length >= 8 && w0.areas.length <= 12, `world 1 has ${w0.areas.length} areas (9.0.0: eight to twelve): ${w0.areas.join(', ')}`);
+check(w0.worldNo === 1 && w0.areas.length >= 4 && w0.areas.length <= 6, `world 1 has ${w0.areas.length} areas (10.1.0: four to six): ${w0.areas.join(', ')}`);
 check(w0.eventAreas >= 1, 'at least one event area (the safe zone)');
 check(w0.hp === 100 && w0.points === 0, 'starts with 100 health and no points');
 check(Number.isInteger(w0.ammo) && w0.ammo >= 8 && w0.ammo <= 12 && Number.isInteger(w0.items) && w0.items >= 2 && w0.items <= 4, `and with a few shots and a few tower items in hand, eight to twelve and two to four (web 3.3.0): ${w0.ammo} shots, ${w0.items} items`);
-check(w0.worldTime > 179 && w0.worldTime <= 300, `the first world lasts somewhere between three and five minutes (9.0.4; two to four from 9.0.0) (${w0.worldTime.toFixed(1)} left)`);
+check(w0.worldTime > 28 && w0.worldTime <= 60, `the first world lasts somewhere between thirty seconds and a minute (10.1.0) (${w0.worldTime.toFixed(1)} left)`);
 check(w0.labsQuiet && w0.kindsRight, 'enemies only in battle, island and tower areas; throwers in tower areas only');
 check(w0.easyOk, `easy stretch: ${w0.enemies} enemies in ${w0.enemyAreas} enemy areas (one or two chasers in each battle or island area, one rival in each tower area): ` + JSON.stringify(w0.perArea));
 check(w0.farFromEnemies, 'no enemy within 10 units of the player at the start');
 check(w0.pickups.filter((k) => k === 'ammo').length >= 3 && w0.safeAmmo === w0.eventAreas, `ammo scattered (${w0.pickups.filter((k) => k === 'ammo').length}), one in each safe zone`);
-check(w0.pickups.filter((k) => k === 'credit').length >= 2 && w0.pickups.filter((k) => k === 'credit').length <= 3, 'two or three credits');
+check([1, 2].includes(w0.pickups.filter((k) => k === 'credit' || k === 'health').length), 'one or two credits, points or health (10.1.0)');
 check(w0.towerItems === w0.towers, 'one item lying in each tower area');
 check(w0.placed >= 1 && w0.loops >= 1 && w0.buses >= 1, `${w0.loops} loops, ${w0.placed} placed in 3D, ${w0.buses} area echo buses`);
 check(w0.echo && (w0.echo.skipped || (w0.echo.taps >= 1 && w0.echo.gain > 0.2 && w0.echo.wl > 0.02 && w0.echo.conv)), 'a placed sound sends into its area\'s echo: ' + JSON.stringify(w0.echo));
@@ -255,16 +255,15 @@ const hit = await page.evaluate(async () => {
 });
 if (!hit.skipped) {
   check(hit.hp1 === hit.hp0 - 5, `a touch in the easy stretch costs 5 health (${hit.hp0} to ${hit.hp1})`);
-  check(hit.far >= 14, `the chaser that struck is set back (${hit.far.toFixed(1)} units)`);
+  check(hit.far >= 11.9, `the chaser that struck is set back (${hit.far.toFixed(1)} units)`);
   check(hit.dmgEasy === 5 && hit.dmgLate === 30, `(8.4.39: cap 30) damage: ${hit.dmgEasy} early, ${hit.dmgLate} an hour in (the cap)`);
   check(hit.cooldown > 0, 'hits cannot chain (cooldown set)');
 }
 
 // --------------------------------------------------------------- the compass
-// Web 6.3.3 (Russell, 21 November 2026): the compass is a guide. It comes on with the
-// world frozen and says only the goal and how far; a beep from the next turn of the
-// route leads you; a double tap while frozen describes the world; the first step lets
-// the world move, and the guide carries on; arrived, it says so and goes off.
+// Web 6.3.3 (Russell, 21 November 2026): the compass is a guide. It says only the goal and how
+// far; a beep from the next turn of the route leads you; arrived, it says so and goes off.
+// 10.1.0 (Russell, 24 December 2026): the world never stops for it, and a double tap is a short version.
 const compass = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut; const a = window.__el.audio; const T = window.__t;
   const W = await import('./js/modes/ultimate/world.js');
@@ -281,14 +280,14 @@ const compass = await page.evaluate(async () => {
   const pos0 = [...g.playerPos];
   const f0 = a.worldFilter.frequency.value;
   g.input('hold');
-  const on = u.compass.on; const frozen = u.compass.frozen;
+  const on = u.compass.on; const wt0 = u.worldTime; const hp0 = u.hp;
   const saidOn = said();
   // Turning says nothing now: the guide beeps.
   T.turn('right'); const saidStep = said();
   const facedStep = Math.abs(u.face - Math.PI / 6) < 1e-9;
   T.turn('right'); T.turn('right'); const saidRight = said();
   const facedEast = u.face === Math.PI / 2 && g.playerPos[0] === pos0[0] && g.playerPos[1] === pos0[1];
-  // A double tap while frozen: the world described.
+  // A double tap with it on: the short version.
   g.input('enter'); const saidDescribe = said();
   const played = [];
   const orig = a.play.bind(a);
@@ -299,16 +298,15 @@ const compass = await page.evaluate(async () => {
   const rel = gp ? [gp[0] - g.playerPos[0], gp[1] - g.playerPos[1]] : null;
   await new Promise((r) => setTimeout(r, 600));
   const fOn = a.worldFilter.frequency.value;
-  const ammo0 = u.ammo; g.input('space'); const ammoAfter = u.ammo;
-  const stillFrozen = u.compass.frozen && g.playerPos[0] === pos0[0] && g.playerPos[1] === pos0[1];
+  u.ammo = Math.max(u.ammo, 3); const ammo0 = u.ammo; g.input('space'); const ammoAfter = u.ammo;
+  const moving = wt0 - u.worldTime; void hp0;
   const route = g._utRouteStep();
-  // The first step (the way the route starts, so it is open): the world moves again,
-  // the guide stays on, and the weapon fires.
+  // A step (the way the route starts, so it is open): the guide stays on, and the weapon fires.
   if (route) { g._utTurnStop(); g._utFace(Math.atan2(route[0], -route[1]), true); }
   const before = [...g.playerPos];
   g.input('up');
   const moved = g.playerPos[0] !== before[0] || g.playerPos[1] !== before[1];
-  const thawed = !u.compass.frozen && u.compass.on;
+  const thawed = u.compass.on;
   await new Promise((r) => setTimeout(r, 600));
   const fThaw = a.worldFilter.frequency.value;
   u.ammo = Math.max(u.ammo, 3); const ammoT = u.ammo; g.input('space'); const firedThawed = u.ammo === ammoT - 1;
@@ -338,29 +336,23 @@ const compass = await page.evaluate(async () => {
   const fEnd = a.worldFilter.frequency.value;
   const beeps = played.filter(([n]) => /^ut_compass_\d$/.test(n));
   const lastBeep = beeps.length ? beeps[beeps.length - 1][1] : null;
-  return { on, frozen, saidOn, saidStep, facedStep, saidRight, facedEast, saidDescribe, beeps: beeps.length,
+  return { on, moving, saidOn, saidStep, facedStep, saidRight, facedEast, saidDescribe, beeps: beeps.length,
     clear: beeps.every(([, o]) => o && o.clear && Array.isArray(o.pos) && !o.direct), lastPos: lastBeep && lastBeep.pos, rel,
-    f0, fOn, fThaw, fEnd, ammo0, ammoAfter, stillFrozen, route, moved, thawed, firedThawed, off, saidOff,
+    f0, fOn, fThaw, fEnd, ammo0, ammoAfter, route, moved, thawed, firedThawed, off, saidOff,
     saidSafe, onInSafe, outTarget: outRoute.target.name, outLands, saidOut, offOut, goalIn, saidIn, offIn };
 });
-check(compass.on && compass.frozen && /^Compass on\. (Safe zone|The bus), \d+ steps?\.$/.test(compass.saidOn), 'a held finger turns the compass on, with the world frozen, and it says only the goal and how far: ' + compass.saidOn);
+check(compass.on && compass.moving > 1.9 && /^Compass on\. (Safe zone|The bus), \d+ steps?\.$/.test(compass.saidOn), 'a held finger turns the compass on, the world goes on, and it says only the goal and how far: ' + compass.saidOn);
 check(compass.facedStep && compass.saidStep === compass.saidOn && compass.saidRight === compass.saidOn, 'with the compass on, a swipe right is a real turn of thirty degrees, and turning says nothing (the guide beeps)');
 check(compass.facedEast, 'two more, and you face east, where you stood');
-// What the double tap describes (the briefing and the way you face, as the compass used to say coming on).
-const LIES = String.raw`(A wall|The island's edge|Open for \d+ steps?, then (a wall|the island's edge)|Open to the border, \d+ steps?, into .*)[.;].*`;
-const WAYNAME = String.raw`(the way to the safe zone|the way to the bus|the way out)`;
-const THEWAY = String.raw`(North|East|South|West), ${WAYNAME}\. ${LIES}Walk \d+ steps? this way(, and you are there|, then turn (right|left), to face (north|east|south|west))\.`;
-const OTHER = String.raw`(North|East|South|West)\. ${LIES}`;
-const tail = (compass.saidDescribe.match(/(?:Nearby: [^.]*\.|Nothing to pick up nearby\.) (.*)$/) || [])[1] || '';
-check(new RegExp(String.raw`^You are (in|on) (a labyrinth|an island|a tower area|a battle area|a safe zone)\. (The safe zone|The bus|The way out) is \d+ steps? away, starting (north|east|south|west), (straight ahead|to your right|to your left|behind you)\. (Nearby: .*|Nothing to pick up nearby\.) ` + `(${THEWAY}|${OTHER})` + '$').test(compass.saidDescribe) && /^East/.test(tail),
-  'a double tap while frozen describes the world: where you are, the goal and the way to start, what is nearby, then the way you face (east): ' + compass.saidDescribe);
-check(compass.beeps >= 3 && compass.clear, `the guide beeps (${compass.beeps} in two seconds), placed, and heard clear of the muffle`);
+check(/^You are (in|on) (a labyrinth|an island|a tower area|a battle area|a safe zone)\. (Safe zone|The bus), \d+ steps?\.( Nearby: [^;]+\.)?$/.test(compass.saidDescribe),
+  'a double tap with it on is the short version: where you are, the goal and how far, the nearest thing: ' + compass.saidDescribe);
+check(compass.beeps >= 3 && compass.clear, `the guide beeps (${compass.beeps} in two seconds), placed, and heard clear of the world's fade`);
 check(compass.rel && compass.lastPos && Math.abs(compass.lastPos[0] - compass.rel[0]) < 1e-6 && Math.abs(compass.lastPos[1] - compass.rel[1]) < 1e-6, `the beep comes from the end of the route's first leg: ${JSON.stringify(compass.lastPos)} ${JSON.stringify(compass.rel)}`);
-check(compass.f0 >= 19000 && compass.fOn < 2000, `the world is muffled while the compass has it frozen (${Math.round(compass.f0)} Hz, ${Math.round(compass.fOn)})`);
-check(compass.ammo0 === compass.ammoAfter && compass.stillFrozen, 'the weapon does not fire while the world is frozen, and nothing moves you');
+check(compass.f0 >= 19000 && compass.fOn >= 19000, `the world is never muffled for the compass (${Math.round(compass.f0)} Hz, ${Math.round(compass.fOn)})`);
+check(compass.ammo0 === compass.ammoAfter + 1, 'the weapon fires with the compass on');
 check(Array.isArray(compass.route) && compass.route.length === 2, 'the route to the nearest safe zone has a first step: ' + JSON.stringify(compass.route));
-check(compass.moved && compass.thawed && compass.fThaw >= 19000, `the first step moves you and lets the world move again, unmuffled (${Math.round(compass.fThaw)} Hz), the guide still on`);
-check(compass.firedThawed, 'with the world moving again, the weapon fires, the compass still on');
+check(compass.moved && compass.thawed && compass.fThaw >= 19000, `a step moves you, the guide still on (${Math.round(compass.fThaw)} Hz)`);
+check(compass.firedThawed, 'and it fires again after the step');
 check(!compass.off && compass.saidOff === 'Compass off.', 'C turns the compass off');
 check(compass.onInSafe && compass.outTarget === 'the way out' && compass.outLands === true && /^Compass on\. The way out, \d+ steps?\.$/.test(compass.saidSafe), 'in a safe zone the compass works and leads out of it, to a cell of another area: ' + compass.saidSafe);
 check(compass.offOut && compass.saidOut === 'Out of the safe zone. Compass off.', 'out of the safe zone, it says so and goes off: ' + compass.saidOut);
@@ -532,7 +524,7 @@ check(!regen.spoken.some((t) => /regenerat/i.test(t)), 'nothing is said about th
 check(regen.counts === 5, `Battle's countdown over the last five seconds (${regen.counts} beeps)`);
 check(regen.phases.includes('fading') && !regen.phases.includes('silence') && regen.phases.includes('fadein'), 'fade out, then the new world at once, no silence: ' + regen.phases.join(', '));
 check(regen.levels.some(([l, s]) => l === 0 && s === 2) && regen.levels.some(([l, s]) => l === 1 && s === 0.5), 'the world fades out over two seconds and the new one rises in half a second: ' + JSON.stringify(regen.levels));
-check(regen.worldTime > 179 && regen.worldTime <= 300 && Math.abs(regen.worldTime - regen.worldLen) < 1.5, `the next world's length is drawn afresh between three and five minutes (9.0.4) (${regen.worldTime && regen.worldTime.toFixed(1)} of ${regen.worldLen && regen.worldLen.toFixed(1)})`);
+check(regen.worldTime > 28 && regen.worldTime <= 60 && Math.abs(regen.worldTime - regen.worldLen) < 1.5, `the next world's length is drawn afresh between thirty seconds and a minute (10.1.0) (${regen.worldTime && regen.worldTime.toFixed(1)} of ${regen.worldLen && regen.worldLen.toFixed(1)})`);
 // Many worlds: the lengths vary, all within the range, and the status report never tells the time left.
 const lengths = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut;
@@ -548,10 +540,10 @@ const lengths = await page.evaluate(async () => {
   }
   return out;
 });
-check(lengths.lens.every((l) => l >= 180 && l <= 300) && new Set(lengths.lens).size >= 5 && Math.max(...lengths.lens) - Math.min(...lengths.lens) > 15, 'world lengths are random within two to four minutes (9.0.0; 60 to 120 seconds from 8.4.39): ' + lengths.lens.join(', '));
+check(lengths.lens.every((l) => l >= 30 && l <= 60) && new Set(lengths.lens).size >= 5 && Math.max(...lengths.lens) - Math.min(...lengths.lens) > 8, 'world lengths are random within thirty seconds to a minute (10.1.0): ' + lengths.lens.join(', '));
 check(lengths.statusLeaks === 0, 'the status report does not tell how long the world has left');
 check(regen.atEnd && regen.atStart && regen.atEnd.hp === regen.atStart.hp && regen.atEnd.ammo === regen.atStart.ammo && regen.atStart.ammo === 7, 'health and ammo carry over: ' + JSON.stringify([regen.atEnd, regen.atStart]));
-check(Math.abs(regen.mult - (1 + 0.5 * regen.worlds)) < 1e-9, `the multiplier is now ${regen.mult} (${regen.worlds} worlds survived)`);
+check(Math.abs(regen.mult - (1 + 0.1 * regen.worlds)) < 1e-9, `the multiplier is now ${regen.mult} (${regen.worlds} worlds survived)`);
 check(regen.place === 'world' && regen.compassOff, 'on the ground, compass off');
 check(regen.items === 5, `the tower items in your hands carry over into the new world, as ammo does (${regen.items} of 5)`);
 check(regen.loops >= 1, `the new world sounds (${regen.loops} loops)`);
@@ -582,7 +574,7 @@ const score = await page.evaluate(() => {
 });
 check(score.safePoints === 0 && score.gotAmmo > 0, 'a cartridge taken in the safe zone gives ammo but no points');
 check(score.creditPoints === Math.round(40 * score.mult), `(10.0.17) a credit is points again, times the multiplier: ${score.creditPoints}`);
-check(score.timers.includes('ammo:safe') && score.timers.includes('credit:danger'), 'the safe zone\'s cartridge comes back there; the credit comes back in a dangerous area: ' + score.timers.join(', '));
+check(score.timers.includes('ammo:safe') && !score.timers.some((x) => /^credit/.test(x)), 'the safe zone\'s cartridge comes back there; a credit does not come back (10.1.0): ' + score.timers.join(', '));
 
 // --------------------------------------------------------------- pause freezes the countdown; game over
 const end = await page.evaluate(async () => {

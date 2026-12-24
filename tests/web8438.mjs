@@ -49,7 +49,7 @@ const a = await toFinal();
 check(a.state === 'wizard' && a.ult && a.place === 'final', 'at fifteen minutes (9.0.0; ten until then) the world fades away and the wizard\'s final round begins in his arena');
 check(a.shots === 15 && a.ammo === 15, `with the run's own ammo, filled up to fifteen (10.0.11) (${a.shots} shots)`);
 check(a.need === 100 && a.speed === 5.25 && JSON.stringify(a.range) === '[10,10]', `(8.9.10) 100 hits, his top speed, (9.0.5) a ride every ten seconds: ${a.need}, ${a.speed}, ${JSON.stringify(a.range)}`);
-check(a.started && !a.spatial && !a.clock && a.mult === 3, `(8.4.39) no clock in his fight; the multiplier as earned (×${a.mult})`);
+check(a.started && !a.spatial && !a.clock && a.mult === 1.4, `(8.4.39) no clock in his fight; the multiplier as earned (×${a.mult})`);
 check(/^wizard\.duel\.ultimate\.[1-7]$/.test(a.opening), '(8.4.39) he greets you with one of his seven World Survival lines: ' + a.opening);
 
 const fight = await page.evaluate(async () => {
@@ -92,7 +92,7 @@ const fight = await page.evaluate(async () => {
   return out;
 });
 check(fight.laser, 'the laser fires with World Survival\'s sound and spends the run\'s ammo');
-check(fight.hits === 5 && fight.points === 5 * 25 * 3, `every hit is worth 25 points times the multiplier (${fight.points} for five)`);
+check(fight.hits === 5 && fight.points === 5 * Math.round(25 * 1.4), `every hit is worth 25 points times the multiplier (${fight.points} for five)`);
 check(fight.afterBolt === 75 && fight.afterRide === 60, `his bolt costs 25 health, a ride 15 (${fight.afterBolt}, ${fight.afterRide})`);
 check(fight.cart, 'running low, a cartridge of three to six shots appears');
 check(new RegExp(`^The wizard\\. ${100 - fight.total} hits to go\\. 60 health\\. 1 shot\\. \\d+ points\\. Facing`).test(fight.report), 'the report: ' + fight.report);
@@ -126,7 +126,7 @@ const win = await page.evaluate(async () => {
   for (let i = 0; i < 30 * 4 && g.state === 'wizard'; i++) g.frame(1 / 30);
   return { state: g.state, gained: u.points - p0, over: window.__said.find((t) => /^You defeated the wizard!/.test(t)) || '' };
 });
-check(win.state === 'game_over' && win.gained === (100 * 25 + 500) * 3 && /^You defeated the wizard! You scored/.test(win.over), `beating him: 500 times the multiplier on top of the hits (${win.gained}), and the run ends in triumph`);
+check(win.state === 'game_over' && win.gained === Math.round((100 * 25 + 500) * 1.4) && /^You defeated the wizard! You scored/.test(win.over), `beating him: 500 times the multiplier on top of the hits (${win.gained}), and the run ends in triumph`);
 
 // Losing to him.
 await toFinal();
@@ -150,8 +150,8 @@ const harder = await page.evaluate(() => {
   g.utNoClock = false; g._stopRunSounds(); g.runId += 1; g.state = 'menu';
   return out;
 });
-check(JSON.stringify(harder.ult) === JSON.stringify([[3, 1, 1], [6, 1.375, 7], [9, 1.75, 12], [9, 1.75, 12]]) && harder.cap === 2.1, `(8.4.41) World Survival: chasers at once 3, 6, 9; speed 1, 1.375, 1.75; thrower hits 1, 7, 12 at 45 seconds, four and a half and seven and a half minutes, and no more after (10.0.19); never above 2.1: ${JSON.stringify(harder.ult)} cap ${harder.cap}`);
-check(JSON.stringify(harder.chaos) === JSON.stringify([[3, 1], [7, 1.438], [9, 1.75]]), `(10.0.19) Chaos's worlds keep the slower climb: ${JSON.stringify(harder.chaos)}`);
+check(JSON.stringify(harder.ult) === JSON.stringify([[2, 1, 1], [3, 1.375, 3], [3, 1.75, 4], [3, 1.75, 4]]) && harder.cap === 2.1, `(8.4.41) World Survival: (10.1.0) chasers at once 2, 3, 3; speed 1, 1.375, 1.75; thrower hits 1, 3, 4 at 45 seconds, four and a half and seven and a half minutes, and no more after (10.0.19); never above 2.1: ${JSON.stringify(harder.ult)} cap ${harder.cap}`);
+check(JSON.stringify(harder.chaos) === JSON.stringify([[2, 1], [3, 1.438], [3, 1.75]]), `(10.0.19) Chaos's worlds keep the slower climb: ${JSON.stringify(harder.chaos)}`);
 
 // Never in Chaos: a world stage has no run clock of its own.
 const chaos = await page.evaluate(() => {

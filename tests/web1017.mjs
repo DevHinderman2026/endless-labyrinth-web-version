@@ -47,14 +47,13 @@ const r = await page.evaluate(async () => {
   // Chaos worlds.
   out.worlds = [];
   for (let w = 0; w < 6; w++) {
-    await chaos(); await level('ultimate'); const u = g.ut; g.utNoClock = true; const R = { len: u.worldLen, start: u.pickups.filter((p) => p.kind === 'credit').length, taken: 0, most: 0, secs: 0, said: 0, near: [], wrong: 0 };
-    for (let k = 0; k < 9; k++) {
-      let p = null; for (let i = 0; i < 40 && !p; i++) { for (const t of u.timers) if (t.kind === 'chaosTime') t.at = 0; u.timers = u.timers.filter((t) => t.kind !== 'ammo'); u.worldTime = 200; g._utTimers(0.1); p = u.pickups.find((x) => x.kind === 'credit'); }
-      R.most = Math.max(R.most, u.pickups.filter((x) => x.kind === 'credit').length); if (!p) break;
-      const order = u.world.areas.map((x) => x); void order; R.near.push(p.area === u.area ? 0 : 1); if (![60, 70, 80].includes(p.value) || !p.chaosTime) R.wrong += 1;
-      said.length = 0; names.length = 0; const b = g.timeLeft; g._utTakePickup(p); R.secs += g.timeLeft - b; R.said += said.length; R.taken += 1; if (!names.some((x) => /^credit_[123]0$/.test(x))) R.wrong += 1;
-      u.area = p.area; g.playerPos = [...p.pos];
+    await chaos(); await level('ultimate'); const u = g.ut; g.utNoClock = true; const has = () => u.pickups.filter((p) => p.kind === 'credit' || p.kind === 'health'); const R = { len: u.worldLen, kinds: has().map((p) => p.kind), start: has().length, taken: 0, secs: 0, said: 0, wrong: 0 };
+    // (10.1.0: one or two in a world, each time or health at random, taken once.)
+    for (const p of has()) {
+      if (p.kind === 'credit' ? (![60, 70, 80].includes(p.value) || !p.chaosTime) : ![5, 10, 15].includes(p.value)) R.wrong += 1;
+      said.length = 0; names.length = 0; const b = g.timeLeft; g._utTakePickup(p); const gave = g.timeLeft - b; R.taken += 1; if (p.kind === 'credit') { R.secs += gave; R.said += said.length; if (gave !== p.value || !names.some((x) => /^credit_[123]0$/.test(x))) R.wrong += 1; } else if (gave) R.wrong += 1;
     }
+    for (let i = 0; i < 400; i++) { u.worldTime = 40; g._utTimers(0.1); } R.back = has().length;
     if (w === 0) { const t = g.timeLeft; const kinds = {}; for (let i = 0; i < 200; i++) { const cs = { area: u.world.areas.find((x) => x.kind !== 'event'), pos: [...g.playerPos], voice: null }; g._utSmash(cs); kinds[u.lastCase.kind] = 1; u.enemies = []; u.glass = []; } out.cases = [g.timeLeft - t, Object.keys(kinds).sort().join()]; }
     out.worlds.push(R); g.utNoClock = false;
   }
@@ -64,8 +63,8 @@ const r = await page.evaluate(async () => {
   ws.room = u.world.areas.filter((x) => x.kind === 'event' || ['labyrinth', 'island', 'tower', 'battle', 'cursed', 'road', 'cave'].includes(x.kind)).length;
   ws.shared = u.world.areas.filter((x) => u.pickups.filter((p) => p.area === x && p.kind !== 'ammo').length > 1).length;
   for (const val of [40, 50, 60]) { const p = { kind: 'credit', area: u.area, value: val, pos: [0, 0], voice: null }; u.pickups.push(p); said.length = 0; const p0 = u.points; const h0 = u.hp; g._utTakePickup(p); ws.got.push([u.points - p0, u.hp - h0, said.length].join('/')); }
-  ws.safe = u.area.kind; const hp = u.hp; const hc = lie('health')[0]; said.length = 0; names.length = 0; const p1 = u.points; g._utTakePickup(hc); ws.drink = [u.hp - hp === hc.value, names.includes('potion_drink'), said.join(), u.points - p1];
-  ws.timers = u.timers.filter((t) => t.kind === 'health').map((t) => +t.at.toFixed(1)); const where = {}; for (let i = 0; i < 300; i++) { u.pickups = u.pickups.filter((p) => p.kind !== 'health'); u.timers = [{ at: 0, kind: 'health' }]; u.worldTime = 200; g._utTimers(0.1); const p = lie('health')[0]; if (p) where[p.area.kind] = (where[p.area.kind] || 0) + 1; } ws.where = where;
+  ws.safe = u.area.kind; const hp = u.hp; const hc = g._utSpawnPickup('health', u.area); said.length = 0; names.length = 0; const p1 = u.points; g._utTakePickup(hc); ws.drink = [u.hp - hp === hc.value, names.includes('potion_drink'), said.join(), u.points - p1];
+  ws.timers = u.timers.filter((t) => t.kind === 'health' || t.kind === 'credit').length;
   menu(); g.utNoClock = false; return out;
 });
 check(r.deal[0] && r.deal[1] <= 4, `of every three levels exactly one has a time credit, and never more than four in a row have none (${r.deal})`);
@@ -74,13 +73,12 @@ check(Math.abs(r.health - 1 / 7) < 0.01, `(10.0.18) a health credit in one level
 check([60, 70, 80].includes(r.take[0]) && r.take[1] === r.take[0] && /^credit_[123]0$/.test(r.take[2]) && !r.take[3] && r.take[4] === 0, `taken: its seconds, its coins, no word and no second one (${r.take})`);
 check(r.cave[0] === true && !r.cave[1], `not taken in one cave, it lies in the next; taken, no more (${JSON.stringify(r.cave)})`);
 check(r.sea === 0, 'no time credit on a seabed');
-for (const w of r.worlds) check(w.start === 1 && w.most === 1 && w.taken === Math.round(w.len / 85) && w.said === 0 && w.wrong === 0, `a Chaos world of ${Math.round(w.len)} seconds: ${w.taken} time credits, one at a time, ${w.secs} seconds in all, nothing said`);
+for (const w of r.worlds) check([1, 2].includes(w.start) && w.back === 0 && w.said === 0 && w.wrong === 0, `a Chaos world of ${Math.round(w.len)} seconds: ${w.kinds.join(' and ')}, ${w.secs} seconds in all, nothing said, and none comes back`);
 check(r.cases[0] === 0 && r.cases[1] === 'health,items,points,shots', `its glass cases give no time (${r.cases})`);
 const ws = r.ws;
-check([2, 3].includes(ws.points.length) && ws.points.every((x) => [40, 50, 60].includes(x)) && [2, 3].includes(ws.health.length) && ws.health.every((x) => [5, 10, 15].includes(x)) && ws.beacons === 'potion_beacon' && (ws.shared === 0 || ws.room < 7), `World Survival: point credits ${ws.points}, health credits ${ws.health}, ${ws.shared} areas with two, of ${ws.room} that can have one`);
+check([1, 2].includes(ws.points.length + ws.health.length) && ws.points.every((x) => [40, 50, 60].includes(x)) && ws.health.every((x) => [5, 10, 15].includes(x)) && ws.shared === 0 && ws.timers === 0, `World Survival (10.1.0): one or two credits, points ${ws.points}, health ${ws.health}, never two in one area, and none comes back`);
 check(ws.got.join() === '40/0/0,50/0/0,60/0/0', `points, no health and no words, in a safe zone too (${ws.got}, in ${ws.safe})`);
 check(ws.drink[0] && ws.drink[1] && /^\d+ health\. You have \d+\.$/.test(ws.drink[2]) && ws.drink[3] === 0, `health: the drink and the words, no points (${ws.drink})`);
-check(ws.timers.length === 1 && ws.timers[0] >= 10 && ws.timers[0] <= 20 && Object.keys(ws.where).length >= 2, `another comes 10 to 20 seconds later, anywhere (${ws.timers}; ${JSON.stringify(ws.where)})`);
 check(errors.length === 0, 'no errors: ' + errors.slice(0, 2).join(' | '));
 await browser.close();
 console.log(failures ? `${failures} FAILED` : 'ALL PASSED');

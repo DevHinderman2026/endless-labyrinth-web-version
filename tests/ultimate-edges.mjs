@@ -67,7 +67,7 @@ const seabed = await page.evaluate(async () => {
   const lift = [isl.elevator[0] * 3, isl.elevator[1] * 3];
   const atLift = g.playerPos[0] === lift[0] && g.playerPos[1] === lift[1];
   const origin = u.seabed.origin;
-  // Walk to the seabed's edge: the wall stops you there, twelve cells out (web 5.0.0; six until then).
+  // Walk to the seabed's edge: the wall stops you there, eight cells out (10.1.0; twelve from web 5.0.0).
   let steps = 0; let p0 = [...g.playerPos];
   for (let i = 0; i < 16; i++) { const b = [...g.playerPos]; T.go('east'); if (g.playerPos[0] !== b[0]) steps += 1; }
   const edge = (g.playerPos[0] - lift[0]) / 3;
@@ -77,7 +77,7 @@ const seabed = await page.evaluate(async () => {
   g.playerPos = [pk.pos[0], pk.pos[1] + 3];
   T.go('north'); g.updateUltimateMode(1 / 30);
   const taken = !u.seabed.pickups.includes(pk) && (u.ammo > a0 || u.points > pts0);
-  const inside = u.seabed.pickups.every((q) => Math.abs(q.pos[0] - lift[0]) <= 36 && Math.abs(q.pos[1] - lift[1]) <= 36);
+  const inside = u.seabed.pickups.every((q) => Math.abs(q.pos[0] - lift[0]) <= 24 && Math.abs(q.pos[1] - lift[1]) <= 24);
   // The compass points back toward the lift.
   g.input('hold');
   const route = g._utRouteStep();
@@ -89,7 +89,7 @@ const seabed = await page.evaluate(async () => {
   return { place: u.place, atLift, origin: JSON.stringify(origin) === JSON.stringify(isl.elevator), steps, edge, taken, inside, route, toward, ambPos, under: !!(u.seabed && u.seabed.under), humInCar, humOnSeabed, hadHum: !!hum };
 });
 check(seabed.place === 'seabed' && seabed.atLift && seabed.origin, 'the ride down lands under the lift; the seabed\'s origin is the elevator\'s cell');
-check(seabed.steps === 12 && seabed.edge === 12, `the seabed is twelve cells across from the lift, as big as Island Mode's (5.0.0), with a wall beyond (${seabed.steps} steps)`);
+check(seabed.steps === 8 && seabed.edge === 8, `the seabed is eight cells across from the lift (10.1.0), with a wall beyond (${seabed.steps} steps)`);
 check(seabed.taken && seabed.inside, 'a seabed pickup is walked onto and taken, and every pickup lies within the seabed');
 check(seabed.route && seabed.toward, 'the compass on the seabed points back toward the elevator: ' + JSON.stringify(seabed.route));
 check(seabed.ambPos && Math.abs(seabed.ambPos[0]) < 0.1 && seabed.ambPos[1] > 5 && seabed.under, `on the seabed the shore is straight above (${seabed.ambPos && seabed.ambPos.map((v) => v.toFixed(1)).join(', ')}) and the water plays`);
@@ -99,6 +99,7 @@ check(seabed.hadHum && seabed.humInCar === 0 && seabed.humOnSeabed === 0, `the l
 const regenSeabed = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut; const a = window.__el.audio;
   const f0 = a.worldFilter.frequency.value;
+  u.waited = 30;     // (10.1.0: it has waited for you as long as it will)
   u.worldTime = 2.5;
   for (let i = 0; i < 30 * 12; i++) { g.updateUltimateMode(1 / 30); if (u.worldNo === 2 && u.phase === 'play') break; if (i % 15 === 0) await new Promise((r) => setTimeout(r, 10)); }
   await new Promise((r) => setTimeout(r, 300));
@@ -120,11 +121,12 @@ const between = await page.evaluate(async () => {
     window.__t.go('north'); g.updateUltimateMode(1 / 30);
     rode = u.place;
   }
-  u.worldTime = 2.5;
+  u.waited = 30; u.worldTime = 2.5; const t0 = u.worldTime; let heldIn = true;     // (10.1.0: and while you ride, no clock runs)
   // The new world is there the moment the count reaches zero (no silence); the
   // compass, turned on and off in its first rising moments, leaves it unmuffled.
   let sawSilence = false; let compassAtRise = null; let gapAtRise = null;
-  for (let i = 0; i < 30 * 12; i++) {
+  for (let i = 0; i < 30 * 26; i++) {
+    if (u.place === 'ride' && u.worldTime !== t0) heldIn = false;
     g.updateUltimateMode(1 / 30);
     if (u.phase === 'silence') sawSilence = true;
     if (u.phase === 'fadein' && compassAtRise === null) {
@@ -135,9 +137,9 @@ const between = await page.evaluate(async () => {
     if (i % 15 === 0) await new Promise((r) => setTimeout(r, 10));
   }
   await new Promise((r) => setTimeout(r, 900));
-  return { rode, worldNo: u.worldNo, place: u.place, sawSilence, compassAtRise, gapAtRise, compassNow: u.compass.on, f: a.worldFilter.frequency.value, ride: u.ride };
+  return { rode, heldIn, worldNo: u.worldNo, place: u.place, sawSilence, compassAtRise, gapAtRise, compassNow: u.compass.on, f: a.worldFilter.frequency.value, ride: u.ride };
 });
-check(between.rode === null || (between.rode === 'ride' && between.ride === null && between.place === 'world'), 'a regeneration during a ride ends the ride and lands you in the new world');
+check(between.rode === null || (between.rode === 'ride' && between.heldIn && between.ride === null && between.place === 'world'), 'a world due to end during a ride waits for the ride, then ends and lands you in the new one');
 check(between.worldNo === 3 && !between.sawSilence && between.gapAtRise !== null && between.gapAtRise <= 0.5, `no silence between worlds: the next one rises at once (${between.gapAtRise} s)`);
 check((between.compassAtRise === true || between.compassAtRise === 'n/a') && !between.compassNow && between.f > 19000, `the compass works in the new world's first moments and leaves it unmuffled (${Math.round(between.f)} Hz)`);
 
@@ -154,14 +156,14 @@ const helpQuit = await page.evaluate(async () => {
   const back = g.state;
   g.input('hold');
   await new Promise((r) => setTimeout(r, 500));
-  const muffled = a.worldFilter.frequency.value < 2000;
+  const open = a.worldFilter.frequency.value > 19000;
   g.input('back');                       // Escape: the quit question
   g.input('yes');
   await new Promise((r) => setTimeout(r, 600));
-  return { on, helpState, offInHelp, back, muffled, state: g.state, spatial: a.spatial, worldGain: !!a.worldGain, live: [...a.live].filter((v) => v.loop).length };
+  return { on, helpState, offInHelp, back, open, state: g.state, spatial: a.spatial, worldGain: !!a.worldGain, live: [...a.live].filter((v) => v.loop).length };
 });
 check(helpQuit.on && helpQuit.helpState === 'help' && helpQuit.offInHelp && helpQuit.back === 'ultimate', 'opening help puts the compass away; leaving help resumes the run');
-check(helpQuit.muffled && helpQuit.state === 'menu' && !helpQuit.spatial && !helpQuit.worldGain && helpQuit.live === 0, 'quitting with the compass on closes the 3D world and its muffle, with nothing looping');
+check(helpQuit.open && helpQuit.state === 'menu' && !helpQuit.spatial && !helpQuit.worldGain && helpQuit.live === 0, 'quitting with the compass on closes the 3D world, with nothing looping');
 
 // --------------------------------------------------------------- another mode afterwards is itself
 const after = await page.evaluate(async () => {

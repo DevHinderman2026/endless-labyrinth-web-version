@@ -54,7 +54,7 @@ await page.evaluate(async () => {
     u.cases = [];
     // The middle of the area, or the open square nearest it: in a labyrinth the
     // very middle is sometimes a wall, and a check made from inside a wall fails.
-    const mx = area.x0 + 16; const my = area.y0 + 16;
+    const mx = area.x0 + 8; const my = area.y0 + 8;
     const [cx, cy] = world.isFloor(u.world, mx, my) ? [mx, my]
       : area.floorCells.reduce((b, c) => (Math.hypot(c[0] - mx, c[1] - my) < Math.hypot(b[0] - mx, b[1] - my) ? c : b));
     g.playerPos = [cx * 3, cy * 3];
@@ -523,7 +523,7 @@ const third = await page.evaluate(async () => {
   g._utUpdatePickups();
   out.sideTaken = !u.pickups.includes(side); out.diagLeft = u.pickups.includes(diag); out.gained = u.ammo - ammo0;
   u.pickups = u.pickups.filter((p) => p !== diag);
-  // A tower item appears 12 to 30 units from you while you are in its area.
+  // A tower item appears 9 to 24 units from you while you are in its area.
   await T.ensureKind('tower');
   const tw = T.goTo((x) => x.kind === 'tower');
   const dists = [];
@@ -562,8 +562,8 @@ const third = await page.evaluate(async () => {
   return out;
 });
 check(third.sideTaken && third.diagLeft && third.gained === 2, `a cartridge is taken from the square beside it, not from the diagonal (reach ${third.reach})`);
-check(third.itemsNear, 'a tower item appears 12 to 30 units from you, as on a tower floor: ' + JSON.stringify(third.itemDists));
-check(third.diff10 === 6 && third.hits10 === 12 && third.hitsStart === 1 && third.diff5 === 3 && third.hits5 === 5 && third.diffMax === 20, `(8.4.41: its hits up to 12; 9.0.0: at fifteen minutes) the rival: difficulty 3 and 5 hits at seven and a half minutes, 6 and 12 hits at fifteen, 1 hit at the start, never above 20: ${third.diff5}/${third.hits5}, ${third.diff10}/${third.hits10}, ${third.hitsStart}, ${third.diffMax}`);
+check(third.itemsNear, 'a tower item appears 9 to 24 units from you, as on a tower floor: ' + JSON.stringify(third.itemDists));
+check(third.diff10 === 6 && third.hits10 === 4 && third.hitsStart === 1 && third.diff5 === 3 && third.hits5 === 2 && third.diffMax === 20, `(10.1.0: its hits up to 4) the rival: difficulty 3 and 2 hits at five minutes of danger, 6 and 4 hits at ten, 1 hit at the start, never above 20: ${third.diff5}/${third.hits5}, ${third.diff10}/${third.hits10}, ${third.hitsStart}, ${third.diffMax}`);
 // The crowd erupts right after the bang of a chaser going down in a battle area.
 const roar = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut; const a = window.__el.audio; const T = window.__ut;
@@ -665,19 +665,18 @@ check(park.skipped || park.points === park.expected, `(9.0.0) the first ride in 
 // --------------------------------------------------------------- 10. the bus
 const bus = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut; const a = window.__el.audio; const T = window.__ut; const W = T.world;
-  const { BUS_FAR_STEPS, BUS_RIDE, BUS_GO_AT, BUS_STEP_AT, BUS_STEP_GAP, BUS_PULL_STOP } = T.mod;
-  // Stand in a dangerous area; the world is young; make the safe zone count as far.
+  const { BUS_RIDE, BUS_GO_AT, BUS_STEP_AT, BUS_STEP_GAP, BUS_PULL_STOP } = T.mod;
+  // Stand in a dangerous area where a bus can stop; the world is young; your health is low, so it goes to a safe zone.
   const area = T.goTo((x) => x.kind !== 'event');
   u.bus = null; u.busElapsed = 30; u.busAt = 25; u.worldTime = 250; u.safe = 0;
-  const realSteps = g._utStepsToSafety();
-  g._utStepsToSafety = () => 100;
+  u.lowWarned = true;
   const played = []; const orig = a.play.bind(a); a.play = (n, o) => { played.push([n, u.busElapsed]); return orig(n, o); };
   g.updateUltimateMode(1 / 30);
   const b = u.bus;
   // First it pulls up, heard where it will stand; the chime comes when it has stopped.
   const pulling = { stage: b && b.stage, sound: played.some(([n]) => n === 'ut_bus_arrive'), voice: !!(b && b.pullVoice && b.pullVoice.placed), chimeYet: played.some(([n]) => n === 'ut_bus_chime') };
   for (let i = 0; b && i < 30 * (BUS_PULL_STOP + 0.3) && b.stage === 'coming'; i++) { g.updateUltimateMode(1 / 30); if (i % 10 === 0) await new Promise((r) => setTimeout(r, 5)); }
-  const out = { realSteps, pulling, came: !!b && b.stage === 'waiting', chime: played.some(([n]) => n === 'ut_bus_chime'), ride: b && b.ride, near: b ? Math.hypot(b.pos[0] - g.playerPos[0], b.pos[1] - g.playerPos[1]) : null, outsideSafe: b && b.area.kind !== 'event' };
+  const out = { pulling, came: !!b && b.stage === 'waiting', chime: played.some(([n]) => n === 'ut_bus_chime'), ride: b && b.ride, near: b ? Math.hypot(b.pos[0] - g.playerPos[0], b.pos[1] - g.playerPos[1]) : null, outsideSafe: b && b.area.kind !== 'event' };
   if (!b) { a.play = orig; return out; }
   await new Promise((r) => setTimeout(r, 300));
   out.engine = b.voice ? { name: b.voice.name, placed: b.voice.placed, level: b.voice.l } : null;
@@ -729,7 +728,7 @@ const bus = await page.evaluate(async () => {
     if (i % 10 === 0) await new Promise((r) => setTimeout(r, 10));
   }
   goneAt = u.bus ? null : u.busElapsed;
-  out.boardToRide = rideAt - boardAt; out.offAfter = arrivedAt - arriveStart; out.goneAfter = goneAt - arriveStart;
+  out.boardToRide = rideAt - boardAt; out.rode = arriveStart - rideAt; out.offAfter = arrivedAt - arriveStart; out.goneAfter = goneAt - arriveStart;
   out.hpBefore = hpBefore; out.hpAfter = hpAfter; out.shBus = shBus; out.windowsDull = windowsDull;
   out.landedSafe = u.place === 'world' && u.area.kind === 'event' && W.areaAt(u.world, g.playerPos) === u.area;
   // In the safe zone the world beyond sounds further off; out in the open, it comes back.
@@ -763,8 +762,8 @@ const bus = await page.evaluate(async () => {
   return out;
 });
 check(bus.pulling && bus.pulling.stage === 'coming' && bus.pulling.sound && bus.pulling.voice && !bus.pulling.chimeYet, 'the bus is first heard pulling up where it will stand, before any chime: ' + JSON.stringify(bus.pulling));
-check(bus.came && bus.chime && bus.outsideSafe && bus.near >= 10 && bus.near <= 40, `when a safe zone is far (${bus.realSteps} steps here, told 100) a bus pulls up near you with its chime: ` + JSON.stringify({ near: bus.near && bus.near.toFixed(1), ride: bus.ride }));
-check(bus.ride && Math.abs(bus.ride - (10 + 10 * (100 - 45) / 105)) < 0.01, `(9.0.0: 10 to 20 seconds; 5 to 10 from 8.4.37) the ride's length follows the walk it saves (${bus.ride && bus.ride.toFixed(1)} s for 100 steps)`);
+check(bus.came && bus.chime && bus.outsideSafe && bus.near >= 6 && bus.near <= 34, `a bus pulls up near you with its chime: ` + JSON.stringify({ near: bus.near && bus.near.toFixed(1), ride: bus.ride }));
+check(bus.rode >= 2.9 && bus.rode <= 5.1, `(10.1.0) the ride is three to five seconds (${bus.rode && bus.rode.toFixed(1)} s)`);
 check(bus.engine && bus.engine.name === 'ut_bus_idle' && bus.engine.placed && bus.engine.level > 0.3, 'its engine idles where it stands: ' + JSON.stringify(bus.engine));
 check(bus.legTowardBus && /^Compass on\. The bus, \d+ steps?\.$/.test(bus.compassSaid), 'the compass leads to the waiting bus and says so (6.3.3: the goal and how far, nothing more): ' + bus.compassSaid + ' ' + JSON.stringify(bus.routeDbg));
 check(bus.boarded && bus.heldStill, 'stepping up to the bus boards it; on the bus nothing answers');
@@ -873,10 +872,10 @@ const aboard = await page.evaluate(async () => {
   for (let i = 0; i < 30 * 4 && !flying; i++) { g.updateUltimateMode(1 / 30); flying = u.projectiles.length; }
   const out = { threwOnFloor: flying > 0 };
   // A chaser of the same area, far off, to watch its mind.
-  const foe = { kind: 'chaser', area, x: g.playerPos[0] + 40, y: g.playerPos[1], speed: 2.2, voice: null, goal: null, goalTimer: 0, soundName: 'enemy_0' };
+  const foe = { kind: 'chaser', area, x: g.playerPos[0] + 20, y: g.playerPos[1], speed: 2.2, voice: null, goal: null, goalTimer: 0, soundName: 'enemy_0' };
   u.enemies.push(foe);
   // The bus stands beside you; step up to it.
-  u.bus = { area, pos: [g.playerPos[0] + 3, g.playerPos[1]], stage: 'waiting', t: 0, voice: null, rideVoice: null, pullVoice: null, doorVoice: null, ride: 20, steps: 100 };
+  u.bus = { area, pos: [g.playerPos[0] + 3, g.playerPos[1]], stage: 'waiting', t: 0, voice: null, rideVoice: null, pullVoice: null, doorVoice: null, ride: 20 };
   e.items = 3; e.cooldown = 0; e.notice = 0; e.recover = 0;
   T.go('east');
   out.boarded = u.place === 'bus';
@@ -896,77 +895,6 @@ check(aboard.skipped || aboard.threwOnFloor, 'a thrower with items throws at you
 check(aboard.skipped || (aboard.boarded && aboard.droppedAtBoarding && aboard.stillAboard), `boarding the bus drops whatever was in the air (${aboard.stage})`);
 check(aboard.skipped || (aboard.throwsAboard === 0 && aboard.projectilesAboard === 0), `on the bus a thrower in your area neither winds up nor throws (${aboard.throwsAboard} sounds, ${aboard.projectilesAboard} in the air)`);
 check(aboard.skipped || (aboard.chaserWanders && !aboard.chaserCloser), 'on the bus a chaser of your area wanders instead of coming for you');
-
-const survey = await page.evaluate(async () => {
-  const g = window.__el.game; const u = g.ut; const T = window.__ut; const W = T.world;
-  const area = T.goTo((x) => x.kind !== 'event') || T.goTo(() => true);
-  const names = { labyrinth: 'a labyrinth', island: 'an island', tower: 'a tower area', battle: 'a battle area', event: 'a safe zone' };
-  // (Web 4.0.0: you turn for real, and the compass says what lies ahead of you
-  // when you face a main direction: the leg with its turn when that is the way to
-  // go, else how far it is open and what lies beyond, and then where the way is
-  // from there.)
-  const ways = ['north', 'east', 'south', 'west'];
-  const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-  const [cx, cy] = W.cellOf(g.playerPos);
-  const out = { words: [], ok: true, route: 0, wanted: [] };
-  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  const cap = (t) => t[0].toUpperCase() + t.slice(1);
-  const leg = g._utRoute().leg;
-  const legAt = leg ? dirs.findIndex((d) => d[0] === leg.dir[0] && d[1] === leg.dir[1]) : -1;
-  for (let i = 0; i < 4; i++) {
-    T.face(ways[i]);
-    const w = g._utCompassWords(i);
-    out.words.push(w);
-    const [dx, dy] = dirs[i];
-    // (Web 4.1.0: every answer names the direction and describes it; the way to go
-    // says so and ends with the walk, any other ends with where the way is, by name.)
-    const target = g._utRoute().target;
-    const wayName = /^the way /.test(target.name) ? target.name : `the way to ${target.name}`;
-    const isRoute = i === legAt;
-    const side = legAt < 0 || isRoute ? '' : ` ${cap(wayName)} is ${ways[legAt]}, ${['straight ahead', 'to your right', 'behind you', 'to your left'][(legAt - i + 4) % 4]}.`;
-    // Walk that way ourselves: how far it is open, and what stops us.
-    let open = 0; let x = cx; let y = cy; let stop = 'wall';
-    for (let k = 0; k < 40; k++) {
-      x += dx; y += dy;
-      if (!W.isFloor(u.world, x, y)) { stop = 'wall'; break; }
-      if (W.areaAt(u.world, W.posOf(x, y)) !== area) { stop = 'border'; break; }
-      open += 1;
-    }
-    const next = u.world.areas.find((o) => o.ax === area.ax + dx && o.ay === area.ay + dy);
-    const far = u.world.areas.find((o) => o.ax === area.ax + 2 * dx && o.ay === area.ay + 2 * dy);
-    const toBorder = Math.max(1, dx > 0 ? area.x1 + 1 - cx : dx < 0 ? cx - (area.x0 - 1) : dy > 0 ? area.y1 + 1 - cy : cy - (area.y0 - 1));
-    const then = far ? `, then ${names[far.kind]}` : '';
-    const blocker = area.kind === 'island' ? "the island's edge" : 'a wall';
-    let want;
-    if (stop === 'border') want = `open to the border, ${plural(open, 'step')}, into ${names[next.kind]}${then}.`;
-    else if (!next) want = open ? `open for ${plural(open, 'step')}, then ${blocker}; the edge of the world is ${plural(toBorder, 'step')} away.` : `${blocker}; the edge of the world is ${plural(toBorder, 'step')} away.`;
-    else want = (open ? `open for ${plural(open, 'step')}, then ${blocker}. ` : `${blocker}. `) + `Beyond, ${names[next.kind]}, ${plural(toBorder, 'step')} away${then}.`;
-    if (isRoute) {
-      out.route += 1;
-      const walk = leg.arrives ? `Walk ${plural(leg.steps, 'step')} this way, and you are there.`
-        : `Walk ${plural(leg.steps, 'step')} this way, then turn ${leg.dir[0] * leg.next[1] - leg.dir[1] * leg.next[0] > 0 ? 'right' : 'left'}, to face ${ways[dirs.findIndex((d) => d[0] === leg.next[0] && d[1] === leg.next[1])]}.`;
-      want = `${cap(ways[i])}, ${wayName}. ${cap(want)} ${walk}`;
-    } else want = `${cap(ways[i])}. ${cap(want)}${side}`;
-    out.wanted.push(want);
-    if (w !== want) out.ok = false;
-  }
-  // Compass on, for real, facing north, and a double tap while the world is frozen
-  // (6.3.3): the briefing, then the way ahead. The way to start is counted from the way you face.
-  T.face('north');
-  g.input('hold'); g.input('enter'); out.said = document.getElementById('said').textContent;
-  out.startNorth = (/ away, starting ((?:north|east|south|west), [a-z ]+)\./.exec(out.said) || [])[1];
-  out.wantNorth = legAt < 0 ? undefined : `${ways[legAt]}, ${['straight ahead', 'to your right', 'behind you', 'to your left'][legAt]}`;
-  g.input('hold');
-  // Facing east, the same leg starts a quarter turn further round to the left.
-  T.face('east');
-  g.input('hold'); g.input('enter'); out.startEast = (/ away, starting ((?:north|east|south|west), [a-z ]+)\./.exec(document.getElementById('said').textContent) || [])[1]; g.input('hold');
-  out.wantEast = legAt < 0 ? undefined : `${ways[legAt]}, ${['straight ahead', 'to your right', 'behind you', 'to your left'][(legAt - 1 + 4) % 4]}`;
-  T.face('north');
-  return out;
-});
-check(survey.ok && survey.route === 1, 'facing each main direction, the compass names it and says how far it is open, what stops you, what lies beyond and where the way is, and one of them is the way to go, with the walk and its turn: ' + JSON.stringify(survey.words) + (survey.ok ? '' : ' wanted ' + JSON.stringify(survey.wanted)));
-check(/^You are (in|on) (a labyrinth|an island|a tower area|a battle area|a safe zone)\. (The safe zone|The bus|The way out) is \d+ steps? away, starting (north|east|south|west), (straight ahead|to your right|behind you|to your left)\. (Nearby: [^.]*(steps? away, starting (north|east|south|west), [a-z ]+|right here)[^.]*\.|Nothing to pick up nearby\.) (North\. (Open|A wall|The island's edge)|North, the way)[ ,;.].*$/.test(survey.said) && !/This way,/.test(survey.said), 'a double tap with the compass on (the world frozen) gives the briefing, then the way ahead: ' + survey.said);
-check(survey.startNorth === survey.wantNorth && survey.startEast === survey.wantEast, `the way to start is named, and placed from the way you face: facing north "starting ${survey.startNorth}", facing east "starting ${survey.startEast}"`);
 
 // --------------------------------------------------------------- 13. regeneration under a pile of sounds (Russell, 8 Nov: roars carried over; a crash)
 const regenLoad = await page.evaluate(async () => {
@@ -1142,7 +1070,7 @@ check(!aim.skipped && aim.closeSide && aim.closeDiag && aim.closeBehind && !aim.
 check(!aim.skipped && aim.east.ahead && !aim.east.north && !aim.east.south && aim.east.at115 && !aim.east.at125, 'the aim turns with you: facing east, east is ahead and north and south are to the side: ' + JSON.stringify(aim.east));
 check(!aim.skipped && aim.slant.right25 && aim.slant.left25 && !aim.slant.left35 && !aim.slant.right35, 'and at a slant: facing 30 degrees, 25 degrees either side is in and 35 is out: ' + JSON.stringify(aim.slant));
 check(!aim.skipped && aim.uncovered === 0 && aim.worst === 15, `whichever way an enemy lies, one of a quick turn's twelve steps has it in front, never more than ${aim.worst} degrees off centre, so quick turns alone can face it (${aim.uncovered} of 360 degrees uncovered)`);
-check(!aim.skipped && aim.easy.join() === '1,2' && aim.most === 10, `(8.4.39: ten) battle and island areas hold one or two chasers in the easy stretch and up to ten later: ${aim.easy}, ${aim.most}`);
+check(!aim.skipped && aim.easy.join() === '1,2' && aim.most === 3, `(10.1.0: three) battle and island areas hold one or two chasers in the easy stretch and up to three later: ${aim.easy}, ${aim.most}`);
 
 // --------------------------------------------------------------- 17. beacons over the arena, and cartridges that do not grow (Russell, 9 Nov; web 3.2.0)
 const loud = await page.evaluate(async () => {
@@ -1223,7 +1151,7 @@ const parking = await page.evaluate(async () => {
   // A second and a half of silence, exactly: not held before it, held after it.
   // (Two cells from B's border, then back to the middle.)
   const horizontal = A.ay === B.ay;
-  const nearB = horizontal ? [(B.ax > A.ax ? A.x1 - 2 : A.x0 + 2), A.y0 + 16] : [A.x0 + 16, (B.ay > A.ay ? A.y1 - 2 : A.y0 + 2)];
+  const nearB = horizontal ? [(B.ax > A.ax ? A.x1 - 2 : A.x0 + 2), A.y0 + 8] : [A.x0 + 8, (B.ay > A.ay ? A.y1 - 2 : A.y0 + 2)];
   const mid = [...g.playerPos];
   // Towards B: its air is heard again, and carries on from where it was held, the two copies in step.
   g.playerPos = W.posOf(nearB[0], nearB[1]); g._utListenerMix();
@@ -1253,7 +1181,7 @@ const parking = await page.evaluate(async () => {
   out.apart = Math.max(...apart);
   // Stepping over the border, the wide copy takes over at full, at once.
   g.playerPos = W.posOf(nearB[0], nearB[1]); g._utListenerMix(); g.updateUltimateMode(1 / 30);
-  u.area = B; g.playerPos = W.posOf(horizontal ? (B.ax > A.ax ? B.x0 + 1 : B.x1 - 1) : B.x0 + 16, horizontal ? B.y0 + 16 : (B.ay > A.ay ? B.y0 + 1 : B.y1 - 1));
+  u.area = B; g.playerPos = W.posOf(horizontal ? (B.ax > A.ax ? B.x0 + 1 : B.x1 - 1) : B.x0 + 8, horizontal ? B.y0 + 8 : (B.ay > A.ay ? B.y0 + 1 : B.y1 - 1));
   g._utRefreshRooms(); g._utListenerMix(); g.updateUltimateMode(1 / 30);
   // (An island's air plays at ISLAND_AIR_TRIM of the rest, from 6.3.1.)
   out.inside = { wide: sB.ambIn.l, placed: sB.amb.l, running: !sB.ambIn.paused && !sB.amb.paused, full: B.kind === 'island' ? 0.5 : 1 };
@@ -1297,7 +1225,7 @@ const leftBehind = await page.evaluate(async () => {
   u.enemies = [];
   T.quiet();
   const horizontal = A.ay === B.ay;
-  const edge = horizontal ? [(B.ax > A.ax ? A.x1 - 1 : A.x0 + 1), A.y0 + 16] : [A.x0 + 16, (B.ay > A.ay ? A.y1 - 1 : A.y0 + 1)];
+  const edge = horizontal ? [(B.ax > A.ax ? A.x1 - 1 : A.x0 + 1), A.y0 + 8] : [A.x0 + 8, (B.ay > A.ay ? A.y1 - 1 : A.y0 + 1)];
   g.playerPos = W.posOf(edge[0], edge[1]); g._utListenerMix();
   const e = { kind: 'chaser', area: A, x: g.playerPos[0] + (horizontal ? 0 : 6), y: g.playerPos[1] + (horizontal ? 6 : 0), speed: 0, voice: null, goal: null, goalTimer: 0, soundName: 'obstacle_1' };
   u.enemies.push(e);
@@ -1305,7 +1233,7 @@ const leftBehind = await page.evaluate(async () => {
   const voice = e.voice;
   const out = { had: !!voice && voice.busy, place: u.place, phase: u.phase, kinds: [A.kind, B.kind], loopsBefore: [...a.live].filter((v) => v.loop && v.name === 'obstacle_1').length };
   // Over the border into B.
-  u.area = B; g.playerPos = W.posOf(horizontal ? (B.ax > A.ax ? B.x0 + 1 : B.x1 - 1) : B.x0 + 16, horizontal ? B.y0 + 16 : (B.ay > A.ay ? B.y0 + 1 : B.y1 - 1));
+  u.area = B; g.playerPos = W.posOf(horizontal ? (B.ax > A.ax ? B.x0 + 1 : B.x1 - 1) : B.x0 + 8, horizontal ? B.y0 + 8 : (B.ay > A.ay ? B.y0 + 1 : B.y1 - 1));
   g._utRefreshRooms(); g._utListenerMix(); u.safe = 99;
   g.updateUltimateMode(1 / 30); g.updateUltimateMode(1 / 30);
   out.letGo = e.voice === null;

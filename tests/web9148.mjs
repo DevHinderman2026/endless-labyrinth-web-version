@@ -127,7 +127,7 @@ const lane = () => page.evaluate(() => window.__el.game.ut.sub.lane);
 { const a = await lane(); await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(600); const b = await lane(); await page.keyboard.up('ArrowLeft'); check(a === 1 && b === 0, `an arrow held on a World Survival road changes the lane at once: ${a} to ${b}`); }
 await page.evaluate(async () => {
   const g = window.__el.game; const a = window.__el.audio; const t = window.__t; t.menu(); g.utKinds = ['event', 'museum']; g.startUltimate();
-  const u = g.ut; const m = u.world.areas.find((x) => x.kind === 'museum'); const was = u.area; g.playerPos = [(m.x0 + 3) * 3, (m.y0 + 16) * 3]; u.area = m; g._uaCrossed(was, m); g._utRefreshRooms(); g._utListenerMix(); m.x.pools = []; m.x.creatures = [];
+  const u = g.ut; const m = u.world.areas.find((x) => x.kind === 'museum'); const was = u.area; g.playerPos = [(m.x0 + 3) * 3, (m.y0 + 8) * 3]; u.area = m; g._uaCrossed(was, m); g._utRefreshRooms(); g._utListenerMix(); m.x.pools = []; m.x.creatures = [];
   for (let i = 0; i < 200 && !(m.x.sp.voice && m.x.sp.voice.dry); i++) await t.sleep(50);
   g.soundStale = false; a.madeAt = performance.now() - 130000; window.__c = { frames: 0, ended: 0, ctx: a.ctx, v: m.x.sp.voice };
   const f = g.frame; g.frame = function (dt) { window.__c.frames += 1; f.call(this, dt); window.__c.ended += 1; };

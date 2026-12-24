@@ -1,7 +1,6 @@
 // Fresh files after an update (web 3.2.0; js/version.js, tools/stamp-version.mjs).
 // Run with the site served:
-//   node --import { BOARD_RESETS } from '../js/storage.js';     // (each board's own mark, so that a reset of scores is no change here)
-import ./tests/github-stub.mjs tests/versions.mjs http://localhost:8765
+//   node --import ./tests/github-stub.mjs tests/versions.mjs http://localhost:8765
 // First, without a browser: version.json holds the version, it is the newest entry
 // of the Update History, and every page is exactly as tools/stamp-version.mjs would
 // write it (every script and style sheet address, and the import map of every
@@ -11,6 +10,7 @@ import ./tests/github-stub.mjs tests/versions.mjs http://localhost:8765
 // scores are untouched; nothing happens when the site cannot be reached; and the
 // play page never reloads once Start has been pressed.
 
+import { BOARD_RESETS } from '../js/storage.js';     // (each board's own mark, so that a reset of scores is no change here)
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';

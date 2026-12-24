@@ -97,7 +97,7 @@ const park = await page.evaluate(async () => {
     for (const o of ar.x.atts) { o.done = false; if (o.kind === 'bucket') { o.stage = 'fill'; o.t = 0; } }
     for (let i = 0; i < 30 * 12; i++) { mod.update(g, ar, 1 / 30, true); mod.sounds(g, ar, 1 / 30); }
     await new Promise((r) => setTimeout(r, 800));     // (a long or event recording is decoded first; its echo is wired when it begins)
-    for (const [n, v] of t.voices) if (/^(wp_|evt_bell_real_6|evt_duck)/.test(n) && v && !out.seen[n]) out.seen[n] = t.echo(v);
+    for (const [n, v] of t.voices) if (/^(wp_|evt_bell_real_6|evt_duck)/.test(n) && v && !(out.seen[n] && out.seen[n].wet)) out.seen[n] = t.echo(v);     // (10.0.22: a bell the next one has faded out has no echo left)
     if (!out.seen.wp_token) {
       t.voices.length = 0;
       const at = ar.x.atts.find((o) => !o.hidden);
@@ -169,23 +169,23 @@ for (const chaos of [false, true]) {
     const ok = chaos ? t.chaosWorld(['event', 'cursed']) : t.ultimate(['event', 'cursed']);
     if (!ok) return { none: true };
     const out = {};
-    for (const far of [90, 125]) {
-      // West side, facing east (90): a diving pool at the far east of the park. Then corner to corner (125).
-      const ar = far === 90 ? t.goTo('cursed', 0, 0.5) : t.goTo('cursed', 0, 0);
+    for (const far of [24, 34]) {
+      // West side, facing east: a diving pool across the park. Then toward the far corner. (10.1.0: the parks are smaller.)
+      const ar = far === 24 ? t.goTo('cursed', 0, 0.5) : t.goTo('cursed', 0, 0);
       const u = g.ut; u.ammo = 5;
-      g._utFace(far === 90 ? Math.PI / 2 : Math.PI * 3 / 4, true);
+      g._utFace(far === 24 ? Math.PI / 2 : Math.PI * 3 / 4, true);
       const f = g._utForward();
       const pos = [g.playerPos[0] + f[0] * far, g.playerPos[1] + f[1] * far];
       ar.x.rides = [{ kind: 'dive', pos, t: 0, stage: 'come', r: 0, bells: 0, voice: null, quack: 0, bounce: 9, lap: 9 }];
       ar.x.wakeIn = [99];
       const before = ar.x.downed || 0;
       g.input('space');
-      out[far] = { inside: pos[0] > ar.x0 * 3 && pos[0] < (ar.x0 + 33) * 3 && pos[1] > ar.y0 * 3 && pos[1] < (ar.y0 + 33) * 3, destroyed: (ar.x.downed || 0) === before + 1 && !ar.x.rides.length, ammo: u.ammo };
+      out[far] = { inside: pos[0] > ar.x0 * 3 && pos[0] < (ar.x0 + 17) * 3 && pos[1] > ar.y0 * 3 && pos[1] < (ar.y0 + 17) * 3, destroyed: (ar.x.downed || 0) === before + 1 && !ar.x.rides.length, ammo: u.ammo };
     }
     return out;
   }, chaos);
   if (r.none) { check(false, `${where}: a run started`); continue; }
-  for (const far of ['90', '125']) check(r[far] && r[far].inside && r[far].destroyed && r[far].ammo === 4, `${where}: a diving pool ${far} units off, beyond the old reach of 80, is destroyed by one shot (${JSON.stringify(r[far])})`);
+  for (const far of ['24', '34']) check(r[far] && r[far].inside && r[far].destroyed && r[far].ammo === 4, `${where}: a diving pool ${far} units off is destroyed by one shot (${JSON.stringify(r[far])})`);
 }
 
 // ---------------------------------------------------------------- the regular parks are as they were

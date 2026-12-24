@@ -68,7 +68,7 @@ const worldBeepsLate = clock.beeps.filter((b) => b[0] === 'countdown_high' && b[
 check(worldBeepsLate.length === 0, `no world's own count in the run's last twenty seconds (${worldBeepsLate.length})`);
 const lens = clock.worldLens.map((x) => x[1]);
 const ordinary = clock.worldLens.filter(([left, len]) => left - len >= 20).map((x) => x[1]);
-check(ordinary.length >= 2 && ordinary.every((l) => l >= 180 && l <= 300), `(9.0.4) worlds last three to five minutes (${clock.worldLens.length + 1} worlds in the run: ${lens.join(', ')})`);
+check(ordinary.length >= 2 && ordinary.every((l) => l >= 30 && l <= 60), `(10.1.0) worlds last thirty seconds to a minute (${clock.worldLens.length + 1} worlds in the run: ${lens.join(', ')})`);
 check(clock.worldLens.every(([left, len]) => left - len >= 20 || len >= left), 'a world that would end in the last twenty seconds lasts to the run\'s end');
 
 // The score is on the board while the run goes on, the game over still says "New high score",
@@ -90,7 +90,7 @@ const live = await page.evaluate(async () => {
   g.input('pause_toggle'); g.isPaused = false;
   const said = [];
   const speak = g.tts.speak.bind(g.tts); g.tts.speak = (t, o) => { said.push(t); return speak(t, o); };
-  u.hp = 1; u.safe = 0; u.hitCooldown = 0; u.compass.frozen = false; u.place = 'world';
+  u.hp = 1; u.safe = 0; u.hitCooldown = 0; u.place = 'world';
   g._utHurt();
   return { during, hidden, after: saved(), over: said.find((t) => /^Game Over\./.test(t)) || '' };
 });
@@ -134,7 +134,6 @@ const won = await page.evaluate(async () => {
   const u = g.ut;
   const beeps = [];
   const play = g.audio.play.bind(g.audio); g.audio.play = (n, o) => { if (n === 'countdown_high') beeps.push(+(900 - u.elapsed).toFixed(1)); return play(n, o); };
-  u.compass.frozen = false;
   // 75 seconds of the run left, and a world with 5 of its own: a case's sixty seconds would end it with 10 of the run left.
   u.elapsed = 825; u.worldTime = 5.5; u.lastWorld = false; u.lastCount = -1;
   for (let i = 0; i < 10; i++) { u.hp = 100; u.safe = 1; g.frame(1 / 30); }

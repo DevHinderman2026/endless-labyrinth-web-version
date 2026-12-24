@@ -237,10 +237,10 @@ const crowd = await page.evaluate(async () => {
 });
 if (crowd.skipped) console.log('SKIP no battle area found');
 else {
-  check(crowd.atOnce === 3 && crowd.mostComing === 3 && crowd.waitedOnce, `at most three of an area's eight chasers come for you at once (most ${crowd.mostComing})`);
-  check(crowd.nearestWaiting >= crowd.keepOff - 1.5, `the others wait their turn, never nearer than about four steps (nearest ${crowd.nearestWaiting} units)`);
+  check(crowd.atOnce === 2 && crowd.mostComing === 2 && crowd.waitedOnce, `(10.1.0) at most two of an area's eight chasers come for you at once (most ${crowd.mostComing})`);
+  check(crowd.nearestWaiting >= crowd.keepOff - 1.5, `the others wait their turn, never nearer than about three steps (nearest ${crowd.nearestWaiting} units)`);
   check(crowd.strikes >= 1 && crowd.strikesByComing, `only those coming for you strike (${crowd.strikes} strikes)`);
-  check(crowd.before === 3 && crowd.after === 3 && crowd.left === 7, `shoot one and the next comes: ${crowd.before} coming before, ${crowd.after} after, ${crowd.left} left`);
+  check(crowd.before === 2 && crowd.after === 2 && crowd.left === 7, `shoot one and the next comes: ${crowd.before} coming before, ${crowd.after} after, ${crowd.left} left`);
   check(crowd.places.every((n) => n === 1), `a returning cartridge comes back in the battle area you are in, when it has none: ${crowd.places.join(' ')}`);
 }
 await page.evaluate(() => { const g = window.__el.game; g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); });

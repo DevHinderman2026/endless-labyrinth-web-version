@@ -14,7 +14,7 @@ await page.click('#start');
 await page.waitForFunction(() => /Sounds loaded/.test(document.getElementById('lead').textContent), null, { timeout: 90000 });
 await page.keyboard.press('ArrowUp');
 await page.waitForFunction(() => window.__el.game && window.__el.game.state === 'menu');
-const KINDS = ['standard', 'battle', 'tower', 'findvoice', 'abyss', 'park', 'museum', 'cursed', 'wizard', 'toymemory', 'monastery', 'island', 'edge', 'volcanic', 'drive', 'ultimate'];
+const KINDS = ['standard', 'battle', 'tower', 'findvoice', 'abyss', 'park', 'museum', 'cursed', 'wizard', 'toymemory', 'monastery', 'island', 'edge', 'volcanic', 'drive'];     // (10.1.0: a world deals its own, tests/shortworlds.mjs)
 const r = await page.evaluate(async (KINDS) => {
   const g = window.__el.game; const a = window.__el.audio; const sleep = (ms) => new Promise((x) => setTimeout(x, ms)); const out = { kinds: {} };
   g.scores.settings.turnTold = true;
@@ -29,7 +29,7 @@ const r = await page.evaluate(async (KINDS) => {
   const only = () => { g.obstacles = []; };
   for (const k of KINDS) {
     const res = out.kinds[k] = { ok: 0, tries: 0, gaps: [], err: null };
-    for (let t = 0; t < (k === 'ultimate' ? 3 : 6); t++) {
+    for (let t = 0; t < 6; t++) {
       try {
         want = true; await level(k); res.tries += 1; res.state = g.state;
         const h = g.chaosHealth; if (!h) { res.err = 'none rolled'; continue; }
@@ -46,13 +46,6 @@ const r = await page.evaluate(async (KINDS) => {
           names.length = 0; said.length = 0; const hp = g.towerHp;
           for (let i = 0; i < 900 && g.chaosHealth; i++) { g.driveLane = thing.lane; g.driveThings = g.driveThings.filter((x) => x.kind !== 'car'); g.frame(1 / 30); sounding = sounding || !!(thing.channel && thing.channel.name === 'potion_beacon'); }
           if (sounding && g.towerHp === hp + value && names.includes('potion_drink') && said.includes(`${value} health. You have ${hp + value}.`)) res.ok += 1; else res.err = [sounding, g.towerHp - hp, value, said.join('|')].join();
-          continue;
-        }
-        if (k === 'ultimate') {
-          g.utNoClock = true; let p = null; for (let i = 0; i < 200 && !p; i++) { g.frame(1 / 30); await sleep(1); p = g.ut.pickups.find((x) => x.kind === 'health'); }
-          if (!p) { res.err = 'no health in the world'; continue; }
-          const u = g.ut; u.hp = 60; names.length = 0; said.length = 0; const n0 = u.pickups.filter((x) => x.kind === 'credit').length; g._utTakePickup(p);
-          if (u.hp === 60 + value && p.beacon === 'potion_beacon' && names.includes('potion_drink') && said.includes(`${value} health. You have ${60 + value}.`) && n0 >= 1 && !g.chaosHealth && !u.timers.some((x) => x.kind === 'health')) res.ok += 1; else res.err = [u.hp, n0, said.join('|')].join();
           continue;
         }
         only(); names.length = 0; step(2);

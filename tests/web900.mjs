@@ -37,7 +37,7 @@ await page.evaluate(async () => {
   T.world = (kinds, { hp = 100000 } = {}) => {
     g.utKinds = kinds;
     g._utStopWorld(); g._utNewWorld(true);
-    const u = g.ut; u.hp = hp; u.safe = 0; u.hitCooldown = 0;
+    const u = g.ut; u.hp = hp; u.safe = 0; u.hitCooldown = 0; u.worldTime = 600;     // (10.1.0: long enough for each part here)
     const a = u.world.areas.find((x) => x.kind === kinds[kinds.length - 1]);
     T.put(a, a.floorCells[Math.floor(a.floorCells.length / 2)].map((c) => c * 3));
     return a;
@@ -66,7 +66,7 @@ await sleep(500);
 // ---------------------------------------------------------------- the frame
 const frame = await page.evaluate(() => {
   const g = window.__el.game; const T = window.__t9; const m = T.mod; const u = g.ut;
-  const out = { state: g.state, RUN: m.RUN_SECONDS, WORLD: m.WORLD_SECONDS, SAY: m.RUN_SAY_FAR, BUS: [m.ULT_BUS_RIDE], first: u.area.kind, areas: u.world.areas.length, len: u.worldLen };
+  const out = { state: g.state, RUN: m.RUN_SECONDS, WORLD: m.WORLD_SECONDS, SAY: m.RUN_SAY_FAR, first: u.area.kind, areas: u.world.areas.length, len: u.worldLen };
   // Danger: the same climb, over seven and a half minutes (10.0.19; fifteen until then).
   const at = (t, f) => { const was = u.elapsed; u.elapsed = t; const v = f(); u.elapsed = was; return v; };
   out.easy = [at(0, () => g._utDamage()), at(89, () => g._utDamage()), at(89, () => g._utEasy()), at(91, () => g._utEasy())];
@@ -86,7 +86,7 @@ const frame = await page.evaluate(() => {
     const w = u.world;
     out.worlds.lens.push(u.worldLen);
     for (const a of w.areas) out.worlds.kinds[a.kind] = (out.worlds.kinds[a.kind] || 0) + 1;
-    if (w.areas.length < 8 || w.areas.length > 12) out.worlds.bad.push('areas ' + w.areas.length);
+    if (w.areas.length < 4 || w.areas.length > 6) out.worlds.bad.push('areas ' + w.areas.length);
     if (w.areas.filter((a) => T.kinds.FIGHTING.includes(a.kind)).length < 2) out.worlds.bad.push('fewer than two areas with enemies');
     for (const k of T.kinds.NEW_KINDS) if (w.areas.filter((a) => a.kind === k).length > 1) out.worlds.bad.push('two of ' + k);
     out.worlds.starts[u.area.kind] = (out.worlds.starts[u.area.kind] || 0) + 1;
@@ -100,15 +100,14 @@ const frame = await page.evaluate(() => {
   }
   return out;
 });
-check(frame.state === 'ultimate' && frame.first === 'event' && frame.areas >= 8 && frame.areas <= 12, `a run starts in a safe zone of a world of 8 to 12 areas (${frame.areas}, in ${frame.first})`);
-check(frame.RUN === 900 && frame.WORLD.join() === '180,300' && frame.SAY.join() === '12,9,6', `a run is fifteen minutes; (9.0.4) worlds three to five minutes; the time left is said at 12, 9, 6, 4, 3, 2 and 1 minutes`);
-check(frame.BUS[0].join() === '10,20', 'bus rides: ten to twenty seconds');
+check(frame.state === 'ultimate' && frame.first === 'event' && frame.areas >= 4 && frame.areas <= 6, `a run starts in a safe zone of a world of 4 to 6 areas (${frame.areas}, in ${frame.first})`);
+check(frame.RUN === 900 && frame.WORLD.join() === '30,60' && frame.SAY.join() === '12,9,6', `a run is fifteen minutes; (10.1.0) worlds thirty seconds to a minute; the time left is said at 12, 9, 6, 4, 3, 2 and 1 minutes`);
 check(frame.easy.join() === '5,5,true,false', `the easy stretch is the first three minutes: a hit costs 5 (${frame.easy})`);
-check(frame.peak[0] === 30 && frame.peak[1] < 30 && frame.peak[2] === 1 && frame.peak[3] === 12 && frame.peak[4] === 7 && frame.peak[5] === 9 && frame.peak[6] === 1.75, `the same peak, stretched: a hit costs 30 at 14:15 (${frame.peak[1]} at ten minutes), the thrower takes 12 hits at fifteen minutes and 7 at nine, nine chasers at once, 75 percent faster (${frame.peak})`);
-check(frame.mult === 2, 'World Survival Mode keeps its multiplier: times two in the third world');
+check(frame.peak[0] === 30 && frame.peak[1] < 30 && frame.peak[2] === 1 && frame.peak[3] === 4 && frame.peak[4] === 3 && frame.peak[5] === 3 && frame.peak[6] === 1.75, `the same peak, stretched: a hit costs 30 at 14:15 (${frame.peak[1]} at ten minutes), (10.1.0) the thrower takes 4 hits at fifteen minutes and 3 at nine, three chasers at once, 75 percent faster (${frame.peak})`);
+check(Math.abs(frame.mult - 1.2) < 1e-9, '(10.1.0) the multiplier: times 1.2 in the third world');
 check(JSON.stringify(frame.score) === '[[10,0],[20,10]]', `only fighting points count toward a world done well: ${JSON.stringify(frame.score)}`);
 check(frame.worlds.bad.length === 0, 'forty worlds: 8 to 12 areas, two with enemies, one of each new kind at most; later worlds never set you down at the Edge, on a road, at a cave or near a danger; slides only in water parks; pickups only on plain floors; a museum never holds the safe zone\'s own character' + (frame.worlds.bad.length ? ': ' + [...new Set(frame.worlds.bad)].join('; ') : ''));
-check(frame.worlds.lens.every((s) => s >= 180 && s <= 300), `(9.0.4) world lengths within three to five minutes: ${frame.worlds.lens.slice(0, 6).map((s) => s.toFixed(0)).join(', ')}`);
+check(frame.worlds.lens.every((s) => s >= 30 && s <= 60), `(10.1.0) world lengths within thirty seconds to a minute: ${frame.worlds.lens.slice(0, 6).map((s) => s.toFixed(0)).join(', ')}`);
 check(Object.keys(frame.worlds.kinds).length === 14, `all fourteen kinds occur over forty worlds: ${JSON.stringify(frame.worlds.kinds)}`);
 
 // The sounds the areas name are the modes' own.
@@ -163,7 +162,7 @@ let r = await page.evaluate(async () => {
   out.after = [x.round === null, T.areas.toys._calling(g, a) !== b];
   return out;
 });
-check(r.boxes >= 2 && r.boxes <= 3 && r.doors && r.opened && r.stage === 'round' && r.enemies >= 2 && r.stood, `a toy room: ${r.boxes} boxes, walled with doorways; walking into a box opens it, ${r.enemies} enemies sound in turn, and a step only buzzes`);
+check(r.boxes >= 1 && r.boxes <= 2 && r.doors && r.opened && r.stage === 'round' && r.enemies >= 2 && r.stood, `a toy room: ${r.boxes} boxes, walled with doorways; walking into a box opens it, ${r.enemies} enemies sound in turn, and a step only buzzes`);
 check(r.wrong[0] === 5 && r.wrong[1] === 0 && r.wrong[2] === 0 && r.wrong[3], `a wrong shot costs health as any hit (5 at the start), no ammo, and the round goes on: ${r.wrong}`);
 check(r.right[0] === 20 && r.right[1] === 0 && r.right[2] && /^toys:\d+:\d+$/.test(r.right[3]) && r.after[0] && r.after[1], `the right one: 20 points, no ammo spent, the box solved, and the next box calls: ${r.right}`);
 
@@ -172,7 +171,7 @@ r = await page.evaluate(() => {
   const g = window.__el.game; const T = window.__t9; const u = g.ut;
   const a = T.world(['event', 'labyrinth', 'voice']); const x = a.x;
   const out = { finds: [], doors: a.borders.every((b) => b.type === 'door') };
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     const pts = u.points;
     T.put(a, [x.guide.pos[0] + 3, x.guide.pos[1]]); u.safe = 9;
     T.frames(2);
@@ -192,7 +191,7 @@ r = await page.evaluate(() => {
   const ammo = u.ammo; g.input('space'); out.noShot = u.ammo === ammo;
   return out;
 });
-check(r.doors && r.finds.join() === '15,15,55' && r.silent && r.count === 3, `a voice area: each find 15 points, the third 40 more, and then the guide is silent for that world (${r.finds})`);
+check(r.doors && r.finds.join() === '15,55' && r.silent && r.count === 2, `a voice area: each find 15 points, (10.1.0) the second 40 more, and then the guide is silent for that world (${r.finds})`);
 check(r.charging && r.catch[0] === 5 && r.catch[1] && r.noShot, `stepping on glass sets the creature charging; its catch costs health as any hit and throws it far; the attack fires nothing (${r.catch})`);
 
 // ---------------------------------------------------------------- a museum
@@ -281,7 +280,7 @@ r = await page.evaluate(() => {
   out.strike = [f.cover > 4, T.played.some((n) => /^ab_thunder/.test(n))];
   return out;
 });
-check(r.cases >= 3 && r.cases <= 5 && r.creatures === 2 && r.doors && r.air, `an abyss: ${r.cases} cases, two creatures early in a run, the howling wind, walled with doorways`);
+check(r.cases >= 2 && r.cases <= 3 && r.creatures === 1 && r.doors && r.air, `an abyss: ${r.cases} cases, (10.1.0) one creature early in a run, the howling wind, walled with doorways`);
 check(r.smash[0] && r.smash[1] === 20 && r.smash[2] === 0 && r.smash[3] === 0 && /^abyss:/.test(r.smash[4]), `a case smashed: 20 points, no chasers, no ammo (${r.smash})`);
 check(r.covered === 'wander' && r.walked === 'wander' && r.ran === 'charge', `the creatures hunt by sound: unheard under the lightning's cover, a walking step unheard from ten steps off, a running step heard (${[r.covered, r.walked, r.ran]})`);
 check(r.catch[0] === 5 && r.catch[1] && r.strike[0] && r.strike[1], 'a catch costs health as any hit and throws the creature far; lightning strikes with a thunderclap and five seconds of cover');
@@ -354,9 +353,9 @@ r = await page.evaluate(async () => {
   // (9.0.1) A whole elevator ride, as long as its recording (13.6 seconds): the chime before its doors open,
   // and then the rim. (Its recording is long and may still be decoding: the ride waits for it.)
   T.played.length = 0;
-  const e0 = u.elapsed; let chimeAt = null;
-  for (let i = 0; i < 400 && u.sub; i++) { T.frames(3); if (chimeAt === null && T.played.includes('elevator_arrive_2')) chimeAt = u.elapsed - e0; await new Promise((res) => setTimeout(res, 10)); }
-  out.rideLen = [+(u.elapsed - e0).toFixed(1), chimeAt === null ? null : +chimeAt.toFixed(1), +(sub.len || 0).toFixed(1)];
+  const e0 = u.elapsed; let rideS = 0; let chimeAt = null;     // (10.1.0: no clock runs on the ride, so its frames are counted)
+  for (let i = 0; i < 400 && u.sub; i++) { T.frames(3); rideS = Math.max(rideS, sub.t); if (chimeAt === null && T.played.includes('elevator_arrive_2')) chimeAt = rideS; await new Promise((res) => setTimeout(res, 10)); }
+  out.rideClock = u.elapsed - e0; out.rideLen = [+rideS.toFixed(1), chimeAt === null ? null : +chimeAt.toFixed(1), +(sub.len || 0).toFixed(1)];
   out.back = [u.place, u.area === a, u.sub === null, u.cases.filter((c) => c.below).length, a.gravel.has(cellNow().join(',')) || a.chasm.has(cellNow().join(','))];
   out.brief = T.areas.edge.brief(g, a);
   // (9.0.1) The door takes you on to a random part of the world: never back to a safe zone, nor to the
@@ -391,7 +390,7 @@ r = await page.evaluate(async () => {
   for (const e of v.enemies) e.hp = 0;
   v.enemies.length = 0;
   const said = () => T.said.map((x) => x.t);
-  const mid = [ae.x0 + 16, ae.y0 + 16];
+  const mid = [ae.x0 + 8, ae.y0 + 8];
   out.middle = (ae.pathSide % 2 === 0 ? ae.pathStart[0] === mid[0] : ae.pathStart[1] === mid[1]) && Math.abs(ae.pathDoor[0] - ae.pathStart[0]) + Math.abs(ae.pathDoor[1] - ae.pathStart[1]) === 1;
   // A rim cell on the far side from the path.
   const far = ae.floorCells.filter((c) => !ae.gravel.has(c.join(','))).sort((p, q) => (Math.abs(q[0] - ae.pathDoor[0]) + Math.abs(q[1] - ae.pathDoor[1])) - (Math.abs(p[0] - ae.pathDoor[0]) + Math.abs(p[1] - ae.pathDoor[1])))[0];
@@ -424,7 +423,7 @@ check(r.fallStep === 0, `(9.1.4) a step off the Edge makes no footstep: only the
 check(r.fall[0] === 0 && r.fall[1] === 'fall' && !r.fall[3], `(9.0.1) the fall itself costs nothing and sounds like no hit (${r.fall})`);
 check(r.landed[0] === 5 && r.landed[1] && !r.landed[2] && r.below[0] === 'below' && r.below[1] === 2 && r.below[2] >= 1, `(9.0.1) the landing costs health as any hit, with its thud and no hit sound, in the abyss below, with cases and creatures (${[r.landed, r.below]})`);
 // (The ride waits at its start while its long recording decodes, as an island's does: that wait is r.rideLen[0] - r.rideLen[2].)
-check(r.rideLen[2] >= 13 && r.rideLen[0] >= r.rideLen[2] - 0.2 && r.rideLen[1] !== null && Math.abs(r.rideLen[1] - (r.rideLen[0] - r.rideLen[2]) - (0.67 * r.rideLen[2] - 0.5)) < 0.5, `(9.0.1) the elevator up is a whole ride, the length of its recording, with its chime before the doors open (ride, chime, recording: ${r.rideLen})`);
+check(r.rideClock < 0.2 && r.rideLen[2] >= 13 && r.rideLen[0] >= r.rideLen[2] - 0.2 && r.rideLen[1] !== null && Math.abs(r.rideLen[1] - (r.rideLen[0] - r.rideLen[2]) - (0.67 * r.rideLen[2] - 0.5)) < 0.5, `(9.0.1) the elevator up is a whole ride, the length of its recording, with its chime before the doors open (ride, chime, recording: ${r.rideLen})`);
 check(r.door[1] === 'battle', `(9.0.1) the door never takes you back to a safe zone: ${r.door[1]}`);
 check(r.ends[0] === 'labyrinth' && r.ends[1] === 'labyrinth' && r.ends[2], `(9.0.1) a finished drive and a cave's hole follow the same rule: never a safe zone nor where you came from (${r.ends})`);
 check(r.doors.join(' | ') === 'battle,tower | island | cave | museum' && r.came, `(9.0.1) the door: on to a random part of the world, never a safe zone nor where you came from; in a small world, what is left (${r.doors.join(' | ')})`);
@@ -445,7 +444,7 @@ r = await page.evaluate(() => {
   const out = { air: a.ambience === null };
   T.stepOnto(a, x.car.pos);
   const sub = u.sub;
-  out.in = [u.place, g.mode && g.mode.gestureMode ? g.mode.gestureMode(g) : null, sub.len >= 800 && sub.len <= 1200];
+  out.in = [u.place, g.mode && g.mode.gestureMode ? g.mode.gestureMode(g) : null, sub.len >= 480 && sub.len <= 720];
   sub.things = []; sub.spawnAt = 1e9;
   g.input('accel_on'); T.frames(100);     // (9.0.10) past Driving's three seconds of grace
   out.speed = sub.speed > 20;
@@ -472,7 +471,7 @@ r = await page.evaluate(() => {
   out.again = u.points - p3;
   return out;
 });
-check(r.air && r.in[0] === 'drive' && r.in[1] === 'drive' && r.in[2] && r.speed && r.lanes, `a road area: step up to the parked car and you drive, with Driving's own controls, one stretch of 800 to 1200 metres (${r.in})`);
+check(r.air && r.in[0] === 'drive' && r.in[1] === 'drive' && r.in[2] && r.speed && r.lanes, `a road area: step up to the parked car and you drive, with Driving's own controls, (10.1.0) one stretch of 480 to 720 metres (${r.in})`);
 check(r.shot.join() === '-1,10,0' && r.crash[0] === 5 && r.crash[1], `a car shot costs one of your shots and scores 10; a crash costs health as any hit and stops you (${[r.shot, r.crash]})`);
 check(r.end[0] === 30 && r.end[1] === 'world' && !r.end[3] && r.end[4] && r.again === 0, `the finished drive scores 30, once a world, and the road ends in another part of the world (${r.end}; again ${r.again})`);
 
@@ -486,7 +485,7 @@ r = await page.evaluate(() => {
   const sub = u.sub;
   out.in = [u.place, sub.turns, sub.bombs.length, g._utCanTurn()];
   const far = Math.hypot(sub.hole[0] - sub.start[0], sub.hole[1] - sub.start[1]);
-  out.far = far >= 40 && far <= 80;
+  out.far = far >= 30 && far <= 55;
   // A bomb, head on: health, and back where you entered.
   sub.bombs = [{ pos: [sub.start[0], sub.start[1] - 9], tick: 0, tock: false }];
   sub.hole = [sub.start[0], sub.b.y1 - 6];
@@ -502,7 +501,7 @@ r = await page.evaluate(() => {
   out.hole = [u.points - pts, u.place, ['edge', 'road', 'cave'].includes(u.area.kind), [...u.paid].join()];
   return out;
 });
-check(r.air === 'vc_air' && r.in[0] === 'cave' && r.in[1] === true && r.in[2] >= 1 && r.in[2] <= 2 && r.in[3] && r.far, `a cave mouth: into the car and into the cave, which turns with you; one or two bombs early in a run, the hole 40 to 80 units off (${r.in})`);
+check(r.air === 'vc_air' && r.in[0] === 'cave' && r.in[1] === true && r.in[2] === 1 && r.in[3] && r.far, `a cave mouth: into the car and into the cave, which turns with you; (10.1.0) one bomb early in a run, the hole 30 to 55 units off (${r.in})`);
 check(r.boom[0] === 5 && r.boom[1] === 0 && r.backAtStart, `a bomb driven into head on costs health as any hit and sends you back to where you entered (${r.boom})`);
 check(r.hole[0] === 60 && r.hole[1] === 'world' && !r.hole[2] && /^cave:/.test(r.hole[3]), `the hole: 60 points, and you land in another area (${r.hole})`);
 
@@ -539,7 +538,7 @@ r = await page.evaluate(() => {
   for (let round = 0; round < 60 && Object.keys(out.seen).length < 6; round++) {
     const a = T.world(['event', 'battle', 'park']); const x = a.x;
     const n = x.atts.filter((o) => !o.hidden).length;
-    if (n < 2 || n > 3) out.bad.push('attractions ' + n);
+    if (n < 1 || n > 2) out.bad.push('attractions ' + n);
     const hp = u.hp;
     for (const at of x.atts.filter((o) => !o.hidden)) {
       if (out.seen[at.kind]) continue;
@@ -557,7 +556,7 @@ r = await page.evaluate(() => {
         T.put(a, mid); at.stepAt = performance.now() / 1000; at.t = 0; at.breakIn = 0.01; T.frames(1);
         const carried = Math.hypot(g.playerPos[0] - mid[0], g.playerPos[1] - mid[1]);
         T.put(a, at.far); T.frames(1);
-        out.seen.wave = [carried > 8, at.done, u.points - pts];
+        out.seen.wave = [carried > 6, at.done, u.points - pts];
       } else if (at.kind === 'dive') {
         T.stepOnto(a, at.pos);
         const place = u.place;
@@ -600,7 +599,7 @@ r = await page.evaluate(() => {
   }
   return out;
 });
-check(Object.keys(r.seen).length === 6 && r.bad.length === 0 && r.hp === 0, `a water park: two or three attractions, all six kinds met; a mistake never costs health; the laser does not fire there` + (r.bad.length ? ': ' + r.bad.join('; ') : ''));
+check(Object.keys(r.seen).length === 6 && r.bad.length === 0 && r.hp === 0, `a water park: (10.1.0) one or two attractions, all six kinds met; a mistake never costs health; the laser does not fire there` + (r.bad.length ? ': ' + r.bad.join('; ') : ''));
 check(r.seen.bucket && r.seen.bucket.join() === 'true,true,15', `the tipping bucket: under the dump is the whistle and a set-back; a second under it between dumps is 15 points (${r.seen.bucket})`);
 check(r.seen.coaster && r.seen.coaster.join() === 'true,true,3,1,4,true,15,world', `(9.1.28) the roller coaster: four curves; one missed is the whistle and the ride goes on; 15 points at the end (${r.seen.coaster})`);
 check(r.seen.wave && r.seen.wave.join() === 'true,true,15', `the wave pool: a step as the wave breaks carries you back; the far side is 15 points (${r.seen.wave})`);
@@ -691,7 +690,7 @@ r = await page.evaluate(() => {
   g.input('accel_on'); T.frames(30);
   const pts = u.points; const worldNo = u.worldNo;
   g.utKinds = null;
-  u.worldTime = 0.01; T.frames(2);
+  u.waited = 30; u.worldTime = 0.01; T.frames(2);     // (10.1.0: it has waited for the drive as long as it will)
   return { newWorld: u.worldNo === worldNo + 1, place: u.place, sub: u.sub, kept: u.points === pts, paid: u.paid.size, gesture: g.mode.gestureMode(g) };
 });
 check(r.newWorld && r.place === 'world' && r.sub === null && r.kept && r.paid === 0 && r.gesture === null, 'a world that regenerates in the middle of a drive simply ends: a new world, on foot, your points kept, and everything pays afresh');
@@ -727,15 +726,15 @@ r = await page.evaluate(async () => {
   return {
     titles: section.map((x) => x.title),
     mode: /fifteen minutes/.test(text('World Survival Mode')) && /fourteen kinds/.test(text('World Survival Mode')),
-    world: /eight and twelve/.test(text('World Survival The World')) && /never in danger/.test(text('World Survival The World')),
+    world: /four and six/.test(text('World Survival The World')) && /never in danger/.test(text('World Survival The World')),
     clocks: /the clocks wait/.test(text('World Survival Safe Zone Characters')),
     slides: /only in water parks\./.test(text('World Survival Water Parks')),
     once: /once in each world/.test(text('World Survival Points and the Multiplier')),
-    chaos: /eight to twelve areas/.test(chaos) && /no multiplier/.test(chaos) && !/fifteen seconds for the first ride/.test(chaos),
+    chaos: /four to six areas/.test(chaos) && /no multiplier/.test(chaos) && !/fifteen seconds for the first ride/.test(chaos),
   };
 });
 check(['World Survival Road Areas', 'World Survival Cave Mouths', 'World Survival Abyss Areas', 'World Survival The Edge', 'World Survival Museums', 'World Survival Cursed Parks', 'World Survival Toy Rooms', 'World Survival Voice Areas', 'World Survival Water Parks'].every((t) => r.titles.includes(t)), 'the help has a topic for each new kind of area');
-check(r.mode && r.world && r.clocks && r.slides && r.once && r.chaos, `the help says the new rules: fifteen minutes, fourteen kinds, eight to twelve areas, the clocks waiting for a story, slides only in water parks, once in each world, and the Chaos Worlds topic (${JSON.stringify(r)})`);
+check(r.mode && r.world && r.clocks && r.slides && r.once && r.chaos, `the help says the new rules: fifteen minutes, fourteen kinds, four to six areas, the clocks waiting for a story, slides only in water parks, once in each world, and the Chaos Worlds topic (${JSON.stringify(r)})`);
 
 // ---------------------------------------------------------------- the compass in every new kind of area
 r = await page.evaluate(() => {
@@ -867,8 +866,8 @@ r = await page.evaluate(async () => {
   out.kinds = out.kinds.size;
   return out;
 });
-check(r.bad.length === 0 && Object.keys(r.sizes).every((n) => n >= 8 && n <= 12) && Object.keys(r.starts).join() === 'event', `(9.1.32) a Chaos world is eight to twelve areas and begins in its safe zone (${JSON.stringify(r.sizes)})` + (r.bad.length ? ': ' + r.bad.join('; ') : ''));
-check(r.lens.every((s) => s >= 180 && s <= 300) && r.kinds >= 12, `(9.1.32) Chaos's worlds last three to five minutes, of any kind of area (${r.kinds} kinds met in thirty)`);
+check(r.bad.length === 0 && Object.keys(r.sizes).every((n) => n >= 4 && n <= 6) && Object.keys(r.starts).join() === 'event', `(10.1.0) a Chaos world is four to six areas and begins in its safe zone (${JSON.stringify(r.sizes)})` + (r.bad.length ? ': ' + r.bad.join('; ') : ''));
+check(r.lens.every((s) => s >= 30 && s <= 60) && r.kinds >= 12, `(10.1.0) Chaos's worlds last thirty seconds to a minute, of any kind of area (${r.kinds} kinds met in thirty)`);
 check(r.pay && r.pay[0] === 20 && r.pay[1] === 0, `no multiplier in a Chaos world, and a new area's reward gives its points once a world, and no time (10.0.0) (${r.pay})`);
 
 // (EL_CAPTURE=file: the lines said in this run are added to that file, as tools/voice/capture.mjs writes them,

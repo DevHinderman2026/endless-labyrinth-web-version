@@ -368,7 +368,7 @@ if (smash.found) {
   const k = smash.last && smash.last.kind; const dl = smash.delta;
   const rewardOk = (k === 'shots' && dl.ammo > smash.hunters && dl.ammo <= smash.hunters + 3 && new RegExp(`^${dl.ammo} shots\\.$`).test(smash.spoken[0]))
     || (k === 'points' && dl.points > 0 && dl.ammo === 0 && new RegExp(`^${dl.points} points\\.$`).test(smash.spoken[0]))
-    || (k === 'time' && dl.time === 60 && dl.ammo === 0 && /1 more minute in this world/.test(smash.spoken[0]))
+    || (k === 'time' && dl.time === 15 && dl.ammo === 0 && /15 more seconds in this world/.test(smash.spoken[0]))
     || (k === 'items' && dl.items >= 2 && dl.items <= 3 && dl.ammo === 0 && new RegExp(`${dl.items} tower items`).test(smash.spoken[0]))
     || (k === 'health' && dl.hp === 30 && dl.ammo === 0 && /30 health/.test(smash.spoken[0]));
   check(rewardOk, `the reward (${k}) is yours at once, as spoken, and smashing spent no shot: ${JSON.stringify(dl)}`);
@@ -402,8 +402,7 @@ const many = await page.evaluate(async () => {
     const c = { area, pos: [c0.pos[0], c0.pos[1]], voice: null, near: true, smashed: false };
     u.cases = [c];
     const full = i % 3 === 0; const compass = i % 5 === 0;
-    // (6.3.3: no points while the compass has the world frozen; the guide alone does not stop them.)
-    u.hp = full ? START_HP : 40 + (i % 50); u.compass.on = compass; u.compass.frozen = compass; u.ammo = 3; u.items = 1;
+    u.hp = full ? START_HP : 40 + (i % 50); u.compass.on = compass; u.ammo = 3; u.items = 1;
     const b = { ammo: u.ammo, hp: u.hp, items: u.items, points: u.points, wp: u.worldPoints, time: u.worldTime };
     L.spoken.length = 0;
     g._utAttack();
@@ -414,15 +413,15 @@ const many = await page.evaluate(async () => {
     const d = { ammo: u.ammo - b.ammo, hp: u.hp - b.hp, items: u.items - b.items, points: u.points - b.points, time: u.worldTime - b.time };
     const only = (key) => Object.keys(d).every((x) => x === key || Math.abs(d[x]) < 1e-6);
     if (came !== u.lastCase.came) out.bad.push('count');
-    if (came < 2 || came > 5) out.bad.push('came ' + came);
+    if (came < 1 || came > 3) out.bad.push('came ' + came);
     if (k === 'shots' && !(only('ammo') && d.ammo >= came + CASE_SHOTS_OVER[0] && d.ammo <= came + CASE_SHOTS_OVER[1] && said === `${d.ammo} shots.`)) out.bad.push('shots ' + JSON.stringify(d) + said);
-    if (k === 'points' && !(only('points') && !compass && d.points === Math.round(CASE_POINTS * g._utMultiplier()) && u.worldPoints - b.wp === 0 /* (9.0.0: only fighting points count toward a world done well) */ && said === `${d.points} points.`)) out.bad.push('points ' + JSON.stringify(d) + said);
-    if (k === 'time' && !(only('time') && Math.abs(d.time - CASE_TIME) < 1e-6 && said === '1 more minute in this world.')) out.bad.push('time ' + JSON.stringify(d) + said);
+    if (k === 'points' && !(only('points') && d.points === Math.round(CASE_POINTS * g._utMultiplier()) && u.worldPoints - b.wp === 0 /* (9.0.0: only fighting points count toward a world done well) */ && said === `${d.points} points.`)) out.bad.push('points ' + JSON.stringify(d) + said);
+    if (k === 'time' && !(only('time') && Math.abs(d.time - CASE_TIME) < 1e-6 && said === '15 more seconds in this world.')) out.bad.push('time ' + JSON.stringify(d) + said);
     if (k === 'items' && !(only('items') && d.items >= CASE_ITEMS[0] && d.items <= CASE_ITEMS[1] && said === `${d.items} tower items.`)) out.bad.push('items ' + JSON.stringify(d) + said);
     if (k === 'health' && !(only('hp') && d.hp === CASE_HEALTH && said === `${d.hp} health.`)) out.bad.push('health ' + JSON.stringify(d) + said);
     if (/\b(enem|chaser|hunter)/i.test(said)) out.bad.push('said who comes');
   }
-  u.compass.on = false; u.compass.frozen = false;
+  u.compass.on = false;
   L.stop();
   out.words = [...out.words]; out.shares = CASE_HUNTERS;
   // Away from here before the next section: a clean world.
@@ -434,9 +433,9 @@ if (!many.skipped) {
   check(many.bad.length === 0, `${many.n} cases smashed: every reward is what the voice says, is given at once, and shots are always more than the chasers that came ${JSON.stringify(many.kinds)} ${JSON.stringify(many.bad.slice(0, 3))}`);
   check(['points', 'shots', 'time', 'items', 'health'].every((k) => many.kinds[k] > 20), 'all five rewards turn up: points, shots, time, tower items and health');
   const c = many.counts; const n = many.n;
-  check(Object.keys(c).every((x) => x >= 2 && x <= 5) && (c[2] + c[3]) / n > 0.62 && (c[2] + c[3]) / n < 0.88 && c[5] / n > 0.04 && c[5] / n < 0.17 && c[4] > 0,
-    `two to five chasers come, mostly two or three, five only now and then: ${JSON.stringify(c)}`);
-  check(many.words.every((w) => /^N (shots|points|more minute in this world|tower items|health)\.$/.test(w)), 'the spoken rewards: ' + JSON.stringify(many.words));
+  check(Object.keys(c).every((x) => x >= 1 && x <= 3) && c[1] / n > 0.25 && c[1] / n < 0.45 && c[2] / n > 0.33 && c[2] / n < 0.57 && c[3] / n > 0.1 && c[3] / n < 0.3,
+    `one to three chasers come (10.1.0: ${JSON.stringify(c)}`);
+  check(many.words.every((w) => /^N (shots|points|more seconds in this world|tower items|health)\.$/.test(w)), 'the spoken rewards: ' + JSON.stringify(many.words));
 }
 
 // ------------------------------------------------------------------ 5. the chasers, and a labyrinth
@@ -486,7 +485,8 @@ const hunt = await page.evaluate(async () => {
   out.left = u.enemies.filter((x) => x.hunter).length;
   // One that reaches you hurts as any chaser does.
   u.safe = 0; u.hitCooldown = 0; u.hp = 100;
-  const o = u.enemies.find((x) => x.hunter);
+  let o = u.enemies.find((x) => x.hunter);
+  if (!o) { o = e; o.voice = null; u.enemies.push(o); }     // (10.1.0: now and then one alone comes)
   if (o) { o.x = g.playerPos[0] + 0.5; o.y = g.playerPos[1]; g.updateUltimateMode(1 / 30); }
   out.hurt = o ? 100 - u.hp : null;
   out.stillPlaying = g.state === 'ultimate';
@@ -496,7 +496,7 @@ const hunt = await page.evaluate(async () => {
 });
 check(hunt.found, 'a world with a labyrinth and a battle area was found');
 if (hunt.found) {
-  check(hunt.came >= 2 && hunt.offFloor === 0 && hunt.reached, `in a labyrinth the ${hunt.came} chasers keep to the corridors (never in a wall) and reach you (from ${hunt.start.join(', ')} units, in ${hunt.seconds} seconds)`);
+  check(hunt.came >= 1 && hunt.offFloor === 0 && hunt.reached, `in a labyrinth the ${hunt.came} chasers keep to the corridors (never in a wall) and reach you (from ${hunt.start.join(', ')} units, in ${hunt.seconds} seconds)`);
   check(hunt.killed && hunt.paid && hunt.kills === 1 && hunt.respawn === 0 && hunt.left === hunt.cameB - 1, 'one you shoot is dead and pays as any chaser, and none comes in its place');
   check(hunt.hurt > 0 && hunt.stillPlaying, `one that reaches you hurts as any chaser (${hunt.hurt} health)`);
   check(hunt.goneOnBus, 'on a bus you are out of their area, and they are gone');

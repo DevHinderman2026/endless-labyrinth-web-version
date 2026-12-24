@@ -75,7 +75,7 @@ try {
     return out;
   });
   check(r.first >= 2 && r.ammo >= 2 && r.second === r.left && r.third === 0 && r.fresh >= 2, `a seabed keeps what was taken until a new world (${JSON.stringify([r.first, r.left, r.second, r.third, r.fresh])})`);
-  check(r.health.every((n) => n === 3 || n === 4) && new Set(r.health).size === 2 && r.points.every((n) => n === 2 || n === 3), `three or four health credits a world, two or three of points (${[...new Set(r.health)]}; ${[...new Set(r.points)]})`);
+  check(r.health.every((n, i) => [1, 2].includes(n + r.points[i])) && r.health.some((n) => n > 0) && r.points.some((n) => n > 0), `one or two credits a world, health or points (10.1.0) (${[...new Set(r.health)]}; ${[...new Set(r.points)]})`);
 
   // The Cursed Park: how many hunt, while rides are still waiting.
   r = await page.evaluate(async () => {

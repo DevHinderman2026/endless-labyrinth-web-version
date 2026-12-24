@@ -50,7 +50,7 @@ for (const climb of [0, 0.5, 1]) {
   }
 }
 check(uCaves === 1800 && uClose === 0, `World Survival's caves: in ${uCaves} caves, no bomb within fifteen units of the hole (${uClose})`);
-check(uShort === 0 && C.CAVE_BOMBS[1] === 4, `World Survival's caves: every cave has all its bombs, one or two early, up to four at the peak, about as many as before (${uShort} short; ${(uTotal / uCaves).toFixed(2)} a cave)`);
+check(uShort === 0 && C.CAVE_BOMBS[1] === 3, `World Survival's caves: every cave has all its bombs, one early, up to three at the peak (10.1.0) (${uShort} short; ${(uTotal / uCaves).toFixed(2)} a cave)`);
 
 // The resets.
 const t = S.BOARD_RESETS.volcanic;

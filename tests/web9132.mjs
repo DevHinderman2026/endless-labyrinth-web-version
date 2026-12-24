@@ -176,18 +176,18 @@ r = await page.evaluate(async () => {
   for (let i = 0; i < 8; i++) {
     await t.level('ultimate', false); const u = g.ut;
     out.len.push(Math.round(u.worldLen)); out.areas.push(u.world.areas.length);
-    const cr = u.pickups.filter((p) => p.kind === 'credit'); out.credits.push(cr.length);
+    const cr = u.pickups.filter((p) => p.kind === 'credit'); out.credits.push(u.pickups.filter((p) => p.kind === 'credit' || p.kind === 'health').length);
     if (cr.some((p) => !p.chaosTime || ![60, 70, 80].includes(p.value))) out.bad = true;
     out.cases.push(u.cases.filter((c) => !c.own && c.credit).length); out.start = u.area.kind;
   }
-  const u = g.ut; const p = u.pickups.find((x) => x.kind === 'credit'); const b = g.timeLeft; const pts = u.points; t.said.length = 0;
-  g._utTakePickup(p); out.back = u.timers.some((x) => x.kind === 'chaosTime'); out.took = [Math.round(g.timeLeft - b) - p.value, u.points - pts, t.said.length === 0].join();
+  const u = g.ut; const p = g._utSpawnPickup('credit', u.area); const b = g.timeLeft; const pts = u.points; t.said.length = 0;
+  g._utTakePickup(p); out.back = u.timers.some((x) => x.kind === 'credit' || x.kind === 'chaosTime'); out.took = [Math.round(g.timeLeft - b) - p.value, u.points - pts, t.said.length === 0].join();
   u.elapsed = 900; out.danger = [g._utChasersAtOnce(), g._utSpeedMul() > 1.5, g._utMultiplier()].join();
   return out;
 });
-check(r.len.every((x) => x >= 179 && x <= 301) && r.areas.every((x) => x >= 8 && x <= 12) && r.start === 'event', `three to five minutes, 8 to 12 areas, begun in a safe zone (${r.len}; ${r.areas})`);
-check(!r.bad && r.credits.some((x) => x > 0) && r.credits.every((x) => x === 1) && r.back && r.took === '0,0,true', `its point credits are time credits, one at a time, nothing said, and another comes (10.0.17) (${r.credits}; ${r.took}; cases ${r.cases})`);
-check(r.danger === '9,true,1', `its danger rises as World Survival Mode's, with no multiplier (${r.danger})`);
+check(r.len.every((x) => x >= 30 && x <= 60) && r.areas.every((x) => x >= 4 && x <= 6) && r.start === 'event', `(10.1.0) thirty seconds to a minute, 4 to 6 areas, begun in a safe zone (${r.len}; ${r.areas})`);
+check(!r.bad && r.credits.some((x) => x > 0) && r.credits.every((x) => x === 1 || x === 2) && !r.back && r.took === '0,0,true', `(10.1.0) one or two credits, time or health, nothing said for time, and none comes back (${r.credits}; ${r.took}; cases ${r.cases})`);
+check(r.danger === '3,true,1', `its danger rises as World Survival Mode's, with no multiplier (${r.danger})`);
 
 check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
