@@ -34,6 +34,7 @@ export const PREFIX = { bella: 'vb_', guide: 'vg_', cast: 'vc_' };
 export const KEEP_BYTES = 24e6;                    // decoded recordings kept (about 2 minutes of speech)
 export const KEEP_FRESH_MS = 3000;                 // ... but never let go within this long of being used
 export const GUIDE_READY = 6;                      // the guide's calls kept decoded, ready to play
+export const SAY_WAIT_MS = 6000;                   // (10.0.22) the longest a line waits for its recordings to be decoded; then the device's voice says it
 
 // (Web 8.2.22, Russell, 29 November 2026: "the static keeps coming back and I think I know what
 // the cause is: it's when the voice is speaking ... After the voice is done speaking, the game
@@ -132,7 +133,7 @@ export class VoiceLibrary {
       this.bytes += bytes;
       this._trim(name);
       return buffer;
-    }, () => { this.pending.delete(name); this.failed.add(name); return null; });
+    }, () => { this.pending.delete(name); this.failed.add(name); setTimeout(() => this.failed.delete(name), 30000); return null; });     // (10.0.22: tried again after half a minute, not never)
     this.pending.set(name, p);
     return p;
   }
@@ -215,7 +216,8 @@ export class GameVoice {
     const bufs = p.map((sent) => sent.map((pc) => this.library.get(pc.name)));
     const sentences = sentenceTexts(text);
     for (let s = 0; s < p.length; s++) {
-      const got = await Promise.all(bufs[s]);
+      // (10.0.22, the bug hunt: a recording that never finishes decoding left the line unsaid and every later one waiting.)
+      const got = await Promise.race([Promise.all(bufs[s]), new Promise((r) => setTimeout(() => r([null]), SAY_WAIT_MS))]);
       if (!live()) return 'stopped';
       if (got.some((b) => !b)) return { fallback: s === 0 ? text : sentences.slice(s).join(' ') };
       const ended = await this._play(got, p[s].map((pc) => pc.gapBefore), live);

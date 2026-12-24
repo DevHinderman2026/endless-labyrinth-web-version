@@ -462,7 +462,7 @@ export const DailyRun = {
     const before = dayResult(settings, ch.day).medal;
     const longest = bestStreak(settings);
     recordMedal(settings, ch.day, medal);
-    this.scores.save();
+    const kept = this.scores.save() !== false && !this.scores.readFailed;
     const left = triesLeft(settings, ch.day);
     let msg;
     if (done) {
@@ -487,8 +487,11 @@ export const DailyRun = {
     // (10.0.22, the bug hunt: only a title not held yet. A Devoted player's new streak of seven said "you are now a Regular".)
     const title = before === 0 && medal > 0 && run > longest ? titleReached(run) : '';
     if (title) msg += `That is ${words(run)} days in a row: you are now a ${title}. `;
-    if (medal === 3 || before === 3) msg += 'You have gold today, so the challenge is done until tomorrow. ';
+    // (10.0.22: a try that ends after midnight has the new day's challenge waiting)
+    if (easternDay() !== ch.day) msg += 'A new day has begun, and a new challenge is ready. ';
+    else if (medal === 3 || before === 3) msg += 'You have gold today, so the challenge is done until tomorrow. ';
     else msg += left ? `${left === 1 ? 'One try' : `${words(left).charAt(0).toUpperCase() + words(left).slice(1)} tries`} left today. ` : 'No tries left today; a new challenge comes at midnight, Eastern time. ';
+    if (medal && !kept) msg += 'This medal could not be saved on this device. ';     // (10.0.22: nothing was said)
     msg += 'Double tap to return to the Daily Challenge.';
     this.tts.speak(msg);
   },
@@ -499,10 +502,10 @@ export const DailyRun = {
       const sl = SLIPS[ch.mission];
       return `You had ${words(d.mistakes)} ${d.mistakes === 1 ? sl.one : sl.many}. `;
     }
-    if (ch.kind === 'mission' && !ch.finishing) return `You lost ${words(d.mistakes)} ${d.mistakes === 1 ? 'life' : 'lives'}. `;
+    if (ch.kind === 'mission' && !ch.finishing) return `${ch.mission === 'defend' ? 'The treasure' : ch.mission === 'escort' ? 'Your friend' : 'You'} lost ${words(d.mistakes)} ${d.mistakes === 1 ? 'life' : 'lives'}. `;     // (10.0.22)
     if (ch.survive) return d.mistakes ? 'You took a hit. ' : '';
     if (medal === 1) return `Silver needs ${timeWords(ch.silver)} or less. `;
-    if (ch.kind === 'mission') return d.hasLives ? 'Gold needs no life lost. ' : `Gold needs ${timeWords(ch.goldTime)} or less. `;
+    if (ch.kind === 'mission') return ch.mission === 'courier' ? 'Gold needs no customer lost. ' : d.hasLives ? 'Gold needs no life lost. ' : `Gold needs ${timeWords(ch.goldTime)} or less. `;
     if (!ch.mistake) return `Gold needs ${timeWords(ch.goldTime)} or less. `;
     return `Gold was lost by ${ch.mistake}. `;
   },

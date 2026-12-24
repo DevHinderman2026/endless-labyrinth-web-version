@@ -213,6 +213,9 @@ export default {
     if (!now) { sp.queue.push(item); return; }
     const cut = sp.cur && sp.cur.story && (sp.voice || sp.until > 0) ? sp.cur : null;
     if (sp.voice) { sp.voice.fadeout(80); sp.voice = null; }
+    // (10.0.22: what was to follow a line cut short, such as your health after a cry, follows this one instead)
+    const owed = !cut && sp.cur ? sp.cur.after : null;
+    if (owed) item.after = () => { owed(); if (after) after(); };
     sp.until = 0; sp.cur = null;
     sp.queue.unshift(item);
     if (cut) sp.queue.splice(1, 0, cut);
@@ -275,12 +278,12 @@ export default {
       const side = rand() < 0.5 ? -1 : 1; const f = g._utForward();
       g._uaShot(name, [g.playerPos[0] - f[1] * side * MU_FIRE_SIDE, g.playerPos[1] + f[0] * side * MU_FIRE_SIDE], 1.0, { keep: true });
       x.firework = { t: 0, burst };
-      x.pendingStory = tell;
+      const before = x.pendingStory; x.pendingStory = before ? () => { before(); tell(); } : tell;     // (10.0.22: a second fiery memory does not lose the first one's story)
       g.stride = null;
       x.warnLine = this._line(x, 'fiery'); x.warnIn = x.warnLine ? MU_WARN_AFTER : 0;
       return;
     }
-    if (smashed) { x.storyLater = tell; x.storyIn = MU_STORY_AFTER; return; }
+    if (smashed) { const before = x.storyLater; x.storyLater = before ? () => { before(); tell(); } : tell; x.storyIn = MU_STORY_AFTER; return; }
     tell();
   },
 
@@ -504,7 +507,7 @@ export default {
       const f = g._utForward();
       g._uaShot(MU_STAMP, [g.playerPos[0] + f[0] * MU_POP_AHEAD, g.playerPos[1] + f[1] * MU_POP_AHEAD], 1.0, { keep: true });
       x.sparksLeft -= 1;
-      if (x.sparksLeft <= 0) { for (const c of x.creatures) if (c.mode === 'charge' && c.charge === Infinity) { c.mode = 'sleep'; c.charge = 0; } x.storyLater = x.pendingStory || x.storyLater; x.pendingStory = null; x.storyIn = MU_STORY_AFTER; }
+      if (x.sparksLeft <= 0) { for (const c of x.creatures) if (c.mode === 'charge' && c.charge === Infinity) { c.mode = 'sleep'; c.charge = 0; } { const p = x.pendingStory; const l = x.storyLater; x.storyLater = p && l ? () => { l(); p(); } : p || l; } x.pendingStory = null; x.storyIn = MU_STORY_AFTER; }
     }
     // Broken glass underfoot wakes them, if none is charging already.
     else if (g._utOnGlass(g.playerPos) && !x.creatures.some((c) => c.mode === 'charge')) this._wake(g, a, MU_GLASS_CHARGE);

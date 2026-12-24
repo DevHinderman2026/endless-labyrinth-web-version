@@ -292,14 +292,14 @@ const mixin = {
       delete this.driveLoops.engine;
       if (old) old.fadeout(DRIVE_ENGINE_BLEND);
       const ch = this._driveLoop('engine', `engine_${band}`, vol);
-      if (ch) ch.setVolume(left, right);
+      if (ch) ch.setVolume(left, right, 0);     // (10.0.22: placed from its first sample; a centred sound given its place at a lane change fell silent for 6 thousandths of a second)
     } else {
       let ch = this.driveLoops.engine;
       if (!ch || !ch.busy) {
         // Lost somehow: restart it rather than leave the player in a silent car.
         ch = this._driveLoop('engine', `engine_${band}`, vol);
       }
-      if (ch) ch.setVolume(left, right);
+      if (ch) ch.setVolume(left, right, 0);     // (10.0.22: placed from its first sample; a centred sound given its place at a lane change fell silent for 6 thousandths of a second)
     }
   },
 
@@ -552,13 +552,13 @@ const mixin = {
         // (9.1.32: a Chaos credit driven past comes again further on.)
         if (t.kind === 'credit' && t.chaos && this.chaosRoadCredit) this.driveNextCredit = this.driveDist + uniform(CHAOS_CREDIT_AGAIN[0], CHAOS_CREDIT_AGAIN[1]);
         if (t.kind === 'health') this._driveChaosHealthMissed();
-        if (t.channel) t.channel.stop();
+        if (t.channel) t.channel.fadeout(100);     // (10.0.22: as World Survival's road; cut off at its loudest)
         this.driveThings.splice(this.driveThings.indexOf(t), 1);
         continue;
       }
       if (t.kind === 'car' && !t.oncoming && gap > DRIVE_HORIZON * 1.5) {
         // Pulled away ahead of you and gone over the horizon.
-        if (t.channel) t.channel.stop();
+        if (t.channel) t.channel.fadeout(100);     // (10.0.22: as World Survival's road; cut off at its loudest)
         this.driveThings.splice(this.driveThings.indexOf(t), 1);
         continue;
       }
@@ -571,13 +571,13 @@ const mixin = {
         if (t.channel && !t.oncoming && gap > DRIVE_HORIZON) {
           // Pulled away out of hearing: silent until back within reach, so a car you
           // can hear is always one you can shoot.
-          t.channel.stop();
+          t.channel.fadeout(100);
           t.channel = null;
         }
         if (t.channel === null && gap < reach) {
           t.channel = this.audio.play(t.oncoming ? 'enemy_car_oncoming' : 'enemy_car', { loops: -1 });
         }
-        if (t.channel) t.channel.setVolume(left, right);
+        if (t.channel) t.channel.setVolume(left, right, 0);
         // Only traffic running your way hunts your lane, and only once close enough
         // to have noticed. Oncoming cars never steer at all.
         if (!t.oncoming && gap > 0 && gap < 130.0 && this.driveGrace <= 0) {
@@ -597,7 +597,7 @@ const mixin = {
           t.channel = this.audio.play(beacon, { loops: -1 });
         }
         // Credits ride above everything else on the road.
-        if (t.channel) t.channel.setVolume(Math.min(1.0, left * 1.35), Math.min(1.0, right * 1.35));
+        if (t.channel) t.channel.setVolume(Math.min(1.0, left * 1.35), Math.min(1.0, right * 1.35), 0);
         if (loGap < 5.0 && hiGap > -5.0 && t.lane === this.driveLane) {
           if (t.channel) { t.channel.stop(); t.channel = null; }
           this.driveThings.splice(this.driveThings.indexOf(t), 1);
@@ -612,7 +612,7 @@ const mixin = {
 
       if (t.kind === 'health') {
         if (t.channel === null && gap < DRIVE_HORIZON) t.channel = this.audio.play(POTION_BEACON, { loops: -1 });
-        if (t.channel) t.channel.setVolume(Math.min(1.0, left * 1.35), Math.min(1.0, right * 1.35));
+        if (t.channel) t.channel.setVolume(Math.min(1.0, left * 1.35), Math.min(1.0, right * 1.35), 0);
         if (loGap < 5.0 && hiGap > -5.0 && t.lane === this.driveLane) {
           if (t.channel) { t.channel.stop(); t.channel = null; }
           this.driveThings.splice(this.driveThings.indexOf(t), 1);
@@ -625,7 +625,7 @@ const mixin = {
       if (t.kind === 'exit') {
         // Chaos only: the way out of this stretch of road.
         if (t.channel === null) t.channel = this.audio.play('exit_morse', { loops: -1 });
-        if (t.channel) t.channel.setVolume(Math.min(1.0, left * 1.2), Math.min(1.0, right * 1.2));
+        if (t.channel) t.channel.setVolume(Math.min(1.0, left * 1.2), Math.min(1.0, right * 1.2), 0);
         if (loGap < 5.0 && hiGap > -5.0 && t.lane === this.driveLane) {
           this.nextLevel();
           return;
@@ -635,7 +635,7 @@ const mixin = {
 
       // ammo
       if (t.channel === null && gap < DRIVE_HORIZON * 0.75) t.channel = this.audio.play('ammo_beacon', { loops: -1 });
-      if (t.channel) t.channel.setVolume(left * 0.8, right * 0.8);
+      if (t.channel) t.channel.setVolume(left * 0.8, right * 0.8, 0);
       if (loGap < 5.0 && hiGap > -5.0 && t.lane === this.driveLane) {
         if (t.channel) { t.channel.stop(); t.channel = null; }
         this.driveThings.splice(this.driveThings.indexOf(t), 1);
@@ -722,11 +722,7 @@ const mixin = {
     if (frac >= DRIVE_SKID_SPEED) {
       const vol = 0.6 + 0.4 * Math.min(1.0, (frac - DRIVE_SKID_SPEED) / (1.0 - DRIVE_SKID_SPEED));
       const skids = DRIVE_SKIDS.filter((n) => this.audio.has(n));
-      const ch = this.audio.play(choice(skids.length ? skids : ['drv_skid_1']));
-      if (ch) {
-        if (delta < 0) ch.setVolume(vol, vol * 0.3);
-        else ch.setVolume(vol * 0.3, vol);
-      }
+      this.audio.play(choice(skids.length ? skids : ['drv_skid_1']), { levels: delta < 0 ? [vol, vol * 0.3, 0] : [vol * 0.3, vol, 0] });
     }
   },
 

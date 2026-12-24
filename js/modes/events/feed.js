@@ -93,7 +93,7 @@ async function siteTime(timeout = 10000) {
     const res = await fetch(TIME_URL, { method: 'HEAD', cache: 'no-store', signal: ctl ? ctl.signal : undefined });
     const d = res.headers.get('Date');
     const t = d ? Date.parse(d) : NaN;
-    return Number.isFinite(t) ? t / 1000 : null;
+    return Number.isFinite(t) ? { t: t / 1000, at: monotonic() } : null;     // (10.0.22: with the moment it came)
   } catch (e) {
     return null;
   } finally {
@@ -195,8 +195,9 @@ export class EventFeed {
       }
       const t = await timeAsked;
       if (online) {
-        serverMono = monotonic();
-        serverTime = t !== null ? t : Date.now() / 1000;
+        // (10.0.22, the bug hunt: the moment the time arrived, not the moment GitHub's list did, which can be ten seconds later.)
+        serverMono = t !== null ? t.at : monotonic();
+        serverTime = t !== null ? t.t : Date.now() / 1000;
         from = t !== null ? 'site' : 'device';
       }
       for (const item of Array.isArray(listing) ? listing : []) {

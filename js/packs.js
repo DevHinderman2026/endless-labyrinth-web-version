@@ -166,6 +166,7 @@ export async function loadPacks(onProgress = () => {}) {
         if (hit) {
           blob = await hit.blob();
           if (blob.size !== p.bytes) blob = null;
+          else await parsePack(blob);        // (10.0.22: a kept copy that is damaged is downloaded again; it failed the loading on every try)
         }
       } catch (e) { blob = null; }
     }
@@ -174,6 +175,8 @@ export async function loadPacks(onProgress = () => {}) {
       onProgress(done / total, true);
     } else {
       let buf = await fetchWithProgress(url, (n) => { done += n; onProgress(done / total, false); });
+      // (10.0.22, the bug hunt: a download that ended early was used as if whole, and the browser was blamed for it.)
+      if (buf.byteLength !== p.bytes) throw new Error(`Could not download ${url} (${buf.byteLength} of ${p.bytes} bytes)`);
       blob = null;
       if (cache) {
         try {

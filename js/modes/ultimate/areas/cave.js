@@ -123,7 +123,7 @@ export default {
     // Through the hole: a pop, the drop, the landing; then another part of the world.
     if (sub.drop > 0) {
       sub.drop -= dt;
-      if (!sub.landed && sub.drop <= CAVE_DROP_TIME - CAVE_LAND_AT) { sub.landed = true; if (g.audio.has(VC_LAND)) g.audio.play(VC_LAND, { keep: true }); }
+      if (!sub.landed && sub.drop <= CAVE_DROP_TIME - CAVE_LAND_AT) { sub.landed = true; if (g.audio.has(VC_LAND)) g._utPlay(VC_LAND, null, { keep: true }); }
       if (sub.drop <= 0) { this._quiet(g, sub); g._uaSetDown(sub.area, { onward: true, cameFrom: sub.area.x.cameFrom }); }     // (9.0.1) on, never back
       return;
     }
@@ -149,7 +149,7 @@ export default {
       for (const o of sub.bombs) {
         if (pointToSegment(o.pos, from, to) >= CAVE_BOMB_HIT) continue;
         sub.bombs.splice(sub.bombs.indexOf(o), 1);
-        g._uaShot(VC_BOOM, o.pos, 1.0, { keep: true }) || g.audio.play('explosion');
+        g._uaShot(VC_BOOM, o.pos, 1.0, { keep: true }) || g._utPlay('explosion', null);
         sub.speed = 0; sub.hold = CAVE_BOOM_HOLD;     // (9.1.48: the throttle stays as the finger or the arrow has it, as in Volcanic Caves)
         if (!g._uaHurt('bomb', { say: true })) return;
         return;
@@ -158,7 +158,7 @@ export default {
     if (dist2(sub.hole, g.playerPos) <= CAVE_REACH) {
       sub.drop = CAVE_DROP_TIME; sub.speed = 0; sub.throttle = false;
       g._utTurnStop();
-      if (g.audio.has(VC_POP)) g.audio.play(VC_POP, { keep: true });
+      if (g.audio.has(VC_POP)) g._utPlay(VC_POP, null, { keep: true });
       if (sub.pays) g._uaPay(`cave:${sub.area.id}`, PAY.caveHole);     // (10.0.22: as you reach it; paid after the drop, it was lost if the world ended on the way down)
       return;
     }

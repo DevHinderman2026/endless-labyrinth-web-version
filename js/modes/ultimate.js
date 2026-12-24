@@ -831,6 +831,7 @@ const mixin = {
   _utChaosLeave() {
     const u = this.ut;
     if (!u || !u.chaos) return;
+    this._uaStopAll();     // (10.0.22: each area lets go of what it holds, as at a world's end)
     if (this.tn) { this.tn.face = u.face; this.tn.turn = null; }
     for (const v of [...u.voices]) v.stop();
     u.voices.clear();
@@ -925,7 +926,7 @@ const mixin = {
           RULES.ROOMS[name] = ['lab', 'tower', 'battle', 'cathedral', 'hall'];
         }
         this.audio.buffers.set('dry:' + name, buf);
-        w.voice = this._utPlay(name, w.pos, { volume: 0.0 });
+        w.voice = this._utPlay(name, w.pos, { volume: 0.0, keep: true });     // (10.0.22: never the sound cut off when too many play at once)
         w.until = 0; w.waitSince = 0;
         if (w.beacon) { w.beacon.stop(); this.ut.voices.delete(w.beacon); w.beacon = null; }
         return true;
@@ -1195,6 +1196,11 @@ const mixin = {
     if (!u.chaos && u.monkFrom === undefined) u.monkFrom = rand() < 0.5 ? 1 : 2;
     const zones = w.areas.filter((a) => a.kind === 'event');
     const monastery = !u.chaos && !u.monkMet && u.worldNo >= u.monkFrom && zones.length && this.audio.has(MONASTERY_ZONE) ? choice(zones) : null;
+    // (10.0.22, the bug hunt) Every safe zone has someone in it, as the Help says: no two of a world get backgrounds of the same
+    // character, who can stand in only one, and the monastery's place is kept for it.
+    const living = new Set();
+    if (monastery) { used.add(MONASTERY_ZONE); const c = castFor(MONASTERY_ZONE); if (c) living.add(c.id); }
+    const zoneList = () => { const all = SAFE_ZONE_BACKGROUNDS.filter((n) => this.audio.has(n)); const free = all.filter((n) => { const c = castFor(n); return !used.has(n) && c && !living.has(c.id); }); return free.length ? free : all; };
     for (const a of w.areas) {
       a.room = { labyrinth: 'lab', battle: 'battle', tower: 'tower', island: null, event: null }[a.kind] || null;
       // (10.0.15, Russell: a place in a world must ring as the same place does in its own mode. Until then a labyrinth's echo was a
@@ -1212,7 +1218,8 @@ const mixin = {
         a.elevator = [a.x0 + Math.floor(AREA_CELLS / 2), a.y0 + Math.floor(AREA_CELLS / 2)];   // the middle of the island
       }
       else if (a.kind === 'event') {
-        const stem = pick(a === monastery ? [MONASTERY_ZONE] : SAFE_ZONE_BACKGROUNDS.filter((n) => this.audio.has(n)));
+        const stem = pick(a === monastery ? [MONASTERY_ZONE] : zoneList());
+        if (castFor(stem)) living.add(castFor(stem).id);
         a.ambience = aliasRecording(this.audio, stem, `event_amb_file_${stem}`) || 'event_amb_cathedral';
         [a.room, a.stretch] = backgroundRoom(stem);
         a.stretch *= uniform(0.95, 1.08);
@@ -1878,6 +1885,13 @@ const mixin = {
     if (u.phase === 'play' && u.worldTime <= FADE_OUT) {
       u.phase = 'fading';
       this.audio.setWorldLevel(0, FADE_OUT);
+      u.fadeHeld = false;
+    }
+    // (10.0.22, the bug hunt) The fade waits wherever the world's clock does: a character telling their story is heard, and the
+    // Help or the quit question leaves it where it stood. (It ran on, and you came back to a silent world with enemies in it.)
+    if (u.phase === 'fading') {
+      if (hush && u.fadeHeld !== 'story') { u.fadeHeld = 'story'; this.audio.setWorldLevel(1, 0.3); }
+      else if (!hush && u.fadeHeld) { u.fadeHeld = false; this.audio.setWorldLevel(0, Math.max(0.05, u.worldTime)); }
     }
     if (u.worldTime <= 0) {
       this._utEndWorld();
@@ -1950,9 +1964,10 @@ const mixin = {
   // ---------------------------------------------------------------- the final round (8.4.38)
   _utFinalStart() {
     const u = this.ut;
-    this._utStopWorld();
-    this.audio.setAreaRooms([], { now: true });
-    if (this.audio.spatial) this.audio.spatialOff({ now: true });
+    // (10.0.22, the bug hunt: the world fades away, as the Help says. It was cut off at its loudest.)
+    this._utStopWorld(400);
+    if (this.audio.spatial) this.audio.spatialOff();
+    else this.audio.setAreaRooms([]);
     if (this.audio.trimBig) this.audio.trimBig();
     u.final = { hits: 0, mult: this._utMultiplier(), won: false };
     const filled = u.ammo < FINAL_SHOTS; if (filled) u.ammo = FINAL_SHOTS;     // (10.0.11)
@@ -2247,6 +2262,8 @@ const mixin = {
     if (this.state !== STATE) return;
     this._utUpdateTowerItem();
   },
+
+  _utHoldFade() { const u = this.ut; if (u.phase === 'fading' && u.fadeHeld !== 'story' && this.audio.worldGain) { u.fadeHeld = 'held'; this.audio.setWorldLevel(this.audio.worldGain.gain.value, 0.01); } },
 
   // A place inside an area (the Edge's fall and its elevator) holds its own sounds; its next frame lets them go.
   _utHoldSub() { const s = this.ut.sub; if (s && s.mod && s.mod.subHold) s.mod.subHold(this, s, true); },
@@ -3816,17 +3833,13 @@ export default {
     return back <= 0 ? 0.0 : Math.min(1.0, Math.pow(back, RULES.BEHIND_CURVE));   // (the curve every mode uses)
   },
   // The quit question holds the run: a turn under way ends.
-  hold(game, on) { if (on && game.ut) { game._utTurnStop(); game._utHoldSub(); } },
+  hold(game, on) { if (on && game.ut) { game._utTurnStop(); game._utHoldSub(); game._utHoldFade(); } },
   // Help opens: the compass goes off, so the help's demos are not heard muffled.
-  interrupted(game) { if (game.ut) { game._utTurnStop(); game._utCompassOff(true); game._utHoldSub(); } },
+  interrupted(game) { if (game.ut) { game._utTurnStop(); game._utCompassOff(true); game._utHoldSub(); game._utHoldFade(); } },
   // A pause ends a turn under way. A pause in the last two seconds of a world
   // holds the fade where it is; the fade carries on from there when the run resumes.
   paused(game, on) {
-    const u = game.ut; const a = game.audio;
-    if (u && on) { game._utTurnStop(); game._utHoldSub(); }
-    if (!u || u.phase !== 'fading' || !a.worldGain) return;
-    if (on) a.setWorldLevel(a.worldGain.gain.value, 0.01);
-    else a.setWorldLevel(0, Math.max(0.05, u.worldTime));
+    if (game.ut && on) { game._utTurnStop(); game._utHoldSub(); game._utHoldFade(); }     // (10.0.22: the next frame of the run lets them go)
   },
   // A run or a backward walk never carries across a regeneration or a ride, and
   // never happens while the compass has the world frozen, on a ride, or between worlds.

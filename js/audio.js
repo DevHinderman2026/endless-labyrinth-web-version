@@ -307,7 +307,7 @@ function glideTo(p, v, now, secs) {
   p.linearRampToValueAtTime(v, now + secs);
 }
 
-function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+function clamp(v, lo, hi) { return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : (v > hi ? hi : lo); }     // (10.0.22: never NaN, which the browser refuses)
 
 // ---------------------------------------------------------------- one channel for a placed sound
 // Web 6.0.0 (Russell, 19 November 2026): every sound heard from a place in the
@@ -1203,7 +1203,8 @@ export class AudioEngine {
     // OLD_KEEP_MOST_MS.
     const last = performance.now() + OLD_KEEP_MOST_MS;
     const close = () => {
-      if (wait && performance.now() < last && behind.some((v) => !v.ended && !v.stopped)) { this._oldTimer = setTimeout(close, 1000); return; }
+      if (wait && performance.now() < last && (behind.some((v) => !v.ended && !v.stopped) || (this.voiceBusy && this.voiceBusy(old)))) {     // (10.0.22: Bella's line too: her recordings are not among this engine's voices, and a long one was cut off)
+        this._oldTimer = setTimeout(close, 1000); return; }
       if (this._oldCtx === old) { this._oldCtx = null; this._oldOver = null; }
       over();
       try { old.close(); } catch (e) { /* already closed */ }
@@ -1643,6 +1644,7 @@ export class AudioEngine {
   // Ease the wall effect toward a new setting and re-level every live echo
   // (the desktop's set_surroundings).
   setSurroundings(gain, lean, dt) {
+    if (!Number.isFinite(gain) || !Number.isFinite(lean)) return;     // (10.0.22: one bad number silenced every echo for good)
     const a = dt > 0 ? Math.min(1.0, dt / RULES.REVERB_SMOOTH) : 1.0;
     this.roomGain += (gain - this.roomGain) * a;
     this.roomLean += (lean - this.roomLean) * a;
@@ -1941,7 +1943,7 @@ export class AudioEngine {
   // loop on (game.js BATTLE_CROWD_COPY).
   // `clear` (3D only, web 6.3.3): placed, but heard past the world's filter and fade, as
   // a 'direct' sound is: the compass's guide, which must stand out of the frozen world's muffle.
-  play(name, { loops = 0, volume = 1.0, fadeMs = 0, at = null, pos = null, height = 0, areaMix = null, direct = false, send = null, keep = false, wide = false, offset = 0, clear = false, echo = null } = {}) {
+  play(name, { loops = 0, volume = 1.0, fadeMs = 0, at = null, pos = null, height = 0, areaMix = null, direct = false, send = null, keep = false, wide = false, offset = 0, clear = false, echo = null, levels = null } = {}) {
     const pair = this.entries.get(name);
     if (!pair || !pair.dry) return null;
     if (loops === -1) {
@@ -2007,8 +2009,11 @@ export class AudioEngine {
         if (placed >= this.maxPlaced && first) { this._cull(first); this.culled += 1; }
       }
     }
+    // (10.0.22, the bug hunt) `levels`: [left, right, behind], known before it begins. Set on the line after play(), the sound's
+    // clock could move in between, and a quiet beep to one side began with a burst at full level in the middle of the head.
+    if (levels) { v.setVolume(...levels); if (v.posd) v.wide = false; }
     this.live.add(v);
-    v.begin(Math.max(0, offset || 0));
+    try { v.begin(Math.max(0, offset || 0)); } catch (e) { console.error(`sound ${name}: ${e && e.message}`); v.stop(); return null; }     // (10.0.22: one that cannot begin is never left counted as playing)
     return v;
   }
 
@@ -2825,6 +2830,12 @@ export class Voice {
     // that spares it while it fades spares them too.)
     for (const f of this.followers) f.fadeout(ms);
     if (this.stopped || !this.dry) { this.stop(); return; }
+    if (!(ms >= 0)) ms = 0;
+    // (10.0.22, the bug hunt) A second fade never lengthens one under way: the first one's end cut the sound off in the middle
+    // of the longer fade.
+    const ends = performance.now() + ms;
+    if (this.fadingOut && this.fadeEnds <= ends) return;
+    this.fadeEnds = ends;
     this.fadingOut = true;
     const now = this.ctx.currentTime;
     for (const br of [this.dry, this.far, this.dull, this.wet && this.wet.buffer ? this.wet : null]) {
@@ -2846,9 +2857,13 @@ export class Voice {
     // offset below nothing, which the browser refuses to start from when the sound
     // carries on (the resume stopped part-way, and every beacon after it stayed held).
     this.offset = Math.max(0, now - this.startedAt);
+    // (10.0.22: a sound of the moment held in the middle, a line of Bella's most of all, is let down over STOP_FADE and brought
+    // back up as gently, not cut and begun on whatever sample it had reached.)
+    const soft = !this.loop && !this.fadingOut && this._softStop();
+    this.softHeld = soft;
     this.paused = true;
     if (ring) this._ringOut(now);
-    this._stopSources();
+    if (!soft) this._stopSources();
   }
 
   resume(now = this.ctx.currentTime) {
@@ -2856,6 +2871,14 @@ export class Voice {
     this.paused = false;
     this.jump = true;
     this._reaim(now);
+    if (this.softHeld) {
+      this.softHeld = false;
+      const at = now + (this.dry.panner ? START_LEAD : 0);
+      for (const br of [this.dry, this.far, this.dull]) {
+        if (!br) continue;
+        const g = br.fade.gain; g.cancelScheduledValues(now); g.setValueAtTime(0, now); g.setValueAtTime(0, at); g.linearRampToValueAtTime(1, at + STOP_FADE);
+      }
+    }
     // (6.3.7) The baked echo comes back in step, over a few milliseconds; if its old
     // self is still ringing out, that is taken away first.
     const w = this.wet && this.wet.buffer ? this.wet : null;

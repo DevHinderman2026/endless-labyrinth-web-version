@@ -70,7 +70,7 @@ export function render(tune, instrument, start = 0, count = null) {
       const t = i / SR;
       let w = 0.0;
       for (const [mult, amp] of partials) w += amp * Math.sin(2 * Math.PI * f * mult * t);
-      out[k + i] += w * Math.min(1.0, t / rise) * Math.exp(-t * decay);
+      out[k + i] += w * Math.min(1.0, t / rise) * Math.exp(-t * decay) * Math.min(1.0, (n - i) / (SR * 0.018));     // (10.0.22: each note ends at silence; a flute's or a chime's was cut off while it still rang)
     }
     at += b * beat;
   }

@@ -247,6 +247,12 @@ const mixin = {
     };
     this._fvBackground(background || (chaos ? this._fvNextBackground() : FV_FIRST_BACKGROUND), 0.4, adopt);
     this._fvBeginLevel(true);
+    // (10.0.22, the bug hunt) The next level's air is decoded ahead from the first level on: a session's first new air came in late.
+    if (!this.fvBag || !this.fvBag.length) {
+      this.fvBag = shuffle(EVENT_BACKGROUNDS.filter((s) => s !== FV_FIRST_BACKGROUND && this.audio.has(s)));
+      if (this.fvBag.length > 1 && this.fvBag[this.fvBag.length - 1] === this.fvLastBg) this.fvBag.unshift(this.fvBag.pop());
+    }
+    if (this.fvBag.length) { const nx = this.fvBag[this.fvBag.length - 1]; const al = aliasRecording(this.audio, nx, `event_amb_file_${nx}`); if (al) this.audio.prepare(al, 'next:fv'); }
   },
 
   // A level (or a chaos stage): you at the middle of the room, a creature at rest far
@@ -721,7 +727,7 @@ const mixin = {
 // ------------------------------------------------------------------ help
 const HELP_SECTIONS = [
   ['Find the Voice', [
-    { title: 'Find the Voice', sound: null, desc: "Find the Voice is a mode of its own, new in 6.0.0. A woman's voice, the guide, calls to you from somewhere in a dark room: over here, this way, follow me, and hundreds more. Find her. Turn until her voice is centred between your ears and bright, then walk to her. You turn and walk as in every walking mode (see General Turning). When you are within two steps of her you hear a chime, always the same one; after half a second of quiet she calls again from somewhere new. Five finds complete a level, and the next level begins at once. You are not alone in the room, and there is no clock. Double tap for the level, how many you have found, your lives and the way you are facing." },
+    { title: 'Find the Voice', sound: null, desc: "Find the Voice is a mode of its own. A woman's voice, the guide, calls to you from somewhere in a dark room: over here, this way, follow me, and hundreds more. Find her. Turn until her voice is centred between your ears and bright, then walk to her. You turn and walk as in every walking mode (see General Turning). When you are within two steps of her you hear a chime, always the same one; after half a second of quiet she calls again from somewhere new. Five finds complete a level, and the next level begins at once. You are not alone in the room, and there is no clock. Double tap for the level, how many you have found, your lives and the way you are facing." },
     { title: 'Find the Voice The Guide', sound: null, desc: "The guide's voice is Heart, a natural American voice made by Kokoro and recorded for the game, as Bella's is (see The Game's Voice), and you hear her from where she stands: as loud as the game's voice up close, and fainter the farther away she is, but never so faint that you lose her. She never says the same thing twice in a row. On each new level she stands farther away. With the Speech setting turned Off no voice is heard for her: a soft shimmering beacon plays where she stands in place of her voice, and you follow that. Everything else in this mode is said by the game's voice." },
     { title: 'Find the Voice The Creature', sound: null, desc: 'One creature shares each level with you. Creatures are blind, just like you, and they hunt by sound. At rest it breathes calmly and does not move. Step on glass and it hears you: it charges, with a constant aggressive growl and a footstep for every step it runs, heard from where it is. It keeps coming for as long as you are on glass, and for one second after you are back on concrete; then it stops where it is and breathes calmly again. It runs a little slower than you can run, so when it charges, get off the glass and run. It keeps charging through the chime, too. If it catches you, you lose a life, and it is thrown back far away, still breathing, at rest.' },
     { title: 'Find the Voice Glass', sound: null, desc: 'The floor is concrete, with patches of broken glass, and your footsteps tell you which you are on. Glass is never laid close to where the creature rests, so when you step on it there is always time to turn and get away. Sometimes the guide stands where only glass will take you to her: then you must decide when to cross, and be ready to run.' },

@@ -166,7 +166,7 @@ export const mixin = {
     else if (now === null) add('The scores could not be loaded. Check your connection, and open this menu again.');
     else if (!now.entries.length) add(`This week, from ${lb.weekWords(week)}: no Chaos Mode scores yet.`);
     else {
-      add(`This week, from ${lb.weekWords(week)}: ${now.players} ${now.players === 1 ? 'player' : 'players'}.`);
+      add(`This week, from ${lb.weekWords(week)}: ${now.players ? `${now.players} ${now.players === 1 ? 'player' : 'players'}` : 'only the developer has a score so far'}.`);
       now.entries.slice(0, TOP).forEach((e, i) => add(place(e, i, now.me)));
       if (now.me) add(`Your best this week: ${lb.pts(now.me.points || 0)}, place ${now.me.place} of ${now.count}.`);
       else add('You have no Chaos Mode score this week yet. Play Chaos Mode to be on the board.');

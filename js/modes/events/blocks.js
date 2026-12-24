@@ -651,9 +651,7 @@ export const BlocksMixin = {
   _bShotAt(name, pos, gain = 1.0) {
     if (!name) return null;
     const [left, right] = this._battleLevels(pos, gain);
-    const ch = this.audio.play(name, { at: pos });
-    if (ch) ch.setVolume(Math.min(1.0, left), Math.min(1.0, right), this._behind(pos));
-    return ch;
+    return this.audio.play(name, { at: pos, levels: [Math.min(1.0, left), Math.min(1.0, right), this._behind(pos)] });
   },
 
   _bLoop(th, name) {

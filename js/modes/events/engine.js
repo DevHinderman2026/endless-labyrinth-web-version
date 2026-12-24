@@ -550,7 +550,7 @@ export const EngineMixin = {
   _eventMedalText(ev, score) {
     const medal = this._eventMedal(ev, score);
     if (!Object.values(ev.medals || {}).some((v) => v)) return '';
-    this.eventScores.recordMedal(ev, medal);
+    if (ev._source !== 'test') this.eventScores.recordMedal(ev, medal);     // (10.0.22: a local test run is never kept, its medal neither)
     if (medal) return `${medal.charAt(0).toUpperCase() + medal.slice(1)} medal! `;
     const first = ['bronze', 'silver', 'gold'].find((k) => ev.medals[k]);
     return `No medal this time: ${count(ev.medals[first], 'point')} wins ${first}. `;
@@ -838,7 +838,8 @@ export const EngineMixin = {
       const gap = taken.length ? Math.min(...taken.map(([a, b]) => Math.hypot(x - a, y - b))) : 99.0;
       if (gap > bestGap) { best = [x, y]; bestGap = gap; }
     }
-    return best !== null ? best : least;
+    // (10.0.22: the last resort is never inside a wall)
+    return best !== null ? best : used.has(sq(...least)) && this._bOpenNear ? this._bOpenNear(...least) : least;
   },
 
   // The calling sound of a new item. With several recordings, each item picks one at

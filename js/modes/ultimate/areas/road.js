@@ -339,7 +339,7 @@ export default {
   // A one-shot of the road, ringing in a tunnel as Driving's do.
   _shot(g, sub, name, opts = {}) {
     if (!g.audio.has(name)) return null;
-    const v = g.audio.play(name, opts);
+    const v = g._utPlay(name, null, opts);     // (10.0.22: one of the world's sounds, so it ends with its world)
     const mix = v && this._echoMix(sub, name);
     if (mix) v.setAreaMix(mix);
     return v;

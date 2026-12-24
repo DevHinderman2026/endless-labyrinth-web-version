@@ -11,7 +11,7 @@ import { keyWords } from './keywords.js';
 import { applyDisplay, followDisplay } from './display.js';
 import { Braille } from './braille.js';
 import { GameVoice } from './voice.js';
-import { easternDay, challengeFor, triesLeft, dayResult, streak, hasBonus, MEDALS, BONUS_WORDS, missionBonusWords, timeWords, secondsToNextDay, TRIES, triesAllowed, words, missionTitle, bestStreak, titleFor } from './daily.js';
+import { easternDay, challengeFor, triesLeft, dayResult, streak, hasBonus, MEDALS, BONUS_WORDS, missionBonusWords, untilWords, secondsToNextDay, TRIES, triesAllowed, words, missionTitle, bestStreak, titleFor } from './daily.js';
 import { eventHelp } from './modes/events/help.js';
 import { localTestId } from './modes/events/feed.js';
 import { board as lbBoard, entryWords as lbWords, api as lbApi } from './leaderboard.js';     // (8.9.0) today's board
@@ -137,6 +137,7 @@ async function start() {
   // The game's voices are recordings in the sound packs (web 6.1.0): known once the
   // packs have loaded. Until then, the device's voice speaks.
   try { speech.bella = new GameVoice({ audio }); } catch (e) { speech.bella = null; }
+  audio.voiceBusy = () => !!(speech.bella && speech.bella.playing.size);
   setText('lead', 'Loading sounds. The first time takes a moment; after that they are kept on your ' + deviceWord(kind) + '.');
   let lastSaid = 0;
   try {
@@ -400,7 +401,7 @@ function fillDaily() {
   info.append(el('p', `Everyone gets the same challenge today, starting in the same layout. You have ${words(triesAllowed(settings, day))} tries today, and your best medal counts; a streak of thirty days in a row gives four tries a day, and one hundred gives five, for as long as it lasts. `
     + 'A try counts from the moment it starts, even if you quit it. Earn gold, and the challenge is done for the day. The challenge ends the moment you complete the task, or fail it. '
     + 'Pause, help and quitting work as in any run. A gold medal gives you a small bonus in the next day\'s challenge. '
-    + `A new challenge comes at midnight, Eastern time, in ${timeWords(Math.round(secondsToNextDay() / 60) * 60)}.`));
+    + `A new challenge comes at midnight, Eastern time, in ${untilWords(secondsToNextDay())}.`));
   if (ch.kind === 'mission') {
     const how = ch.missionHelp || missionHelp(ch);        // (8.9.7) the day's own version of the mission, where it differs
     if (how) { info.append(el('h3', `About ${ch.title}`)); info.append(el('p', how)); }
@@ -467,7 +468,7 @@ function openDaily(fromRun = false) {
   $('daily-panel').hidden = false;
   document.body.classList.remove('playing');
   // (Windows) The game area lets go of the keyboard focus while the screen is read.
-  if (fromRun) braille.hold(false);
+  braille.hold(false);     // (10.0.22: however it is opened; opened from Play the Game's wait, the focus was pulled back out of it)
   if (!fromRun) setText('lead', 'The Daily Challenge: one task a day, the same for everyone.');
   dailyChosen = fillDaily();
   syncReading();
@@ -487,6 +488,7 @@ function closeDaily() {
   setText('lead', game ? 'Press Play the Game for the main menu.' : ready ? 'Sounds loaded. ' + offInstructions()
     : 'Wear headphones. Press Play the Game to load the game\'s sounds. The game will then ask you to turn your screen reader off while you play (on Windows, only its speech).');
   $('daily').focus();
+  if (ready && !game) braille.hold(true);     // (10.0.22: Windows, the sounds loaded: Enter is the game's again)
 }
 
 function dailyOffInstructions() {
@@ -576,6 +578,7 @@ function toMainMenu() {
   setText('lead', text);
   speech.speak(text);
   mainMenuWaiting = true;
+  braille.hold(true);     // (10.0.22: Windows: the game area has the focus again, for the Enter that begins)
 }
 let mainMenuWaiting = false;
 

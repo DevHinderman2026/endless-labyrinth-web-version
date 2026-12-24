@@ -441,8 +441,9 @@ const mixin = {
     // walls, and the seabed.
     this.islandLevels = [clear, muffled, water];
     const amb = this.islandAmb || {};
-    if (amb.surface) amb.surface.setVolume(ISLAND_SURFACE_VOLUME * clear);
-    if (amb.muffled) amb.muffled.setVolume(ISLAND_SURFACE_VOLUME * ISLAND_MUFFLED_LEVEL * muffled);
+    const top = this.chaosPreview ? this._chaosPreviewLevel() : ISLAND_SURFACE_VOLUME;     // (10.0.22)
+    if (amb.surface) amb.surface.setVolume(top * clear);
+    if (amb.muffled) amb.muffled.setVolume(top * ISLAND_MUFFLED_LEVEL * muffled);
     if (amb.under) amb.under.setVolume(ISLAND_UNDER_VOLUME * water);
   },
 
@@ -760,9 +761,8 @@ const mixin = {
       // On the seabed the only way is up, so the car calls with one tone; on an
       // island the next trip is down, so it calls with its two note chime.
       const onSeabed = this.islandPhase === 'seabed';
-      const ch = this.audio.play(onSeabed ? 'elevator_arrive_1' : 'elevator_ding');
       left *= f; right *= f;
-      if (ch) ch.setVolume(left, right, behind);
+      const ch = this.audio.play(onSeabed ? 'elevator_arrive_1' : 'elevator_ding', { levels: [left, right, behind] });
       this.islandElevatorCh = ch;
     }
     return dist;

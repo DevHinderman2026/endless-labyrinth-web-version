@@ -117,9 +117,12 @@ export class Braille {
   show(text) {
     if (!this.field || !this.enabled) return;
     const t = String(text || '').trim();
-    if (!t || t === this.lastShown) return;
+    if (!t) return;
+    // (10.0.22, the bug hunt) The same message twice running is announced twice: the name must differ for a screen reader to
+    // say it, so every other time it ends with a space that is not seen, heard or shown. (A second "No shots." was silent.)
+    this.again = t === this.lastShown ? !this.again : false;
     this.lastShown = t;
-    this.field.setAttribute('aria-label', t);
+    this.field.setAttribute('aria-label', this.again ? t + '\u00a0' : t);
   }
 
   // ---------------------------------------------------------------- the keys

@@ -321,7 +321,7 @@ export const MoreMixin = {
     this.x.left -= dt;
     if (this.x.left <= 0) {
       if (this.x.green) {
-        if (this.xMusic) this.xMusic.stop();
+        if (this.xMusic) this.xMusic.fadeout(30);
         this.xMusic = null;
         Object.assign(this.x, { green: false, left: uniform(c.red_least, c.red_most), redAt: this.evElapsed });
       } else {
@@ -337,6 +337,7 @@ export const MoreMixin = {
 
   _x_redlight_step(c) {
     if (this.x.green || this.evElapsed - (this.x.redAt ?? 0.0) < RED_GRACE) return;
+    if (this.bSliding) return;     // (10.0.22: on ice, one step is one mistake, not one more for every square slid)
     this.audio.play('event_wrong');
     if (c.on_move === 'end_run') this._eventFinish('moved');
     else this._xLoseLife('moved');
@@ -384,6 +385,8 @@ export const MoreMixin = {
     const mines = new Set();
     for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (!safe.has(K(a, b)) && random() < share) mines.add(K(a, b));
     this.x.mines = mines;
+    this.x.safe = safe;
+    this._xStonesClear();
     this.xPending = this.xPending.filter((e) => e[4] !== 'click');
     for (let k = 0; k < this._x_mines_beside(); k++) {     // what lies beside the first square, before any step
       this._xSoon(1.0 + k * CLICK_GAP, 'event_lost_tick', null, 0.9, 'click');
@@ -458,15 +461,16 @@ export const MoreMixin = {
   // trap cost a life. Called when a path is laid, and when a sprung trap is set again. (Nor does ice slide you here:
   // blocks.js _bAfterStep.)
   _xStonesClear() {
-    if (!this.ev || this.ev.mission !== 'stones' || !this.x || !this.x.path) return;
-    const path = new Set([sqKey(...this.x.home), ...this.x.path.map((p) => K(...p))]);
+    // (10.0.22: Minefield's safe way through is kept clear of them too.)
+    if (!this.ev || !this.x || !((this.ev.mission === 'stones' && this.x.path) || (this.ev.mission === 'mines' && this.x.safe))) return;
+    const path = this.ev.mission === 'mines' ? this.x.safe : new Set([sqKey(...this.x.home), ...this.x.path.map((p) => K(...p))]);
     const things = [...this.bTraps, ...this.bPorts];
     const n = Math.floor((this.arenaLimit - 2.0) / STEP);
     for (const th of things) {
       if (!path.has(sqKey(th.x, th.y))) continue;
       const used = new Set(this._bTaken().map(([x, y]) => sqKey(x, y)));
       const free = [];
-      for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) if (!path.has(K(i, j)) && !used.has(K(i, j))) free.push([i, j]);
+      for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) if (!path.has(K(i, j)) && !used.has(K(i, j)) && !(this.x.mines && this.x.mines.has(K(i, j)))) free.push([i, j]);
       if (!free.length) continue;
       const [i, j] = choice(free);
       th.x = i * STEP; th.y = j * STEP;

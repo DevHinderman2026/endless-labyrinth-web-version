@@ -142,9 +142,11 @@ export default {
     g._uaShot(TM_OPEN, b.pos, 1.0, { keep: true });
     const sounds = shuffle(had(g.audio, TM_ENEMY_SOUNDS)).slice(0, byClimb(g, TOY_ENEMIES[0], TOY_ENEMIES[1]));
     // On the thirty degree steps, never two side by side, going round clockwise.
-    const slots = [];
-    const free = shuffle([...Array(SLOTS).keys()]);
-    for (const s of free) { if (slots.length >= sounds.length) break; if (slots.every((o) => { const d = Math.abs(o - s) % SLOTS; return Math.min(d, SLOTS - d) >= 2; })) slots.push(s); }
+    let slots = [];
+    for (let k = 0; k < 40 && slots.length < sounds.length; k++) {     // (10.0.22: again if they did not all find a place: about one box in 27 had four enemies, not five)
+      slots = [];
+      for (const s of shuffle([...Array(SLOTS).keys()])) { if (slots.length >= sounds.length) break; if (slots.every((o) => { const d = Math.abs(o - s) % SLOTS; return Math.min(d, SLOTS - d) >= 2; })) slots.push(s); }
+    }
     slots.sort((p, q) => p - q);
     const enemies = slots.map((s, i) => ({ slot: s, pos: slotPos(g.playerPos, s, TOY_ENEMY_DIST), sound: sounds[i] }));
     x.round = { box: b, stage: 'open', t: TOY_OPEN_WAIT, toy: choice(enemies).sound, enemies, turn: 0, voice: null };

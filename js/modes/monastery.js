@@ -335,7 +335,8 @@ const mixin = {
     if (!mk.ready) return;
     if (!mk.sung) {
       mk.sung = true;
-      mk.choir.forEach((c, i) => { c.voice = this._mkSinger(i); });
+      const t0 = this.audio.ctx.currentTime;     // (10.0.22: all twelve on one reading of the clock, so they are as far apart as they were drawn)
+      mk.choir.forEach((c, i) => { c.voice = this._mkSinger(i, t0); });
     }
     const want = mk.walk && mk.walk.t > MK_WALK.bell ? MK_CHOIR_WALK : 1;
     mk.hush += Math.max(-dt / 0.8, Math.min(dt / 2.5, want - mk.hush));
@@ -352,9 +353,9 @@ const mixin = {
     });
   },
 
-  _mkSinger(i) {
+  _mkSinger(i, t0 = this.audio.ctx.currentTime) {
     const name = MK_VOICES[i % MK_VOICES.length];
-    return this.audio.has(name) ? this.audio.play(name, { loops: -1, volume: 0.0, send: MK_CHOIR_SEND[0], echo: MK_CHOIR_ROOM, offset: MK_LATE[0] - this.mk.choir[i].late }) : null;
+    return this.audio.has(name) ? this.audio.play(name, { loops: -1, volume: 0.0, send: MK_CHOIR_SEND[0], echo: MK_CHOIR_ROOM, offset: MK_LATE[0] - this.mk.choir[i].late + Math.max(0, this.audio.ctx.currentTime - t0) }) : null;
   },
 
   // ---------------------------------------------------------------- Chaos: the exit
@@ -437,7 +438,7 @@ const mixin = {
 // ------------------------------------------------------------------ help
 const HELP_SECTIONS = [
   ['The Monastery', [
-    { title: 'The Monastery', sound: null, desc: 'The Monastery, new in 10.0.0, is a calm mode under Classic Modes: nothing in it can hurt you. You walk a dark monastery with three minutes on the clock and find as many keys as you can. Every key frees a monk from his cell, and he joins the chant, so the choir grows as you score, for as long as you play. The monks stand together on one side of the wing, so as you turn, the chant moves round you, and each comes in at a moment of his own. Until your first key nobody sings. The choir always rings as in a great church, whichever wing you are in, while everything else sounds as the wing itself does.' },
+    { title: 'The Monastery', sound: null, desc: 'The Monastery is a calm mode under Classic Modes: nothing in it can hurt you. You walk a dark monastery with three minutes on the clock and find as many keys as you can. Every key frees a monk from his cell, and he joins the chant, so the choir grows as you score, for as long as you play. The monks stand together on one side of the wing, so as you turn, the chant moves round you, and each comes in at a moment of his own. Until your first key nobody sings. The choir always rings as in a great church, whichever wing you are in, while everything else sounds as the wing itself does.' },
     { title: 'The Monastery Keys', sound: null, desc: 'One key at a time lies in the monastery, and you hear it as a ring of keys shaken again and again from where it lies: louder as you come closer, and duller when it is behind you. Turn until it is straight ahead, walk to it, and step onto it to take it. A cell unlocks where the choir stands, its monk begins to sing from there, and the next key is shaken a moment later. Each key lies a little farther from you than the last.' },
     { title: 'The Monastery Time and Credits', sound: null, desc: 'You start with three minutes, and the run ends when the time runs out. Time credits lie among the keys, one at a time, worth 10, 20 or 30 seconds. Each is marked by its spinning beacon, the same three as in every other mode, higher and faster for more, and as you take it you hear one coin, two or three. A credit never disappears: it stays until you take it, and comes with you into the next wing.' },
     { title: 'The Monastery Wings', sound: null, desc: 'Every fifth monk opens a new wing. The great bell tolls, the choir falls silent, and a low chant rises by itself as the heavy door opens and you walk through; the choir joins you again as you arrive, and the clock waits until you are there. You can hear which wing you are in: the chapel, the garden with its birds, the library, the room with the fire, the crypt with its dripping water, and the bell tower in the wind, and then the chapel again. Each wing is bigger than the last.' },

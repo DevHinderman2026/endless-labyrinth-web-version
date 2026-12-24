@@ -114,6 +114,15 @@ export function timeWords(secs) {
   return `${plural(m, 'minute', 'minutes')} and ${plural(s, 'second', 'seconds')}`;
 }
 
+// The time until the next challenge: hours and minutes (10.0.22; it was read out as "1380 minutes").
+export function untilWords(secs) {
+  const m = Math.round(Math.max(0, secs) / 60);
+  if (!m) return 'less than a minute';
+  const h = Math.floor(m / 60); const r = m % 60;
+  if (!h) return plural(r, 'minute', 'minutes');
+  return plural(h, 'hour', 'hours') + (r ? ` and ${plural(r, 'minute', 'minutes')}` : '');
+}
+
 // ------------------------------------------------------------------ the mode tasks
 // Each: the mode, its difficulty word (as on the home page), the range of the day's number, the
 // task in words, the target time for silver (seconds for each one of the number), the gold mistake

@@ -169,7 +169,7 @@ export default {
   _door(g, a) {
     g._uaQuiet(a.x, 'buzz', 150);
     g._uaPay(`edge:${a.id}`, PAY.edgeBuzzer);
-    if (g.audio.has(MU_DOOR_OPEN)) g.audio.play(MU_DOOR_OPEN, { keep: true });
+    if (g.audio.has(MU_DOOR_OPEN)) g._utPlay(MU_DOOR_OPEN, null, { keep: true });
     g._uaSetDown(a, { onward: true, cameFrom: a.x.cameFrom });     // (9.0.1) on, never back
     if (g.audio.has(MU_DOOR_CLOSE)) g._utLater(0.9, MU_DOOR_CLOSE, null, { keep: true });
     a.x.buzzIn = EDGE_BUZZ_EVERY;
@@ -218,7 +218,7 @@ export default {
     // (9.0.1) The landing costs what any hit costs, with no hit sound: the thud is the cue. A landing
     // that ends the run is played past the 3D chain, which goes with the run in this same instant.
     const last = u.hp - g._utDamage() <= 0;
-    if (g.audio.has(ED_LAND)) g.audio.play(ED_LAND, { keep: true, direct: last });
+    if (g.audio.has(ED_LAND)) g._utPlay(ED_LAND, null, { keep: true, direct: last });
     if (!g._uaHurt('fall', { quiet: true, say: true })) return;
     const lo = EDGE_RIM + 1; const hi = AREA_CELLS - EDGE_RIM - 2;
     const b = { x0: (a.x0 + lo) * CELL, x1: (a.x0 + hi) * CELL, y0: (a.y0 + lo) * CELL, y1: (a.y0 + hi) * CELL };
@@ -300,7 +300,7 @@ export default {
       const stage = (p, q) => Math.min(1, Math.max(0, (sub.t - p * L) / ((q - p) * L)));
       const shut = stage(0, EDGE_DOORS_SHUT); const move = stage(EDGE_DOORS_SHUT, EDGE_DOORS_OPEN);
       if (sub.wind) { const w = EDGE_WIND_BELOW * (1 - shut * 0.7) * (1 - move); sub.wind.setVolume(w, w); }
-      if (!sub.chimed && sub.t >= EDGE_DOORS_OPEN * L - EDGE_CHIME_LEAD) { sub.chimed = true; if (g.audio.has('elevator_arrive_2')) g.audio.play('elevator_arrive_2', { keep: true }); }
+      if (!sub.chimed && sub.t >= EDGE_DOORS_OPEN * L - EDGE_CHIME_LEAD) { sub.chimed = true; if (g.audio.has('elevator_arrive_2')) g._utPlay('elevator_arrive_2', null, { keep: true }); }
       if (sub.capped && !sub.faded && sub.t >= L - 1.0) { sub.faded = true; if (v && v.busy) v.fadeout(1000); }
       if (sub.t < L) return;
       // Back up on the rim, beside the path, facing it; a few safe seconds.

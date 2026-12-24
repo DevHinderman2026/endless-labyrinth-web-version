@@ -83,7 +83,7 @@ export class Speech {
   // straight from a touch, so the first line, said as Start is pressed, uses it.
   speak(text, { interrupt = true, after = null, now = false, device = false, bella = false, always = false } = {}) {
     if (text && this.words) text = this.words(text);
-    if (text) this.show(text);
+    if (text && (interrupt || !this.speaking)) this.show(text);     // (10.0.22: one that must wait its turn is shown when its turn comes; it took the line being said off the Braille display)
     if (interrupt) {
       this.gen += 1;
       this.queue = [];
@@ -92,7 +92,7 @@ export class Speech {
       this.speaking = false;
     }
     if (!text || !String(text).trim()) return;
-    this.queue.push({ text: String(text), after, gen: this.gen, device, bella, always });     // (10.0.21: always, said even with Speech Off: the line that announces Speech Off)     // (8.9.1: bella, Bella even on the menus)
+    this.queue.push({ waited: !interrupt && this.speaking, text: String(text), after, gen: this.gen, device, bella, always });     // (10.0.21: always, said even with Speech Off: the line that announces Speech Off)     // (8.9.1: bella, Bella even on the menus)
     if (!this.speaking) this._next(now);
   }
 
@@ -130,6 +130,7 @@ export class Speech {
     if (item.gen !== this.gen) { this._next(); return; }
     this.speaking = true;
     this.current = item.text;
+    if (item.waited) this.show(item.text);
     const done = () => {
       if (item.gen !== this.gen) return;
       this.completed = item.text;
