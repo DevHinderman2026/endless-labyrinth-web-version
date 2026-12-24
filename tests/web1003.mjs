@@ -39,6 +39,7 @@ const r = await page.evaluate(async () => {
     }
     g._cpHurt = orig;
     const count = []; for (const [m] of woke) count[m] = (count[m] || 0) + 1;
+    most.length = Math.min(most.length, minutes);     // (the very last frame begins one more)
     return { most, count, first: woke.filter(([m], i) => i === 0 || woke[i - 1][0] !== m).map((x) => x[1]), wokeAt: woke.map((x) => x[0] * 60 + x[1]), same, clock: t };
   };
   const start = async (n) => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } g.menuIndex = g._menuGoto('ultimate'); g.input('enter'); await sleep(200); g.ut.ammo = n; g._utFinalStart(); return [g.cp.shots, g.ut.ammo].join('/'); };
