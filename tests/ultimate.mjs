@@ -62,9 +62,9 @@ const setup = await page.evaluate(async () => {
   };
 });
 // Web 6.0.0: Find the Voice, then Ultimate Mode, then Chaos Mode, the last mode (6.2.0: The Abyss after Find the Voice).
-check(setup.menu[0] === 'Story Mode' && setup.menu.indexOf('World Survival Mode') === setup.menu.indexOf('The Museum') + 1 && setup.menu.indexOf('Chaos Mode') === setup.menu.indexOf('World Survival Mode') + 1, 'main menu: Story Mode first (7.5.0); World Survival Mode between The Museum and Chaos: ' + setup.menu.join(', '));
-check(setup.names.indexOf('Story Mode') === setup.names.indexOf('General') + 1 && setup.names.indexOf('World Survival Mode') === setup.names.indexOf('The Museum') + 1 && setup.names.indexOf('Chaos Mode') === setup.names.indexOf('World Survival Mode') + 1
-  && setup.names.indexOf('Demos, World Survival Mode') === setup.names.indexOf('Demos, The Museum') + 1 && setup.names.indexOf('Demos, Chaos Mode') === setup.names.indexOf('Demos, World Survival Mode') + 1, 'help sections in order: ' + setup.names.join(' | '));
+check(setup.menu[0] === 'Story Mode' && setup.menu.indexOf('World Survival Mode') === setup.menu.indexOf('The Ship') + 1 && setup.menu.indexOf('Chaos Mode') === setup.menu.indexOf('World Survival Mode') + 1, 'main menu: Story Mode first (7.5.0); World Survival Mode between The Museum and Chaos: ' + setup.menu.join(', '));
+check(setup.names.indexOf('Story Mode') === setup.names.indexOf('General') + 1 && setup.names.indexOf('World Survival Mode') === setup.names.indexOf('The Ship') + 1 && setup.names.indexOf('Chaos Mode') === setup.names.indexOf('World Survival Mode') + 1
+  && setup.names.indexOf('Demos, World Survival Mode') === setup.names.indexOf('Demos, The Ship') + 1 && setup.names.indexOf('Demos, Chaos Mode') === setup.names.indexOf('Demos, World Survival Mode') + 1, 'help sections in order: ' + setup.names.join(' | '));
 check(setup.topics === 31 && setup.demos === 27, `help: ${setup.topics} topics, ${setup.demos} demos`);
 check(setup.silentBeforeRun.length === 0, 'every demo plays before any run' + (setup.silentBeforeRun.length ? ': silent ' + setup.silentBeforeRun.join(', ') : ''));
 check(setup.missingBeforeRun.length === 0, 'every demo sound exists before any run, for Help from the main menu' + (setup.missingBeforeRun.length ? ': missing ' + setup.missingBeforeRun.join(', ') : ''));

@@ -57,7 +57,7 @@ const menu = await page.evaluate(() => {
   out.quit = [g.state, g.menuGroup, g.menuIndex];
   return out;
 });
-check(menu.top.join('|').replace(/Events: [^|]*/, 'Events') === 'Story Mode|Classic Modes|Dark Modes|World Survival Mode|Chaos Mode|Events|Event High Scores|High Scores|Weekly Leaderboard|Settings|Leave Game', 'the main menu is grouped (8.3.0; 8.9.0: Weekly Leaderboard after High Scores): ' + menu.top.join(', '));
+check(menu.top.join('|').replace(/Events: [^|]*/, 'Events') === 'Story Mode|Classic Modes|Dark Modes|The Ship|World Survival Mode|Chaos Mode|Events|Event High Scores|High Scores|Weekly Leaderboard|Settings|Leave Game', 'the main menu is grouped (8.3.0; 8.9.0: Weekly Leaderboard after High Scores): ' + menu.top.join(', '));
 check(menu.state === 'menu' && /^Classic Modes\. 7 modes\. Swipe up and down to choose, double tap to start\. Triple tap to go back\. Standard Mode$/.test(menu.classicSaid), 'a group opens its own list, and says so: ' + menu.classicSaid);
 check(menu.classic.join('|') === 'Standard Mode|Battle Mode|Driving Mode|Tower Mode|Island Mode|Water Park|The Monastery|Back to the main menu', 'Classic Modes: ' + menu.classic.join(', '));
 check(menu.dark.join('|') === 'Find the Voice|The Abyss|The Cursed Park|The Museum|Back to the main menu', 'Dark Modes: ' + menu.dark.join(', '));
@@ -86,8 +86,8 @@ const help = await page.evaluate(() => {
   out.left = g.state;
   return out;
 });
-check(/^Help menu\. .*General\. \d+ topics\. Section 1 of 7\.$/.test(help.open), 'help opens on the groups: ' + help.open);
-check(/^Classic Modes\. 10 modes\. Section 3 of 7\.$/.test(help.classic), 'a group: how many modes: ' + help.classic);
+check(/^Help menu\. .*General\. \d+ topics\. Section 1 of 8\.$/.test(help.open), 'help opens on the groups: ' + help.open);
+check(/^Classic Modes\. 10 modes\. Section 3 of 8\.$/.test(help.classic), 'a group: how many modes: ' + help.classic);
 check(/^Classic Modes\. 10 modes\. Standard Mode\. \d+ topics\. 1 of 10\.$/.test(help.modes), 'opened, its modes: ' + help.modes);
 check(/^Water Park\. \d+ topics\. 9 of 10\.$/.test(help.park) && /^Water Park\. \d+ topics\. Water Park\./.test(help.topics) && help.demoIn, 'a mode opens onto its topics, its demos among them');
 check(/^Classic Modes\. Water Park\./.test(help.backModes) && /^Sections\. Classic Modes\./.test(help.backGroups), 'a triple tap steps back: to the modes, then the groups');
