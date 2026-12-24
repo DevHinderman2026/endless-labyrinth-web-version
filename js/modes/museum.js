@@ -1367,7 +1367,10 @@ const mixin = {
     if (!mu || this.isPaused || mu.dead) return;
     // A chaos stage runs on the chaos clock (it waits while the door is open, and, 9.1.22, while the character
     // introduces themselves or tells a memory's story).
-    if (mu.chaos && !this._muStoryTalking() && this._advanceTimer(dt)) return;
+    // (10.0.21, the bug hunt) Nor while you are walked out through the door: from the moment you reach it there is nothing
+    // you can do (a pause is refused too), and since 10.0.15 the chaos clock ran through those 5 to 8 seconds: with three
+    // seconds left the run ended "Time up" after the level was won. The Help: it runs "until you reach the door".
+    if (mu.chaos && !mu.walk && !this._muStoryTalking() && this._advanceTimer(dt)) return;
     if (this.state !== STATE || this.mu !== mu) return;
     if (!mu.lines) this._muEnsureCharacter();
     if (mu.shove) { this._muUpdateShove(dt); if (mu.dead || this.mu !== mu) return; }

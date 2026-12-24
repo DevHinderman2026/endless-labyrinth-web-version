@@ -557,7 +557,9 @@ const PAUSE_BEEP_NAMES = new Set(['countdown', 'countdown_high', 'exit_morse', '
 // And so does an attack or a ride whose sound is all you have to go by, and which stands still with the game: a slide's
 // rush, a roller coaster's curve and drop, a wave. (They played out during the pause, and afterwards struck in silence.)
 const PAUSE_LINES = ['mu_line_', 'ut_cast_', 'ua_'];
-const PAUSE_HELD = new Set(['sm_line', 'cp_wizard_line', 'ut_slide', 'wp_wave', 'wp_coaster_curve_1', 'wp_coaster_curve_2', 'wp_coaster_drop']);
+const PAUSE_HELD = new Set(['sm_line', 'cp_wizard_line', 'ut_slide', 'wp_wave', 'wp_coaster_curve_1', 'wp_coaster_curve_2', 'wp_coaster_drop',
+  // (10.0.21, the bug hunt) the tower rival's wind-ups, "your only warning": they played out during a pause and the throw then came unwarned
+  'enemy_windup', 'enemy_windup_2', 'enemy_windup_3', 'enemy_windup_full']);
 export function isPauseBeep(name) {
   if (PAUSE_HELD.has(name) || PAUSE_LINES.some((k) => name.startsWith(k))) return true;
   if (name.startsWith('event_beacon_hazard_')) return false;

@@ -443,6 +443,7 @@ const mixin = {
   },
 
   _setupTowerFloor() {
+    if (this.chaosMode) this.chaosTowerStep = this._chaosStep();     // (10.0.21: a Chaos floor keeps the step it began with; _towerAt)
     // The old floor's air fades out under the new floor's: taken out of the
     // registry first, so stopping the floor's loops does not cut it.
     const oldAir = this.towerLoops.ambience || null;
@@ -628,6 +629,7 @@ const mixin = {
           else name = `enemy_windup_${Math.min(3, enemy.volleySize)}`;
           const ch = this.audio.play(name);
           if (ch) ch.setVolume(left, right, this._behind([enemy.x, enemy.y]));
+          enemy.windupVoice = ch;     // (10.0.21: kept, so that it stops with the rival; throwTowerItem)
         }
       }
     }
@@ -806,7 +808,9 @@ const mixin = {
   // floor for each step, five to a tower.
   _towerAt() {
     if (!this.chaosMode) return { n: this.towerNumber, h: Math.max(1, this.towerHeight), f: this.towerFloor };
-    const s = this._chaosStep() - 1;
+    // (10.0.21, the bug hunt) The step the floor began with (_setupTowerFloor), as the Help says of every level:
+    // read live, a throw's damage and the rival's head start changed in the middle of a floor at a two-minute mark.
+    const s = (this.chaosTowerStep || this._chaosStep()) - 1;
     return { n: 1 + Math.floor(s / 5), h: 5, f: 1 + (s % 5) };
   },
 
@@ -898,6 +902,8 @@ const mixin = {
         // By tag, so the rival's loop can never outlive it.
         this._towerStopLoop('rival');
         enemy.channel = null;
+        // (10.0.21, the bug hunt) Its wind-up, the warning of a throw, played on to its end after it fell, as if a throw were still coming.
+        if (enemy.windupVoice && enemy.windupVoice.busy) enemy.windupVoice.fadeout(60);
         this.towerEnemy = null;
         this._towerStopLoop('item');
         this.towerItem = null;
@@ -925,7 +931,10 @@ const mixin = {
     // the rival is down. Until then a potion, a full heal, came on three floors in ten when you were within two hits of the end.
     // None in Chaos, whose credits are time and have the same beacons.
     if (!this.chaosMode) {
-      const credit = new TowerItem(this.playerPos, a, a * 0.8);
+      // (10.0.21, the bug hunt) Kept apart from the stairs: about one floor in 500 had the credit beside them, and the stairs
+      // took you before you reached it ("you can always afford the walk").
+      let credit = new TowerItem(this.playerPos, a, a * 0.8);
+      for (let i = 0; i < 20 && Math.hypot(credit.x - sx, credit.y - sy) < 10.0; i++) credit = new TowerItem(this.playerPos, a, a * 0.8);
       credit.value = pickHealthCredit(rand());
       credit.channel = this._towerLoop('health', creditBeacon(credit.value, HEALTH_CREDITS));
       this.towerCredit = credit;

@@ -247,7 +247,11 @@ const mixin = {
   _mkNewKey() {
     const mk = this.mk;
     const [lo, hi] = keyBand(mk.chaos ? mk.far + mk.keys : mk.keys + 1);
-    mk.key = { pos: this._mkSpot(Math.min(lo, mk.half), Math.min(hi, mk.half + MK_KEY_DIST[2]), mk.credit ? mk.credit.pos : null, mk.credit ? MK_CREDIT_APART : 0), voice: null };
+    // (10.0.21, the bug hunt) In Chaos the level's credit is Chaos's own (a time credit, or a health credit once it is laid),
+    // not mk.credit, so a key kept clear of nothing: about one level in ten had the two beacons within 9 units, now and then on one spot.
+    let apartFrom = mk.credit ? mk.credit.pos : null;
+    if (mk.chaos) apartFrom = this.chaosCredit && this.chaosCredit.active ? [this.chaosCredit.x, this.chaosCredit.y] : (this.chaosHealth && this.chaosHealth.pos ? this.chaosHealth.pos : null);
+    mk.key = { pos: this._mkSpot(Math.min(lo, mk.half), Math.min(hi, mk.half + MK_KEY_DIST[2]), apartFrom, apartFrom ? MK_CREDIT_APART : 0), voice: null };
     if (!mk.chaos && !mk.credit && rand() < MK_CREDIT_CHANCE) this._mkNewCredit(weighted(MK_CREDIT_VALUES, MK_CREDIT_WEIGHTS));
   },
 
