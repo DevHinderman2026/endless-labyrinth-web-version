@@ -491,7 +491,20 @@ function dailyOffInstructions() {
 function dailyStartPressed() {
   if (dailyRunning) return;
   const day = easternDay();
-  if (!dailyChosen || dailyChosen.day !== day) dailyChosen = fillDaily();     // midnight has passed
+  if (!dailyChosen || dailyChosen.day !== day) {     // midnight has passed
+    const changed = !!dailyChosen;
+    dailyChosen = fillDaily();
+    // (10.0.21, the bug hunt) The screen was open over midnight: the new day's challenge is not begun, and no try counted,
+    // on a task the player never read. They are told, and press Start again when they have read it.
+    if (changed) {
+      dailyWaiting = false;
+      syncReading();
+      const text = 'A new day has begun, so the Daily Challenge has changed. Read the new challenge, then press Start the challenge again.';
+      setText('lead', text);
+      speech.speak(text);
+      return;
+    }
+  }
   if (triesLeft(store.settings, day) <= 0) { fillDaily(); return; }
   if (!audio) { start(); return; }                // the first time: load the sounds; begin() starts the try
   if (!ready) return;                             // still loading
@@ -508,6 +521,7 @@ function dailyStartPressed() {
 
 function startDailyRun() {
   if (!game || dailyRunning || dailyStarting) return;
+  if (dailyChosen && dailyChosen.day !== easternDay()) { dailyStartPressed(); return; }     // (10.0.21: midnight passed while it waited for the swipe: told, not begun)
   const ch = dailyChosen && dailyChosen.day === easternDay() ? dailyChosen : challengeFor(easternDay());
   dailyOpen = false;
   dailyWaiting = false;

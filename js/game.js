@@ -429,8 +429,12 @@ class Obstacle {
     const dy = player[1] - this.y;
     const dist = Math.hypot(dx, dy);
     if (dist > 0) {
-      this.x += (dx / dist) * this.speed * dt;
-      this.y += (dy / dist) * this.speed * dt;
+      // (10.0.21, the bug hunt) Never past you: within one step of you it overshot, and in a Chaos battle an enemy that
+      // arrived during the 1.5 seconds after a hit jumped from one side of you to the other every frame (its voice hard
+      // right, hard left) until it could strike. It now waits 0.3 from you on the side it came from, well inside a hit's reach.
+      const step = Math.min(this.speed * dt, Math.max(0, dist - 0.3));
+      this.x += (dx / dist) * step;
+      this.y += (dy / dist) * step;
     }
     return dist;
   }
@@ -1362,6 +1366,9 @@ export class Game {
             this.ammoPickups.map((p) => [p.x, p.y]),
             this._battleEndless() ? 7.0 : 4.6, this._battleEndless() ? 0.13 : 0.065);
           o.channel = this.audio.play(o.soundName, { loops: -1 });
+          // (10.0.21, the bug hunt) Its level and place at once: when another enemy struck in this same frame the loop below was
+          // left before reaching it, and it sounded at full level in the middle of the head for a frame.
+          if (o.channel) { const [nl, nr] = this._battleLevels([o.x, o.y]); o.channel.setVolume(nl, nr, this._behind([o.x, o.y])); }
           this.obstacles.push(o);
           this.spawnedEnemies += 1;
         }

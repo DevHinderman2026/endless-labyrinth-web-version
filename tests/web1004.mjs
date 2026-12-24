@@ -89,7 +89,8 @@ check(Object.values(r.runs).reduce((a, v) => a + (v.before.past || 0), 0) > 20, 
 check(r.at === '3,-3' && r.rule.taken && !r.rule.choose && !r.rule.danger, 'a slanting step past a thing ahead takes it; a pad that could be the wrong one, or a danger, is not touched by it');
 check(r.firstFrame && !r.later, 'only the step itself takes it: nothing laid down near you afterwards');
 check(r.open && !r.corner, 'and never round the corner of two walls that touch');
-check(['memory', 'pairs', 'odd', 'code', 'courier'].every((m) => r.asked[m] === 'choose') && /choose/.test(r.asked.order) && /choose/.test(r.asked.sort) && r.asked.decoys === 'exact,plain' && r.asked.sonar === 'plain', `where the wrong one costs you, nothing has changed (${JSON.stringify(r.asked)})`);
+// (10.0.21, the bug hunt: Odd One Out asks first for the thing whose own square you stand in, then by the same rule as before.)
+check(['memory', 'pairs', 'code', 'courier'].every((m) => r.asked[m] === 'choose') && /choose/.test(r.asked.odd) && /choose/.test(r.asked.order) && /choose/.test(r.asked.sort) && r.asked.decoys === 'exact,plain' && r.asked.sonar === 'plain', `where the wrong one costs you, nothing has changed (${JSON.stringify(r.asked)})`);
 check(errors.length === 0, 'no errors: ' + errors.slice(0, 2).join(' | '));
 await browser.close();
 console.log(failures ? `${failures} FAILED` : 'ALL PASSED');

@@ -987,8 +987,12 @@ export const MoreMixin = {
       this.x.turn += 1;
       this.x.nextAt = this.evElapsed + 0.9;
     }
-    for (const th of things) {
-      if (!this.evSteppedOnto([th.x, th.y], undefined, false, true)) continue;
+    // (10.0.21, the bug hunt) The thing whose own square you stand in answers first; only if there is none does the near rule
+    // choose. (In list order, a same-sounding one lying just over the square's edge answered before the odd one you were
+    // standing on: a buzz and a life lost.)
+    const mine = things.find((th) => this.evSteppedOnto([th.x, th.y], undefined, true));
+    for (const th of (mine ? [mine] : things)) {
+      if (!mine && !this.evSteppedOnto([th.x, th.y], undefined, false, true)) continue;
       if (th.role === 'odd') {
         if (this._xRoundDone(c.points_per_round, 'event_checkpoint')) return true;
       } else {

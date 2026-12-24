@@ -1665,7 +1665,7 @@ export const EngineMixin = {
       return;
     }
     if (this.NEW_MISSIONS.includes(ev.mission)) {
-      if (this._mUpdate(dt) || this._evClimbing()) return;
+      if (this._mUpdate(dt) || this._evClimbing() || !this.ev) return;     // (10.0.21: !this.ev, a Daily Memory day's third wrong pad ended the run inside _mUpdate, and the next line threw)
       if (this._mUsesOwnItems()) {
         this._eventUpdateCredits(dt);
         return;

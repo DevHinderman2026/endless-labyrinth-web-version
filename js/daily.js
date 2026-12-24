@@ -906,7 +906,7 @@ export function bestStreak(settings) {
   const days = Object.keys(dailyData(settings).days).sort();
   let best = 0; let run = 0; let prev = null;
   for (const day of days) {
-    const ok = dailyData(settings).days[day].medal > 0;
+    const rec = dailyData(settings).days[day]; const ok = !!(rec && rec.medal > 0);     // (10.0.21: one damaged day in the save threw here and shut the Daily screen, its page, Game Stats and Achievements)
     run = ok ? (prev && shiftDay(prev, 1) === day && run ? run + 1 : 1) : 0;
     best = Math.max(best, run);
     prev = day;

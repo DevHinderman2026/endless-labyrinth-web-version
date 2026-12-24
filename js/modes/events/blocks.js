@@ -566,6 +566,7 @@ export const BlocksMixin = {
       try { this._eventStopAll(); } finally { this._bStageTurn = false; }
       this.bStage += 1;
       this.startEvent(base, carry);
+      this._statsRunId = this.runId;     // (10.0.21: a new stage is not a new run in Game Stats; a three-stage event counted as three runs)
       return true;
     }
     return false;

@@ -2132,7 +2132,11 @@ const mixin = {
       e.y = Math.max(a.y0 * CELL, Math.min(a.y1 * CELL, e.y));
       if (a !== here) continue;
       if (!e.hunter && !e.coming) continue;   // (6.3.3: one waiting its turn never strikes)
-      let d = dist2([e.x, e.y], this.playerPos);
+      // (10.0.21, the bug hunt) Measured to where you stand pulled back into the area's own square: an area's border line
+      // (a doorway, an open border) counts as the area, yet its chasers may go no further than its last row, one step short
+      // of you, so they lined up there to be shot and none could ever touch you. Now one beside you on the line strikes.
+      const inArea = [Math.max(a.x0 * CELL, Math.min(a.x1 * CELL, this.playerPos[0])), Math.max(a.y0 * CELL, Math.min(a.y1 * CELL, this.playerPos[1]))];
+      let d = Math.min(dist2([e.x, e.y], this.playerPos), dist2([e.x, e.y], inArea));
       for (const [p, q] of steps) d = Math.min(d, pointToSegment(was[0], was[1], p, q));
       if (d < CHASER_TOUCH && u.safe <= 0 && u.hitCooldown <= 0) {
         this._utHurt(e);

@@ -406,8 +406,15 @@ const mixin = {
     }
     const muffled = this._islandMuffled(name);
     const start = () => {
-      amb.surface = this.audio.play(name, { loops: -1, volume: clear, fadeMs });
-      amb.muffled = this.audio.play(muffled, { loops: -1, volume: 0.0 });
+      // (10.0.21, the bug hunt) A background is made to turn with you (and spread over its four speakers) only if the mode
+      // turns at the moment it starts, and during the elevator's ride it does not: a shore decoded a moment late, which is
+      // every island's after the first, and a Chaos level reached by the ride, started plain and stayed so until you dived
+      // and came back. The ride is set aside for these two starts, so the shore starts as it does on the sand.
+      const ride = this.islandRide; this.islandRide = null;
+      try {
+        amb.surface = this.audio.play(name, { loops: -1, volume: clear, fadeMs });
+        amb.muffled = this.audio.play(muffled, { loops: -1, volume: 0.0 });
+      } finally { this.islandRide = ride; }
     };
     const ready = (n) => !this.audio.has(n) || this.audio.buffers.has('dry:' + n);
     if (ready(name) && ready(muffled)) {
@@ -1515,7 +1522,7 @@ export default {
       if (g.islandCarryingDiver) bits.push('Rescued diver with you.');
     } else if (g.islandPhase === 'island' && !g.islandRide) {
       bits.push(g.islandCleared ? 'ISLAND CLEAR.' : `Enemies left: ${g._islandEnemiesLeft()}.`);
-      if (g.islandGuardianHp > 0) bits.push(`Guardian: ${g.islandGuardianHp} hits.`);
+      if (g.islandGuardianHp > 0) bits.push(`Guardian: ${g.islandGuardianHp} ${g.islandGuardianHp === 1 ? 'hit' : 'hits'}.`);     // (10.0.21: "1 hits")
     }
     return bits.join(' ');
   },

@@ -595,6 +595,11 @@ function newContext() {
 
 function listenerPerSlice(ctx) {
   try { perSlice(ctx.listener, LISTENER_PARAMS); } catch (e) { /* as before */ }
+  // (10.0.21, the bug hunt) One idle 3D panner, made with the engine and kept, joined to nothing: the browser loads its 3D
+  // (HRTF) data the first time a page makes such a panner, and until it has, every placed sound passes through unplaced; the
+  // moment the data arrived, a second or two into a visit's first run, whatever was sounding dropped out for a few
+  // thousandths of a second and jumped to its place. Now the data loads while the sounds do. Nothing is heard through it.
+  try { const p = ctx.createPanner(); p.panningModel = 'HRTF'; ctx.hrtfReady = p; } catch (e) { /* loaded with the first placed sound, as before */ }
   return ctx;
 }
 

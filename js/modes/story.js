@@ -363,7 +363,10 @@ const mixin = {
     // start, in the new one. It was left behind in the old engine, which is closed a few
     // seconds later, and it never counted as ended: the story waited for it for good,
     // with no task and no door.
-    if (say.voice && say.voice.busy && say.voice.ctx !== this.audio.ctx) {
+    // (10.0.21, the bug hunt) And a line that a pause was holding when the engine went: it is stopped there, not busy, and
+    // was taken as heard out, so the rest of Bella's line (31 of 33 seconds in the test) was never said. Not ended, and left
+    // behind in an engine that is gone: said again too.
+    if (say.voice && !say.voice.ended && (say.voice.busy || say.voice.stopped) && say.voice.ctx !== this.audio.ctx) {
       const cut = say.line;
       say.voice.stop();
       say.voice = null; say.line = null;
