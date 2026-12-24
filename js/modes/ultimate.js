@@ -131,21 +131,39 @@ export const RUN_LAST_WORLD = 20;
 // The final round (8.4.38, Russell, 7 December 2026): when the run's ten minutes are up, the wizard of The
 // Cursed Park appears for one last round, in his own open arena (the world fades away): his fight as in
 // Wizard Mode (js/modes/cursedpark.js, cp.ult), with the run's own health, laser and ammo (cartridges of
-// three to six when you run low). He needs FINAL_HITS hits, at his top speed, and throws a ride at you every
-// FINAL_RIDES seconds, one at a time (10.0.11; one more at once for every minute, up to five, from 8.4.41). You begin with
-// FINAL_SHOTS shots at the least (10.0.11). (8.4.39, Russell: no clock at all in the fight; 8.4.38 gave it 90
-// seconds, said at a minute and at thirty seconds.) His bolt costs FINAL_BOLT health, a ride
-// FINAL_RIDE; no potions. Every hit is worth FINAL_HIT_POINTS times your multiplier, and beating him
-// FINAL_WIN_POINTS times it. The run then ends: in triumph, or with your health.
-// Not in Chaos's worlds (they end with the chaos clock).
-export const FINAL_HITS = 100;                  // (8.9.10, Russell: 100, with a first hit at the height worth three; 50 from 8.4.41, 20 in 8.4.38 to 8.4.40)
-export const FINAL_SPEED = 5.25;                // (Wizard Mode's top speed, WZ_SPEED_MAX)
-export const FINAL_RIDES = [10, 10];            // (9.0.5, Russell, 10 December 2026: every ten seconds; six in 9.0.3, three to six before)
+// three to six when you have none). You begin with FINAL_SHOTS shots at the least (10.0.11). (8.4.39, Russell: no clock at
+// all in the fight; 8.4.38 gave it 90 seconds.) His bolt costs FINAL_BOLT health, a ride FINAL_RIDE; no potions. Every hit
+// is worth FINAL_HIT_POINTS times your multiplier, and beating him FINAL_WIN_POINTS times it. The run then ends: in triumph,
+// or with your health. Not in Chaos's worlds (they end with the chaos clock).
+// (10.2.0, Russell, 24 December 2026: "I want to make the battle more intense, cause right now all you're doing is just
+// shooting and reloading") He chose three stages, each harder in its own way, in place of a hundred hits all alike; between two
+// of them the wizard tears the world down, and the next is fought somewhere else (FINAL_PLACES, two drawn for every run).
+// `every`: seconds from one bolt to the next; `rise`: how long his chant rises; `rides`: seconds from one of his rides
+// destroyed to the next, never two at once; `twin`: the false wizard (cursedpark.js _cpTwinPlace); `line`: what he says first.
+export const FINAL_STAGES = [
+  { hits: 20, speed: 5.25, every: 5.0, rise: 3.0, rides: [10, 10] },
+  { hits: 20, speed: 5.25, every: 5.0, rise: 3.0, rides: [14, 14], twin: true, line: 'second' },
+  { hits: 20, speed: 6.0, every: 3.75, rise: 2.25, rides: [6, 6], line: 'last' },
+];
+export const FINAL_HITS = FINAL_STAGES.reduce((n, s) => n + s.hits, 0);     // 60 (100 from 8.9.10, 50 from 8.4.41, 20 in 8.4.38)
+export const FINAL_RELOAD = 3;                  // shots for a spell of his broken at its height
+// Where the second and third stages are: a background of the worlds, its echo (audio.js setRoom; null, open air: none), its
+// level (each brought to about the same loudness, a little over the Wizard battle's own backgrounds) and its floor. None with
+// voices or thunder in it, which could be taken for his chant or his bolt.
+export const FINAL_PLACES = [
+  { amb: 'evt_amb_cathedral', room: 'cathedral', level: 0.45 },
+  { amb: 'evt_amb_ice_cave', room: 'cathedral', level: 1.0, steps: ['step_ice_1', 'step_ice_2', 'step_ice_3', 'step_ice_4'] },
+  { amb: 'evt_amb_cave_drips', room: 'cathedral', level: 1.0 },
+  { amb: 'vc_air', room: 'lab', level: 0.63 },          // a volcanic cave
+  { amb: 'evt_amb_howling_wind', room: null, level: 1.0 },          // the edge of an abyss
+  { amb: 'evt_amb_haunted_house', room: 'hall', level: 0.55 },
+  { amb: 'evt_amb_space', room: 'hall', level: 0.4 },
+];
 export const FINAL_SHOTS = 15;                  // (10.0.11, Russell, 23 December 2026: his choice; what the run left you, until then, which could be none)
 export const FINAL_BOLT = 25;
 export const FINAL_RIDE = 15;
-export const FINAL_HIT_POINTS = 25;
-export const FINAL_WIN_POINTS = 500;
+export const FINAL_HIT_POINTS = 40;              // (10.2.0: 25 until then; sixty hits and his fall come to what a hundred did, 3000 times your multiplier)
+export const FINAL_WIN_POINTS = 600;
 export const FINAL_TAUNT = 0.35;                // (8.4.39) a hit on you: this chance of a taunt from him
 export const COUNT_FROM = 5;                    // Battle's countdown over the last seconds
 export const NO_SPAWN_FROM = 3;                 // nothing new appears in the last seconds
@@ -2002,7 +2020,7 @@ const mixin = {
     u.place = 'final';
     this.state = 'wizard';     // (js/modes/cursedpark.js WZ_STATE: his fight plays in Wizard's state; this mode still owns the run, ownsRun)
     this._syncRoom();
-    this._cpBegin({ chaos: false, wz: true, ult: { need: FINAL_HITS, speed: FINAL_SPEED, range: FINAL_RIDES } });
+    this._cpBegin({ chaos: false, wz: true, ult: { stages: FINAL_STAGES, places: shuffle([...FINAL_PLACES]).slice(0, FINAL_STAGES.length - 1), reload: FINAL_RELOAD } });
     if (filled && this.audio.has('ammo')) this.audio.play('ammo');     // (the pickup's own sound)
   },
 
@@ -3753,7 +3771,7 @@ export default {
     if (!u) return 'World Survival Mode.';
     if (u.final) {
       const f = game.cp && game.cp.fight; const shots = game.cp ? game.cp.shots : u.ammo;
-      return `World Survival Mode. The wizard. ${Math.min(u.final.hits, FINAL_HITS)} of ${FINAL_HITS} hits. Health ${u.hp}. ${u.points} ${plural(u.points, 'point')}. ${shots} ${plural(shots, 'shot')}.${f && f.down ? ' The wizard is down.' : ''}`;
+      return `World Survival Mode. The wizard. ${f ? `Stage ${f.stage + 1} of ${FINAL_STAGES.length}. ` : ''}${Math.min(u.final.hits, FINAL_HITS)} of ${FINAL_HITS} hits. Health ${u.hp}. ${u.points} ${plural(u.points, 'point')}. ${shots} ${plural(shots, 'shot')}.${f && f.down ? ' The wizard is down.' : ''}`;
     }
     const bits = [`World Survival Mode. World ${u.worldNo}.`, ...(u.chaos ? [] : [`${spokenTime(Math.ceil(RUN_SECONDS - u.elapsed))} left.`]), `Health ${u.hp}.`, `${u.points} ${plural(u.points, 'point')}.`, `${u.ammo} ${plural(u.ammo, 'shot')}.`, `${u.items} ${plural(u.items, 'item')}.`, `Facing ${game._utFacingWord()}.`];
     if (u.place === 'seabed') bits.push('Seabed.');

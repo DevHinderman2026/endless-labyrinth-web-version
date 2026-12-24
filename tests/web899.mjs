@@ -89,7 +89,7 @@ check(r.back, 'he reappears elsewhere one second later');
 check(r.peak, 'a first hit at the height shatters the spell and counts as three');
 check(r.earlyThenPeak, 'early then at the height of the same chant: one hit each, and the spell still shatters');
 check(r.between === true || r.between === 'skipped', 'a hit between chants still vanishes him at once' + (r.between === 'skipped' ? ' (not reached)' : ''));
-check(r.final === 100, 'World Survival final round needs 100 hits: ' + r.final);
+check(r.final === 60, 'World Survival final round needs 60 hits, twenty a stage (10.2.0; 100 until then): ' + r.final);
 check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
 process.exit(failures ? 1 : 0);

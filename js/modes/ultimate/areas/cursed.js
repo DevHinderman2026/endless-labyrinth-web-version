@@ -13,7 +13,9 @@
 //   the water slide     its staircase beacon closes in, then it rushes at you down its chute: sidestep it, or shoot it first.
 //   the tipping bucket  drifts toward you as it fills, louder as it fills; then stops, its bell counts three,
 //                       and it dumps: be clear of it by then.
-//   the wave pool       sends waves at you: you hear each rise before it breaks; stand still as it breaks.
+//   the wave pool       rolls toward you, its water always heard, keeping a little distance, and sends waves at you: you
+//                       hear each rise before it breaks; stand still as it breaks. (10.2.0: until then it stood where it
+//                       woke, silent but for a wave every seven seconds, so there was nothing to find it by.)
 //   the ducks           a duck flies straight at you, quacking; shoot it first.
 //   the diving pool     cannot move, so its water spreads toward you, its lapping edge drawing closer; shoot
 //                       its middle, where the board bounces, before the water reaches you.
@@ -70,7 +72,13 @@ export const BUCKET_DRENCH = 6.0;
 export const BUCKET_SILENT = 1.2;               // (8.9.13)
 export const WAVE_EVERY = 6.0;
 export const WAVE_BREAK = 0.75;
-export const WAVE_HIT = [0.45, 0.25];
+// (10.2.0, Russell, 24 December 2026: "Can you look at the wave pool when you're in the cursed park worlds") As The Cursed
+// Park's: its water loops where it is, and it rolls toward you at half a ride's speed, no nearer than WAVE_KEEP. And half a
+// second from the rise to stop in, not three tenths ([0.45, 0.25] until then).
+export const WAVE_HIT = [0.25, 0.25];
+export const WAVE_WATER = 'island_09_waves_breaking';     // (park.js PK_WAVES_LOOP)
+export const WAVE_ROLL = 0.5;                   // of a ride's speed (cursedpark.js _cpWave)
+export const WAVE_KEEP = 8.0;                   // (cursedpark.js CP_WAVE_KEEP)
 export const DUCK_FASTER = 1.3;
 export const DUCK_QUACK = 1.0;
 export const DIVE_SPREAD = 0.8;                 // of a ride's speed
@@ -94,8 +102,6 @@ export const CURSED_SEND = 0.4;                // ... and how much of each sound
 export const CURSED_STRETCH = 1.5;
 const S = { send: CURSED_SEND };
 
-const now = () => performance.now() / 1000;
-
 export default {
   kind: 'cursed',
 
@@ -106,7 +112,7 @@ export default {
     a.ambience = null;      // no park air at all: only silence
     a.room = CURSED_ROOM; a.stretch = CURSED_STRETCH;     // (9.0.1: it had no room, so no echo; 9.1.15: a larger hall)
     const x = a.x;
-    x.rides = []; x.wakeIn = [0.5]; x.deck = []; x.stepAt = -9; x.lastThunder = null;
+    x.rides = []; x.wakeIn = [0.5]; x.deck = []; x.clock = 0; x.stepAt = -9; x.lastThunder = null;
   },
 
   _speed(g) { return lerp(CURSED_SPEED[0], CURSED_SPEED[1], g._uaClimb()); },
@@ -118,7 +124,7 @@ export default {
     for (let i = 0; i < 60; i++) { const p = [uniform(b.x0, b.x1), uniform(b.y0, b.y1)]; const d = dist2(p, g.playerPos); if (d >= CURSED_WAKE_FROM) { pos = p; break; } if (d > far) { pos = p; far = d; } }
     x.rides.push({ kind, pos, t: 0, stage: 'come', r: 0, bells: 0, voice: null, quack: 0, bounce: 0, lap: 0 });
   },
-  _sleep(g, a) { for (const r of a.x.rides) { g._uaQuiet(r, 'voice', 200); if (r.rush && r.rush.busy) r.rush.fadeout(200);     /* (10.0.21) the slide's rush too, not only the roller coaster's */ } a.x.rides = []; a.x.wakeIn = [1.0]; },
+  _sleep(g, a) { for (const r of a.x.rides) { g._uaQuiet(r, 'voice', 200); if (r.rush && r.rush.busy) r.rush.fadeout(200); if (r.wave && r.wave.busy) r.wave.fadeout(200);     /* (10.0.21) the slide's rush too, not only the roller coaster's */ } a.x.rides = []; a.x.wakeIn = [1.0]; },
 
   left(g, a) { this._sleep(g, a); },
   stop(g, a) { a.x.rides = []; },
@@ -126,6 +132,7 @@ export default {
   update(g, a, dt, here) {
     const u = g.ut; const x = a.x;
     if (!here) { if (x.rides.length && u.area !== a) this._sleep(g, a); return; }
+    x.clock = (x.clock || 0) + dt;     // (10.2.0: your steps against a wave are timed by the game's own clock, which a pause holds)
     // They wake one after another, never more hunting at once than the run allows.
     const most = byClimb(g, CURSED_AT_ONCE[0], CURSED_AT_ONCE[1]);
     while (x.rides.length + x.wakeIn.length < most) x.wakeIn.push(uniform(1.0, 4.0));
@@ -162,9 +169,10 @@ export default {
         } else if (r.t >= 1.2 + BUCKET_SILENT) { r.stage = 'come'; r.t = 0; }
       } else if (r.kind === 'wave') {
         // It sends a wave at you: the rise, then the break. Stand still as it breaks.
-        if (r.stage === 'come' && r.t >= WAVE_EVERY) { r.stage = 'rise'; r.t = 0; const d = dist2(r.pos, p) || 1; g._uaShot(CP_WAVE, [p[0] + (r.pos[0] - p[0]) / d * Math.min(d, 6.0), p[1] + (r.pos[1] - p[1]) / d * Math.min(d, 6.0)], 1.0, { keep: true, ...S }); }
-        else if (r.stage === 'rise' && r.t >= WAVE_BREAK) { r.stage = 'broke'; r.t = 0; if (now() - x.stepAt <= WAVE_HIT[0]) hit = true; }
-        else if (r.stage === 'broke') { if (r.t <= WAVE_HIT[1] && now() - x.stepAt < r.t) { hit = true; r.stage = 'come'; r.t = 0; } else if (r.t > WAVE_HIT[1]) { r.stage = 'come'; r.t = 0; } }
+        { const d = dist2(r.pos, p); if (d > WAVE_KEEP) toward(r, Math.min(speed * WAVE_ROLL, (d - WAVE_KEEP) / Math.max(dt, 1e-6))); }
+        if (r.stage === 'come' && r.t >= WAVE_EVERY) { r.stage = 'rise'; r.t = 0; const d = dist2(r.pos, p) || 1; r.wave = g._uaShot(CP_WAVE, [p[0] + (r.pos[0] - p[0]) / d * Math.min(d, 6.0), p[1] + (r.pos[1] - p[1]) / d * Math.min(d, 6.0)], 1.0, { keep: true, ...S }); }
+        else if (r.stage === 'rise' && r.t >= WAVE_BREAK) { r.stage = 'broke'; r.t = 0; if (x.clock - x.stepAt <= WAVE_HIT[0]) hit = true; }
+        else if (r.stage === 'broke') { if (r.t <= WAVE_HIT[1] && x.clock - x.stepAt < r.t) { hit = true; r.stage = 'come'; r.t = 0; } else if (r.t > WAVE_HIT[1]) { r.stage = 'come'; r.t = 0; } }
       } else if (r.kind === 'duck') {
         toward(r, speed * DUCK_FASTER);
         r.quack -= dt;
@@ -234,11 +242,12 @@ export default {
       if (r.kind === 'slide') g._uaLoop(r, 'voice', CP_STAIRS, r.pos, r.stage === 'come' ? lv : 0, S);
       else if (r.kind === 'coaster') g._uaLoop(r, 'voice', COASTER_CHAIN, r.pos, r.stage === 'come' || r.stage === 'climb' ? Math.max(here ? 0.3 : 0, lv) : 0, S);
       else if (r.kind === 'bucket') g._uaLoop(r, 'voice', CP_FILL, r.pos, r.stage === 'come' ? lv * (0.3 + 0.7 * Math.min(1, r.t / BUCKET_FILL)) : 0, S);
+      else if (r.kind === 'wave') g._uaLoop(r, 'voice', WAVE_WATER, r.pos, lv, S);
       // (9.1.3) The diving pool has no loop: its edge laps, and its board bounces (update).
     }
   },
 
-  stepped(g, a) { a.x.stepAt = now(); },
+  stepped(g, a) { a.x.stepAt = a.x.clock || 0; },
 
   // The attack here: your laser, and a thunderclap for a ride destroyed. It uses your ammo.
   // (9.0.11, Russell, 11 December 2026: the shot was the Cursed Park's lightning pistol, but here you
@@ -260,6 +269,7 @@ export default {
     if (!best) return true;
     g._uaQuiet(best, 'voice', 80);
     if (best.rush && best.rush.busy) best.rush.fadeout(80);
+    if (best.wave && best.wave.busy) best.wave.fadeout(150);     // (10.2.0: a wave already rising went on and broke after its pool was destroyed)
     x.rides.splice(x.rides.indexOf(best), 1);
     const bank = had(g.audio, AB_THUNDERS);
     if (bank.length) { const pool = bank.length > 1 ? bank.filter((n) => n !== x.lastThunder) : bank; x.lastThunder = choice(pool); g._utLater(0.15, x.lastThunder, best.pos, { volume: Math.max(0.6, g._utReach(a, best.pos, 120)), keep: true, ...S }); }

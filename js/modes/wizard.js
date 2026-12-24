@@ -98,11 +98,12 @@ export default {
     const n = cp ? cp.score : 0;
     return { key: WZ_BOARD, score: n, message: `Game Over. You won ${n} ${plural(n, 'round')} against the wizard. ` };
   },
-  room() { return 'battle'; },
+  // (10.2.0) World Survival's final round goes from place to place, each with its own echo.
+  room(game) { const cp = game.cp; return cp && cp.ult && cp.place ? cp.place.room : 'battle'; },
   turns(game) { return game.state === WZ_STATE; },
   blockStride(game) { return !!(game.cp && (game.cp.wait || game.cp.done)); },
   surroundings(game, pos) { return game._arenaSurroundings(pos); },
-  strideSig(game) { const cp = game.cp; return cp ? (cp.chaos ? `${!!cp.under}|${!!cp.fight}` : `${!!cp.under}`) : '';     /* (9.1.35: the battle goes on from round to round, so a run goes on too) */ },
+  strideSig(game) { const cp = game.cp; return cp ? (cp.chaos ? `${!!cp.under}|${!!cp.fight}` : `${!!cp.under}|${cp.ult && cp.fight ? cp.fight.stage : 0}`) : '';     /* (9.1.35: the battle goes on from round to round, so a run goes on too) */ },
   status(game) {
     const cp = game.cp;
     if (!cp) return 'Wizard.';

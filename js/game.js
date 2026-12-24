@@ -1711,7 +1711,7 @@ export class Game {
     if (sound && !this.audio.has(sound)) for (const m of MODES) { try { if (m.makeSounds) m.makeSounds(this); } catch (e) { /* made when a run begins */ } }
     if (sound) this.audio.prepare(sound);
     this.tts.speak(`${prefix}${sec.title}. ${sec.desc}`, {
-      after: sound ? () => { if (this.state === S.HELP) this.audio.demoVoice = this.audio.play(sound); } : null,
+      after: sound ? () => { if (this.state === S.HELP) this.audio.demoVoice = this.audio.play(sound, { rate: sec.rate || 1 }); } : null,
     });
   }
 
@@ -2136,7 +2136,11 @@ export class Game {
     return [from, to];
   }
 
-  _playStep() { this.audio.play(choice(STEPS)); }
+  // (10.2.0: a place of the wizard's final round may have a floor of its own.)
+  _playStep() {
+    const own = this.state === 'wizard' && this.cp && this.cp.ult && this.cp.place && this.cp.place.steps;
+    this.audio.play(choice(own && this.audio.has(own[0]) ? own : STEPS));
+  }
 
   // Phones have no T, so a report in a mode with a clock and no clock of its own in
   // the report (driving, and chaos's battles, roads, towers and islands) ends with it.

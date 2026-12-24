@@ -71,7 +71,7 @@ import { COASTER_CHAIN, COASTER_CURVES, straightRun } from './coaster.js';
 import { CASE_SOUND, CASE_CHIME, CASE_SMASH, CASE_REACH, CASE_REARM, CASE_LINED, CASE_UNLINED, CASE_KNOCK, CASE_KNOCK_RANGE, CASE_KNOCK_EVERY, CASE_KNOCK_LEVEL } from './ultimate.js';     // (9.1.35: Wizard's glass cases)
 import {
   PK_STAIRS, PK_RUSH, PK_BUCKET_FILL, PK_BUCKET_DUMP, PK_BUCKET_BELL, PK_WAVES_LOOP, PK_WAVE, PK_QUACK, PK_BOARD,
-  PK_PING, PK_SPLASH, PK_WADE, PK_STROKES, PK_BELL, PK_DUCK_AIM, PK_WAVE_BREAK, PK_WAVE_HIT, PK_DRENCH, PK_BREATH,
+  PK_PING, PK_SPLASH, PK_WADE, PK_STROKES, PK_BELL, PK_DUCK_AIM, PK_WAVE_BREAK, PK_DRENCH, PK_BREATH,
   PK_BREATH_WARN, PK_TAKE, PK_BOARD_EVERY, PK_ROOM, PK_SEND, PK_DUMP, STATE as PK_STATE, fillFor, waveEveryFor,
 } from './park.js';
 
@@ -209,6 +209,23 @@ export const CP_CAST_EVERY = 5.0;              // (8.4.28, Russell: two quiet se
 export const CP_CAST_RISE = 3.0;               // his incantation before the bolt
 export const CP_BOLT_SAFE = 3 * CP_STEP;       // three steps away from the bolt is safe
 export const CP_VANISH = 1.5;                  // seconds gone after a hit
+// (10.2.0, Russell, 24 December 2026) A step this long before a wave breaks, or after, is a step into it, for the rides that
+// hunt you: half a second from the rise to stop in. (Water Park's own, PK_WAVE_HIT, 0.45 before, until then: three tenths of
+// a second, no time at all for someone on the move. Water Park's crossing is unchanged.)
+export const CP_WAVE_HIT = [0.25, 0.25];
+// (10.2.0) World Survival's final round in three stages, its numbers in js/modes/ultimate.js FINAL_STAGES. Between two of them
+// he tears the world down: the worlds' five beeps, quicker, and the next stage is somewhere else.
+export const CP_SHIFT_FROM = 0.6;               // seconds from his cry to the first beep
+export const CP_SHIFT_BEEP = 0.4;               // from one to the next
+export const CP_SHIFT_BEEPS = 5;
+export const CP_SHIFT_QUIET = 0.6;              // from the last to the new place
+export const CP_SHIFT_SOUND = 'countdown_high';
+export const CP_SHIFT_FADE = 1.2;               // seconds the new place's background comes up over
+// The false wizard: the same aura, the same steps, and his chant with every one of the real wizard's, a little lower.
+export const CP_TWIN_RATE = 0.82;               // his chant's speed, and so its pitch: a little over three semitones lower
+export const CP_TWIN_APART = 1.5;               // radians round you from the real one, at the least, wherever there is room
+export const CP_TWIN_LAUGH = 'evt_evil_laugh';
+export const CP_RELOAD_AFTER = 0.7;             // seconds from a spell broken to its shots, so the pickup is heard clear of the glass
 // (8.4.25, Russell: "right now all you're doing is just shooting the wizard"; he chose to make the height of
 // his incantation the moment that matters.) A hit at any time still counts, but no longer stops his spell:
 // the bolt still comes where you stood, so you still have to move. Only a hit in the last CP_PEAK seconds
@@ -379,6 +396,11 @@ export const WIZARD_DUEL_LINES = {
     // (10.0.12, Russell chose three more, 23 December 2026.)
     'The worlds are gone. There is only you, and me.', 'I watched you hide in my safe zones. There are none here.',
     'You outlived my creatures. You will not outlive their master.'],
+  // (10.2.0, Russell chose all eight in the selector, 24 December 2026) As the final round's second stage begins, and its last.
+  second: ['You have found the real me. Find me again.', 'Which of us is real? Listen carefully.',
+    'One world was not enough for you. Try this one.', 'Two voices. One lie. Choose.'],
+  last: ['Enough tricks. I will finish this myself.', 'This is the last world you will ever hear.',
+    'I will tear down everything before I let you win.', 'No more worlds. No more mercy.'],
 };
 // (Ultimate's final round has health, not lives: his taunt about lives is not said there.)
 export const WIZARD_ULT_NO_TAUNT = [2, 7];
@@ -387,7 +409,7 @@ export const WIZARD_BATTLE_ONLY = { fight: 5, taunt: 7 };
 export const WZ_RIDE_LINE = 1 / 3;             // a ride of his destroyed: this chance he says something
 export const WZ_NEAR = 4;                      // this many hits to go, or fewer: once a round he says so
 // (10.0.12) The lines that open his fights: none is said again until all have been.
-export const WIZARD_OPENINGS = ['fight', 'ultimate'];
+export const WIZARD_OPENINGS = ['fight', 'ultimate', 'second', 'last'];
 export function duelLine(type, n) { const t = WIZARD_DUEL_LINES[type]; return t && t[n - 1] ? { id: `wizard.duel.${type}.${n}`, text: t[n - 1] } : null; }
 
 const RATE = 44100;
@@ -580,7 +602,7 @@ const mixin = {
     try { makeCursedSounds(this.audio); } catch (e) { /* made when the sounds are there */ }
     this.cpNames = new Map(this._cpNames());
     for (const [stem, name] of this.cpNames) if (name) this.audio.prepare(name, `cursed:${stem}`);
-    for (const n of [PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH, COASTER_CHAIN, ...(wz && !ult ? WZ_CASE_SOUNDS : [])]) if (this.audio.has(n)) this.audio.prepare(n, `cursed:${n}`);
+    for (const n of [PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH, COASTER_CHAIN, ...(wz && !ult ? WZ_CASE_SOUNDS : []), ...(ult ? [CP_TWIN_LAUGH] : [])]) if (this.audio.has(n)) this.audio.prepare(n, `cursed:${n}`);
     this.playerPos = [0.0, 0.0];
     this.arenaLimit = CP_LIMIT;
     this.stride = null;
@@ -963,7 +985,7 @@ const mixin = {
     }
     r.wave.t += dt;
     const t = r.wave.t; const cp = this.cp;
-    if (!r.wave.hit && cp.lastStepAt >= cp.clock - dt - 1e-6 && t >= PK_WAVE_BREAK - PK_WAVE_HIT[0] && t <= PK_WAVE_BREAK + PK_WAVE_HIT[1]) {
+    if (!r.wave.hit && cp.lastStepAt >= cp.clock - dt - 1e-6 && t >= PK_WAVE_BREAK - CP_WAVE_HIT[0] && t <= PK_WAVE_BREAK + CP_WAVE_HIT[1]) {
       r.wave.hit = true;
       // (8.3.5, Russell) Caught: the wave is cut off, and you hear the splash and the hit.
       if (r.wave.voice && r.wave.voice.busy) r.wave.voice.fadeout(60);
@@ -971,7 +993,7 @@ const mixin = {
       this._cpHurt(r);
       if (!this.cp || !r.alive) return;
     }
-    if (t > PK_WAVE_BREAK + PK_WAVE_HIT[1]) r.wave = null;
+    if (t > PK_WAVE_BREAK + CP_WAVE_HIT[1]) r.wave = null;
   },
 
   // A duck: circles a moment, then flies straight at you.
@@ -1110,6 +1132,7 @@ const mixin = {
     // they were in your ears while you swam and turned. Silent under the water; back where they are
     // once you surface (_cpAura and the cartridge update start them again).
     if (cp.fight && cp.fight.aura) { cp.fight.aura.fadeout(200); cp.fight.aura = null; }
+    if (cp.fight && cp.fight.twin && cp.fight.twin.aura) { cp.fight.twin.aura.fadeout(200); cp.fight.twin.aura = null; }     // (10.2.0)
     for (const c of cp.carts || []) if (c.voice) { c.voice.fadeout(200); c.voice = null; }
     // (8.5.0, Russell, 7 December 2026: in a wizard fight, pulled under by a diving pool, his chant
     // went on looping all the while you swam, and on surfacing its bolt struck where you had stood.)
@@ -1122,6 +1145,7 @@ const mixin = {
         if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(120); cp.incant = null; }
         if (f.hidden > 0) f.hidden = Math.min(f.hidden, CP_VANISH);
         f.goAtBolt = false;     // (8.9.9: no bolt now, so a wizard hit early in this chant simply stays)
+        if (f.twin && f.twin.chant) { f.twin.chant.fadeout(120); f.twin.chant = null; }     // (10.2.0)
       }
       f.castIn = Math.max(f.castIn, CP_RESUME_QUIET);
     }
@@ -1190,7 +1214,7 @@ const mixin = {
     if (glass) { this._wzSmash(glass); return; }
     // (9.1.32, Russell: in a break there is nothing to shoot, so the pistol is off, as Battle's laser is: a click, and
     // no shot used. So too once a Chaos level's exit is open.)
-    if (cp.under || cp.inPark || cp.brk || cp.exit || (cp.lull && !this._cpAlive().length) || cp.wait || (cp.fight && cp.fight.starting && !(this._wzMode() && this._cpAlive().length))) { this.audio.play('empty_click'); return; }     // (10.0.8: in Wizard a ride still hunting you can be shot as he speaks)     // (9.1.48: nor in cp.wait, as he falls, or while he speaks as the curse returns)     // (8.4.2: not while he speaks before his fight)
+    if (cp.under || cp.inPark || cp.brk || cp.exit || (cp.lull && !this._cpAlive().length) || cp.wait || cp.shift || (cp.fight && cp.fight.starting && !(this._wzMode() && this._cpAlive().length))) { this.audio.play('empty_click'); return; }     // (10.0.8: in Wizard a ride still hunting you can be shot as he speaks)     // (9.1.48: nor in cp.wait, as he falls, or while he speaks as the curse returns)     // (8.4.2: not while he speaks before his fight)
     if (cp.shots <= 0) {
       this.audio.play('empty_click');
       const now = performance.now();
@@ -1207,6 +1231,12 @@ const mixin = {
     const targets = this._cpAlive().map((r) => ({ r, pos: r.pos }));
     const wz = cp.fight && !cp.fight.hidden && !cp.fight.down && !cp.fight.starting ? cp.fight : null;
     if (wz) targets.push({ wizard: wz, pos: wz.pos });
+    // (10.2.0) The false wizard too. Should both be within the aim, the shot takes the one you face the more squarely.
+    if (wz && wz.twin) {
+      const wide = (q) => { const [s, h] = this._rel(q); return Math.abs(Math.atan2(s, h)); };
+      if (wide(wz.twin.pos) < wide(wz.pos)) targets.pop();
+      if (targets[targets.length - 1]?.wizard !== wz) targets.push({ twin: true, pos: wz.twin.pos });
+    }
     let best = null; let bestD = 1e9;
     for (const tg of targets) {
       const [side, ahead] = this._rel(tg.pos);
@@ -1220,6 +1250,7 @@ const mixin = {
     }
     if (!best) { if (cp.lvl) cp.lvl.missed = true; return; }
     if (best.wizard) { this._cpWizardHit(); return; }
+    if (best.twin) { this._cpTwinHit(); return; }
     this._cpDestroy(best.r);
   },
 
@@ -1434,7 +1465,7 @@ const mixin = {
       return;
     }
     // During a level or a fight: never stuck, one cartridge at a time while you hold two shots or fewer.
-    if (!this._wzCases() && !cp.brk && !cp.confess && cp.shots <= CP_LOW && !cp.carts.length && !cp.under) {
+    if (!this._wzCases() && !cp.brk && !cp.confess && cp.shots <= (cp.ult ? 0 : CP_LOW) && !cp.reload && !cp.carts.length && !cp.under) {     // (10.2.0: in World Survival's final round only once you have none; a spell broken reloads you)
       const avoid = cp.fight && cp.fight.cast ? [cp.fight.cast.target] : [];
       this._cpPlaceCart(cp.shots <= 0 ? CP_EMPTY_CART : [12.0, 25.0], avoid);
     }
@@ -1525,7 +1556,7 @@ const mixin = {
           const name = 'cp_wizard_line';
           this.audio.entries.set(name, { dry: { frames: 0, made: true } });
           RULES.FAMILY[name] = 'speech';
-          RULES.ROOMS[name] = ['hall', 'lab', 'battle'];
+          RULES.ROOMS[name] = ['hall', 'lab', 'battle', 'cathedral', 'tower'];
           this.audio.buffers.set('dry:' + name, buf);
           this.audio.buffers.delete('dull:' + name);
           sp.voice = this.audio.play(name, { volume: sp.pos ? 0.0 : 1.0, send: 0.15, keep: true });
@@ -1563,13 +1594,15 @@ const mixin = {
       need = Math.min(WZ_CHAOS_HITS[2], WZ_CHAOS_HITS[0] + WZ_CHAOS_HITS[1] * c);
       speed = Math.min(WZ_CHAOS_SPEED[2], WZ_CHAOS_SPEED[0] + WZ_CHAOS_SPEED[1] * c);
       range = wzDistract(c);
-    } else if (cp.ult) { need = cp.ult.need; speed = cp.ult.speed; range = cp.ult.range; }
+    } else if (cp.ult) { need = cp.ult.stages.reduce((n, s) => n + s.hits, 0); speed = cp.ult.stages[0].speed; range = cp.ult.stages[0].rides; }     // (10.2.0: stages)
     else if (cp.wz) { need = wzHits(k); speed = wzSpeed(k); range = wzDistract(k); }
     cp.fight = {
       k, hits: 0, need, speed, angle: uniform(0, TAU), pos: null, hidden: 0,
       castIn: CP_CAST_EVERY - CP_CAST_RISE, cast: null, distractRange: range, distractIn: uniform(...range), ride: null,
       aura: null, stepIn: 0.5, down: false, starting: true,
+      every: CP_CAST_EVERY, rise: CP_CAST_RISE, stage: 0, till: need, twin: null, twins: false, sealed: false,
     };
+    if (cp.ult) this._cpStage(0);
     if (cp.wz && cp.chaos) cp.fight.distractIn = uniform(...WZ_CHAOS_FIRST_RIDE);     // (9.1.47)
     cp.fight.angle = this._cpRingNearest(cp.fight.angle, CP_FIGHT_RADIUS);
     cp.fight.pos = this._cpInside(at(this.playerPos, cp.fight.angle, CP_FIGHT_RADIUS));
@@ -1594,6 +1627,7 @@ const mixin = {
       // (9.0.12, Russell, 11 December 2026: as in 8.4.8 again) and his first chant begins at once.
       // (9.1.9, Russell, 14 December 2026) One second after his opening line, not at once: CP_OPEN_QUIET.
       f.castIn = CP_OPEN_QUIET;
+      this._cpTwinPlace(f);     // (10.2.0)
     }
     // (9.0.7, Russell, 10 December 2026: "if the wizard is also speaking, the wizard should stop chanting")
     // He never chants while he speaks: a chant under way when a line begins is dropped, with no bolt, as a
@@ -1625,7 +1659,7 @@ const mixin = {
       if (!f.cast && !talking && f.hidden > 0) {
         f.castIn -= dt;
         if (f.castIn <= 0) {
-          const rise = CP_CAST_RISE;
+          const rise = f.rise;
           f.cast = { t: rise, target: [...this.playerPos] };
           this._cpIncantation(rise, f.pos);
         }
@@ -1647,6 +1681,7 @@ const mixin = {
         f.pos = this._cpInside(at(this.playerPos, f.angle, rad));
         // (8.4.28: the countdown is no longer reset here; it ran on while he was gone.)
         this._cpShot(this._cpName(CP_CRACK), f.pos, 0.8, true);
+        this._cpTwinPlace(f);     // (10.2.0)
       }
     } else {
       // He circles you at a distance.
@@ -1672,7 +1707,7 @@ const mixin = {
       if (!f.cast) {
         if (!talking) f.castIn -= dt;
         if (f.castIn <= 0 && !talking) {
-          const rise = CP_CAST_RISE;
+          const rise = f.rise;
           f.cast = { t: rise, target: [...this.playerPos] };
           this._cpIncantation(rise, f.pos);
         }
@@ -1691,8 +1726,9 @@ const mixin = {
       this._cpLevelIncantation(dt);
     }
     this._cpAura(f);
+    this._cpTwin(f, dt);     // (10.2.0)
     // (10.0.11, Russell, 23 December 2026: "just have one ride every 10 seconds ... if there are way too many rides, you have to
-    // dodge the bolts trying to reload shots") World Survival's final round too: one ride at a time, the next FINAL_RIDES
+    // dodge the bolts trying to reload shots") World Survival's final round too: one ride at a time, the next `rides` (FINAL_STAGES)
     // seconds after it is destroyed. (One more at once for every minute, up to five, from 8.4.41; it only truly grew in 10.0.3 to 10.0.10.)
     // Now and then a ride hunts you too, never more than one at a time.
     if (!f.ride || !f.ride.alive) {
@@ -1718,6 +1754,7 @@ const mixin = {
         // returns as after any hit, so the three quiet seconds end with him there to be hit.)
         if (f.hidden > 0) f.hidden = Math.min(f.hidden, CP_VANISH);
         f.goAtBolt = false;     // (8.9.9: no bolt now, so a wizard hit early in this chant simply stays)
+        if (f.twin && f.twin.chant) { f.twin.chant.fadeout(120); f.twin.chant = null; }     // (10.2.0)
       }
       if (f && !f.down) f.castIn = Math.max(f.castIn, CP_RESUME_QUIET);
       if (cp.incant && cp.incant.voice && !cp.incant.voice.paused) { try { cp.incant.voice.pause(); cp.incant.held = true; } catch (e) { /* gone */ } }
@@ -1735,7 +1772,9 @@ const mixin = {
     if (f.cast.t > 0) return false;
     const target = f.cast.target;
     f.cast = null;
-    f.castIn = CP_CAST_EVERY - CP_CAST_RISE;
+    // (10.2.0) The spell you could not break, having shot at the false wizard, has struck: he goes too, and both appear anew.
+    if (f.sealed) { f.sealed = false; if (!(f.hidden > 0)) f.goAtBolt = true; }
+    f.castIn = f.every - f.rise;
     if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(150); cp.incant = null; }
     this._cpShot(this._cpName(CP_CRACK), target, 1.0, true);
     const thunder = AB_THUNDERS.filter((s) => this.audio.has(s));
@@ -1790,9 +1829,10 @@ const mixin = {
     const cp = this.cp; const f = cp.fight;
     this._cpWizardHush();     // (9.0.7)
     // (8.4.25) At the height of his incantation: the spell breaks.
-    const peak = !!(f.cast && f.cast.t <= CP_PEAK);
+    const peak = !!(f.cast && f.cast.t <= CP_PEAK) && !f.sealed;     // (10.2.0: `sealed`, see _cpTwinHit)
     // (8.9.10) Three for a first hit at the height; one after a mistake earlier in this chant (f.goAtBolt).
-    const worth = peak && !f.goAtBolt ? CP_PEAK_HITS : 1;
+    // (10.2.0: in World Survival's final round never more than the stage has left.)
+    const worth = Math.min(peak && !f.goAtBolt ? CP_PEAK_HITS : 1, Math.max(1, f.till - f.hits));
     f.hits += worth;
     if (peak) {
       f.cast = null;
@@ -1800,16 +1840,18 @@ const mixin = {
       // (8.4.29, Russell: the glass broke but the spell went on) A broken spell restarts the beat as a
       // bolt does: two quiet seconds before the next chant. (In 8.4.28 the countdown stayed at zero,
       // so a new chant began the moment he vanished.)
-      f.castIn = CP_CAST_EVERY - CP_CAST_RISE;
+      f.castIn = f.every - f.rise;
       if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(80); cp.incant = null; }
       const brk = this.audio.has(CP_SPELL_BREAK) ? CP_SPELL_BREAK : aliasRecording(this.audio, 'evt_glass_smash', 'event_sfx_file_evt_glass_smash');
       if (brk && this.audio.has(brk)) this._cpShot(brk, f.pos, 1.0, true);
+      if (cp.ult) cp.reload = { t: CP_RELOAD_AFTER, n: cp.ult.reload };     // (10.2.0: a spell broken gives you shots)
     }
     if (cp.ult) this._utFinalHit(worth);     // (8.4.38: points for every hit)
     this._cpThunder(f.pos);     // (8.4.1: every hit on him a thunderclap too)
     if (f.hits >= f.need) { this._cpWizardDefeated(); return; }
     const cries = CP_CRIES.map((s) => this._cpName(s)).filter(Boolean);
     if (cries.length) this._cpShot(choice(cries), f.pos, 1.0, true);
+    if (cp.ult && f.hits >= f.till) { this._cpShiftBegin(); return; }     // (10.2.0) the stage won: he tears the world down
     // (8.9.9, Russell, 9 December 2026: "the wizard is technically still there, so the aura should continue")
     // Hit while his chant is still rising, before its height, he does not vanish: he stays where he is, his
     // aura still playing, still circling, and can be hit again (a hit at the height still breaks the spell).
@@ -1817,13 +1859,146 @@ const mixin = {
     if (f.cast) { f.goAtBolt = true; return; }
     this._cpShot(this._cpName(CP_CRACK), f.pos, 0.9, true);
     f.goAtBolt = false;
-    f.hidden = CP_VANISH;
+    f.hidden = peak ? Math.min(CP_VANISH, f.every - f.rise - 0.25) : CP_VANISH;     // (10.2.0: always back before his next chant begins, in his quick last stand too)
     if (f.aura) { f.aura.fadeout(100); f.aura = null; }
+  },
+
+  // Every ride hunting you gone at once, and quiet: he has fallen, or tears the world down.
+  _cpRidesGone() {
+    const cp = this.cp;
+    for (const r of cp.rides) if (r.alive) {
+      r.alive = false;
+      if (r.voice) { r.voice.fadeout(300); r.voice = null; }
+      if (r.rush && r.rush.voice) r.rush.voice.fadeout(200);
+      // (10.0.21, the bug hunt) and a wave already rising, or a bucket's bell counting, which played on after he fell
+      if (r.wave) { if (r.wave.voice && r.wave.voice.busy) r.wave.voice.fadeout(150); r.wave = null; }
+      if (r.bell) { try { r.bell.fadeout(200); } catch (e) { /* gone */ } r.bell = null; }
+    }
+    cp.rides = [];
+  },
+
+  // ---------------------------------------------------------------- World Survival's final round, stage by stage (10.2.0)
+  // (Russell, 24 December 2026: "I want to make the battle more intense, cause right now all you're doing is just shooting and
+  // reloading". He chose three stages: his fight as it was; then a false wizard beside him, whose chant is a little lower; then
+  // his last stand, his chants quicker and his rides sooner. A spell broken at its height gives you shots, so cartridges lie
+  // there only when you have none. Between two stages the five beeps, and the next is in another place, drawn at random.)
+  _cpStage(n) {
+    const cp = this.cp; const f = cp.fight; const st = cp.ult.stages[n];
+    f.stage = n;
+    f.till = cp.ult.stages.slice(0, n + 1).reduce((k, s) => k + s.hits, 0);
+    f.speed = st.speed; f.every = st.every; f.rise = st.rise; f.twins = !!st.twin;
+    f.distractRange = st.rides; f.distractIn = uniform(...st.rides);
+  },
+
+  _cpShiftBegin() {
+    const cp = this.cp; const f = cp.fight;
+    f.cast = null; f.goAtBolt = false; f.sealed = false;
+    if (cp.incant && cp.incant.voice) cp.incant.voice.fadeout(150);
+    cp.incant = null;
+    this._cpShot(this._cpName(CP_CRACK), f.pos, 0.9, true);
+    if (f.aura) { f.aura.fadeout(150); f.aura = null; }
+    this._cpTwinGone(f);
+    this._cpRidesGone(); f.ride = null;
+    this._cpClearCarts();
+    f.hidden = 1;     // (nothing of him to hit until he stands in the next place)
+    cp.shift = { t: 0, beeps: 0 };
+  },
+
+  _cpShift(dt) {
+    const cp = this.cp; const f = cp.fight; const sh = cp.shift;
+    sh.t += dt;
+    if (sh.beeps < CP_SHIFT_BEEPS) {
+      if (sh.t < CP_SHIFT_FROM + sh.beeps * CP_SHIFT_BEEP) return;
+      sh.beeps += 1;
+      if (this.audio.has(CP_SHIFT_SOUND)) this.audio.play(CP_SHIFT_SOUND, { keep: true });
+      // With the first beep, the place you are in begins to fade, and is gone by the last.
+      if (sh.beeps === 1 && this.ambienceChannel) { this.ambienceChannel.fadeout((CP_SHIFT_BEEPS - 1) * CP_SHIFT_BEEP * 1000); this.ambienceChannel = null; }
+      return;
+    }
+    if (sh.t < CP_SHIFT_FROM + (CP_SHIFT_BEEPS - 1) * CP_SHIFT_BEEP + CP_SHIFT_QUIET) return;
+    cp.shift = null;
+    this._cpStage(f.stage + 1);
+    const pl = cp.place = cp.ult.places[f.stage - 1] || null;
+    this.playerPos = [0.0, 0.0]; this.stride = null;     // (a new place: you stand in the middle of it, facing as you were)
+    this._syncRoom();
+    const amb = pl && pl.amb ? aliasRecording(this.audio, pl.amb, `event_amb_file_${pl.amb}`) : null;
+    if (amb) this.ambienceChannel = this.audio.play(amb, { loops: -1, volume: pl.level, fadeMs: CP_SHIFT_FADE * 1000 });
+    f.hidden = 0; f.heldFor = 0; f.starting = true;
+    f.angle = uniform(0, TAU);
+    f.pos = this._cpInside(at(this.playerPos, f.angle, CP_FIGHT_RADIUS));
+    this._cpWizardSay(cp.ult.stages[f.stage].line, { delay: 0.5 });
+  },
+
+  // The false wizard, wherever the real one appears: as far off, but another way from you, with the same crack of magic.
+  // While he is `sealed` (you shot the false one), there is none until that spell has struck.
+  _cpTwinPlace(f) {
+    this._cpTwinGone(f);
+    if (!f.twins || f.sealed || f.down) return;
+    const apart = (a) => Math.abs(Math.atan2(Math.sin(a - f.angle), Math.cos(a - f.angle)));
+    let best = f.angle + Math.PI; let most = -1;
+    for (let i = 0; i < 40; i++) {
+      const a = f.angle + (rand() < 0.5 ? -1 : 1) * uniform(CP_TWIN_APART + 0.1, Math.PI);
+      const b = this._cpRingInside(a, CP_FIGHT_RADIUS) ? a : this._cpRingNearest(a, CP_FIGHT_RADIUS);
+      if (a === b) { best = a; break; }
+      if (apart(b) > most) { most = apart(b); best = b; }
+    }
+    f.twin = { angle: best, pos: this._cpInside(at(this.playerPos, best, CP_FIGHT_RADIUS)), spin: f.spin || 1, stepIn: uniform(0.2, 0.6), aura: null, chant: null };
+    this._cpShot(this._cpName(CP_CRACK), f.twin.pos, 0.8, true);
+  },
+
+  _cpTwinGone(f) {
+    const tw = f && f.twin;
+    if (!tw) return;
+    f.twin = null;
+    for (const v of [tw.aura, tw.chant]) if (v && v.busy) v.fadeout(100);
+  },
+
+  _cpTwin(f, dt) {
+    const tw = f.twin;
+    if (!tw) return;
+    if (f.hidden > 0 || f.down) { this._cpTwinGone(f); return; }
+    // He circles you as the real one does, and turns away from him rather than meet him.
+    const turn = (f.speed / CP_FIGHT_RADIUS) * dt;
+    const off = Math.atan2(Math.sin(tw.angle - f.angle), Math.cos(tw.angle - f.angle));
+    if (Math.abs(off) < CP_TWIN_APART) tw.spin = off >= 0 ? 1 : -1;
+    if (!this._cpRingInside(tw.angle, CP_FIGHT_RADIUS)) tw.angle = this._cpRingNearest(tw.angle, CP_FIGHT_RADIUS);
+    else if (this._cpRingInside(tw.angle + turn * tw.spin, CP_FIGHT_RADIUS)) tw.angle += turn * tw.spin;
+    else if (Math.abs(off) >= CP_TWIN_APART) tw.spin = -tw.spin;
+    const want = this._cpInside(at(this.playerPos, tw.angle, CP_FIGHT_RADIUS));
+    const d = dist2(want, tw.pos); const k = d > 0 ? Math.min(1, (f.speed * 1.6 * dt) / d) : 1;
+    tw.pos = [tw.pos[0] + (want[0] - tw.pos[0]) * k, tw.pos[1] + (want[1] - tw.pos[1]) * k];
+    tw.stepIn -= dt;
+    if (tw.stepIn <= 0) {
+      tw.stepIn = clamp(1.8 / f.speed, 0.35, 0.8);
+      const steps = CP_STEPS.map((s) => this._cpName(s)).filter(Boolean);
+      if (steps.length) this._cpShot(choice(steps), tw.pos, 0.55, false);
+    }
+    this._cpAura(tw);
+    // His chant rises with the real one, exactly as loud for its distance; only lower.
+    if (f.cast) {
+      const name = this._cpName(CP_INCANT);
+      if (!tw.chant && name) tw.chant = this.audio.play(name, { loops: -1, volume: 0.0, send: PK_SEND, fadeMs: 40, rate: CP_TWIN_RATE });
+      if (tw.chant) { const v = clamp((f.rise - f.cast.t) / f.rise, 0.05, 1) * 0.9; const [l, r] = this._cpLevels(tw.pos, v); tw.chant.setVolume(l, r, this._behind(tw.pos)); }
+    } else if (tw.chant) { tw.chant.fadeout(150); tw.chant = null; }
+  },
+
+  // (Russell's choice, 24 December 2026: "The real spell can't be broken") You shot the false one: he laughs and is gone, and
+  // the real wizard's spell, this one or the next, cannot be broken: its bolt will strike.
+  _cpTwinHit() {
+    const cp = this.cp; const f = cp.fight; const pos = [...f.twin.pos];
+    this._cpTwinGone(f);
+    f.sealed = true;
+    this._cpShot(this._cpName(CP_CRACK), pos, 0.9, true);
+    const laugh = aliasRecording(this.audio, CP_TWIN_LAUGH, `event_sfx_file_${CP_TWIN_LAUGH}`);
+    if (laugh) this._cpShot(laugh, pos, 0.9, true);
+    if (cp.lvl) cp.lvl.missed = true;
   },
 
   _cpWizardDefeated() {
     const cp = this.cp; const f = cp.fight;
     f.down = true;
+    cp.reload = null;     // (10.2.0)
+    this._cpTwinGone(f);
     // (8.4.28, Russell: beaten mid-chant, his chant went on looping) His spell dies with him.
     f.cast = null;
     if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(150); cp.incant = null; }
@@ -1839,15 +2014,7 @@ const mixin = {
       cp.lull = { t: WZ_RETURN, max: WZ_RIDE_WAIT };
       return;
     }
-    for (const r of cp.rides) if (r.alive) {
-      r.alive = false;
-      if (r.voice) { r.voice.fadeout(300); r.voice = null; }
-      if (r.rush && r.rush.voice) r.rush.voice.fadeout(200);
-      // (10.0.21, the bug hunt) and a wave already rising, or a bucket's bell counting, which played on after he fell
-      if (r.wave) { if (r.wave.voice && r.wave.voice.busy) r.wave.voice.fadeout(150); r.wave = null; }
-      if (r.bell) { try { r.bell.fadeout(200); } catch (e) { /* gone */ } r.bell = null; }
-    }
-    cp.rides = [];
+    this._cpRidesGone();
     // (8.4.38) Ultimate's final round: he is beaten, and the run ends in triumph once he has screamed.
     if (cp.ult) { this._cpClearCarts(); cp.wait = { t: 2.5, then: () => { cp.fight = null; this._utFinalWon(); } }; return; }
     // Wizard's Chaos stage (8.4.0): the round won, the exit opens.
@@ -1933,7 +2100,7 @@ const mixin = {
     // His spell is gone, with no bolt; the beat starts again, as after a hit at its height.
     if (f.cast) { f.cast = null; if (cp.incant && cp.incant.voice) cp.incant.voice.fadeout(80); cp.incant = null; }
     f.goAtBolt = false;
-    f.castIn = CP_CAST_EVERY - CP_CAST_RISE;
+    f.castIn = f.every - f.rise;
     f.hits += WZ_WAVE_HITS;
     if (f.hits >= f.need) { this._cpWizardDefeated(); return; }
     const cries = CP_CRIES.map((s) => this._cpName(s)).filter(Boolean);
@@ -2074,6 +2241,9 @@ const mixin = {
     // (8.3.4) An extra life's news, once the wizard has had his word.
     if (cp.lifeNews && !cp.speaker) { cp.lifeNews = false; this._cpExtraLife(true); }
     if (cp.wait) { cp.wait.t -= dt; if (cp.wait.t <= 0) { const f = cp.wait.then; cp.wait = null; f(); } return; }
+    // (10.2.0) World Survival's final round: the shots of a spell you broke, and the way from one stage to the next.
+    if (cp.reload) { cp.reload.t -= dt; if (cp.reload.t <= 0) { const n = cp.reload.n; cp.reload = null; this._cpGainShots(n); } }
+    if (cp.shift) { this._cpShift(dt); return; }
     if (cp.under) { this._cpUpdateUnder(dt); return; }
     if (cp.brk) { this._cpUpdateCarts(); this._cpUpdateBreak(dt); return; }
     if (cp.fight) { this._cpUpdateFight(dt); if (this.cp !== cp || cp.done) return; }
@@ -2116,7 +2286,7 @@ const mixin = {
     if (cp.ult) {
       // (8.4.38) Ultimate's final round.
       const u = this.ut || { hp: 0, points: 0 };
-      this._report(!f || f.down ? 'The wizard is defeated.' : `The wizard. ${toGo} ${plural(toGo, 'hit')} to go. ${u.hp} health. ${cp.shots} ${plural(cp.shots, 'shot')}. ${u.points} ${plural(u.points, 'point')}.`);
+      this._report(!f || f.down ? 'The wizard is defeated.' : `The wizard. Stage ${f.stage + 1}. ${toGo} ${plural(toGo, 'hit')} to go. ${u.hp} health. ${cp.shots} ${plural(cp.shots, 'shot')}. ${u.points} ${plural(u.points, 'point')}.`);
       return;
     }
     if (cp.wz && cp.chaos) {
@@ -2149,6 +2319,7 @@ const mixin = {
     for (const c of cp.carts) if (c.voice) c.voice.stop();
     if (cp.incant && cp.incant.voice) cp.incant.voice.stop();
     if (cp.fight && cp.fight.aura) cp.fight.aura.stop();
+    if (cp.fight && cp.fight.twin) for (const v of [cp.fight.twin.aura, cp.fight.twin.chant]) if (v) v.stop();     // (10.2.0)
     if (cp.speaker && cp.speaker.voice) cp.speaker.voice.stop();
     if (cp.under) { if (cp.under.water) cp.under.water.stop(); if (cp.under.ping) cp.under.ping.stop(); }
     if (cp.exit && cp.exit.voice) cp.exit.voice.stop();
@@ -2161,7 +2332,7 @@ const mixin = {
     if (!cp) return;
     this._cpSilence(cp);
     cp.stopped = true;
-    for (const stem of [...this.cpNames ? this.cpNames.keys() : [], ...CP_RECORDINGS, PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH, COASTER_CHAIN, ...WZ_CASE_SOUNDS]) this.audio.pins.delete(`cursed:${stem}`);     // (10.0.21: every stem _cpBegin pinned, the pistol's crackle too)
+    for (const stem of [...this.cpNames ? this.cpNames.keys() : [], ...CP_RECORDINGS, PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH, COASTER_CHAIN, ...WZ_CASE_SOUNDS, CP_TWIN_LAUGH]) this.audio.pins.delete(`cursed:${stem}`);     // (10.0.21: every stem _cpBegin pinned, the pistol's crackle too)
   },
 };
 

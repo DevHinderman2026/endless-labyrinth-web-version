@@ -141,7 +141,7 @@ async function playDemo(button, section, item) {
     const buf = await audio.prepare(item.sound);
     if (!buf) throw new Error('missing');
     if (mine !== asked) return;         // (8.2.12: another Play has been pressed since)
-    current = audio.play(item.sound);
+    current = audio.play(item.sound, { rate: item.rate || 1 });     // (10.2.0: the false wizard's chant, a little lower)
     if (!current) throw new Error('missing');
   } catch (e) {
     ready = null;

@@ -1943,7 +1943,7 @@ export class AudioEngine {
   // loop on (game.js BATTLE_CROWD_COPY).
   // `clear` (3D only, web 6.3.3): placed, but heard past the world's filter and fade, as
   // a 'direct' sound is: the compass's guide, which must stand out of the frozen world's muffle.
-  play(name, { loops = 0, volume = 1.0, fadeMs = 0, at = null, pos = null, height = 0, areaMix = null, direct = false, send = null, keep = false, wide = false, offset = 0, clear = false, echo = null, levels = null } = {}) {
+  play(name, { loops = 0, volume = 1.0, fadeMs = 0, at = null, pos = null, height = 0, areaMix = null, direct = false, send = null, keep = false, wide = false, offset = 0, clear = false, echo = null, levels = null, rate = 1 } = {}) {
     const pair = this.entries.get(name);
     if (!pair || !pair.dry) return null;
     if (loops === -1) {
@@ -1985,6 +1985,7 @@ export class AudioEngine {
     }
     const v = new Voice(this, name, pair, { loop: loops === -1, volume, fadeMs, src, behind });
     v.keep = !!keep;
+    if (rate > 0) v.rate = rate;     // (10.2.0) played this much slower, and so lower: the false wizard's chant
     if (this.spatial) {
       v.direct = !!direct;
       if (pos) { v.pos3 = [pos[0], height, pos[1]]; v.clear = !!clear && !direct; }
@@ -2512,7 +2513,7 @@ export class Voice {
       return;
     }
     const wasPaused = this.paused;
-    const offset = wasPaused ? this.offset : Math.max(0, oldCtx.currentTime - this.startedAt);
+    const offset = wasPaused ? this.offset : Math.max(0, oldCtx.currentTime - this.startedAt) * (this.rate || 1);
     this._endTail(0, oldCtx.currentTime);   // (6.3.7: a ringing echo belongs to the old engine)
     if (late > 0 && !wasPaused) {
       // (8.2.0) Its nodes belong to the old engine and go when it is closed (_renew).
@@ -2550,6 +2551,7 @@ export class Voice {
       const s = this.ctx.createBufferSource();
       s.buffer = br.buffer;
       s.loop = this.loop;
+      if (this.rate && this.rate !== 1) s.playbackRate.value = this.rate;
       s.connect(br.fade);
       // (6.3.7: a baked echo carried on while its old self still rings starts a moment
       // later, that much further on, so it is still in step: see resume.)
@@ -2561,7 +2563,7 @@ export class Voice {
       this.sources.push(s);
       if (!first) first = s;
     }
-    this.startedAt = now - offset;
+    this.startedAt = now - offset / (this.rate || 1);
     if (first && !this.loop) {
       first.onended = () => { if (!this.paused && !this.stopped) this._finish(); };
     }
@@ -2856,7 +2858,7 @@ export class Voice {
     // milliseconds on (START_LEAD), and a pause landing in those milliseconds gave an
     // offset below nothing, which the browser refuses to start from when the sound
     // carries on (the resume stopped part-way, and every beacon after it stayed held).
-    this.offset = Math.max(0, now - this.startedAt);
+    this.offset = Math.max(0, now - this.startedAt) * (this.rate || 1);
     // (10.0.22: a sound of the moment held in the middle, a line of Bella's most of all, is let down over STOP_FADE and brought
     // back up as gently, not cut and begun on whatever sample it had reached.)
     const soft = !this.loop && !this.fadingOut && this._softStop();
