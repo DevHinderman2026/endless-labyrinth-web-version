@@ -118,7 +118,7 @@ export default {
     for (let i = 0; i < 60; i++) { const p = [uniform(b.x0, b.x1), uniform(b.y0, b.y1)]; const d = dist2(p, g.playerPos); if (d >= CURSED_WAKE_FROM) { pos = p; break; } if (d > far) { pos = p; far = d; } }
     x.rides.push({ kind, pos, t: 0, stage: 'come', r: 0, bells: 0, voice: null, quack: 0, bounce: 0, lap: 0 });
   },
-  _sleep(g, a) { for (const r of a.x.rides) { g._uaQuiet(r, 'voice', 200); if (r.kind === 'coaster' && r.rush && r.rush.busy) r.rush.fadeout(200); } a.x.rides = []; a.x.wakeIn = [1.0]; },
+  _sleep(g, a) { for (const r of a.x.rides) { g._uaQuiet(r, 'voice', 200); if (r.rush && r.rush.busy) r.rush.fadeout(200);     /* (10.0.21) the slide's rush too, not only the roller coaster's */ } a.x.rides = []; a.x.wakeIn = [1.0]; },
 
   left(g, a) { this._sleep(g, a); },
   stop(g, a) { a.x.rides = []; },

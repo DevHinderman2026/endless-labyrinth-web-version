@@ -895,7 +895,9 @@ const mixin = {
     if (r.phase === 'rush') {
       const step = Math.min(r.left, r.speed * dt);
       r.left -= step;
-      r.pos = this._cpInside([r.pos[0] + r.dir[0] * step, r.pos[1] + r.dir[1] * step]);
+      // (10.0.21, the bug hunt) Not kept inside the rides' margin while it rushes: you may stand two units beyond that
+      // margin, and in a corner of the fence the slide stopped 2.83 away, out of its reach, and could never catch you.
+      r.pos = [r.pos[0] + r.dir[0] * step, r.pos[1] + r.dir[1] * step];
       // (9.1.4, Russell, 14 December 2026: "if you don't move and the slide comes down again ... it hits you
       // before it hits the bottom of the chute") The rush ended when the slide had covered its distance. After
       // a rush it stands where you stood: if you had not moved, its next rush had no distance to cover, so it
@@ -1201,8 +1203,12 @@ const mixin = {
     for (const tg of targets) {
       const [side, ahead] = this._rel(tg.pos);
       const d = Math.hypot(side, ahead);
-      if (d <= 0 || ahead <= 0 || d > CP_RANGE) continue;
-      if (Math.abs(side / d) < CP_AIM && d < bestD) { best = tg; bestD = d; }
+      // (10.0.21, the bug hunt) A ride standing on your own spot (a slide ends its rush where you stood, so one that
+      // has caught you is at no distance at all) has no direction: whichever way you faced, every shot at it missed.
+      // It now counts as straight ahead. Rides only: the wizard keeps his distance.
+      const onYou = !tg.wizard && d < 1.0;
+      if (!onYou && (d <= 0 || ahead <= 0 || d > CP_RANGE)) continue;
+      if ((onYou || Math.abs(side / d) < CP_AIM) && d < bestD) { best = tg; bestD = d; }
     }
     if (!best) { if (cp.lvl) cp.lvl.missed = true; return; }
     if (best.wizard) { this._cpWizardHit(); return; }
@@ -1216,6 +1222,8 @@ const mixin = {
     if (r.voice) { r.voice.fadeout(150); r.voice = null; }
     if (r.rush && r.rush.voice) { r.rush.voice.fadeout(150); r.rush = null; }
     if (r.bell) { try { r.bell.fadeout(200); } catch (e) { /* gone */ } r.bell = null; }
+    // (10.0.21, the bug hunt) A wave already rising went on and broke beside you a second after its pool was destroyed.
+    if (r.wave) { if (r.wave.voice && r.wave.voice.busy) r.wave.voice.fadeout(150); r.wave = null; }
     this._cpThunder(r.pos);
     cp.destroyed += 1;
     if (!cp.wz) cp.score += 1;     // (Wizard's score is rounds won)
@@ -1286,7 +1294,7 @@ const mixin = {
     const cp = this.cp;
     if (!given) cp.lives += 1;
     if (this.audio.has(AB_LIFE_SOUND)) this.audio.play(AB_LIFE_SOUND, { volume: 0.9, keep: true });
-    this.tts.speak(`Extra life, ${cp.lives} lives.`, { interrupt: true });
+    this.tts.speak(`Extra life, ${cp.lives} ${plural(cp.lives, 'life', 'lives')}.`, { interrupt: true });     // (10.0.21: "1 lives" was said when a ride caught you while he spoke)
   },
 
   // Every ride of the level down: the feats of a whole level, then the break.
@@ -1326,7 +1334,7 @@ const mixin = {
     const cp = this.cp;
     const name = this._cpName(CP_INCANT);
     if (cp.incant && cp.incant.voice) cp.incant.voice.fadeout(200);
-    cp.incant = { t: 0, len: seconds, pos, level, voice: name ? this.audio.play(name, { loops: -1, volume: 0.0, send: PK_SEND }) : null };
+    cp.incant = { t: 0, len: seconds, pos, level, voice: name ? this.audio.play(name, { loops: -1, volume: 0.0, send: PK_SEND, fadeMs: 40 }) : null };     // (10.0.21: fadeMs, its first sample is not at nothing)
   },
 
   _cpLevelIncantation(dt = 1 / 30) {
@@ -1393,8 +1401,9 @@ const mixin = {
     // (8.4.21) Out of shots with the cartridge far off (placed while you still held one or two):
     // it moves to within five steps.
     if (this._cpHoldBack() && cp.carts.length === 1 && dist2(cp.carts[0].pos, this.playerPos) > CP_EMPTY_CART[1] + 1) {
-      const old = cp.carts[0]; if (old.voice) old.voice.stop(); cp.carts = [];
-      this._cpPlaceCart(CP_EMPTY_CART);
+      const old = cp.carts[0]; if (old.voice) old.voice.fadeout(60); cp.carts = [];     // (10.0.21: faded, not cut dead in the middle of its wave)
+      // (10.0.21, the bug hunt) Never onto the spot his bolt is about to strike, as for a new one (it drew you back into the bolt).
+      this._cpPlaceCart(CP_EMPTY_CART, cp.fight && cp.fight.cast ? [cp.fight.cast.target] : []);
       cp.carts[0].shots = old.shots; if (old.glass) { cp.carts[0].magic = old.magic; cp.lastMagic = old.magic; }
     }
     for (const c of cp.carts) {
@@ -1460,11 +1469,14 @@ const mixin = {
       // through all of them before one is said again, from run to run: what has been said is kept with the settings.
       if (WIZARD_OPENINGS.includes(type)) {
         const kept = { ...this.scores.settings.wizardSaid };     // (a new object: saving takes a setting whose value is still the same one for unchanged)
-        const said = (Array.isArray(kept[seen]) ? kept[seen] : []).filter((i) => list[i - 1]);
+        // (10.0.21, the bug hunt) The Cursed Park's opening lines and the duel's are two lists: each keeps its own record
+        // of what has been said (they shared the name `fight`, so one mode wiped or filled the other's).
+        const keptKey = asDuel ? `duel.${type}` : type;
+        const said = (Array.isArray(kept[keptKey]) ? kept[keptKey] : []).filter((i) => list[i - 1]);
         const left = pool.filter((i) => !said.includes(i));
         const last = said[said.length - 1];
         k = choice(left.length ? left : pool.filter((i) => pool.length < 2 || i !== last));
-        kept[seen] = left.length ? [...said, k] : [k];
+        kept[keptKey] = left.length ? [...said, k] : [k];
         this.scores.settings.wizardSaid = kept;
         this.scores.save();
       } else k = choice(pool);
@@ -1719,7 +1731,9 @@ const mixin = {
     this._cpShot(this._cpName(CP_CRACK), target, 1.0, true);
     const thunder = AB_THUNDERS.filter((s) => this.audio.has(s));
     if (thunder.length) this._cpShot(thunder[0], target, 0.8, true);
-    if (dist2(target, this.playerPos) < CP_BOLT_SAFE) { this._cpHurt(null); if (!this.cp || this.cp.done) return true; }
+    // (10.0.21, the bug hunt) Exactly three steps away is safe, as the Help says: on a slanted facing three steps of 3.0
+    // add up to 8.999999999999998, and "nearer than 9" cost a life (22 of 144 tries). A hair of tolerance.
+    if (dist2(target, this.playerPos) < CP_BOLT_SAFE - 0.01) { this._cpHurt(null); if (!this.cp || this.cp.done) return true; }
     return false;
   },
 
@@ -1812,7 +1826,14 @@ const mixin = {
       cp.lull = { t: WZ_RETURN, max: WZ_RIDE_WAIT };
       return;
     }
-    for (const r of cp.rides) if (r.alive) { r.alive = false; if (r.voice) { r.voice.fadeout(300); r.voice = null; } if (r.rush && r.rush.voice) r.rush.voice.fadeout(200); }
+    for (const r of cp.rides) if (r.alive) {
+      r.alive = false;
+      if (r.voice) { r.voice.fadeout(300); r.voice = null; }
+      if (r.rush && r.rush.voice) r.rush.voice.fadeout(200);
+      // (10.0.21, the bug hunt) and a wave already rising, or a bucket's bell counting, which played on after he fell
+      if (r.wave) { if (r.wave.voice && r.wave.voice.busy) r.wave.voice.fadeout(150); r.wave = null; }
+      if (r.bell) { try { r.bell.fadeout(200); } catch (e) { /* gone */ } r.bell = null; }
+    }
     cp.rides = [];
     // (8.4.38) Ultimate's final round: he is beaten, and the run ends in triumph once he has screamed.
     if (cp.ult) { this._cpClearCarts(); cp.wait = { t: 2.5, then: () => { cp.fight = null; this._utFinalWon(); } }; return; }
@@ -1839,7 +1860,7 @@ const mixin = {
   _wzCase(c) {
     const cp = this.cp;
     const hum = c.magic && this.audio.has(WZ_MAGIC_HUM) ? WZ_MAGIC_HUM : CASE_SOUND;
-    if (!c.voice || !c.voice.busy) c.voice = this.audio.has(hum) ? this._cpPlay(hum, { loops: -1, volume: 0.0 }) : null;
+    if (!c.voice || !c.voice.busy) c.voice = this.audio.has(hum) ? this._cpPlay(hum, { loops: -1, volume: 0.0, fadeMs: 200 }) : null;     // (10.0.21: brought in over a fifth of a second, as his aura is; it began in the middle of a wave)
     const [l, r, d] = this._cpLevels(c.pos, 0.8, 60, 0.15);
     if (c.voice) c.voice.setVolume(l, r, this._behind(c.pos));
     if (c.magic && cp.clock >= (c.shimmerAt || 0)) { c.shimmerAt = cp.clock + WZ_MAGIC_EVERY; if (this.audio.has(WZ_MAGIC_SHIMMER)) this._cpShot(WZ_MAGIC_SHIMMER, c.pos, 0.6, false); }
@@ -1865,7 +1886,7 @@ const mixin = {
 
   _wzSmash(c) {
     const cp = this.cp;
-    if (c.voice) { c.voice.stop(); c.voice = null; }
+    if (c.voice) { c.voice.fadeout(60); c.voice = null; }     // (10.0.21: the hum was cut dead at its loudest, a click just before the smash)
     cp.carts = cp.carts.filter((x) => x !== c);
     cp.cartAt = cp.clock + WZ_CART_NEXT;
     cp.smashes = (cp.smashes || 0) + 1;
@@ -1921,6 +1942,9 @@ const mixin = {
     const cp = this.cp; const l = cp.lull;
     // (9.1.38, Russell) Only his scream as he goes; the crack of magic a second after it is gone.
     if (this._cpAlive().length) { l.max -= dt; l.waited = true; if (l.max > 0) return; } else { l.t -= dt; if (l.t > 0) return; }
+    // (10.0.21, the bug hunt) He waits for his own words: a taunt after a ride caught you was cut off by his return line
+    // ("if he speaks while he is gone, he comes back only when his words are done").
+    if (cp.speaker && cp.speaker.started && this._cpWizardTalking()) return;
     cp.waited = !!l.waited;     // (a ride kept him away longer: not "Three seconds")
     cp.lull = null;
     this._cpLevel();
@@ -2119,7 +2143,7 @@ const mixin = {
     if (!cp) return;
     this._cpSilence(cp);
     cp.stopped = true;
-    for (const stem of [...CP_RECORDINGS, PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH, COASTER_CHAIN, ...WZ_CASE_SOUNDS]) this.audio.pins.delete(`cursed:${stem}`);
+    for (const stem of [...this.cpNames ? this.cpNames.keys() : [], ...CP_RECORDINGS, PK_STAIRS, PK_BUCKET_FILL, PK_WAVES_LOOP, PK_RUSH, COASTER_CHAIN, ...WZ_CASE_SOUNDS]) this.audio.pins.delete(`cursed:${stem}`);     // (10.0.21: every stem _cpBegin pinned, the pistol's crackle too)
   },
 };
 
@@ -2128,7 +2152,7 @@ const HELP_SECTIONS = [
   ['The Cursed Park', [
     { title: 'The Cursed Park', sound: null, desc: 'The Cursed Park, new in 8.3.0, is the Water Park\'s dark twin, under Dark Modes on the main menu. A wizard has cursed the park. The music, the splashing and the children are gone: there is only silence, and the rides have come alive to hunt you, each attacking the way it works in the Water Park. You carry a pistol that shoots lightning. One hit destroys a ride, with a clap of thunder. There is no clock: you have three lives, and every hit costs one. The park is endless, in levels, with more rides hunting you at once and faster in every level. A ride that is not hunting you makes no sound at all, so everything you hear is after you. A fence runs all around the park, and buzzes if you walk into it. You turn and walk as in every walking mode (see General Turning). Double tap for the level, the rides still hunting, your lives, your shots, your score and the way you are facing.' },
     { title: 'The Cursed Park The Lightning Pistol', sound: null, desc: 'Turn until a ride is centred, and fire with a two-finger tap or Space. A shot takes the nearest ride within about 50 degrees either side of straight ahead, however far away it is. A hit is the pistol\'s crackle, then a thunderclap close by, on the side of the ride, however far away it is: it is destroyed and never comes back. A miss is the crackle alone, and the shot is gone. You begin with five shots, and there is no limit to how many you can hold. Shots come in lightning cartridges, found by the game\'s usual cartridge beacon, each holding one or two shots: walk onto one to take it, and an electric charge-up tells you the shots are yours; the voice does not say how many you have, so double tap when you want to know. A destroyed ride sometimes leaves shots behind too. With no shots, the pistol clicks.' },
-    { title: 'The Cursed Park The Rides', sound: null, desc: 'The water slide is heard by its staircase beacon. It closes in, then rushes at you down its chute, straight at the spot where you stood when its rush began, and it gets there just as its sound reaches the bottom and splashes, about three seconds later. Step aside before the splash: one step to either side is enough. Step aside, one step to either side is enough, or shoot it first. The tipping bucket drifts toward you as it fills, louder as it fills. When it is nearly full it stops, and its bell counts down, three bells one second apart, and then it dumps: be well clear of it by then. On the first levels it fills slowly, about half as fast as in the Water Park. The wave pool rolls toward you and sends its waves: you hear each one rise, and then break. Stand still as it breaks, and it washes past; take a step just as it breaks, and it knocks you down. A duck circles you a moment, quacking, then flies straight at you: shoot it before it arrives. The diving pool cannot move, so its water spreads out toward you instead: you hear someone bouncing on its diving board at its centre, and the water lapping at its edge, the edge drawing closer. If it reaches you, you are pulled under. Hold your breath, listen for the bell, and swim up to it before your breath runs out, or lose a life. Shoot the pool\'s centre, its diving board, to destroy it. The roller coaster, new in 9.1.28, circles you about six steps away, its chain clacking as it climbs. Then the clacking stops. One second later the train rushes straight through the spot where you stood when it stopped, and out the other side, its rush at its loudest as it gets there. So the moment the clacking stops, walk two steps aside: one is not enough. Or shoot it while it climbs.' },
+    { title: 'The Cursed Park The Rides', sound: null, desc: 'The water slide is heard by its staircase beacon. It closes in, then rushes at you down its chute, straight at the spot where you stood when its rush began, and it gets there just as its sound reaches the bottom and splashes, about three seconds later. Step aside before the splash: one step to either side is enough. Or shoot it first. The tipping bucket drifts toward you as it fills, louder as it fills. When it is nearly full it stops, and its bell counts down, three bells one second apart, and then it dumps: be well clear of it by then. On the first levels it fills slowly, about half as fast as in the Water Park. The wave pool rolls toward you and sends its waves: you hear each one rise, and then break. Stand still as it breaks, and it washes past; take a step just as it breaks, and it knocks you down. A duck circles you a moment, quacking, then flies straight at you: shoot it before it arrives. The diving pool cannot move, so its water spreads out toward you instead: you hear someone bouncing on its diving board at its centre, and the water lapping at its edge, the edge drawing closer. If it reaches you, you are pulled under. Hold your breath, listen for the bell, and swim up to it before your breath runs out, or lose a life. Shoot the pool\'s centre, its diving board, to destroy it. The roller coaster, new in 9.1.28, circles you about six steps away, its chain clacking as it climbs. Then the clacking stops. One second later the train rushes straight through the spot where you stood when it stopped, and out the other side, its rush at its loudest as it gets there. So the moment the clacking stops, walk two steps aside: one is not enough. Or shoot it while it climbs.' },
     { title: 'The Cursed Park Levels', sound: null, desc: 'Level one has four rides to destroy, and every third level brings one more, with no limit. They do not all come at once: they wake one after another, the next a moment after you destroy one, each somewhere around you, about ten steps away. Which ride comes next is down to chance, but every kind comes once before any comes again, and never the same kind twice in a row. There are six kinds, so once more than six hunt you at once, two of a kind can hunt you together. One ride hunts you at a time until you beat the wizard on level five, and since 10.0.6 every time you beat him one more hunts you at once, with no limit: two from level six, three from level eleven, four from level sixteen, five from level twenty-one, six from level twenty-six. From level twenty-six, so that so many at once never grow too loud, the whole park plays a little quieter, and each ride\'s own sound is quieter the more of them hunt you; their warnings, the slide\'s rush, the roller coaster\'s rush, the bucket\'s bells and a wave breaking, are as loud as ever. The voice does not say when a new level begins, so that nothing breaks the silence: a double tap tells you the level, how many rides are hunting and how many are still to come. The rides grow faster every level until level ten, when they are still a little slower than a walk, and keep that speed from then on. The bucket\'s filling and the waves stop tightening at level ten too. Since 10.0.7 there is no break between levels. When every ride of a level is down, the wizard casts the curse again: his incantation rises for about five seconds, and in that time your pistol charges by itself, with the electric charge-up: four shots, or ten before the wizard\'s fight. While he casts there is nothing to shoot, so the pistol only clicks, and no shot is used. Then the crack of magic comes, and the next rides wake. There is no war horn. During a level, a cartridge appears only when you hold two shots or fewer, one at a time, somewhere you can reach away from the rides, so you are never left with nothing. And when you have no shots at all, the rides hold back: they stay where they are, and you still hear them, but none of them comes nearer or attacks until you take a cartridge, which is then never more than five steps away. The moment you reload, the hunt goes on.' },
     { title: 'The Cursed Park The Wizard', sound: null, desc: 'The wizard who cast the curse is always watching, and he is impressed by good play, despite himself. When something you do catches his eye, he may give you an extra life: he has a word or two of his own, and when he has finished you hear the heart and the voice says it with your lives, such as Extra life, 4 lives. It is very rare, half as often since 10.0.9, and never more than one in two levels: a level with no life lost, a level with no shot wasted, a close call such as striking the slide or the roller coaster in mid rush or the bucket during its countdown, or two rides destroyed within a few seconds of each other. Whether he gives it is down to chance. After every level he casts the curse again: you hear his incantation, quiet at first, rising for about five seconds, and when the crack of magic comes, the next rides wake. Every fifth level he deals with you himself. First he has his say, and while he speaks the pistol only clicks; when he has finished, he appears with a shimmer of magic and his magical aura begins, and one second later his first chant begins; and from then on it marks where he is at all times: aim at it. He circles you, and every five seconds, on a steady beat that hitting him does not delay, his incantation rises for three seconds after two quiet seconds, and a bolt strikes the spot where you stood when it began: be at least three steps away by then. If a chant falls due while he has vanished after a hit, it begins from where he vanished. The height of his incantation is the moment to strike. A hit in the last second of his incantation, when it is at its loudest, breaks the spell: you hear it shatter, and no bolt comes that time. If it is your first hit of that chant, it counts as three hits. A hit earlier in his chant is a mistake: it counts as one, but it does not stop his spell, so you must still get clear. He does not vanish then, but stays where he is, his aura still playing, so you can hit him again; after a mistake every hit counts as one, and one at the height still breaks the spell. When his bolt strikes, his aura stops and he vanishes with a crack, and he appears somewhere else a second later. A hit between his chants counts as one. So the best way to fight him is to hear the incantation begin, walk your three steps away, turn to his aura, and fire as the chant peaks. He never chants while he speaks: a chant under way when he starts a line is dropped, with no bolt, and the next begins the moment his line is done, so he cannot be chased away before it starts. Hit him while he is speaking and the blow cuts his line short. Each hit is a thunderclap close by, and makes him cry out. A hit between his chants, or one that breaks his spell, also makes him vanish with a crack and appear somewhere else, so find him again. Now and then a ride hunts you too, to distract you. Since 10.0.9 he throws them as often as in the Wizard battle. Before his fight your pistol charges by itself with ten shots. Beat him and he gives you an extra life and five more shots, and the curse lifts for 145 seconds, nearly two and a half minutes: the Water Park comes alive around you, with all six of its attractions, one of each kind, as they always are, though nothing can hurt you: a mistake, such as being caught under the tipping bucket, only brings the whistle, and no time is lost. For its last fifteen seconds you hear his incantation rising over the attractions, louder than between levels. Each attraction you complete gives two shots, with the charge-up, and now and then a life. Then the curse returns, and so does he, every fifth level for as long as you last: stronger each time, without end: ten hits at level five, then fourteen, eighteen, twenty, twenty four, and twenty eight at level thirty, and from then on four more every time, thirty two at level thirty five, thirty six at level forty. He circles you faster each time until level thirty, and throws his rides sooner each time until level eighty. His chant keeps the same timing however strong he grows, so a bolt can always be dodged.' },
     { title: 'The Cursed Park Score', sound: null, desc: 'Your score is the rides you destroy, and The Cursed Park has its own high score board. When your last life is gone, the run is over.' },
@@ -2186,6 +2210,7 @@ export default {
   playStates: [STATE],
   mixin,
   init(game) { game.cp = null; },
+  makeSounds(game) { makeCursedSounds(game.audio); },     // (10.0.21: for the Help's demos before any run; game.js _playHelpItem)
   reset,
   update(game, dt) { game.updateCursed(dt); },
   input: cpInput,

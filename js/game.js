@@ -1693,6 +1693,9 @@ export class Game {
     this.helpRoom = helpRoomFor(name);
     this.audio.setRoom(this._currentRoom());
     const sound = sec.sound;
+    // (10.0.21, the bug hunt) A sound the game makes itself and has not made yet this visit (the wizard's wave of magic
+    // was silent in the Help until a Wizard, Cursed Park or Story run had begun).
+    if (sound && !this.audio.has(sound)) for (const m of MODES) { try { if (m.makeSounds) m.makeSounds(this); } catch (e) { /* made when a run begins */ } }
     if (sound) this.audio.prepare(sound);
     this.tts.speak(`${prefix}${sec.title}. ${sec.desc}`, {
       after: sound ? () => { if (this.state === S.HELP) this.audio.demoVoice = this.audio.play(sound); } : null,

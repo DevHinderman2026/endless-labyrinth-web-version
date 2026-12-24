@@ -18,6 +18,7 @@ import { openPacks } from './packs.js';
 import { makeSounds as makeUltimateSounds } from './modes/ultimate.js';
 import { makeFindVoiceSounds } from './modes/findvoice.js';
 import { makeMuseumSounds } from './modes/museum.js';
+import { makeCursedSounds } from './modes/cursedpark.js';
 
 const $ = (id) => document.getElementById(id);
 const kind = deviceKind();
@@ -132,6 +133,8 @@ async function playDemo(button, section, item) {
     if (/^fv_demo_/.test(item.sound)) await makeFindVoiceSounds(audio);
     // (A memory's tune, The Museum's, web 7.2.0.)
     if (item.sound === 'mu_tune_demo') makeMuseumSounds(audio);
+    // (10.0.21: the wizard's wave of magic is made by the game too; its demo answered "could not be played".)
+    if (item.sound === 'wz_magic_wave') makeCursedSounds(audio);
     const room = helpRoomFor(section);
     if (room) await audio.prepareRoom(room);
     audio.setRoom(room);
