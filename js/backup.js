@@ -116,7 +116,7 @@ function mergeDaily(a, b) {
     const p = x.days[day] || {}; const q = y.days[day] || {};
     days[day] = { tries: Math.max(num(p.tries), num(q.tries)), medal: Math.max(num(p.medal), num(q.medal)) };
   }
-  return { ...y, ...x, days };
+  return { ...y, ...x, days, best: Math.max(num(x.best), num(y.best)) };     // (10.0.22: best, the longest streak ever, which keeps its title)
 }
 
 function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }

@@ -48,7 +48,7 @@ import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every
 import { aliasRecording } from './events/sounds.js';
 import { AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
 import { CHAOS_CREDIT_BEACON, chaosCreditCoins, CREDIT_BEACONS, CREDIT_COINS, creditBeacon, pickChaosCredit, POTION_BEACON, POTION_DRINK } from './chaos-credits.js';     // (9.1.32)
-import { wrapAngle, QUARTER, aimToward } from '../turning.js';
+import { wrapAngle, QUARTER, steerToward } from '../turning.js';
 import { RULES } from '../sound-rules.js';
 
 export const STATE = 'volcanic';
@@ -546,19 +546,30 @@ const mixin = {
     this._vcCredit();
   },
 
+  // (10.0.22) Whether a credit lying nearer than the hole is closer to straight ahead than the hole is.
+  _vcFacingCredit() {
+    const vc = this.vc; const h = this.chaosHealth;
+    const spots = [vc.credit && vc.credit.pos, vc.chaos && h && h.vc === vc && h.laid ? h.pos : null].filter(Boolean);
+    if (!spots.length) return false;
+    const f = this._forward(); const p = this.playerPos;
+    const look = (q) => { const dx = q[0] - p[0]; const dy = q[1] - p[1]; const d = Math.hypot(dx, dy) || 1e-9; return [(dx * f[0] + dy * f[1]) / d, d]; };
+    const [hole, far] = look(vc.hole);
+    return spots.some((q) => { const [c, d] = look(q); return d < far && c > hole && c > 0.9; });
+  },
+
   // The car: the throttle, coasting, and a step of the way it faces; rock stops it.
   _vcDrive(dt) {
     const vc = this.vc;
     if (vc.throttle) vc.speed = Math.min(VC_MAX_SPEED, vc.speed + VC_ACCEL * dt);
     else vc.speed = Math.max(0.0, vc.speed - VC_COAST * dt);
     this._vcEngine();
-    if (vc.speed <= 0) return;
     // (9.0.9, Russell) Facing within 15 degrees of the hole, the car turns quietly toward it, so
-    // its beeping stays centred and you drop in (turning.js aimToward). Not while you turn.
-    if (!this.tn.turn) {
-      const aim = aimToward(this.tn.face, this.playerPos, vc.hole, dt);
-      if (aim !== null) this._face(aim);
-    }
+    // its beeping stays centred and you drop in (turning.js aimToward). Not while you turn, nor (10.0.22,
+    // Russell: "Leave my turn alone") after you have turned away from the hole, until you turn back toward it;
+    // nor while a Chaos credit nearer than the hole is what you face.
+    const aim = steerToward(vc.steer || (vc.steer = {}), !!this.tn.turn, this.tn.face, this.playerPos, vc.hole, vc.speed > 0 && !this._vcFacingCredit() ? dt : 0);
+    if (aim !== null) this._face(aim);
+    if (vc.speed <= 0) return;
     const f = this._forward();
     const from = this.playerPos;
     const res = this._vcStep(from, f, vc.speed * dt);
@@ -671,6 +682,7 @@ const mixin = {
     // went on from where it was, so you ended up facing its way and not the way the cave began.
     if (this.tn.turn && this.tn.turn.quick) this.tn.turn = null;
     this._face(vc.startFace, true);
+    vc.steer = {};     // (10.0.22: the car steers again from the cave's start)
     vc.speed = 0.0;
     vc.touching = false;
     this._vcEngine();
@@ -844,7 +856,7 @@ const mixin = {
 const HELP_SECTIONS = [
   ['Volcanic Caves', [
     { title: 'Volcanic Caves', sound: null, desc: 'Volcanic Caves is a mode of its own inside Driving, new in 8.2.0: choose Driving Mode on the main menu, then Volcanic Caves. Inspired by Roller Ball in Sonar Islands, you drive down through volcanic caves toward the centre of the Earth. Each level is one cave: a wide open cavern with no walls inside it, only its edge all round. Somewhere in it is the hole down to the next level, and it beeps from where it is, faster and higher the nearer you are, like a labyrinth\'s exit. Drive into it: you hear it pop, you drop, and you land in the next cave down. The car cannot be driven until you have landed: the next hole begins to beep at that moment, and from then you drive. No voice tells you the level: double tap for it, with the clock and the way you are facing. The lava is all around you and never touches you, but it grows louder the deeper you go, as in Escape the Cave, without end: quite loud by the fifteenth cave, and by the twentieth so loud that the hole\'s beeping, which grows quieter as it rises, is hard to hear, though never lost completely: past the twenty-second cave it grows louder with the lava, so it never becomes harder to hear than there. The bombs always tick at full loudness.' },
-    { title: 'Volcanic Caves Driving and Turning', sound: null, desc: 'You drive as in Driving Mode: slide one finger up and keep it down to accelerate, and slide that finger back down, or swipe down, to brake. But here the cave turns with you, as when you walk. To turn, lift the accelerating finger first, then flick left or right for one small turn of 30 degrees, or slide left or right and keep your finger down to keep turning until you lift it. The car coasts while your finger is up, slowing a little, so turn, then accelerate again. On a keyboard, hold the up arrow to accelerate, press or hold the left and right arrows to turn, and press the down arrow to brake. The ticks for north, east, south and west help you count your turns. Since 9.0.9, once you face within 15 degrees of the hole, the car quietly turns toward it as you drive, so its beeping stays centred and you drop in: a flick lines you up close enough, and the car does the rest. Facing further off, nothing changes; and while you are turning yourself, the car leaves the turning to you. Each cave you land somewhere different, and the hole can be any way from you: near, middling or far, at random, whatever the level, so listen for it before you set off.' },
+    { title: 'Volcanic Caves Driving and Turning', sound: null, desc: 'You drive as in Driving Mode: slide one finger up and keep it down to accelerate, and slide that finger back down, or swipe down, to brake. But here the cave turns with you, as when you walk. To turn, lift the accelerating finger first, then flick left or right for one small turn of 30 degrees, or slide left or right and keep your finger down to keep turning until you lift it. The car coasts while your finger is up, slowing a little, so turn, then accelerate again. On a keyboard, hold the up arrow to accelerate, press or hold the left and right arrows to turn, and press the down arrow to brake. The ticks for north, east, south and west help you count your turns. Since 9.0.9, once you face within 15 degrees of the hole, the car quietly turns toward it as you drive, so its beeping stays centred and you drop in: a flick lines you up close enough, and the car does the rest. Facing further off, nothing changes; and while you are turning yourself, the car leaves the turning to you. Turn away from the hole, to go round a bomb, and the car goes the way you turned it until you turn back toward the hole. Each cave you land somewhere different, and the hole can be any way from you: near, middling or far, at random, whatever the level, so listen for it before you set off.' },
     { title: 'Volcanic Caves Bombs and the Edge', sound: null, desc: 'The bombs are the only thing to avoid. Each one ticks like a clock, tick, tock, from where it lies, and the closer you are, the faster it ticks: slowly from far off, twice a second, and quicker and quicker as you near it, fastest right before you would drive into it. You hear the nearest three. Most of them lie on the way to the hole, spread well apart, never closer together than a couple of car lengths. None ever lies near the hole: since 9.1.25, no bomb is within fifteen units of it, two and a half stretches of cave, from any side, so once you face the hole and the car turns toward it, the last stretch in is always clear. A bomb goes off only if you drive into it head on. Then the cave shakes, and a moment later you are back at the start of that cave, facing as you began it, and the clock keeps running. Brushing past one does nothing: when a bomb ticks straight ahead of you, turn a little to one side and drive round it, then turn back toward the hole. A bomb that has gone off is gone. Deeper caves have more bombs: one in the first cave, then as many as the cave\'s level, or one more, so two or three in the second, up to twenty. There are no walls inside a cave: its only wall is its edge, and the cave\'s echo grows tighter as you near it. The caves grow bigger the deeper you go, and so does their echo: a small cave rings a little, a hall-sized one more, and the great caverns from the tenth on ring like a cathedral, more and more. Drive straight into the edge and the car stops with a thud of rock. That costs no time: turn, and drive on. If you only glance along it, a softer knock tells you so, and the car slides on along it.' },
     { title: 'Volcanic Caves Clock and Score', sound: null, desc: 'You start with two minutes, and the run ends only when the time runs out. There are no time credits: the only time you get is for reaching the hole. Reaching the hole quietly puts time on the clock, and a double tap\'s clock tells you the new time: 5 seconds for leaving the first cave, one more for every two caves deeper, and 10 from the eleventh cave on. The clock waits while you drop down a hole. Each cave deeper has more bombs, and the hole is as likely to be near as far at every level. Your score is the deepest level you reach, and Volcanic Caves has its own high score board, right after Driving\'s.' },
     { title: 'Volcanic Caves in Chaos Mode', sound: null, desc: 'Chaos Mode has Volcanic Caves levels too: you know one by the bubbling of the volcanic cave, the lava, your engine, and the clock ticking of bombs. There you must reach the hole two times at the start of a run, one more for every two minutes played, up to five, each hole dropping you into a new cave. A bomb there costs 20 health and 15 seconds instead of sending you back, and you drive on from where you are. The chaos clock keeps running, but waits while you drop. Every cave there has a time credit, heard by its beacon, quieter here than elsewhere, and if you drop down the hole without it, it lies in the next cave too. Reaching a hole gives no time there. Double tap for the cave you are in and how many the level asks for, such as Level 1 of 2, then your health, the clock and the points.' },

@@ -9,7 +9,7 @@
 // - a gold medal the day before gives a small bonus (_dailyTake).
 // Pausing, the help and quitting work as in any run; a try counts from the moment it starts.
 
-import { SLIPS, seeded, medalFor, recordMedal, countTry, triesLeft, streak, titleReached, MEDALS, DONE_REASONS, CLOCK_REASONS,
+import { SLIPS, seeded, medalFor, recordMedal, countTry, triesLeft, streak, bestStreak, titleReached, MEDALS, DONE_REASONS, CLOCK_REASONS,
   words, timeWords, hasBonus, BONUS_WORDS, dayResult, huntSpeed } from './daily.js';
 import { kinds, hasCreatures } from './modes/events/schema.js';
 import { S_EVENT, S_EVENTS_MENU } from './modes/events/engine.js';
@@ -458,6 +458,7 @@ export const DailyRun = {
     const medal = medalFor(ch, { done, secs: d.secs, mistakes: d.mistakes, halfHealth, hasLives: !!d.hasLives });
     this._lbDailyEnd(ch, medal, d);     // (8.9.0) the try's medal to the Daily Challenge's board (nothing is said of it)
     const before = dayResult(settings, ch.day).medal;
+    const longest = bestStreak(settings);
     recordMedal(settings, ch.day, medal);
     this.scores.save();
     const left = triesLeft(settings, ch.day);
@@ -481,7 +482,8 @@ export const DailyRun = {
     const run = streak(settings, ch.day);
     if (run > 1) msg += `Streak: ${words(run)} days in a row. `;
     // (8.5.4) A streak milestone reached today: its title, once, on the try that won the day's first medal.
-    const title = before === 0 && medal > 0 ? titleReached(run) : '';
+    // (10.0.22, the bug hunt: only a title not held yet. A Devoted player's new streak of seven said "you are now a Regular".)
+    const title = before === 0 && medal > 0 && run > longest ? titleReached(run) : '';
     if (title) msg += `That is ${words(run)} days in a row: you are now a ${title}. `;
     if (medal === 3 || before === 3) msg += 'You have gold today, so the challenge is done until tomorrow. ';
     else msg += left ? `${left === 1 ? 'One try' : `${words(left).charAt(0).toUpperCase() + words(left).slice(1)} tries`} left today. ` : 'No tries left today; a new challenge comes at midnight, Eastern time. ';

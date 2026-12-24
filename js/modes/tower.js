@@ -643,9 +643,9 @@ const mixin = {
       // Judged along the whole way it flew this frame.
       const pd = Math.min(lv[2], pointToSegment(this.playerPos[0], this.playerPos[1], was, [shot.x, shot.y]));
       // The flight buzz follows the item, and stops for good once it is past you.
+      const passed = (this.playerPos[0] - shot.x) * shot.vx + (this.playerPos[1] - shot.y) * shot.vy < 0;
       if (shot.channel) {
-        const rx = this.playerPos[0] - shot.x; const ry = this.playerPos[1] - shot.y;
-        if (rx * shot.vx + ry * shot.vy < 0) {
+        if (passed) {
           shot.channel.stop();
           shot.channel = null;
         } else {
@@ -654,7 +654,9 @@ const mixin = {
       }
       const hit = pd < 2.2 && this.towerHitCooldown <= 0;
       const atWall = Math.abs(shot.x) > this.arenaLimit + 0.5 || Math.abs(shot.y) > this.arenaLimit + 0.5;
-      const spent = !alive;
+      // (10.0.22, Russell, 24 December 2026: "Harmless once past".) Its buzz has stopped, which is how a miss sounds, so it
+      // is gone: it flew on in silence for two seconds more, and stepping back into its line cost you a hit with no warning.
+      const spent = !alive || passed;
       if (hit || atWall || spent) {
         if (shot.channel) shot.channel.stop();
         this.towerProjectiles.splice(this.towerProjectiles.indexOf(shot), 1);

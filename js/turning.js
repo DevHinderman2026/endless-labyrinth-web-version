@@ -85,6 +85,25 @@ export function aimToward(face, from, target, dt, cone = AIM_CONE, rate = AIM_RA
   return wrapAngle(face + Math.sign(off) * Math.min(Math.abs(off), rate * dt));
 }
 
+// (10.0.22, Russell, 24 December 2026: "Leave my turn alone".) The car turned back at once from a flick made to go round a
+// bomb, and drove into it. Called every frame of a drive (with dt 0 while the car stands still): once a turn of the
+// player's own ends facing further from the hole than before it, the car leaves the steering alone until a turn ends
+// nearer the hole again. `s` is the drive's own small record, {} at the start; `turning`, a turn is under way.
+export function steerToward(s, turning, face, from, target, dt) {
+  let off = wrapAngle(Math.atan2(target[0] - from[0], -(target[1] - from[1])) - face);
+  if (off > Math.PI) off = TWO_PI - off;
+  if (s.target !== target) { s.target = target; s.face = face; s.off = off; s.turned = false; s.hold = false; }
+  let moved = Math.abs(wrapAngle(face - s.face)); if (moved > Math.PI) moved = TWO_PI - moved;
+  if (turning || moved > 1e-6) s.turned = true;
+  s.face = face;
+  if (turning) return null;
+  if (s.turned) { s.turned = false; s.hold = off > s.off + 1e-6; }
+  s.off = off;
+  const aim = s.hold || !(dt > 0) ? null : aimToward(face, from, target, dt);
+  if (aim !== null) s.face = aim;
+  return aim;
+}
+
 export function facingWord(face) { return FACING_WORDS[Math.round(wrapAngle(face) / (QUARTER / 4)) % 16]; }
 
 // A place as you meet it: [to your right, ahead of you], from where you stand and

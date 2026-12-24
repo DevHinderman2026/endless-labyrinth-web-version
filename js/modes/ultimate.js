@@ -210,6 +210,7 @@ export const BATTLE_BEACON_BOOST = 2.0;         // cartridge and credit beacons 
 export const AMMO_PER_ENEMY = 0.6;              // cartridges in the world per enemy, never under AMMO_MIN
 export const AMMO_MIN = 3;
 export const CREDITS_AT_ONCE = [2, 3];
+export const HEALTH_AT_ONCE = [3, 4];           // (10.0.22, Russell: "increase the supply of health credits in each world", "3 or 4 at a time"; as many as the point credits until then)
 const CHAOS_CREDIT_AREAS = 3;                   // (10.0.17) a Chaos world's next time credit is in one of this many areas, the nearest to you
 export const CREDIT_VALUES = [40, 50, 60];      // points, times the multiplier
 // (10.0.15, Russell, 23 December 2026: "get rid of all of the potions and those point credits ... convert them into health",
@@ -1282,7 +1283,7 @@ const mixin = {
       u.chaosCreditsLeft = Math.max(1, Math.round(u.worldLen / CHAOS_WORLD_CREDIT_SECONDS));
       this._utLayChaosCredit();
     } else {
-      for (const kind of ['credit', 'health']) for (let i = randint(CREDITS_AT_ONCE[0], CREDITS_AT_ONCE[1]); i > 0; i--) { const a = this._utCreditArea(w.areas.filter((x) => x.kind === 'event' || PICKUP_KINDS.includes(x.kind))); if (a) this._utSpawnPickup(kind, a); }
+      for (const [kind, many] of [['credit', CREDITS_AT_ONCE], ['health', HEALTH_AT_ONCE]]) for (let i = randint(many[0], many[1]); i > 0; i--) { const a = this._utCreditArea(w.areas.filter((x) => x.kind === 'event' || PICKUP_KINDS.includes(x.kind))); if (a) this._utSpawnPickup(kind, a); }
     }
     // (9.0.0: the water slides are the water park areas' own now, laid by _uaSetupAll through _utAddSlide.)
     u.slide = null;
@@ -2257,14 +2258,14 @@ const mixin = {
       const now = [s.x + a.centre[0], s.y + a.centre[1]];
       const here = u.area === a;
       const d = here ? Math.min(dist2(now, this.playerPos), pointToSegment(this.playerPos[0], this.playerPos[1], was, now)) : Infinity;
+      const passed = here && (this.playerPos[0] - now[0]) * s.vx + (this.playerPos[1] - now[1]) * s.vy < 0;
       if (s.channel) {
-        const rx = this.playerPos[0] - now[0]; const ry = this.playerPos[1] - now[1];
-        if (here && rx * s.vx + ry * s.vy < 0) { s.channel.stop(); u.voices.delete(s.channel); s.channel = null; }
+        if (passed) { s.channel.stop(); u.voices.delete(s.channel); s.channel = null; }
         else this._utFollow(s.channel, now, levelAt(dist2(now, this.playerPos)) * 0.75, 0, 0, true);
       }
       const hit = d < 2.2 && u.hitCooldown <= 0 && u.safe <= 0;
       const atWall = Math.abs(s.x) > ARENA + 0.5 || Math.abs(s.y) > ARENA + 0.5;
-      if (hit || atWall || !alive) {
+      if (hit || atWall || !alive || passed) {     // (10.0.22: passed, harmless once its buzz has gone by, as in Tower Mode)
         this._utDropProjectile(s);
         if (hit) { this._utHurt(s); if (this.state !== STATE) return; }
       }
@@ -2519,6 +2520,12 @@ const mixin = {
       const [ex, ey] = a.elevator;
       u.seabed = { area: a, grid: makeSeabed(), origin: [ex, ey], pickups: [], under: null, bubbleTimer: uniform(BUBBLES_FIRST[0], BUBBLES_FIRST[1]), hum: null, breath: null };
       // The seabed's own supply: two or three cartridges, and now and then a credit.
+      // (10.0.22, Russell, 24 December 2026: "One supply for each world".) It is laid the first time you ride down from this
+      // island; what you take stays taken until the world regenerates. (Every dive laid it all afresh: four dives in one
+      // world gave some 55 shots and 205 points, in complete safety.)
+      const laid = !!a.seabedLeft;
+      if (laid) u.seabed.pickups = a.seabedLeft; else a.seabedLeft = u.seabed.pickups;
+      if (laid && u.seabed.pickups.some((p) => p.kind === 'chest')) this.audio.prepare(CHEST_OPEN_SOUNDS[0]);
       const g = u.seabed.grid;
       const spot = () => {
         for (let i = 0; i < 50; i++) {
@@ -2527,16 +2534,16 @@ const mixin = {
         }
         return posOf(ex + g.half, ey);
       };
-      for (let i = 0; i < randint(2, 3); i++) u.seabed.pickups.push({ kind: 'ammo', pos: spot(), shots: this._utShotsPerCartridge(), beacon: 'ammo_beacon', gain: 0.55 });
+      if (!laid) for (let i = 0; i < randint(2, 3); i++) u.seabed.pickups.push({ kind: 'ammo', pos: spot(), shots: this._utShotsPerCartridge(), beacon: 'ammo_beacon', gain: 0.55 });
       // (8.4.34, Russell, 6 December 2026: in a Chaos world stage the seabed's credit is a chaos time
       // credit, as every other credit there is, not points: ten, fifteen or twenty seconds, with the beacon
       // the chaos credits of that worth use everywhere.)
-      if (rand() < 0.3) {
+      if (!laid && rand() < 0.3) {
         if (u.chaos) { const v = pickChaosCredit(rand()); u.seabed.pickups.push({ kind: 'credit', chaosTime: true, pos: spot(), value: v, beacon: CHAOS_CREDIT_BEACON[v], gain: 0.7 }); }
         else { const v = choice(CREDIT_VALUES); u.seabed.pickups.push({ kind: 'credit', pos: spot(), value: v, beacon: creditBeacon(v, CREDIT_VALUES), gain: 0.7 }); }
       }
       // A treasure chest, on about one seabed in three: far from the lift.
-      if (rand() < CHEST_CHANCE) {
+      if (!laid && rand() < CHEST_CHANCE) {
         let at = null;
         for (let i = 0; i < 80 && !at; i++) {
           const cx = randint(-g.half, g.half); const cy = randint(-g.half, g.half);
@@ -3758,7 +3765,13 @@ export default {
   gestureMode(game) { const u = game.ut; return u && u.sub && u.sub.drive ? 'drive' : null; },
   // Whenever the run is not being played (paused, help, the quit question) the gestures let go of the
   // throttle without a word, so the car lets go of it too (as Driving).
-  tick(game) { const u = game.ut; if (u && u.sub && u.sub.drive && (game.state !== STATE || game.isPaused)) u.sub.throttle = false; },
+  tick(game) {
+    const u = game.ut;
+    if (!u || (game.state === STATE && !game.isPaused)) return;
+    if (u.sub && u.sub.drive) u.sub.throttle = false;
+    const m = u.area && u.area.x ? AREAS[u.area.kind] : null;
+    if (m && m.held) m.held(game, u.area);     // (10.0.22: a toy room's toy, interrupted)
+  },
   // No pause during an elevator ride, as in Island Mode.
   blockPause(game) { return !!(game.ut && (game.ut.place === 'ride' || game.ut.place === 'slide' || game.ut.place === 'bus')) && !game.isPaused; },
   // A finger held still turns the compass (gestures.js emits 'hold' only when asked).

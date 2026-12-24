@@ -78,8 +78,6 @@ const CHAOS_CREDIT_CLEAR = 8.0;           // and this far from the level's own t
 const CHAOS_CREDIT_GAIN = 0.8;
 const CHAOS_CREDIT_TOY_GAIN = 0.3;        // softer on a Toy Memory floor while its toy and its enemies are to be listened to
 const CHAOS_CREDIT_FLOOR = 0.15;
-// Roads: the first credit of a road that has one lies this many metres in.
-const CHAOS_CREDIT_ROAD_FIRST = [250.0, 700.0];
 const CHAOS_TIME_LIMIT = 300.0;
 export const CHAOS_STEP_SECONDS = 120;       // (9.1.32, Russell) every kind of level a step harder for each two minutes played
 // (8.5.13, Russell, 8 December 2026: runs reached only five or six levels.) A kill puts time on the
@@ -590,7 +588,9 @@ const mixin = {
     // Driven past, it comes again.
     this.chaosRoadCredit = this._chaosCreditHere() ? pickChaosCredit(rand()) : 0;
     this.chaosRoadCreditSeen = false;
-    this.driveNextCredit = this.chaosRoadCredit ? this.driveDist + uniform(CHAOS_CREDIT_ROAD_FIRST[0], CHAOS_CREDIT_ROAD_FIRST[1]) : Infinity;
+    // (10.0.22, Russell, 24 December 2026: "On the road from the start", as every other level's credit lies there from the
+    // start: it began 250 to 700 metres in, and a road won before that, one in five, never had it.)
+    this.driveNextCredit = this.chaosRoadCredit ? this.driveDist : Infinity;
     this.chaosDriveQuota = CHAOS_DRIVE_QUOTA_BASE + k;
     this._driveEngine();
   },
@@ -879,7 +879,7 @@ const mixin = {
     const st = this.state; let laid = true;
     if (st === STANDARD) laid = this._labNextCredit();
     else if (st === TOWER) this._chaosTowerCredit();
-    else if (st === DRIVE) { this.chaosRoadCredit = pickChaosCredit(rand()); this.chaosRoadCreditSeen = false; this.driveNextCredit = this.driveDist + uniform(CHAOS_CREDIT_ROAD_FIRST[0], CHAOS_CREDIT_ROAD_FIRST[1]); }
+    else if (st === DRIVE) { this.chaosRoadCredit = pickChaosCredit(rand()); this.chaosRoadCreditSeen = false; this.driveNextCredit = this.driveDist; }
     else if (st === ISLAND) laid = this._islandNextCredit();
     else if (st === EDGE) laid = this._edNextCredit();
     else laid = this._chaosCreditLay(true);

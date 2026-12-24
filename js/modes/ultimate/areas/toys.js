@@ -27,6 +27,7 @@ export const TOY_BEACON_GAIN = 0.7;
 export const TOY_BEACON_RANGE = 60.0;
 export const TOY_BEACON_FLOOR = 0.2;
 export const TOY_OPEN_WAIT = 1.2;               // seconds from the box opening to the toy
+export const TOY_AGAIN = 1.5;                   // (10.0.22) seconds after a pause before an interrupted toy plays
 export const TOY_AFTER_TOY = 1.5;               // seconds after the toy before the first enemy sounds
 export const TOY_ENEMY_DIST = 15.0;
 export const TOY_ENEMY_LEVEL = 0.9;
@@ -86,7 +87,7 @@ export default {
       // The toy: one of Battle's enemies, once only, right in front of you.
       r.stage = 'toy';
       const f = g._utForward();
-      g._uaShot(r.toy, [g.playerPos[0] + f[0] * 1.5, g.playerPos[1] + f[1] * 1.5], 1.0, { keep: true });
+      r.toyVoice = g._uaShot(r.toy, [g.playerPos[0] + f[0] * 1.5, g.playerPos[1] + f[1] * 1.5], 1.0, { keep: true });
       r.t = lenOf(g, r.toy) + TOY_AFTER_TOY;
     } else if (r.stage === 'toy' || r.stage === 'round') {
       // The enemies, one at a time, clockwise, again and again.
@@ -101,6 +102,17 @@ export default {
       x.round = null;
       x.hold = TOY_NEXT_HOLD;
     }
+  },
+
+  // (10.0.22) A pause, the Help or the quit question over the toy: it plays again from its start afterwards, as in Toy Memory
+  // (called every frame that the game stands still; ultimate.js tick).
+  held(g, a) {
+    const r = a.x.round;
+    if (!r) return;
+    if (r.stage === 'toy' && r.t > TOY_AFTER_TOY) {
+      if (r.toyVoice && r.toyVoice.busy) r.toyVoice.fadeout(60);
+      r.toyVoice = null; r.stage = 'open'; r.t = TOY_AGAIN;
+    } else if (r.stage === 'open') r.t = Math.max(r.t, TOY_AGAIN);
   },
 
   sounds(g, a) {

@@ -35,14 +35,16 @@ export const LIMITS = {
   CLOCK_SLACK_S: 5,             // the real time since the start may be up to five seconds under the run's length
   SECONDS_MAX: 3 * 3600,        // no run is longer than its ticket's life
   // Pace, per browser and per address scramble, each in one hour.
-  STARTS: 60, IP_STARTS: 300,
+  // (10.0.22, Russell, 24 December 2026: "Raise it to 600 an hour". An hour of quick retries passed 60, and that browser's
+  // scores then silently stopped reaching the boards. An address may hold several browsers.)
+  STARTS: 600, IP_STARTS: 1500,
   SCORES: 60, IP_SCORES: 300,
   PACE_MS: HOUR,
   // Chaos. A finished level pays ten; the richest are an island (100 for the island, 10 an enemy, 50 a
   // treasure, 150 a rescued diver, 100 the guardian) and a world (Ultimate's points times a multiplier
   // that grows by a half each world: 10 a chaser, 20 a thrower, 60 a case, 100 a chest), plus 50 for a
   // chest. Real runs score a few hundred in five to ten minutes.
-  CHAOS_POINTS_BASE: 1000,      // points allowed at any length ...
+  CHAOS_POINTS_BASE: 200,       // points allowed at any length (10.0.22, Russell: "Yes, tighten it"; 1000 until then, which a made-up run of no seconds could claim) ...
   CHAOS_POINTS_PER_MINUTE: 2000, // ... plus this many for every minute the run lasted
   CHAOS_POINTS_PER_LEVEL: 3000, // and at most this many for each level finished, and the one it ended in
   CHAOS_LEVEL_MIN_SECONDS: 5,   // no level is finished in under five seconds (levels <= 1 + seconds / 5)

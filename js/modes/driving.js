@@ -104,7 +104,6 @@ const DRIVE_SKIDS = ['drv_skid_1', 'drv_skid_2', 'drv_skid_3'];
 // credit (chaos.js _chaosSetupDrive, chaosRoadCredit). Driven past, it is never lost: it lies on the road
 // again this many metres ahead of you (when every lane has a car, a little more), until it is taken or the road is left (Russell).
 const CHAOS_CREDIT_AGAIN = [250.0, 500.0];
-const CHAOS_HEALTH_FIRST = [350.0, 900.0];     // (10.0.16) the road until a Chaos level's health credit, where it has one
 
 const STATE = 'drive';
 
@@ -433,7 +432,7 @@ const mixin = {
   // (10.0.16) A Chaos road's health credit (chaos-health.js), by the rules of its time credit: driven past, or cleared by a crash, it
   // comes again further on. Never beside a time credit, so that you need not choose between two lanes.
   _driveChaosHealth(h) {
-    if (h.next === undefined) h.next = this.driveDist + uniform(CHAOS_HEALTH_FIRST[0], CHAOS_HEALTH_FIRST[1]);
+    if (h.next === undefined) h.next = this.driveDist;     // (10.0.22: from the road's start, as its time credit; 350 to 900 metres in until then)
     if (h.onRoad || this.driveDist + DRIVE_HORIZON < h.next) return;
     if (this._chaosLevelWon() && !h.heard) return;
     const near = this.driveThings.some((t) => t.kind === 'credit' && Math.abs(t.dist - this.driveDist - DRIVE_HORIZON) < 60.0);

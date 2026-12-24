@@ -835,6 +835,20 @@ export const DAY_RESETS = { '2026-12-07': Date.UTC(2026, 11, 8, 4, 40, 0), '2026
 // (9.1.14, Russell, 16 December 2026: Lure had no creatures; asked whether the day should start afresh, he chose
 // "Yes, reset today". 9.1.17: the day's times were invalid, and it starts afresh again.) Every try and medal of 16 December from before the fix is cleared (DAILY_VOIDS too).
 
+// (10.0.22, Russell, 24 December 2026: "Keep titles from now on".) The longest streak is kept in the save (`best`), so the
+// title it earned stays when a day is cleared for everyone or leaves the 400 kept. It was counted afresh each time.
+function savedBest(d) { const n = Math.floor(Number(d && d.best)); return Number.isFinite(n) && n > 0 ? n : 0; }
+function longestRun(all) {
+  let best = 0; let run = 0; let prev = null;
+  for (const day of Object.keys(all).sort()) {
+    const rec = all[day]; const ok = !!(rec && rec.medal > 0);     // (10.0.21: one damaged day in the save threw here and shut the Daily screen, its page, Game Stats and Achievements)
+    run = ok ? (prev && shiftDay(prev, 1) === day && run ? run + 1 : 1) : 0;
+    best = Math.max(best, run);
+    prev = day;
+  }
+  return best;
+}
+
 export function dailyData(settings) {
   let d = settings.daily && typeof settings.daily === 'object' ? settings.daily : {};
   if (!d.days || typeof d.days !== 'object') d = { ...d, days: {} };
@@ -843,6 +857,7 @@ export function dailyData(settings) {
   if (stale.length) {
     // (A fresh object: see countTry.)
     const days = { ...d.days }; const newMarks = { ...marks };
+    d = { ...d, best: Math.max(savedBest(d), longestRun(d.days)) };     // (10.0.22: a day cleared for everyone takes no title away)
     for (const [day, at] of stale) { delete days[day]; newMarks[day] = at; }
     d = { ...d, days, marks: newMarks };
   }
@@ -880,8 +895,9 @@ export function countTry(settings, day) {
   const r = dayResult(settings, day);
   const days = { ...dailyData(settings).days, [day]: { tries: Math.min(MOST_TRIES, r.tries + 1), medal: r.medal } };
   const keep = Object.keys(days).sort().slice(-KEEP_DAYS);
+  const best = bestStreak(settings);     // (10.0.22: before the oldest day goes)
   for (const k of Object.keys(days)) if (!keep.includes(k)) delete days[k];
-  settings.daily = { ...dailyData(settings), days };
+  settings.daily = { ...dailyData(settings), days, best };
 }
 
 // A try's medal: the best of the day is kept. Returns whether it beat the day's best.
@@ -889,7 +905,7 @@ export function recordMedal(settings, day, medal) {
   const r = dayResult(settings, day);
   const better = medal > r.medal;
   const days = { ...dailyData(settings).days, [day]: { tries: Math.max(1, r.tries), medal: Math.max(r.medal, medal) } };
-  settings.daily = { ...dailyData(settings), days };
+  settings.daily = { ...dailyData(settings), days, best: Math.max(bestStreak(settings), longestRun(days)) };
   return better;
 }
 
@@ -903,15 +919,8 @@ export function streak(settings, today) {
 }
 
 export function bestStreak(settings) {
-  const days = Object.keys(dailyData(settings).days).sort();
-  let best = 0; let run = 0; let prev = null;
-  for (const day of days) {
-    const rec = dailyData(settings).days[day]; const ok = !!(rec && rec.medal > 0);     // (10.0.21: one damaged day in the save threw here and shut the Daily screen, its page, Game Stats and Achievements)
-    run = ok ? (prev && shiftDay(prev, 1) === day && run ? run + 1 : 1) : 0;
-    best = Math.max(best, run);
-    prev = day;
-  }
-  return best;
+  const d = dailyData(settings);
+  return Math.max(savedBest(d), longestRun(d.days));
 }
 
 // Whether today's challenge has the bonus: gold the day before.

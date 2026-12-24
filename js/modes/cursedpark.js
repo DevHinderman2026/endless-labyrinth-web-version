@@ -792,8 +792,15 @@ const mixin = {
     if (this._cpAlive().length >= l.atOnce) return;
     if (l.nextIn > 0) { l.nextIn -= dt; if (l.nextIn > 0) return; }
     const hunting = new Set(this._cpAlive().map((r) => r.kind));
-    const i = l.queue.findIndex((k) => !hunting.has(k));
-    if (i < 0) return;
+    let i = l.queue.findIndex((k) => !hunting.has(k));
+    if (i < 0) {
+      // (10.0.22, Russell, 24 December 2026: "Keep the full number hunting".) More than six at once (level 31 on) means two of
+      // a kind: every kind left to come hunts already, so the one with the fewest hunting wakes. Until then the count fell
+      // to six after the level's first moment, and went on falling, with rides still waiting.
+      if (l.atOnce <= CP_KINDS.length) return;
+      const many = (k) => this._cpAlive().filter((r) => r.kind === k).length;
+      i = l.queue.reduce((best, k, j) => (many(k) < many(l.queue[best]) ? j : best), 0);
+    }
     const [kind] = l.queue.splice(i, 1);
     this._cpWake(kind);
     l.nextIn = this._cpAlive().length < l.atOnce && l.queue.length ? CP_NEXT_RIDE : 0;

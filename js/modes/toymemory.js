@@ -75,6 +75,7 @@ export const TM_BEACON_FLOOR = 0.2;
 export const TM_OPEN_MAX = 2.0;                 // seconds of the opening sound waited for, at most, before the toy
 export const TM_TOY_GAP = 0.4;                  // seconds after the opening sound before the toy plays
 export const TM_TOY_LEVEL = 1.0;                // the toy, heard in front of you (you are at the box)
+export const TM_TOY_AGAIN = 1.5;                // (10.0.22) seconds after a pause before an interrupted toy plays ("Game resumed." is over by then)
 export const TM_AFTER_TOY = 1.5;                // seconds after the toy before the first enemy sounds
 // The enemies: this far from you (five steps), on the quick turn's thirty degree steps
 // (twelve round you), never two on neighbouring steps, so at least sixty degrees apart.
@@ -319,7 +320,7 @@ const mixin = {
     tm.phase = 'toy';
     let len = 1.0;
     if (tm.toy) {
-      this.audio.play(tm.toy, { volume: TM_TOY_LEVEL, keep: true });
+      tm.toyVoice = this.audio.play(tm.toy, { volume: TM_TOY_LEVEL, keep: true });
       tm.toyPlays += 1;
       const e = this.audio.entries.get(tm.toy);
       if (e && e.dry && e.dry.frames) len = e.dry.frames / RATE;
@@ -488,7 +489,7 @@ const mixin = {
 // ------------------------------------------------------------------ help
 const HELP_SECTIONS = [
   ['Toy Memory', [
-    { title: 'Toy Memory', sound: null, desc: 'Toy Memory is a gentle mode of its own inside Battle, new in 8.2.0, on the website only: choose Battle Mode on the main menu, then Toy Memory. It is a memory game, meant to be relaxing, not hard. There is no clock, no crowd, and nothing can hurt you. A calm fountain plays all the while, and turns with you as you turn. Somewhere on the floor is a box, near you or far across it, anything from three steps away to more than twenty, playing a soft music box tune from where it stands, heard from anywhere on the floor. Turn toward it and walk into it, as you turn and walk in Battle (see General Turning): it is always a whole number of steps away along one of the quick turn\'s steps, so flick until the music box is straight ahead and walk straight on. Walking into the box opens it, and a toy inside plays the sound of one of Battle\'s enemies, once only. It is never played again, so listen carefully and remember it: that is the whole game. Double tap for your lives and the boxes you have solved.' },
+    { title: 'Toy Memory', sound: null, desc: 'Toy Memory is a gentle mode of its own inside Battle, new in 8.2.0, on the website only: choose Battle Mode on the main menu, then Toy Memory. It is a memory game, meant to be relaxing, not hard. There is no clock, no crowd, and nothing can hurt you. A calm fountain plays all the while, and turns with you as you turn. Somewhere on the floor is a box, near you or far across it, anything from three steps away to more than twenty, playing a soft music box tune from where it stands, heard from anywhere on the floor. Turn toward it and walk into it, as you turn and walk in Battle (see General Turning): it is always a whole number of steps away along one of the quick turn\'s steps, so flick until the music box is straight ahead and walk straight on. Walking into the box opens it, and a toy inside plays the sound of one of Battle\'s enemies, once only. It is never played again, so listen carefully and remember it: that is the whole game. (If you pause or open the Help while it plays, it plays from its start when you come back.) Double tap for your lives and the boxes you have solved.' },
     { title: 'Toy Memory The Enemies', sound: null, desc: 'A moment after the toy, enemies appear around you, five steps away. They never move, never chase you and never hit you. They sound one at a time, each from where it stands, always in the same order, going round you clockwise, with a short pause after the last one before the round starts again, and it goes on repeating until you shoot. Each enemy has a different one of Battle\'s enemy sounds, and exactly one of them is the sound the toy played. Turn to face that one and tap with two fingers to fire. There are two enemies for your first three boxes, then one more every three boxes, up to six. While the enemies are out you stand where you are: a step only buzzes, so just turn and listen.' },
     { title: 'Toy Memory The Laser', sound: null, desc: 'In Toy Memory the laser is much narrower than in Battle: it hits only an enemy almost straight ahead of you, within about twelve degrees, and never one behind you. The enemies always stand on the quick turn\'s steps, every thirty degrees round you, and never two side by side, so a flick lines you up exactly with an enemy, and a well aimed shot can only ever hit one. The ticks for north, east, south and west help you count your flicks. An enemy straight ahead of you sounds in the middle, between your ears.' },
     { title: 'Toy Memory Lives and Score', sound: null, desc: 'You have three lives. Shoot an enemy that is not the toy\'s, and you hear a soft buzz from where it stands and lose a life; shoot and hit nothing, and you hear the buzz in front of you and lose a life too. Either way the round goes on: the enemies stay and keep taking their turns until you hit the right one, or run out of lives. Lose your last life and the run is over. Hit the right one and it is shot down, the others vanish with a twinkle, and a moment later the next box plays its music box somewhere on the floor, near you or far across it. Your score is the number of boxes you solve, and Toy Memory has its own high score board, right after Battle\'s.' },
@@ -574,6 +575,17 @@ export default {
   },
   reset,
   update(game, dt) { game.updateToyMemory(dt); },
+  // (10.0.22, Russell, 24 December 2026: "Play it again from its start".) A pause, the Help, the quit question or a hidden
+  // page while the toy plays: it is stopped, and played from its start once the game goes on; the same wait if it was just
+  // about to play. (It played out underneath and was never heard again, so the box could only be guessed.)
+  tick(game) {
+    const tm = game.tm;
+    if (!tm || tm.dead || tm.done || (game.state === STATE && !game.isPaused)) return;
+    if (tm.phase === 'toy' && tm.t > TM_AFTER_TOY) {
+      if (tm.toyVoice && tm.toyVoice.busy) tm.toyVoice.fadeout(60);
+      tm.toyVoice = null; tm.phase = 'open'; tm.t = TM_TOY_AGAIN;
+    } else if (tm.phase === 'open') tm.t = Math.max(tm.t, TM_TOY_AGAIN);
+  },
   input,
   stopAll(game) { if (game.tm) game._tmStopAll(); },
   finish(game) {
