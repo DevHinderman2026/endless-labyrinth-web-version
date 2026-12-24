@@ -25,7 +25,7 @@
 //                       hold your breath, find the token by its ping, and swim to it. Out of breath: the whistle.
 //   the duck stand      its carnival organ. Walk up to its counter: a ding, and ducks fly at you, two at a
 //                       time, quacking; turn until one is ahead and shoot it down. One that reaches you:
-//                       the whistle. A step back from the counter puts the rifle down.
+//                       the whistle. (10.0.22) You stay at the counter, turning only, until then.
 
 import { CELL, cellOf, posOf } from '../world.js';
 import { walkStep } from '../../../turning.js';
@@ -255,12 +255,10 @@ export default {
     return bank.length ? choice(bank) : null;
   },
 
-  // A step back from the duck stand's counter puts the rifle down.
-  beforeStep(g, a) {
-    const at = a.x.atts.find((o) => o.kind === 'duck' && o.round);
-    if (at) at.round = null;
-    return null;
-  },
+  // (10.0.22, Russell, 24 December 2026: "when you step up to the duck stand, you shouldn't be able to move") At the counter you
+  // turn and shoot, as in the Water Park, until every duck is down or one reaches you. (A step used to put the rifle down, and
+  // a step that stayed near the counter began the round again from its first duck.)
+  beforeStep(g, a) { return a.x.atts.some((o) => o.kind === 'duck' && o.round) ? false : null; },
 
   stepped(g, a) {
     const p = g.playerPos;
