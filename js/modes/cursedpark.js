@@ -2037,6 +2037,9 @@ const mixin = {
   updateCursed(dt) {
     const cp = this.cp;
     if (!cp || this.isPaused || cp.done || this.state !== cp.state) return;
+    // (10.0.21, the bug hunt) The game is running, so nothing is held: the Help opened with a key while he cast the curse again
+    // held his incantation, and leaving the Help let nothing go (only a pause and the quit question did), so the rest of it was silent.
+    if (cp.incant && cp.incant.held) { cp.incant.held = false; try { cp.incant.voice.resume(); } catch (e) { /* gone */ } }
     cp.clock += dt;
     cp.grace = Math.max(0, cp.grace - dt);
     if (cp.chaos) {

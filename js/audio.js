@@ -552,7 +552,8 @@ function sameSides(buf, frames) {
 // PAUSE_BEEP_PARTS and PAUSE_BEEP_NAMES). An event creature's own recording is
 // named as a beacon, but it is a creature, and creatures play on.
 const PAUSE_BEEP_PARTS = ['beacon', 'prox_', 'elevator_arrive'];
-const PAUSE_BEEP_NAMES = new Set(['countdown', 'countdown_high', 'exit_morse', 'health_low', 'diver_tap', 'vent',
+const PAUSE_BEEP_NAMES = new Set(['mk_key',     // (10.0.21: The Monastery's key, the thing you walk to by ear; it went on being shaken through a pause, the Help and the quit question)
+  'countdown', 'countdown_high', 'exit_morse', 'health_low', 'diver_tap', 'vent',
   'vent_hint', 'elevator_ding', 'event_pad', 'event_bomb_tick', 'event_falling']);
 // (9.1.48, Russell, 22 December 2026: "yes, pause them") What a character is saying waits too, and carries on where it stopped:
 // Bella in Story Mode, the museum's characters, the wizard and the characters of World Survival's safe zones.

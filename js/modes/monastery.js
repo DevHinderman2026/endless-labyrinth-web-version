@@ -294,7 +294,7 @@ const mixin = {
   _mkWalk(dt) {
     const mk = this.mk; const w = mk.walk;
     w.t += dt;
-    const marks = [[MK_WALK.bell, () => { if (this.audio.has(MK_BELL)) this.audio.play(MK_BELL, { volume: 0.9, keep: true }); }],
+    const marks = [[MK_WALK.bell, () => { if (this.audio.has(MK_BELL)) mk.bell = this.audio.play(MK_BELL, { volume: 0.9, keep: true }); }]     /* (10.0.21: kept, so that a quit can quiet it; _mkStopAll) */,
       [MK_WALK.low, () => { if (this.audio.has(MK_LOW)) mk.low = this.audio.play(MK_LOW, { volume: MK_LOW_GAIN, keep: true, echo: MK_CHOIR_ROOM }); }],
       [MK_WALK.door, () => { this._mkQuiet(mk.credit, 200); if (this.audio.has(MK_DOOR)) this.audio.play(MK_DOOR, { volume: 0.9, keep: true }); }],
       [MK_WALK.air, () => { mk.wing += 1; this._mkAir(1.4); }],
@@ -415,6 +415,8 @@ const mixin = {
     mk.stopped = true;
     for (const o of [mk.key, mk.credit, mk.exit, mk.amb, ...mk.choir]) this._mkQuiet(o);
     if (mk.low) { mk.low.stop(); mk.low = null; }
+    // (10.0.21, the bug hunt) The great bell: after a quit during the walk into a new wing it tolled on in the main menu, for up to ten seconds.
+    if (mk.bell) { try { if (mk.bell.busy) mk.bell.fadeout(300); } catch (e) { /* gone */ } mk.bell = null; }
     mk.later = []; mk.walk = null;
     for (const k of [...this.audio.pins.keys()]) if (k.startsWith('monastery:')) this.audio.pins.delete(k);
   },
