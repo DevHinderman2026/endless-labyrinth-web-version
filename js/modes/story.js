@@ -1626,6 +1626,10 @@ export default {
   init(game) { game.sm = null; game.storyMenuIndex = 0; },
   reset,
   update(game, dt) { game.updateStory(dt); },
+  // (10.0.21, the bug hunt) Whenever the cave of the Volcanic Caves chapter is not being driven (paused, the Help, the quit
+  // question, the page hidden) the gestures let go of the throttle without a word, so the game lets go of it too, as Volcanic
+  // Caves and Driving do: let go during a pause, the car drove on by itself afterwards.
+  tick(game) { const r = game.sm && game.sm.room; if (r && r.cave && (game.state !== STATE || game.isPaused)) r.throttle = false; },
   input,
   stopAll(game) { if (game.sm) game._smStopAll(); },
   finish() { return { custom: true, message: 'Story Mode. ' }; },

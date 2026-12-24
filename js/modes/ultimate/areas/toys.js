@@ -13,6 +13,7 @@
 // A toy room is always walled with doorways, and never stands beside a battle area.
 
 import { PAY, REACH, uniform, randint, choice, shuffle, dist2, byClimb, clearSpot, had, firstHad } from './common.js';
+import { forwardOf } from '../../../turning.js';
 
 export const TM_AMBIENCE = 'tm_ambience';       // a zen fountain, looped
 export const TM_BEACON = 'tm_beacon';           // a music box, where a box stands
@@ -146,7 +147,9 @@ export default {
     x.shotAt = now;
     g.audio.play('laser');
     // The enemy within twelve degrees of straight ahead, if there is one.
-    const f = g._utForward();
+    // (10.0.21, the bug hunt: a quick turn still sweeping aims where it lands, as in Toy Memory since 6 December; a shot within
+    // about 80 ms of a flick missed and cost health.)
+    const sweep = g.ut.turn; const f = forwardOf(sweep && sweep.quick ? sweep.target : g.ut.face);
     let hit = null;
     for (const e of r.enemies) {
       const dx = e.pos[0] - g.playerPos[0]; const dy = e.pos[1] - g.playerPos[1]; const d = Math.hypot(dx, dy) || 1;

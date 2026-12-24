@@ -1307,7 +1307,9 @@ export default {
   room() { return PK_ROOM; },
   // On the slide the world does not turn; everywhere else it does.
   turns(game) { return game.state === STATE && !(game.pk && game.pk.ride); },
-  keepFacing(game) { return !!(game.pk && game.pk.ride && game.pk.ride.kind !== 'coaster'); },     // (9.1.28: aboard the roller coaster, ahead is north)
+  // (10.0.21, the bug hunt) And at the token machine: its state does not turn, so the facing was set to north the moment
+  // the machine opened (the whole park swung round at once), and on leaving you stood south of it facing north whichever way you came.
+  keepFacing(game) { return game.state === MACHINE_STATE || !!(game.pk && game.pk.ride && game.pk.ride.kind !== 'coaster'); },     // (9.1.28: aboard the roller coaster, ahead is north)
   // (8.2.12) Only while the run is not paused already: a ride the page itself paused (the phone
   // locked or another app opened during the climb or the slide) could never be resumed, since
   // the three-finger tap that resumes it was refused too, with the buzz (as island.js).

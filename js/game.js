@@ -1872,7 +1872,9 @@ export class Game {
       else if (k === 'speech' && this.braille) {
         const said = this.braille.toggleSpeech();
         this._refreshMenu();
-        this.tts.speak(said);
+        // (10.0.21, the bug hunt) "Speech off." is spoken although the voice has just been turned off, as braille.js always
+        // meant: it was silenced by the very setting it announces, and a player with no Braille display heard nothing at all.
+        this.tts.speak(said, { always: true });
       } else if (k === 'keytest' && this.braille) this._startKeyTest();
       else if (k === 'leave') {
         this.tts.speak('Leaving the game. You can turn your screen reader back on now.', { after: () => this.leave() });

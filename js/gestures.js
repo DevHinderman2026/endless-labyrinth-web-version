@@ -290,7 +290,9 @@ export class Gestures {
         p.top = Math.min(p.top, p.y);
         if (p.y - p.top >= SWIPE_MIN) {
           this._releaseAccel();
-          this.emit('down');
+          // (10.0.21, the bug hunt) The brake only while driving: when a drive ended with the thumb still down (a road's end,
+          // the cave's hole, a new world, a Chaos road into a walking level), easing it back down made you step backwards on foot.
+          if (this.mode === 'drive') this.emit('down');
         }
         continue;
       }

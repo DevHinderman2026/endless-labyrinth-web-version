@@ -39,7 +39,9 @@ if (refresh) {
 // cannot be read is reported to the page as an error before js/main.js would run; a game merely
 // still arriving on a slow connection is not an error, and Start says to wait a moment.
 let failed = false;
-window.addEventListener('error', () => { if (!ready()) failed = true; });
+// (10.0.21, the bug hunt) In the capture phase: a file that cannot be fetched raises its error on its own script element,
+// which never reaches the window otherwise, so Start said "still loading" for ever.
+window.addEventListener('error', () => { if (!ready()) failed = true; }, true);
 const NOT_LOADED = 'The game could not load. Press Refresh and check for updates, at the top of this page.';
 const STILL = 'The game is still loading. Press Play the Game again in a moment.';
 const start = $('start');

@@ -81,7 +81,7 @@ export class Speech {
   // after: a function to run once this line has been said to its end.
   // now: start speaking within this very call. Phones allow speech to begin only
   // straight from a touch, so the first line, said as Start is pressed, uses it.
-  speak(text, { interrupt = true, after = null, now = false, device = false, bella = false } = {}) {
+  speak(text, { interrupt = true, after = null, now = false, device = false, bella = false, always = false } = {}) {
     if (text && this.words) text = this.words(text);
     if (text) this.show(text);
     if (interrupt) {
@@ -92,7 +92,7 @@ export class Speech {
       this.speaking = false;
     }
     if (!text || !String(text).trim()) return;
-    this.queue.push({ text: String(text), after, gen: this.gen, device, bella });     // (8.9.1: bella, Bella even on the menus)
+    this.queue.push({ text: String(text), after, gen: this.gen, device, bella, always });     // (10.0.21: always, said even with Speech Off: the line that announces Speech Off)     // (8.9.1: bella, Bella even on the menus)
     if (!this.speaking) this._next(now);
   }
 
@@ -134,12 +134,17 @@ export class Speech {
       if (item.gen !== this.gen) return;
       this.completed = item.text;
       this.current = '';
+      // (10.0.21, the bug hunt) The line is over before its `after` runs, and the queue moves on only if `after` has not
+      // itself begun a line. (A Daily Challenge try begins inside its start line's `after`: the mode's first line was then
+      // overtaken by the one queued behind it, so on a Tower day "Tower Mode." was never said, and the queue believed nobody
+      // was speaking while Bella spoke, so a later line could talk over her.)
+      this.speaking = false;
       if (item.after) { try { item.after(); } catch (e) { /* a demo that could not play */ } }
-      this._next();
+      if (!this.speaking) this._next();
     };
     // The voice silenced for Braille: the line is on the screen and the display;
     // what follows it (a help demo) comes after a reading pause. Bella is silent too.
-    if (this.muted()) { setTimeout(done, Math.min(2500, 300 + item.text.length * 20)); return; }
+    if (this.muted() && !item.always) { setTimeout(done, Math.min(2500, 300 + item.text.length * 20)); return; }
     // During a run: Bella, if her recordings can say the whole line. Anything she
     // cannot say (a recording that will not play) goes to the device voice.
     if (this._forBella(item)) {

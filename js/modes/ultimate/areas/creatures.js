@@ -87,8 +87,12 @@ const keepIn = (f, p) => [clamp(p[0], f.b.x0, f.b.x1), clamp(p[1], f.b.y0, f.b.y
 
 // Your step on the floor: heard by the creatures near enough, unless the lightning covers it.
 export function fieldStep(g, f, running) {
-  const now = performance.now() / 1000;
-  const gap = now - f.lastStep;
+  // (10.0.21, the bug hunt) The floor's own clock, which stands still with the game (the wall clock made the first step after
+  // any pause a lone one); and a step further from the last than a pace is no pace at all, as in The Abyss: a single careful
+  // step brought a creature for 1.5 seconds, not 0.4, and one two steps away caught you.
+  const now = f.clock || 0;
+  const since = now - f.lastStep;
+  const gap = since > 0.05 && since <= AB_WALK_PACE_GAP ? since : null;
   f.lastStep = now;
   if (f.cover > 0) return;
   const hear = running ? AB_RUN_HEAR : AB_WALK_HEAR;
@@ -113,6 +117,7 @@ export function fieldSmash(g, f, pos, level) {
 // there is heard. Returns false when a catch ended the run.
 export function fieldUpdate(g, f, dt, level) {
   const u = g.ut;
+  f.clock = (f.clock || 0) + dt;     // (10.0.21: fieldStep's clock)
   if (f.cover > 0) f.cover -= dt;
   // The lightning: a real thunderclap, somewhere on the floor, away from you.
   f.strikeIn -= dt;
@@ -128,7 +133,11 @@ export function fieldUpdate(g, f, dt, level) {
     }
     f.cover = AB_COVER;
     f.strikes = (f.strikes || 0) + 1;
+    // (10.0.21, the bug hunt) The lightning covers you from them all, as in The Abyss (8.2.14): a roar still waiting is called
+    // off, and a creature already hunting stops. (They charged a second after a smash's roar, under the cover, and caught you.)
+    f.smashIn = 0; f.smashers = [];
     for (const c of f.creatures) {
+      if (c.mode === 'charge') { c.mode = 'wander'; c.move = 0; c.to = null; } else if (c.mode !== 'strike') c.move = 0;
       if (dist2(c.pos, at) > AB_STRIKE_PULL) continue;
       const a = uniform(0, Math.PI * 2); const r = uniform(AB_STRIKE_SPREAD[0], AB_STRIKE_SPREAD[1]);
       c.mode = 'strike'; c.to = keepIn(f, [at[0] + Math.sin(a) * r, at[1] - Math.cos(a) * r]); c.move = 0;
