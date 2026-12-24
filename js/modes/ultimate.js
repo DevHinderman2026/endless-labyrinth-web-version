@@ -142,7 +142,7 @@ export const RUN_LAST_WORLD = 20;
 // destroyed to the next, never two at once; `twin`: the false wizard (cursedpark.js _cpTwinPlace); `line`: what he says first.
 export const FINAL_STAGES = [
   { hits: 20, speed: 5.25, every: 5.0, rise: 3.0, rides: [10, 10] },
-  { hits: 20, speed: 5.25, every: 5.0, rise: 3.0, rides: [14, 14], twin: true, line: 'second' },
+  { hits: 20, speed: 5.25, every: 5.0, rise: 3.0, rides: [10, 10], twin: true, line: 'second' },     // (10.2.1, Russell: ten seconds as in the first, "so that way it's predictable"; 14 in 10.2.0)
   { hits: 20, speed: 6.0, every: 3.75, rise: 2.25, rides: [6, 6], line: 'last' },
 ];
 export const FINAL_HITS = FINAL_STAGES.reduce((n, s) => n + s.hits, 0);     // 60 (100 from 8.9.10, 50 from 8.4.41, 20 in 8.4.38)

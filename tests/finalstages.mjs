@@ -73,7 +73,7 @@ try {
       const fire = (q) => { aim(q); g._cpFire(); shots += 1; since = 0; };
       for (let k = 0; k < 30 * 600 && !f.down && g.cp === cp; k++) {
         await t.frames(1 / 30); u.hp = 1000; T += 1 / 30; since += 1 / 30;
-        const st = out.stage[f.stage] = out.stage[f.stage] || { t: 0, breaks: 0, twin: 0, rise: f.rise, every: f.every, hits: 0 };
+        const st = out.stage[f.stage] = out.stage[f.stage] || { t: 0, breaks: 0, twin: 0, rise: f.rise, every: f.every, rides: f.distractRange.join(), hits: 0 };
         st.t += 1 / 30; st.hits = f.hits;
         for (const c of cp.carts) if (!seen.has(c)) { seen.add(c); carts += 1; }
         if (!out.rooms.length || out.rooms[out.rooms.length - 1][0] !== f.stage || out.rooms[out.rooms.length - 1][1] !== window.__el.audio.room) out.rooms.push([f.stage, window.__el.audio.room]);
@@ -98,7 +98,7 @@ try {
     const [a, b, c] = [r.stage[0], r.stage[1], r.stage[2]];
     check(r.start === 15 && r.hits === 60 && r.finalHits === 60 && r.won && Math.abs(r.points - 3000 * r.mult) <= 60, `${plan}: sixty hits and he is beaten, for 3000 points times the multiplier (${r.points}, times ${r.mult}, in ${r.T} seconds, ${r.shots} shots, ${r.carts} cartridges)`);
     check(a.twin === 0 && b.twin > (plan === 'early' ? 0 : 100) && c.twin === 0 && r.minApart > 0.9 && r.both > 0.95, `${plan}: the false wizard is there in the second stage alone, never close to the real one, chanting with him (${r.minApart}, ${r.both})`);
-    check(a.rise === 3 && b.rise === 3 && c.rise === 2.25 && c.every === 3.75, `${plan}: his last stand is quicker`);
+    check(a.rise === 3 && b.rise === 3 && c.rise === 2.25 && c.every === 3.75 && [a.rides, b.rides, c.rides].join(' ') === '10,10 10,10 6,6', `${plan}: his last stand is quicker; rides ten seconds apart, ten, then six`);
     check(r.beeps.length === 10 && r.beeps[4] - r.beeps[0] < 1.8 && r.ambs.length === 2 && r.ambs[0] !== r.ambs[1] && r.lines.join() === 'second,last', `${plan}: five beeps and another place between the stages (${r.ambs}, ${JSON.stringify(r.rooms)})`);
     check(!r.bad && !r.notes.length && !r.live.length, `${plan}: never two rides at once, nothing left between stages or after (${r.bad}; ${r.notes}; ${r.live})`);
     if (plan === 'peak') check(r.carts === 0 && r.left >= 15, `${plan}: a player who breaks every spell never needs a cartridge (${r.left} shots left)`);
