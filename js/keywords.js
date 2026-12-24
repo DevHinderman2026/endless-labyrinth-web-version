@@ -103,7 +103,7 @@ const SENTENCES = [
   [/You drive as in Driving Mode: slide one finger up and keep it down to accelerate, and slide that finger back down, or swipe down, to brake\. But here the cave turns with you, as when you walk\. To turn, lift the accelerating finger first, then flick left or right for one small turn of 30 degrees, or slide left or right and keep your finger down to keep turning until you lift it\. The car coasts while your finger is up, slowing a little, so turn, then accelerate again\. On a keyboard, hold the up arrow to accelerate, press or hold the left and right arrows to turn, and press the down arrow to brake\./g,
     'You drive as in Driving Mode: hold the up arrow to accelerate, and press the down arrow to brake. But here the cave turns with you, as when you walk: press the left or right arrow for one small turn of 30 degrees, or hold one down to keep turning until you let go. Let go of the up arrow and the car coasts, slowing a little; you can turn while you accelerate or coast.'],
   [/The main menu has a Gesture Practice, which says the name of every gesture it feels, running, walking backwards and the held finger included\. /g, ''],
-  [/A Bluetooth keyboard works too, with the same keys as the computer version: the arrows, with the up arrow held down to accelerate, Enter, Space, Escape, P to pause, H for help, T for the clock and C for the compass in World Survival Mode\./g,
+  [/A Bluetooth keyboard works too, with the same keys as on a computer: the arrows, with the up arrow held down to accelerate, Enter, Space, Escape, P to pause, H for help, T for the clock and C for the compass in World Survival Mode\./g,
     'These are the same keys as the Windows version: the arrows, with the up arrow held down to accelerate, Enter, Space, Escape, P to pause, H for help and T for the clock, and C for the compass in World Survival Mode.'],
   [/General Gestures/g, 'General Keys'],
   // Sound on Your Device.
@@ -128,7 +128,7 @@ const SENTENCES = [
   [/Lift your finger, then tap with two fingers to shoot straight down your own lane, or double tap for your status; the car coasts while your finger is off the screen\./g,
     'Press Space to shoot straight down your own lane, or Enter for your status.'],
   // Events help.
-  [/Descriptions are written for the computer version too, so if one names a key, the arrow keys are swipes, Enter is a double tap, Space is a tap with two fingers, and T is in your double tap's report\./g,
+  [/Descriptions are written for computers too, so if one names a key, the arrow keys are swipes, Enter is a double tap, Space is a tap with two fingers, and T is in your double tap's report\./g,
     'Descriptions are written for the keyboard, so their keys are the keys you press.'],
   [/\bSwipes up and down move\b/g, 'The up and down arrows move'],
   [/Quitting a run by pausing with three fingers, then a triple tap, keeps nothing from it\./g, 'Quitting a run with Escape keeps nothing from it.'],

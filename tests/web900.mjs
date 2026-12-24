@@ -729,7 +729,7 @@ r = await page.evaluate(async () => {
     mode: /fifteen minutes/.test(text('World Survival Mode')) && /fourteen kinds/.test(text('World Survival Mode')),
     world: /eight and twelve/.test(text('World Survival The World')) && /never in danger/.test(text('World Survival The World')),
     clocks: /the clocks wait/.test(text('World Survival Safe Zone Characters')),
-    slides: /only in water parks now/.test(text('World Survival Water Parks')),
+    slides: /only in water parks\./.test(text('World Survival Water Parks')),
     once: /once in each world/.test(text('World Survival Points and the Multiplier')),
     chaos: /eight to twelve areas/.test(chaos) && /no multiplier/.test(chaos) && !/fifteen seconds for the first ride/.test(chaos),
   };

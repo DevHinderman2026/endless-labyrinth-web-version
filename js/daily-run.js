@@ -10,7 +10,7 @@
 // Pausing, the help and quitting work as in any run; a try counts from the moment it starts.
 
 import { SLIPS, seeded, medalFor, recordMedal, countTry, triesLeft, streak, bestStreak, titleReached, MEDALS, DONE_REASONS, CLOCK_REASONS,
-  words, timeWords, hasBonus, BONUS_WORDS, dayResult, huntSpeed } from './daily.js';
+  words, timeWords, hasBonus, BONUS_WORDS, dayResult, huntSpeed, easternDay } from './daily.js';
 import { kinds, hasCreatures } from './modes/events/schema.js';
 import { S_EVENT, S_EVENTS_MENU } from './modes/events/engine.js';
 

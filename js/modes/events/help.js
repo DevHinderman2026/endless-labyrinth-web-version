@@ -200,7 +200,7 @@ export function eventHelp() {
     // with the keys it names turned into gestures.
     // (10.0.22: in these three, left, right and ahead are west, east and north of you, and a step to the side is a sidestep.)
     ...MORE_HELP.map((e) => ({ title: e.title, desc: gestureWords(e.desc, false) + (['Events Stepping Stones', 'Events Bat and Ball', 'Events Shooting Gallery'].includes(e.title)
-      ? ' Face north, on the higher tick: then a two-finger swipe left or right, or Shift with the left or right arrow on a computer, is a step to the side.' : ''), sound: e.sound })),
+      ? ' Face north, on the higher tick. To step to the side without turning, swipe left or right with two fingers.' : ''), sound: e.sound })),
     { title: 'Events No Clock', desc: 'Some events have no time limit at all. T on a keyboard says there is no '
       + 'clock, and the run lasts until the mission ends it: the last item found, a creature\'s touch, a '
       + 'missed checkpoint or a lost guide. At the end you hear how long the run lasted.', sound: null },

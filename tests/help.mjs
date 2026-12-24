@@ -196,6 +196,9 @@ await ctx.close();
   await page.goto(base + '/help.html');
   await page.waitForSelector('#help-events');
   const topicsText = await page.evaluate(() => [...document.querySelectorAll('section.help-topic:not(#faq)')].map((s) => s.textContent).join(' '));
+  // (10.0.22, Russell, 24 December 2026: "take the version numbers out of there": what changed in each version is the Update History's job.)
+  const numbered = /.{0,60}\b\d+\.\d+\.\d+\b.{0,30}/.exec(topicsText);
+  check(!numbered, `no Help topic has a version number in it${numbered ? ': ' + numbered[0] : ''}`);
   const left = LEFTOVER.exec(topicsText);
   check(!left, `on a computer the help names keys, never gestures${left ? ': ' + topicsText.slice(Math.max(0, left.index - 60), left.index + 40) : ''}`);
   const gk = await page.locator('#general--general-gestures').textContent();

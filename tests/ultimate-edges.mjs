@@ -305,6 +305,7 @@ const fadePause = await page.evaluate(async () => {
   g.updateUltimateMode(1); g.updateUltimateMode(1);
   const stillFading = u.phase === 'fading' && u.worldTime > 0;
   g.input('pause');
+  g.updateUltimateMode(1 / 30);           // (10.0.22: the run's next frame lets the fade go on)
   const resumed = levels[levels.length - 1];
   const w0 = u.worldNo;
   for (let i = 0; i < 30 * 8; i++) { g.updateUltimateMode(1 / 30); if (u.worldNo > w0 && u.phase === 'play') break; if (i % 15 === 0) await new Promise((r) => setTimeout(r, 10)); }
