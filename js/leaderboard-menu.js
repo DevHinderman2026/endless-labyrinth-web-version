@@ -70,7 +70,9 @@ export const mixin = {
     try { if (run.stat0 !== null) play = (Number((this.scores.stats.time || {})[key]) || 0) - run.stat0; } catch (e) { play = null; }
     // (When the game's own play time cannot be kept, storage blocked, it does not grow: the wall clock then.)
     const secs = play !== null && play >= 0 && play <= wall + 1 && !(this.scores && this.scores.readFailed) && !(play < 1 && wall > 5) ? play : wall;
-    return Math.max(0, Math.round(secs));
+    // (10.0.22, the bug hunt) Never more than has passed since the ticket came: on a slow connection the board's clock starts
+    // when the request reaches it, and a run that seemed longer than that was refused.
+    return Math.max(0, Math.round(run.t1 ? Math.min(secs, (Date.now() - run.t1) / 1000 + 4) : secs));
   },
 
   _lbTake(board) {

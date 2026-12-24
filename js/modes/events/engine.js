@@ -270,6 +270,7 @@ export const EngineMixin = {
     if (live.length) return offline ? `Events: offline, ${live.length} live` : `Events: ${live.length} live`;
     if (feed.busy && feed.fetchedAt === null) return 'Events: checking';
     if (!feed.online) return 'Events: offline';
+    if (feed.fetchedAt !== null && !feed.reachedGitHub()) return 'Events: could not be checked';
     return 'Events';
   },
 
@@ -378,6 +379,8 @@ export const EngineMixin = {
     } else if (intro) {
       if (!feed.online && !live.length && !upcoming.length) pre = 'Events. The internet could not be reached, so no events can be shown. ';
       else if (!feed.online) pre = `Events. The internet could not be reached, so only the built-in events are shown. ${live.length} live. `;
+      // (10.0.22, the bug hunt: GitHub allows a shared connection only so many checks an hour; refused, the menu said that no events were on.)
+      else if (!live.length && !upcoming.length && !feed.reachedGitHub()) pre = 'Events. The events could not be checked just now. Try Check for new events in a few minutes. ';
       else if (!live.length && !upcoming.length && !feed.testOthers().length) pre = 'Events. No events are on right now. ';
       else pre = `Events. ${live.length} live. `;
     }

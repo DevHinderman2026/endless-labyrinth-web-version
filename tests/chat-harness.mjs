@@ -45,14 +45,16 @@ export function makeChat({ devKey = 'correct horse battery staple', start = Date
     if (eventKeyHex) r.room.eventKeyHex = eventKeyHex;
     return r;
   };
-  let room = fit(new worker.ChatRoom(ctx, env));
+  // (10.0.22: the room reads the time once as it is made, before it can be handed the test's clock; it is made at the test's own time.)
+  const make = () => { const real = Date.now; Date.now = () => clock.t; try { return fit(new worker.ChatRoom(ctx, env)); } finally { Date.now = real; } };
+  let room = make();
   env.ROOM = { idFromName: (n) => n, get: () => room };
   const SITE = 'https://devhinderman2026.github.io';
   return {
     env, clock, db,
     get room() { return room.room; },
     // The room put to sleep and woken again, as Cloudflare does: its memory gone, its database kept.
-    wake() { room = fit(new worker.ChatRoom(ctx, env)); },
+    wake() { room = make(); },
     fetch: (request) => worker.default.fetch(request, env),
     setFetch(f) { fetch = f; },
     async get(path, { origin = SITE } = {}) {

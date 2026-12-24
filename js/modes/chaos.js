@@ -21,7 +21,7 @@
 // stay right during a chaos run. This mode owns the run as a whole (ownsRun): its
 // finish and its status line are used whichever state the run is in.
 
-import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
+import { spokenTime, timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { TOWER_DRONES } from './tower.js';
 import { RoadThing } from './driving.js';
 import { FV_ARENA, FV_LIVES, FV_FIRST_BACKGROUND } from './findvoice.js';
@@ -255,7 +255,8 @@ const mixin = {
     this.chaosWorld = null;
 
     this._lbRunStart('chaos');     // (8.9.0) the weekly leaderboard: a ticket for this run (nothing is said of it)
-    this.tts.speak('Chaos Mode. Five minutes.', { interrupt: true });
+    // (10.0.22, the bug hunt: with a bonus on the clock, the clock as it is: "Five minutes" was said of five and a half.)
+    this.tts.speak(this.timeLeft === CHAOS_TIME_LIMIT ? 'Chaos Mode. Five minutes.' : `Chaos Mode. ${spokenTime(this.timeLeft)}.`, { interrupt: true });
     this._setupChaosLevel();
   },
 

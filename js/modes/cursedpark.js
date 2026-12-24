@@ -1168,6 +1168,7 @@ const mixin = {
     if (cp.chaos) { this._chaosHurt(CP_CHAOS_HURT, 'cursed'); return; }
     cp.lives -= 1;
     if (cp.lives <= 0) { cp.lives = 0; this._cpEnd(); return; }
+    this._cpBellaFirst();
     this.tts.speak(`${cp.lives} ${plural(cp.lives, 'life', 'lives')} left.`, { interrupt: true });
     // (9.0.6, Russell, 10 December 2026: "the wizard uses ride lines like keep your arms inside the ride at all
     // times. That should only be if a ride hits you ... if you fail to dodge the wizard, then the wizard should
@@ -1301,6 +1302,7 @@ const mixin = {
     const cp = this.cp;
     if (!given) cp.lives += 1;
     if (this.audio.has(AB_LIFE_SOUND)) this.audio.play(AB_LIFE_SOUND, { volume: 0.9, keep: true });
+    this._cpBellaFirst();
     this.tts.speak(`Extra life, ${cp.lives} ${plural(cp.lives, 'life', 'lives')}.`, { interrupt: true });     // (10.0.21: "1 lives" was said when a ride caught you while he spoke)
   },
 
@@ -1780,6 +1782,10 @@ const mixin = {
     if (sp.after) sp.after();
   },
 
+  // (10.0.22, Russell, 24 December 2026: "Cut his line for Bella") What Bella has to say about your lives or your health is
+  // never said over him: a line of his under way is cut off there. (One still waiting to begin keeps its place.)
+  _cpBellaFirst() { if (this.cp && this.cp.speaker && this.cp.speaker.started) this._cpWizardHush(); },
+
   _cpWizardHit() {
     const cp = this.cp; const f = cp.fight;
     this._cpWizardHush();     // (9.0.7)
@@ -1913,6 +1919,7 @@ const mixin = {
     this.towerHp = Math.round(this.towerHp + WZ_CHAOS_CASE_HEALTH);
     this._chaosLowCheck();
     if (this.audio.has(AB_LIFE_SOUND)) this.audio.play(AB_LIFE_SOUND, { volume: 0.9, keep: true });
+    this._cpBellaFirst();
     this.tts.speak(`${WZ_CHAOS_CASE_HEALTH} health.`, { interrupt: true });
   },
 
@@ -2205,6 +2212,7 @@ export function cpInput(game, g) {
   if (!cp) return;
   if (g === 'clock') {
     if (cp.chaos) { game.tts.speak(timeLeftLine(game.timeLeft), { interrupt: true }); return; }
+    if (cp.ult && game.ut) { game.tts.speak(`Health ${game.ut.hp}.`, { interrupt: true }); return; }     // (10.0.22: the final round has the run's health, not lives)
     game.tts.speak(`No clock here. ${cp.lives} ${plural(cp.lives, 'life', 'lives')}.`, { interrupt: true });
     return;
   }

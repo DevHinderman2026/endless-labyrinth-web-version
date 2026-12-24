@@ -197,7 +197,7 @@ export function startRun(board, extra = {}, settings = null) {
   if (board === 'daily') body.day = extra.day;
   if (board === 'event') body.event = extra.event;
   run.ready = ask('/lb/start', body).then((out) => {
-    if (out && out.ok && /^[0-9a-f]{32}$/.test(out.ticket || '')) { run.ticket = out.ticket; run.issued = Number(out.issued) || 0; }
+    if (out && out.ok && /^[0-9a-f]{32}$/.test(out.ticket || '')) { run.ticket = out.ticket; run.issued = Number(out.issued) || 0; run.t1 = Date.now(); }
     return run.ticket;
   });
   return run;

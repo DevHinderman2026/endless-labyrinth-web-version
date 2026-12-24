@@ -99,6 +99,11 @@ function offInstructions() {
   if (kind === 'windows') {
     // The keys confirmed on 8 November 2026 in NV Access's NVDA User Guide and
     // Freedom Scientific's JAWS keystroke list.
+    // (10.0.22, the bug hunt: with the game's Speech setting Off, the screen reader is what speaks: it must stay on.)
+    if (braille.speechMuted) {
+      return 'The game\'s own voice is turned off in its settings, so leave your screen reader\'s speech on: it reads each line, and so does your Braille display, '
+        + 'through the game area that now has the focus; keep the focus there. Press Enter to begin.';
+    }
     return 'Now turn your screen reader\'s speech off. With NVDA, press the NVDA key plus S, which cycles the speech mode off and back on. '
       + 'With JAWS, press Insert plus Space, then S, which switches between full speech and speech on demand (Caps Lock plus Space, then S, in the laptop layout); the same again turns full speech back on. '
       + 'The game speaks for itself, with your computer\'s own voice, and everything it says also appears on your Braille display, through the game area that now has the focus; keep the focus there. '

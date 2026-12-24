@@ -83,6 +83,22 @@ export function makeField(b, n, avoid = []) {
   return f;
 }
 
+// (10.0.22, the bug hunt; Russell, 26 November 2026: "They should go away from the player") The Abyss's own rule (abyss.js
+// _abAwayFromYou): a creature drawn to the lightning that would have to come nearer to you on the way runs off away from
+// you instead, bending toward the strike's side. (Here they ran straight past you.)
+function awayFrom(me, from, spot) {
+  let ux = from[0] - me[0]; let uy = from[1] - me[1]; const ud = Math.hypot(ux, uy);
+  if (ud < 1e-6) { const a = uniform(0, Math.PI * 2); ux = Math.sin(a); uy = -Math.cos(a); } else { ux /= ud; uy /= ud; }
+  const tx = spot[0] - from[0]; const ty = spot[1] - from[1];
+  const along = tx * ux + ty * uy;
+  if (along >= 0) return spot;
+  const sx = tx - along * ux; const sy = ty - along * uy; const sl = Math.hypot(sx, sy);
+  let dx = ux; let dy = uy;
+  if (sl > 1e-6) { dx += 0.6 * sx / sl; dy += 0.6 * sy / sl; }
+  const dl = Math.hypot(dx, dy); const run = clamp(Math.hypot(tx, ty), 20, 45);
+  return [from[0] + dx / dl * run, from[1] + dy / dl * run];
+}
+
 const keepIn = (f, p) => [clamp(p[0], f.b.x0, f.b.x1), clamp(p[1], f.b.y0, f.b.y1)];
 
 // Your step on the floor: heard by the creatures near enough, unless the lightning covers it.
@@ -140,7 +156,7 @@ export function fieldUpdate(g, f, dt, level) {
       if (c.mode === 'charge') { c.mode = 'wander'; c.move = 0; c.to = null; } else if (c.mode !== 'strike') c.move = 0;
       if (dist2(c.pos, at) > AB_STRIKE_PULL) continue;
       const a = uniform(0, Math.PI * 2); const r = uniform(AB_STRIKE_SPREAD[0], AB_STRIKE_SPREAD[1]);
-      c.mode = 'strike'; c.to = keepIn(f, [at[0] + Math.sin(a) * r, at[1] - Math.cos(a) * r]); c.move = 0;
+      c.mode = 'strike'; c.to = keepIn(f, awayFrom(g.playerPos, c.pos, [at[0] + Math.sin(a) * r, at[1] - Math.cos(a) * r])); c.move = 0;
     }
   }
   // A smash's chargers set off, a moment after the roar.
@@ -192,7 +208,7 @@ export function fieldUpdate(g, f, dt, level) {
 // Their sounds: breathing while they wander (fading steeply), the growl while they hunt.
 export function fieldSounds(g, f, level, on = true) {
   for (const c of f.creatures) {
-    const hunting = c.mode === 'charge' || c.mode === 'strike';
+    const hunting = c.mode === 'charge';     // (10.0.22: one running to the lightning is not after you, and does not growl, as in The Abyss)
     const want = hunting ? AB_GROWL : AB_IDLE;
     const name = aliasRecording(g.audio, want, `event_beacon_hazard_file_${want}`) || want;
     if (c.note !== name) { g._uaQuiet(c, 'voice', 150); c.note = name; }

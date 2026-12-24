@@ -132,6 +132,13 @@ export default {
     x.wakeIn = x.wakeIn.map((t) => t - dt);
     for (const t of [...x.wakeIn]) if (t <= 0) { x.wakeIn.splice(x.wakeIn.indexOf(t), 1); if (x.rides.length < most && u.worldTime > 3) this._wake(g, a); }
     const speed = this._speed(g); const p = g.playerPos; const b = boundsOf(a, 1.5);
+    // (10.0.22, Russell, 24 December 2026: "Yes, the same rule") A ride goes no further than the park's own square, so in a
+    // doorway, on its border line, you were out of every ride's reach but still in the park. A catch is measured to where
+    // you stand pulled back into that square, as the world's chasers' is since 10.0.21; the duck, which must touch you, has
+    // you when it is as near as it can come.
+    const f = boundsOf(a); const inPark = [clamp(p[0], f.x0, f.x1), clamp(p[1], f.y0, f.y1)];
+    const off = (r) => Math.min(dist2(r.pos, p), dist2(r.pos, inPark));
+    const nearest = [clamp(p[0], b.x0, b.x1), clamp(p[1], b.y0, b.y1)];
     const toward = (r, v) => { const d = dist2(r.pos, p); if (d > 1e-6) { const go = Math.min(d, v * dt); r.pos = [clamp(r.pos[0] + (p[0] - r.pos[0]) / d * go, b.x0, b.x1), clamp(r.pos[1] + (p[1] - r.pos[1]) / d * go, b.y0, b.y1)]; } };
     for (const r of x.rides) {
       r.t += dt;
@@ -143,7 +150,7 @@ export default {
           r.pos = [clamp(r.pos[0] + r.dir[0] * go, b.x0, b.x1), clamp(r.pos[1] + r.dir[1] * go, b.y0, b.y1)];
           if (r.rush) g._utFollow(r.rush, r.pos, g._utReach(a, r.pos, CURSED_RANGE, 0.3));
           if (r.t >= SLIDE_RUSH_SECONDS) {     // (9.0.5) there as its sound ends: caught only if still within reach
-            if (dist2(r.pos, p) <= SLIDE_RUSH_HIT && !r.struck) { hit = true; r.struck = true; }
+            if (off(r) <= SLIDE_RUSH_HIT && !r.struck) { hit = true; r.struck = true; }
             r.stage = 'rest'; r.t = 0; r.struck = false;
           }
         } else if (r.t >= SLIDE_REST) r.stage = 'come';
@@ -151,7 +158,7 @@ export default {
         if (r.stage === 'come') { toward(r, speed); if (r.t >= BUCKET_FILL) { r.stage = 'count'; r.t = 0; r.bells = 0; } }
         else if (r.stage === 'count') {
           if (r.bells < BUCKET_COUNT && r.t >= r.bells) { r.bells += 1; g._uaShot(CP_BELL, r.pos, Math.max(0.4, g._utReach(a, r.pos, CURSED_RANGE)), { keep: true, ...S }); }
-          if (r.t >= BUCKET_COUNT) { r.stage = 'dump'; r.t = 0; g._uaShot(CP_DUMP, r.pos, Math.max(0.4, g._utReach(a, r.pos, CURSED_RANGE)), { keep: true, ...S }); if (dist2(r.pos, p) <= BUCKET_DRENCH) hit = true; }
+          if (r.t >= BUCKET_COUNT) { r.stage = 'dump'; r.t = 0; g._uaShot(CP_DUMP, r.pos, Math.max(0.4, g._utReach(a, r.pos, CURSED_RANGE)), { keep: true, ...S }); if (off(r) <= BUCKET_DRENCH) hit = true; }
         } else if (r.t >= 1.2 + BUCKET_SILENT) { r.stage = 'come'; r.t = 0; }
       } else if (r.kind === 'wave') {
         // It sends a wave at you: the rise, then the break. Stand still as it breaks.
@@ -162,7 +169,7 @@ export default {
         toward(r, speed * DUCK_FASTER);
         r.quack -= dt;
         if (r.quack <= 0) { r.quack = DUCK_QUACK; g._uaShot(CP_QUACK, r.pos, Math.max(0.3, g._utReach(a, r.pos, CURSED_RANGE)), S); }
-        if (dist2(r.pos, p) <= CURSED_TOUCH) { hit = true; let q = null; for (let i = 0; i < 40; i++) { q = [uniform(b.x0, b.x1), uniform(b.y0, b.y1)]; if (dist2(q, p) >= CURSED_WAKE_FROM * 0.75) break; } r.pos = q; }
+        if (dist2(r.pos, p) <= CURSED_TOUCH || dist2(r.pos, nearest) < 0.05) { hit = true; let q = null; for (let i = 0; i < 40; i++) { q = [uniform(b.x0, b.x1), uniform(b.y0, b.y1)]; if (dist2(q, p) >= CURSED_WAKE_FROM * 0.75) break; } r.pos = q; }
       } else if (r.kind === 'coaster') {
         // Comes to its distance, circles you as its chain climbs, falls quiet, and charges through where you stood.
         const round = (ang) => [clamp(p[0] + Math.sin(ang) * COASTER_FROM, b.x0, b.x1), clamp(p[1] - Math.cos(ang) * COASTER_FROM, b.y0, b.y1)];
@@ -196,7 +203,7 @@ export default {
           const run = Math.min(r.speed * r.t, r.most);
           r.pos = [r.from[0] + r.dir[0] * run, r.from[1] + r.dir[1] * run];
           if (r.rush && r.rush.busy) g._utFollow(r.rush, r.pos, g._utReach(a, r.pos, CURSED_RANGE, 0.3));
-          if (!r.struck && dist2(r.pos, p) < COASTER_HIT) { r.struck = true; hit = true; }
+          if (!r.struck && off(r) < COASTER_HIT) { r.struck = true; hit = true; }
           if (r.t >= r.ends) { if (r.rush && r.rush.busy) r.rush.fadeout(400); r.rush = null; r.stage = 'come'; r.t = 0; }
         }
       } else if (r.kind === 'dive') {

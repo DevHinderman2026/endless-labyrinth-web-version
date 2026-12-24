@@ -559,7 +559,7 @@ const PAUSE_BEEP_NAMES = new Set(['mk_key',     // (10.0.21: The Monastery's key
 // Bella in Story Mode, the museum's characters, the wizard and the characters of World Survival's safe zones.
 // And so does an attack or a ride whose sound is all you have to go by, and which stands still with the game: a slide's
 // rush, a roller coaster's curve and drop, a wave. (They played out during the pause, and afterwards struck in silence.)
-const PAUSE_LINES = ['mu_line_', 'ut_cast_', 'ua_'];
+const PAUSE_LINES = ['mu_line_', 'ut_cast_', 'ua_', 'fv_guide_'];     // (10.0.22: Find the Voice's guide too, as in World Survival)
 const PAUSE_HELD = new Set(['sm_line', 'cp_wizard_line', 'ut_slide', 'wp_wave', 'wp_coaster_curve_1', 'wp_coaster_curve_2', 'wp_coaster_drop',
   // (10.0.21, the bug hunt) the tower rival's wind-ups, "your only warning": they played out during a pause and the throw then came unwarned
   'enemy_windup', 'enemy_windup_2', 'enemy_windup_3', 'enemy_windup_full']);

@@ -1008,7 +1008,7 @@ export class Game {
         if (valid.length) {
           const [cx, cy] = choice(valid);
           this.timeCredit = new TimeCredit(cx, cy, false, true);
-          this.timeCredit.channel = this.audio.play(this.timeCredit.beaconName, { loops: -1 });
+          this.timeCredit.channel = this.audio.play(this.timeCredit.beaconName, { loops: -1, volume: 0.0 });     // (10.0.22: silent until it is placed, at once below or in the level's first frame)
         }
       }
     } else if (this.state === S.STANDARD && rand() < STANDARD_CREDIT_CHANCE) {
@@ -1017,7 +1017,7 @@ export class Game {
       if (valid.length) {
         const [cx, cy] = choice(valid);
         this.timeCredit = new TimeCredit(cx, cy);
-        this.timeCredit.channel = this.audio.play(this.timeCredit.beaconName, { loops: -1 });
+        this.timeCredit.channel = this.audio.play(this.timeCredit.beaconName, { loops: -1, volume: 0.0 });     // (10.0.22: silent until it is placed, at once below or in the level's first frame)
       }
     }
     if (announce) this.tts.speak(`Level ${this.level}.`);
@@ -1050,7 +1050,7 @@ export class Game {
     if (!cells.length) return false;
     const [cx, cy] = choice(cells);
     this.timeCredit = new TimeCredit(cx, cy, false, true);
-    this.timeCredit.channel = this.audio.play(this.timeCredit.beaconName, { loops: -1 });
+    this.timeCredit.channel = this.audio.play(this.timeCredit.beaconName, { loops: -1, volume: 0.0 });     // (10.0.22: silent until it is placed, at once below or in the level's first frame)
     return true;
   }
 
@@ -1094,8 +1094,8 @@ export class Game {
   // -------------------------------------------------------------- standard
   updateStandardMode(dt) {
     if (this.isPaused) return;
+    this._updateTimeCredit();     // (10.0.22: before the clock, so a credit reached with the last moment on it counts, as the exit does)
     if (this._advanceTimer(dt)) return;
-    this._updateTimeCredit();
     const [l, r, dist] = calculate3dPanning(this.playerPos, this.exitPos, 300.0);
     const interval = Math.max(0.15, dist * 0.05);
     const now = performance.now() / 1000;
@@ -1213,7 +1213,7 @@ export class Game {
       if (Math.hypot(tx - px, ty - py) < BATTLE_CREDIT_MIN_DIST) continue;
       if (enemies.some(([ex, ey]) => Math.hypot(tx - ex, ty - ey) < BATTLE_AMMO_CLEARANCE)) continue;
       this.timeCredit = new TimeCredit(tx, ty, true);
-      this.timeCredit.channel = this.audio.play(this.timeCredit.beaconName, { loops: -1 });
+      this.timeCredit.channel = this.audio.play(this.timeCredit.beaconName, { loops: -1, volume: 0.0 });     // (10.0.22: silent until it is placed, at once below or in the level's first frame)
       this.breakCreditsLeft -= 1;
       return;
     }
@@ -1538,13 +1538,19 @@ export class Game {
     return true;
   }
 
+  // (10.0.22, Russell, 24 December 2026: "Fade them out quickly") The arena's cheers still going as a run ends: faded out, not
+  // left roaring over the message.
+  _battleCheersOut() { for (const v of [...this.audio.live]) if (v.busy && ROARS.includes(v.name)) v.fadeout(300); }
+
   triggerGameOver() {
     // (8.5.0) A Daily Challenge try ends its own way: a medal, never a high score (js/daily-run.js).
+    if (this.daily) this._battleCheersOut();
     if (this.daily) { if (!this.daily.over) this._dailyGameOver(); return; }
     const mode = this.state;
     this.state = S.GAME_OVER;
     this.scores.flushStats();
     this._stopRunSounds();
+    this._battleCheersOut();
     this._wake(false);
     let prevHigh; let isHigh; let scoreValue; let msg;
     // Another copy of the game may have set a record meanwhile.
@@ -1758,6 +1764,9 @@ export class Game {
     }
     for (const md of MODES) {
       const h = md.inputStates && md.inputStates[this.state];
+      // (10.0.22, the bug hunt) The Help opens from the small menus too (Story Mode's chapters, Battle, Driving, The Abyss,
+      // Events), as it does from the main menu; until now four taps, or H, did nothing there.
+      if (h && g === 'help' && !this.playing && !this.eventPendingStart && !this.evPreparing) { this._openHelp(); return; }
       if (h) { h(this, g); return; }
     }
 
@@ -1923,6 +1932,7 @@ export class Game {
       this.state = this.prevState;
       this.helpRoom = null;
       if (this.state === S.MENU) this.tts.speak(this._menuPlace() + this.menuOptions[this.menuIndex]);
+      else if (!isRunState(this.state)) { const md = MODES.find((m) => m.statusFor && m.statusFor[this.state]); this.tts.speak(md ? md.statusFor[this.state](this) : ''); }     // (10.0.22: a small menu)
       else if (this.helpWasPaused) this.tts.speak('Still paused. Tap with three fingers to resume.');
       else { this._resumeSounds(); this.tts.speak('Resuming.'); }
     };

@@ -125,6 +125,7 @@ export default {
             if (g.uaGuideLast && g.uaGuideLast !== name) { g.audio.buffers.delete('dry:' + g.uaGuideLast); g.audio.entries.delete(g.uaGuideLast); }
             g.uaGuideLast = name;
             gd.voice = g._utPlay(name, gd.pos, { volume: 0.0, send: VOICE_SEND, keep: true });
+            gd.fallback = false;      // (10.0.22: her voice again, so the beacon that stood in for it stops)
             gd.wait = uniform(VOICE_CALL_GAP[0], VOICE_CALL_GAP[1]);
           } else {
             sayLocatable(g.tts, call.text);     // (heard whatever the Speech setting: she is found by it)

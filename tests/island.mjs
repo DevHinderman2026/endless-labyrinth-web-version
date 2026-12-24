@@ -528,7 +528,7 @@ const made = await page.evaluate(async () => {
   g.islandCleared = false; g.islandDiveReinforced = 0; g.islandReinforceTimer = 0; g.islandAir = 20;
   g.frame(1 / 30);
   out.reinforced = { enemies: g.islandTargets - e0, shots: total() - t0 };
-  // Every cartridge full: the shot waits for a second one, and the two make a cartridge.
+  // Every cartridge full: the shot makes a cartridge of its own, and the next one joins it (10.0.22).
   g.islandAmmoCartridges = [6]; for (const p of g.ammoPickups) p.shots = 6;
   const t1 = total();
   g._islandOweShot(); out.oneWaits = [total() - t1, g.islandAmmoOwed];
@@ -548,7 +548,7 @@ check(made.first.shots === Math.max(2, made.first.need + made.first.spare - made
   `island one: 8 shots carried, a need of ${made.first.need} and ${made.first.spare} spare, so ${made.first.shots} on the seabed (${made.first.carts.join(', ')})`);
 check(made.rich.shots === 2 && made.poor.shots === made.poor.want, `arrive with 60 shots and the seabed holds one small cartridge (${made.rich.shots}); arrive with none and it holds the whole need and spare (${made.poor.shots})`);
 check(made.phase === 'seabed' && made.reinforced.enemies === 1 && made.reinforced.shots === 1, `a reinforcement that lands adds exactly one shot to the seabed: ${JSON.stringify(made.reinforced)}`);
-check(made.oneWaits[0] === 0 && made.oneWaits[1] === 1 && made.twoMake[0] === 2 && made.twoMake[1] === 0 && made.twoMake[2] >= 2, `with every cartridge full, one shot waits for a second and the two make a cartridge, never a single-shot one: ${JSON.stringify([made.oneWaits, made.twoMake])}`);
+check(made.oneWaits[0] === 1 && made.oneWaits[1] === 0 && made.twoMake[0] === 2 && made.twoMake[1] === 0 && made.twoMake[2] === 2, `with every cartridge full, one shot makes a cartridge of its own (10.0.22), and a second joins it: ${JSON.stringify([made.oneWaits, made.twoMake])}`);
 check(made.chaos.state === 'island' && made.chaos.shots === made.chaos.want && made.chaosRich === 2, `a Chaos island follows the same rule (${made.chaos.ammo} carried, ${made.chaos.shots} on the seabed; 45 carried, ${made.chaosRich})`);
 
 check(errors.length === 0, 'no errors in the page' + (errors.length ? ': ' + errors.join(' | ') : ''));

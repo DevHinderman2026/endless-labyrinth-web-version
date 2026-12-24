@@ -681,8 +681,9 @@ const mixin = {
     const pk = this.pk;
     const w = pk.at;
     const at = w.at;
-    // Its water, all round you now.
-    this._pkLoop(at, PK_WAVES_LOOP, at.pos, 0.8, this.playerPos);
+    // Its water, all round you now. (10.0.22, the bug hunt: a voice of its own, with no direction. As a placed sound at your
+    // own spot it was heard due north of you, whichever way the pool ran.)
+    if ((!w.water || !w.water.busy) && this.audio.has(PK_WAVES_LOOP)) { if (at.voice) { at.voice.fadeout(300); at.voice = null; } w.water = this._pkPlay(PK_WAVES_LOOP, { loops: -1, volume: 0.8, fadeMs: 300 }); }
     if (this.audio.has(PK_PING)) {
       if (!w.ping || !w.ping.busy) w.ping = this._pkPlay(PK_PING, { loops: -1, volume: 0.0 });
       const [l, r] = this._pkLevels(at.token, 1.0, 50.0);
@@ -723,7 +724,8 @@ const mixin = {
 
   _pkLeaveWave(w, won) {
     const pk = this.pk;
-    if (w.ping) { w.ping.stop(); w.ping = null; }
+    if (w.ping) { w.ping.fadeout(60); w.ping = null; }
+    if (w.water) { w.water.fadeout(300); w.water = null; }
     pk.at = null;
     if (won) {
       this._pkQuiet(w.at);
@@ -753,7 +755,7 @@ const mixin = {
       // Under it: the token is taken after a moment there.
       if (d < PK_UNDER) {
         at.under += dt;
-        if (at.under >= PK_GRAB) { this._pkQuiet(at); this._pkToken(at); return; }
+        if (at.under >= PK_GRAB) { this._pkQuiet(at); this._pkBellFade(at); this._pkToken(at); return; }     // (10.0.22: its bell ends with it, not five seconds later in the next park)
       } else at.under = 0;
       // The countdown: a bell at three, two and one seconds before the dump.
       const due = PK_COUNTDOWN - Math.ceil(fill - at.t - 1e-9) + 1;    // how many bells should have rung by now
@@ -1179,12 +1181,12 @@ const mixin = {
 
   // Everything stopped (closing time, quitting); `forget` lets go of the run itself.
   _pkSilence(pk, all = true) {
-    for (const at of pk.attractions) if (at.voice) { at.voice.stop(); at.voice = null; }
+    for (const at of pk.attractions) { if (at.voice) { at.voice.stop(); at.voice = null; } this._pkBellFade(at); }
     // (8.3.5) A wave on its way is stopped too: it does not play on over the end of the visit.
     if (pk.at && pk.at.wave && pk.at.wave.voice) { if (pk.at.wave.voice.busy) pk.at.wave.voice.stop(); pk.at.wave.voice = null; }
     for (const v of rideVoices(pk)) v.stop();
     if (pk.ride) { pk.ride.rush = null; if (pk.ride.voices) pk.ride.voices = {}; }
-    if (pk.at) { for (const k of ['under', 'ping']) if (pk.at[k]) { pk.at[k].stop(); pk.at[k] = null; } }
+    if (pk.at) { for (const k of ['under', 'ping', 'water']) if (pk.at[k]) { pk.at[k].stop(); pk.at[k] = null; } }
     if (pk.exit && pk.exit.voice) pk.exit.voice.stop();
     if (pk.machine && pk.machine.voice) { pk.machine.voice.stop(); pk.machine.voice = null; }
     if (all) {

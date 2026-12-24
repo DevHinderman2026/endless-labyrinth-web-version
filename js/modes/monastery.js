@@ -303,6 +303,16 @@ const mixin = {
     while (this.mk === mk && mk.walk === w && w.at < marks.length && w.t >= marks[w.at][0]) { w.at += 1; marks[w.at - 1][1](); }
   },
 
+  // (10.0.22, Russell, 24 December 2026: "Bell and chant wait too") A pause, the Help or the quit question during the walk
+  // holds the bell and the low chant with it; the first frame back in the wing lets them carry on where they stopped.
+  // (Until now they played out while the walk stood still, and the rest of it was walked in silence.)
+  _mkHoldWalk(on) {
+    const mk = this.mk;
+    if (!mk || (on && !mk.walk) || !!mk.held === on) return;
+    mk.held = on;
+    this.audio.holdAll([mk.bell, mk.low], on);
+  },
+
   _mkArrive() {
     const mk = this.mk;
     mk.walk = null;
@@ -315,6 +325,7 @@ const mixin = {
     this._mkRing();
     this._syncRoom();
     mk.credit = null;
+    this._mkQuiet(c);      // (10.0.22: its old beacon, if a frame had started it again at the door)
     if (c) this._mkNewCredit(c.value);
   },
 
@@ -374,11 +385,12 @@ const mixin = {
   updateMonastery(dt) {
     const mk = this.mk;
     if (!mk || this.isPaused || mk.done) return;
+    if (mk.held) this._mkHoldWalk(false);
     if (!mk.walk && this._advanceTimer(dt)) return;       // (the clock waits while you walk to the next wing)
     if (this.state !== STATE || this.mk !== mk) return;
     for (const x of [...mk.later]) { x.t -= dt; if (x.t <= 0) { mk.later.splice(mk.later.indexOf(x), 1); x.run(); if (this.mk !== mk) return; } }
     this._mkChoir(dt);
-    if (mk.credit && !(mk.walk && mk.walk.t > MK_WALK.door)) this._mkLoop(mk.credit, mk.credit.beacon, MK_CREDIT_GAIN, mk.half * 1.6, MK_CREDIT_FLOOR);
+    if (mk.credit && !(mk.walk && mk.walk.t >= MK_WALK.door)) this._mkLoop(mk.credit, mk.credit.beacon, MK_CREDIT_GAIN, mk.half * 1.6, MK_CREDIT_FLOOR);
     if (mk.walk) { this._mkWalk(dt); return; }
     if (mk.key) this._mkLoop(mk.key, MK_KEY, MK_KEY_GAIN, mk.half * 1.6, MK_KEY_FLOOR[0] + (MK_KEY_FLOOR[1] - MK_KEY_FLOOR[0]) * choirShare(mk.monks));
     else if (!mk.exit) { mk.wait -= dt; if (mk.wait <= 0) this._mkNewKey(); }
@@ -449,6 +461,7 @@ const HELP_DEMOS = [
 
 // ------------------------------------------------------------------ the mode
 function reset(game) {
+  if (game.mkHigh) { if (game.mkHigh.busy) game.mkHigh.fadeout(400); game.mkHigh = null; }
   if (game.mk) game._mkStopAll();
   game.mk = null;
 }
@@ -471,10 +484,14 @@ export default {
   update(game, dt) { game.updateMonastery(dt); },
   input,
   stopAll(game) { if (game.mk) game._mkStopAll(); },
+  paused(game, on) { if (on) game._mkHoldWalk(true); },
+  hold(game, on) { if (on) game._mkHoldWalk(true); },
+  interrupted(game) { game._mkHoldWalk(true); },
   finish(game) {
     const n = game.mk ? game.mk.keys : 0;
     // The choir's last words. (10.0.13: only if there is a choir.)
-    if (game.mk && game.mk.monks > 0 && game.audio.has(MK_HIGH)) game.audio.play(MK_HIGH, { volume: 0.6, keep: true, echo: MK_CHOIR_ROOM });
+    // (10.0.22: a first key counts in the two seconds before its monk begins to sing; and a new run ends the last one's words.)
+    if (game.mk && game.mk.keys > 0 && game.audio.has(MK_HIGH)) game.mkHigh = game.audio.play(MK_HIGH, { volume: 0.6, keep: true, echo: MK_CHOIR_ROOM });
     return { key: BOARD, score: n, message: `Time's up. You found ${n} ${plural(n, 'key')}, and reached ${game.mk ? MK_WINGS[game.mk.wing % MK_WINGS.length].say : 'the chapel'}. ` };
   },
   room(game) { return game.mk ? MK_WINGS[game.mk.wing % MK_WINGS.length].room : 'cathedral'; },

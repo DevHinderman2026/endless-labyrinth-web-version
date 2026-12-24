@@ -307,7 +307,9 @@ export const DailyRun = {
         d.startLives = eventLives(this);
         d.last = d.startLives;
       }
-      if (!this.isPaused) d.secs += dt;
+      // (10.0.22, the bug hunt: the medal time waits on the stairs between a mission's rooms, as its clock does and as the
+      // modes' tasks have since 9.1.16.)
+      if (!this.isPaused && !(this.evClimbHold > 0)) d.secs += dt;
       const lives = eventLives(this);
       if (lives < d.last) d.mistakes += d.last - lives;
       d.last = lives;

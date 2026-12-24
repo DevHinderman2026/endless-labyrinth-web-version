@@ -80,8 +80,9 @@ export function eventHelp() {
       + 'some pick a different number of items every run, so you never know when the last one is coming.', sound: null },
     { title: 'Events The Air', desc: 'Some events place several backgrounds around the '
       + 'room, such as an organ in one corner, a choir in another and a haunted house in a third. '
-      + 'Each is loudest in its own part of the room and leans toward its side, so the air changes '
-      + 'as you walk, and with practice tells you roughly where you are.', sound: null },
+      + 'Each is heard from its own place in the room and swings round you as you turn, and it is loudest near '
+      + 'that place, so the air changes as you walk and turn, and with practice tells you roughly where you are '
+      + 'and which way you face.', sound: null },
     { title: 'Events Real and False', desc: 'In some events the room is full of things '
       + 'that call out, but only some of them are real. The false ones sound wrong: a warped, '
       + 'wobbling, distorted version of the real sound, just as loud, so only your ears can tell '

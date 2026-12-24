@@ -18,7 +18,7 @@
 // nextLevel for a chaos level, chaosDriveQuota, chaosPoints, islandPoints) belong
 // to the Chaos port.
 
-import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
+import { spokenTime, timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { ROAD_AMMO_APART } from '../ammo-spacing.js';
 import { CHAOS_CREDIT_BEACON, CHAOS_CREDIT_VALUES, creditBeacon, creditTier, POTION_BEACON } from './chaos-credits.js';     // (9.1.32)
 
@@ -181,7 +181,7 @@ const mixin = {
 
     this._driveResetFeatures();
     this._driveEngine();
-    this.tts.speak('Driving Mode. Two minutes.');
+    this.tts.speak(this.timeLeft === DRIVE_TIME_LIMIT ? 'Driving Mode. Two minutes.' : `Driving Mode. ${spokenTime(this.timeLeft)}.`);     // (10.0.22: the clock as it is, with a bonus on it)
   },
 
   // A fresh road: no tunnel yet, the first one some way ahead.

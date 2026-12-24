@@ -1985,6 +1985,7 @@ const mixin = {
     const dmg = kind === 'ride' ? FINAL_RIDE : FINAL_BOLT;
     u.hp = Math.max(0, u.hp - dmg);
     if (u.hp <= 0) { u.final.died = true; cp.done = true; this.triggerGameOver(); return; }
+    this._cpBellaFirst();     // (10.0.22)
     this.tts.speak(`Health ${u.hp}.`, { interrupt: true });
     // (8.4.39) Now and then his taunt, once the voice has said your health.
     if (!cp.speaker && rand() < FINAL_TAUNT) this._cpUltTaunt();
@@ -2136,7 +2137,7 @@ const mixin = {
       // (10.0.21, the bug hunt) Measured to where you stand pulled back into the area's own square: an area's border line
       // (a doorway, an open border) counts as the area, yet its chasers may go no further than its last row, one step short
       // of you, so they lined up there to be shot and none could ever touch you. Now one beside you on the line strikes.
-      const inArea = [Math.max(a.x0 * CELL, Math.min(a.x1 * CELL, this.playerPos[0])), Math.max(a.y0 * CELL, Math.min(a.y1 * CELL, this.playerPos[1]))];
+      const inArea = this._utInArea(a);
       let d = Math.min(dist2([e.x, e.y], this.playerPos), dist2([e.x, e.y], inArea));
       for (const [p, q] of steps) d = Math.min(d, pointToSegment(was[0], was[1], p, q));
       if (d < CHASER_TOUCH && u.safe <= 0 && u.hitCooldown <= 0) {
@@ -2247,6 +2248,12 @@ const mixin = {
     this._utUpdateTowerItem();
   },
 
+  // A place inside an area (the Edge's fall and its elevator) holds its own sounds; its next frame lets them go.
+  _utHoldSub() { const s = this.ut.sub; if (s && s.mod && s.mod.subHold) s.mod.subHold(this, s, true); },
+
+  // Where you stand, pulled back into an area's own square (on its border line you are one step outside it).
+  _utInArea(a) { return [Math.max(a.x0 * CELL, Math.min(a.x1 * CELL, this.playerPos[0])), Math.max(a.y0 * CELL, Math.min(a.y1 * CELL, this.playerPos[1]))]; },
+
   // Throws in the air fly on wherever you are (on the slide too, so none hangs
   // buzzing in mid-air); a hit lands only on the floor (_utHurt).
   _utUpdateProjectiles(dt) {
@@ -2257,7 +2264,10 @@ const mixin = {
       const alive = s.update(dt);
       const now = [s.x + a.centre[0], s.y + a.centre[1]];
       const here = u.area === a;
-      const d = here ? Math.min(dist2(now, this.playerPos), pointToSegment(this.playerPos[0], this.playerPos[1], was, now)) : Infinity;
+      // (10.0.22, Russell, 24 December 2026: "Yes, the same rule") Measured to you pulled back into the tower's own square too,
+      // as its chasers are since 10.0.21: a throw ends at the tower's edge, a step short of someone in the doorway.
+      const q = this._utInArea(a);
+      const d = here ? Math.min(dist2(now, this.playerPos), pointToSegment(this.playerPos[0], this.playerPos[1], was, now), pointToSegment(q[0], q[1], was, now)) : Infinity;
       const passed = here && (this.playerPos[0] - now[0]) * s.vx + (this.playerPos[1] - now[1]) * s.vy < 0;
       if (s.channel) {
         if (passed) { s.channel.stop(); u.voices.delete(s.channel); s.channel = null; }
@@ -3717,8 +3727,8 @@ function stopAll(game) {
 function input(game, g) {
   const u = game.ut;
   if (!u) return;
-  if (g === 'clock') {   // no clock in this mode; a chaos world stage answers with the chaos clock
-    if (u.chaos) { game.tts.speak(timeLeftLine(game.timeLeft), { interrupt: true }); }
+  if (g === 'clock') {   // the run's clock (10.0.22: it was silent, though a run has had one since 8.4.35); in a chaos world, the chaos clock
+    game.tts.speak(timeLeftLine(u.chaos ? game.timeLeft : RUN_SECONDS - u.elapsed), { interrupt: true });
     return;
   }
   if (u.phase === 'silence') return;   // between worlds nothing answers
@@ -3773,7 +3783,7 @@ export default {
     if (m && m.held) m.held(game, u.area);     // (10.0.22: a toy room's toy, interrupted)
   },
   // No pause during an elevator ride, as in Island Mode.
-  blockPause(game) { return !!(game.ut && (game.ut.place === 'ride' || game.ut.place === 'slide' || game.ut.place === 'bus')) && !game.isPaused; },
+  blockPause(game) { return !!(game.ut && (game.ut.place === 'ride' || game.ut.place === 'slide' || game.ut.place === 'bus' || (game.ut.sub && ['fall', 'ride'].includes(game.ut.sub.stage)))) && !game.isPaused; },     // (10.0.22: nor in the Edge area's fall or on its elevator, as in The Edge)
   // A finger held still turns the compass (gestures.js emits 'hold' only when asked).
   holdGesture(game) { return !!(game.ut && game.ut.place !== 'ride'); },
   // Sliding left or right and holding, or holding an arrow key, turns you until
@@ -3806,14 +3816,14 @@ export default {
     return back <= 0 ? 0.0 : Math.min(1.0, Math.pow(back, RULES.BEHIND_CURVE));   // (the curve every mode uses)
   },
   // The quit question holds the run: a turn under way ends.
-  hold(game, on) { if (on && game.ut) game._utTurnStop(); },
+  hold(game, on) { if (on && game.ut) { game._utTurnStop(); game._utHoldSub(); } },
   // Help opens: the compass goes off, so the help's demos are not heard muffled.
-  interrupted(game) { if (game.ut) { game._utTurnStop(); game._utCompassOff(true); } },
+  interrupted(game) { if (game.ut) { game._utTurnStop(); game._utCompassOff(true); game._utHoldSub(); } },
   // A pause ends a turn under way. A pause in the last two seconds of a world
   // holds the fade where it is; the fade carries on from there when the run resumes.
   paused(game, on) {
     const u = game.ut; const a = game.audio;
-    if (u && on) game._utTurnStop();
+    if (u && on) { game._utTurnStop(); game._utHoldSub(); }
     if (!u || u.phase !== 'fading' || !a.worldGain) return;
     if (on) a.setWorldLevel(a.worldGain.gain.value, 0.01);
     else a.setWorldLevel(0, Math.max(0.05, u.worldTime));

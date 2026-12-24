@@ -124,7 +124,7 @@ export default {
     if (sub.drop > 0) {
       sub.drop -= dt;
       if (!sub.landed && sub.drop <= CAVE_DROP_TIME - CAVE_LAND_AT) { sub.landed = true; if (g.audio.has(VC_LAND)) g.audio.play(VC_LAND, { keep: true }); }
-      if (sub.drop <= 0) { this._quiet(g, sub); if (sub.pays) g._uaPay(`cave:${sub.area.id}`, PAY.caveHole); g._uaSetDown(sub.area, { onward: true, cameFrom: sub.area.x.cameFrom }); }     // (9.0.1) on, never back
+      if (sub.drop <= 0) { this._quiet(g, sub); g._uaSetDown(sub.area, { onward: true, cameFrom: sub.area.x.cameFrom }); }     // (9.0.1) on, never back
       return;
     }
     // After an explosion: back where you entered the cave.
@@ -159,6 +159,7 @@ export default {
       sub.drop = CAVE_DROP_TIME; sub.speed = 0; sub.throttle = false;
       g._utTurnStop();
       if (g.audio.has(VC_POP)) g.audio.play(VC_POP, { keep: true });
+      if (sub.pays) g._uaPay(`cave:${sub.area.id}`, PAY.caveHole);     // (10.0.22: as you reach it; paid after the drop, it was lost if the world ended on the way down)
       return;
     }
     // The hole's beep, faster and higher the nearer you are.

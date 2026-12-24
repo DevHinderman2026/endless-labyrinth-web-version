@@ -44,7 +44,7 @@
 import { CELL, key, cellOf, posOf, EDGE_RIM, AREA_CELLS, EDGE_DOOR_CELLS } from '../world.js';
 import { mainDir, glassSpots, kickSpot, ED_THROW_GAP, ED_DROP_DELAY, ED_DROP_LEVEL, ED_BUZZ_GAIN, ED_BUZZ_RANGE, ED_BUZZ_FLOOR } from '../../edge-rules.js';
 import { aliasRecording } from '../../events/sounds.js';
-import { walkStep } from '../../../turning.js';
+import { facingTo, walkStep } from '../../../turning.js';
 import { PAY, ARRIVE_SAFE, uniform, choice, dist2, byClimb, plural, firstHad, had } from './common.js';
 import { AB_BACKGROUND, AB_STEPS_GLASS, makeField, fieldStep, fieldSmash, fieldUpdate, fieldSounds, fieldQuiet } from './creatures.js';
 
@@ -102,7 +102,7 @@ export default {
 
   // A step, and a throw, go in the main direction nearest the way you face.
   beforeStep(g, a, dir, k) {
-    const d = mainOf(g.ut.face);
+    const d = mainOf(facingTo(g.ut));
     return k === 'up' ? d : [-d[0], -d[1]];
   },
 
@@ -133,7 +133,7 @@ export default {
     // heard straight ahead of the way you walked (9.1.12: The Edge's own rule, edge-rules.js kickSpot; until
     // now in the middle of the next square, two units down, and only for a step forward).
     const back = way === 'down';
-    const m = mainOf(g.ut.face); const d = back ? [-m[0], -m[1]] : m;
+    const m = mainOf(facingTo(g.ut)); const d = back ? [-m[0], -m[1]] : m;
     if (a.chasm.has(key(cx + d[0], cy + d[1]))) g._uaShot(ED_KICK, kickSpot(g.playerPos, g._utForward(), CELL, back), 0.9, { keep: true });
   },
 
@@ -143,7 +143,7 @@ export default {
     const now = performance.now() / 1000;
     if (now - x.thrownAt < EDGE_THROW_GAP) return true;
     x.thrownAt = now;
-    const d = mainOf(g.ut.face);
+    const d = mainOf(facingTo(g.ut));
     const [cx, cy] = cellOf(g.playerPos);
     // (9.1.8, Russell, 14 December 2026: in Ultimate's Edge "when you throw the glass, it should always land
     // in front of you. For some reason, it's always landing to the side".) As in The Edge itself since 8.0.2
@@ -264,7 +264,18 @@ export default {
     return n >= q ? `All ${q} glass cases.` : `${n} of ${q} glass cases.`;
   },
 
+  // (10.0.22, the bug hunt) A pause, the Help or the quit question holds the fall's scream and the elevator's recording with
+  // their clocks, as The Edge does (edge.js _edHoldFall). They played on, and the rest was silent.
+  subHold(g, sub, on) {
+    for (const v of sub.stage === 'fall' ? sub.voices : [sub.rideVoice]) {
+      if (!v) continue;
+      if (on) v.pause(); else if (v.paused && !(g.pausedVoices || []).includes(v)) v.resume();
+    }
+    sub.held = on;
+  },
+
   subUpdate(g, sub, dt) {
+    if (sub.held) this.subHold(g, sub, false);
     const u = g.ut; const a = sub.area;
     sub.t += dt;
     if (sub.stage === 'fall') { if (sub.t >= EDGE_FALL_SECONDS) this._land(g, sub); return; }

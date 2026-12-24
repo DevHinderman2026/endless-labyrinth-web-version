@@ -148,6 +148,10 @@ export function turnStart(h, dir, face) {
   h.turnWas = null;
 }
 
+// The way you are turning to: where a quick turn under way will land, or the way you face. (10.0.22, the bug hunt: on The
+// Edge a step made just after a flick, before its eighth of a second was over, still went the old way.)
+export function facingTo(h) { return h && h.turn && h.turn.quick ? h.turn.target : (h ? h.face : 0); }
+
 export function turnEnd(h) {
   if (!h || !h.turn || !h.turn.free) return;
   // (Let go almost at once, it may have been a swipe: remembered until the next

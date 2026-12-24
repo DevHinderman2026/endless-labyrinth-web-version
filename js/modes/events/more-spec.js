@@ -179,7 +179,7 @@ export const MORE = {
  },
  "stones": {
   "label": "Stepping stones (3.0.0): hear a path, then walk it from memory",
-  "about": "Stepping stones: a path of stones crosses the water, and the game gives it to you a few stones at a time, three unless the event says otherwise. Each note tells you one step from where you stand, facing north: a note in front of you is a step forward, a note on your left a step left, a note on your right a step right. So three notes, in front, then left, then right, mean step forward, then left, then right. Walk those steps from memory, and the next stones play. A wrong step is a splash, and puts you back where the current stones began. Space plays the current stones again, a few times for each group. Each crossing is worth points and the next path is longer.",
+  "about": "Stepping stones: a path of stones crosses the water, and the game gives it to you a few stones at a time, three unless the event says otherwise. Each note tells you one step from where you stand, facing north: a note in front of you is a step forward, a note on your left a step left, a note on your right a step right. So three notes, in front, then left, then right, mean step forward, then left, then right. Walk those steps from memory, and the next stones play. A wrong step is a splash, and puts you back where the current stones began. Space plays the current stones that are still to come, from where you stand, a few times for each group. Each crossing is worth points and the next path is longer.",
   "word": "Crossing",
   "counts": true,
   "items": false,
@@ -251,7 +251,7 @@ export const MORE = {
     "int",
     0,
     20,
-    "how many times Space plays the current stones again, for each group of stones"
+    "how many times Space plays the current stones still to come, for each group of stones"
    ],
    [
     "note_seconds",
@@ -265,7 +265,7 @@ export const MORE = {
  },
  "pong": {
   "label": "Bat and ball (3.0.0): get into the ball's line and hit it back",
-  "about": "Bat and ball: a ball comes down the room toward you, bouncing off the side walls, and you hear where it is. Be in its line when it reaches your row to hit it back. Every hit is worth points and the ball gets faster. A miss costs a life.",
+  "about": "Bat and ball: a ball comes down the room toward you, bouncing off the side walls, and you hear where it is. Be in its line when it reaches your row to hit it back, in the near half of the room: from the middle row to the south wall. In the far half it goes past you. Every hit is worth points and the ball gets faster. A miss costs a life.",
   "word": null,
   "counts": true,
   "items": false,
@@ -640,7 +640,7 @@ export const MORE = {
  },
  "gallery": {
   "label": "Shooting gallery (3.0.0): hit the targets, spare the friends",
-  "about": "Shooting gallery: targets pop up ahead of you, one at a time, each for a few seconds. Step left or right until one is centred between your ears, and shoot with Space. Some are friends, with a different sound: shooting one costs points. A target that gets away is a miss, and too many misses end the run.",
+  "about": "Shooting gallery: targets pop up ahead of you, one at a time, each for a few seconds. Step left or right, or turn, until one is centred between your ears, and shoot with Space: a shot more than about fifteen degrees off the middle misses. Some are friends, with a different sound: shooting one costs points. A target that gets away is a miss, and too many misses end the run.",
   "word": null,
   "counts": true,
   "items": false,
@@ -1866,17 +1866,17 @@ export const HELP = [
  },
  {
   "title": "Events Stepping Stones",
-  "desc": "A path of stones crosses the water, and the game gives it to you a few stones at a time, three unless the event says otherwise. Each note tells you one step from where you stand, facing north: a note in front of you is a step forward, a note on your left a step left, a note on your right a step right. So three notes, in front, then left, then right, mean step forward, then left, then right. Walk those steps from memory, and the next stones play. A wrong step is a splash, and puts you back where the current stones began. Space plays the current stones again, a few times for each group. Each crossing is worth points and the next path is longer. Enter tells you the crossing, how many stones you have passed, your lives and your replays.",
+  "desc": "A path of stones crosses the water, and the game gives it to you a few stones at a time, three unless the event says otherwise. Each note tells you one step from where you stand, facing north: a note in front of you is a step forward, a note on your left a step left, a note on your right a step right. So three notes, in front, then left, then right, mean step forward, then left, then right. Walk those steps from memory, and the next stones play. A wrong step is a splash, and puts you back where the current stones began. Space plays the current stones that are still to come, from where you stand, a few times for each group. Each crossing is worth points and the next path is longer. Enter tells you the crossing, how many stones you have passed, your lives and your replays.",
   "sound": null
  },
  {
   "title": "Events Bat and Ball",
-  "desc": "A ball comes down the room toward you, bouncing off the side walls, and you hear where it is. Be in its line when it reaches your row to hit it back. Every hit is worth points and the ball gets faster. A miss costs a life. Enter tells you your hits and your lives.",
+  "desc": "A ball comes down the room toward you, bouncing off the side walls, and you hear where it is. Be in its line when it reaches your row to hit it back, in the near half of the room: from the middle row to the south wall. In the far half it goes past you. Every hit is worth points and the ball gets faster. A miss costs a life. Enter tells you your hits and your lives.",
   "sound": null
  },
  {
   "title": "Events Race a Rival",
-  "desc": "The items are the usual ones, but a rival you can hear walks to the nearest and takes it. The run ends on the clock or when the set number of items is gone. Finish with more than the rival for a bonus. Enter tells you how many you have and how many the rival has.",
+  "desc": "The items are the usual ones, but a rival you can hear walks to the nearest and takes it. The run ends on the clock or when the set number of items is gone. Finish with more than the rival for a bonus. If you take every one and the rival none, the event may pay a bonus for that too, and for the time left. Enter tells you how many you have and how many the rival has.",
   "sound": null
  },
  {
@@ -1896,7 +1896,7 @@ export const HELP = [
  },
  {
   "title": "Events Shooting Gallery",
-  "desc": "Targets pop up ahead of you, one at a time, each for a few seconds. Step left or right until one is centred between your ears, and shoot with Space. Some are friends, with a different sound: shooting one costs points. A target that gets away is a miss, and too many misses end the run. Enter tells you your hits and your misses.",
+  "desc": "Targets pop up ahead of you, one at a time, each for a few seconds. Step left or right, or turn, until one is centred between your ears, and shoot with Space: a shot more than about fifteen degrees off the middle misses. Some are friends, with a different sound: shooting one costs points. A target that gets away is a miss, and too many misses end the run. Enter tells you your hits and your misses.",
   "sound": null
  },
  {

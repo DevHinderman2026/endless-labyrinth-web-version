@@ -31,6 +31,7 @@ for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) if (i || j) NEAR8.push([
 const RED_GRACE = 0.35;            // seconds after the music stops before a step counts against you
 const CLICK_GAP = 0.13;            // seconds between a minefield's clicks
 const COUNT_AFTER_MISS = 2.0;      // Count the Chimes: after a miscount, the next count waits this much more (6.1.0)
+const GALLERY_AIM = 0.27;          // (10.0.22) how far off centre the Shooting Gallery's shot still counts: about fifteen degrees
 const PONG_REACH = 1.9;            // how near the ball's line counts as in it (a square is 3 across)
 const SCALE = [0, 2, 4, 7, 9, 12, 9, 7, 4, 2];            // the notes of a path of stones, rising and falling
 const CARS_MOST = 10;              // cars sounding at once, whatever the lanes
@@ -172,13 +173,13 @@ export const MoreMixin = {
 
   // What a shot takes, aimed as everywhere in the game: whatever is centred between
   // your ears, nearest first, in front or behind. [distance, thing] or null.
-  _xAimed(things) {
+  _xAimed(things, pan = 0.72) {
     let best = null;
     for (const th of things) {
       // (9.1.0: across the way you face, in an event that turns.)
       const [dx, dy] = this._rel([th.x, th.y]);
       const dist = Math.hypot(dx, dy);
-      if (dist < 1.0 || Math.abs(dx / dist) < 0.72) {
+      if (dist < 1.0 || Math.abs(dx / dist) < pan) {
         if (best === null || dist < best[0]) best = [dist, th];
       }
     }
@@ -482,13 +483,16 @@ export const MoreMixin = {
   // back only where the current stones began. No step is taken until they have finished.
   _xStonesGroup(at, c) { const n = Math.max(1, c.at_a_time); return Math.floor(at / n) * n; },
 
+  // (10.0.22, Russell, 24 December 2026: "Only the stones still to come") A replay asked for part-way through the current
+  // stones plays the ones not yet stepped on, each heard one step from where you stand now. (It played them all again, from
+  // round the place where they began, so a note to the right could mean a stone on your left.)
   _x_stones_play(c) {
     this.xPending = this.xPending.filter((e) => e[4] !== 'stone');
-    const path = this.x.path; const g = this._xStonesGroup(this.x.at, c);
-    const end = Math.min(path.length, g + Math.max(1, c.at_a_time));
-    const stand = g > 0 ? path[g - 1] : sq(...this.x.home);
+    const path = this.x.path; const g = this.x.at;
+    const end = Math.min(path.length, this._xStonesGroup(g, c) + Math.max(1, c.at_a_time));
+    const stand = sq(...this.playerPos);
     for (let k = g; k < end; k++) {
-      const prev = k > 0 ? path[k - 1] : stand;
+      const prev = k > 0 ? path[k - 1] : sq(...this.x.home);
       const di = path[k][0] - prev[0]; const dj = path[k][1] - prev[1];
       this._xSoon(0.8 + (k - g) * c.note_seconds, this._xNote(SCALE[k % SCALE.length] - 5),
         [(stand[0] + di) * STEP, (stand[1] + dj) * STEP], 1.0, 'stone');
@@ -568,7 +572,9 @@ export const MoreMixin = {
     }
     if (ball.y < -edge && this.x.vy < 0) { ball.y = -edge; this.x.vy = -this.x.vy; }   // off the far wall
     const py = this.playerPos[1];
-    const crossed = this.x.vy > 0 && before < py && py <= ball.y;
+    // (10.0.22, Russell, 24 December 2026: "Yes, close it") Only in the near half of the room, the middle row to the south
+    // wall: a step from the north wall the ball came back four times a second. In the far half it goes past you.
+    const crossed = this.x.vy > 0 && before < py && py <= ball.y && py > -0.01;
     if (crossed || ball.y > edge) {
       if (crossed && Math.abs(ball.x - this.playerPos[0]) <= PONG_REACH) {
         this.evPoints += c.points_per_hit;
@@ -637,6 +643,14 @@ export const MoreMixin = {
       this.x.won = true;
       this.evPoints += c.win_bonus;
     }
+    // (10.0.22, Russell, 24 December 2026: "Pay them") Every item yours and none the rival's: the event's bonus for all of
+    // them, and its bonus for the time left. (They were promised in the event and never paid.)
+    const it = this.ev.item;
+    if (it.total && !this.x.got && this.evCollected >= it.total) {
+      this.x.all = true;
+      this.evTimeBonus = Math.trunc(Math.max(0, this.timeLeft)) * it.time_bonus;
+      this.evPoints += it.all_found_bonus + this.evTimeBonus;
+    }
   },
 
   _x_rival_status(c) { return `You have ${this.evCollected}, the ${c.rival_name.trim()} has ${this.x.got}.`; },
@@ -649,6 +663,8 @@ export const MoreMixin = {
     else if (n === got) end = 'A draw. ';
     else if (n > got) end = 'You were ahead. ';
     else end = `The ${who} wins. `;
+    if (this.x.all && it.all_found_bonus) end += `Every one was yours: bonus ${it.all_found_bonus} point${s(it.all_found_bonus)}. `;
+    if (this.x.all && this.evTimeBonus) end += `Time bonus ${this.evTimeBonus} point${s(this.evTimeBonus)}. `;
     return `You found ${n} ${word} and the ${who} took ${got}. ${end}${pts} in all. `;
   },
 
@@ -836,12 +852,20 @@ export const MoreMixin = {
     const more = c.more_every ? Math.floor(this.xDone / c.more_every) : 0;
     this.x.raiders = [];
     for (let k = 0; k < Math.min(6, c.raiders + more); k++) {
-      const th = this._xThing(this.x.rsnd, ...this._xEdgeSpot());
+      const th = this._xThing(this.x.rsnd, ...this._xRaiderSpot());
       th.downFor = 0.0;                         // each comes in after a moment, not all at once
       th.timer = uniform(1.0, 4.0);
       this._mStop(th);
       this.x.raiders.push(th);
     }
+  },
+
+  // (10.0.22, the bug hunt) Where a raider comes in: at a wall, four steps or more from the friend. (One could come in right
+  // beside the friend and take a life before it could be heard, let alone shot.)
+  _xRaiderSpot() {
+    let spot = this._xEdgeSpot(); const f = this.x.friend;
+    for (let k = 0; k < 40 && Math.hypot(spot[0] - f.x, spot[1] - f.y) < 4 * STEP; k++) spot = this._xEdgeSpot();
+    return spot;
   },
 
   _x_escort_update(dt, c) {
@@ -857,7 +881,7 @@ export const MoreMixin = {
       if (th.downFor >= 0) {
         th.downFor += dt;
         if (th.downFor >= th.timer) {
-          [th.x, th.y] = this._xEdgeSpot();
+          [th.x, th.y] = this._xRaiderSpot();
           th.downFor = -1.0;
           this._bLoop(th, this.x.rsnd);
         }
@@ -933,7 +957,10 @@ export const MoreMixin = {
   _x_gallery_fire(c) {
     this.audio.play('laser');
     const th = this.x.target;
-    const aimed = th ? this._xAimed([th]) : null;
+    // (10.0.22, Russell, 24 December 2026: "Yes, make it need aiming") Within about fifteen degrees of straight ahead (or
+    // straight behind), the gallery only: every target used to be hit from the starting square, facing north. One flick is
+    // thirty degrees, so there is always a flick that lines a target up.
+    const aimed = th ? this._xAimed([th], GALLERY_AIM) : null;
     if (!aimed) return;
     this._xDrop(th);
     Object.assign(this.x, { target: null, gap: 0.8 });
