@@ -9,7 +9,7 @@ import { spokenTime } from '../../clock.js';     // (10.0.12) one voice for ever
 import { Thing } from './engine.js';
 import { addLazy, fromBuffer, pitch } from './sounds.js';
 import { uniform, randint, randrange, choice, sample, shuffle, random, range } from './py.js';
-import { pyRound, saysLives } from './schema.js';
+import { pyRound, saysLives, staySeconds } from './schema.js';
 
 const STEP = 3.0;                 // one step, in the game's units
 const REACH = 3.0;                // how close counts as reaching something
@@ -1345,7 +1345,7 @@ export const MissionsMixin = {
           th.channel = this.audio.play('event_pad', { loops: -1, volume: 0.0 });
           this.mPads.push(th);
         }
-        this.mChairLeft = Math.max(ch.shortest, ch.seconds_first - ch.less_each * this.mRoundsDone);
+        this.mChairLeft = staySeconds(ch.seconds_first, ch.less_each, ch.shortest, this.mRoundsDone);
       }
       return false;
     }
@@ -1523,7 +1523,7 @@ export const MissionsMixin = {
       const th = new Thing(x, y);
       th.beacon = choice(this.evBeacons);
       th.channel = this.audio.play(th.beacon, { loops: -1, volume: 0.0 });
-      th.age = Math.max(wh.shortest, wh.up_seconds - wh.less_each * this.mPopped);
+      th.age = staySeconds(wh.up_seconds, wh.less_each, wh.shortest, this.mPopped);
       this.mPopped += 1;
       this.evItems.push(th);
     }

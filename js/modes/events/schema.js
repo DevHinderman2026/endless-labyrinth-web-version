@@ -8,6 +8,16 @@ import { MORE, NAMES, PAIRS, NEEDS, REC_DEFAULTS, defaultsOf } from './more-spec
 const TUNE_NAMES = Object.keys(TUNES);
 const INSTRUMENT_NAMES = Object.keys(INSTRUMENTS);
 
+// (10.1.1, Russell, 24 December 2026: "start out with 6 seconds per item. The minimum is three seconds.") A thing that is there for a
+// moment only, and must be reached or shot before it goes (Whack-a-Mole's items, a Shooting Gallery's targets, Musical Chairs' chairs),
+// stays at least six seconds at first and never under three, in every event and in the Daily Challenge, however old the event's own
+// file is or whatever it says. An event may give longer.
+export const STAY_FIRST = 6.0;
+export const STAY_LEAST = 3.0;
+export function staySeconds(first, lessEach, least, before) {
+  return Math.max(least, STAY_LEAST, Math.max(first, STAY_FIRST) - lessEach * before);
+}
+
 // 2 since web 5.0.0 and Windows 3.0.0: the building blocks and the seven new missions
 // (see the desktop's event_schema.py). Anything added later must raise it again.
 export const FORMAT = 4;     // 4: web 9.1.26 (Stepping stones a few stones at a time; Windows 4.0.0 knows 3 and lists such an event as website only)
@@ -91,11 +101,11 @@ export const DEFAULTS = {
   bomb: { fuse_seconds: 25, shorter_each: 1.0, shortest: 8, fuse_starts: 'appears', lives: 3, safe_place: 'center', safe_sound: '', bang_sound: '' },
   rescue: { follow_speed: 3.0, lose_distance: 24, home: 'center', home_sound: '' },
   reflex: { directions: 'four', window_seconds: 1.5, faster_each: 0.03, shortest: 0.5, gap_seconds: 1.0, lives: 3, cue_sound: '' },
-  chairs: { music_sound: '', music_shortest: 4, music_longest: 12, chairs: 3, seconds_first: 6.0, less_each: 0.3, shortest: 2.5, chair_distance: 12, points_per_round: 5 },
+  chairs: { music_sound: '', music_shortest: 4, music_longest: 12, chairs: 3, seconds_first: 6.0, less_each: 0.3, shortest: 3.0, chair_distance: 12, points_per_round: 5 },
   fishing: { cast_distance: 30, fish_speed: 0.6, cast_wait: 1.5, cast_sound: '', aim: 0.35 },
   steps: { start: 60, per_item: 10, warn_at: 5 },
   keys: { door_sound: 'exit_morse', key_sound: '', door_distance: 24, points_per_room: 10, more_creatures_each_room: 0 },
-  whack: { every_seconds: 1.5, up_seconds: 3.0, less_each: 0.05, shortest: 1.2, near: 15, misses_allowed: 0, hide_sound: '' },
+  whack: { every_seconds: 1.5, up_seconds: 6.0, less_each: 0.05, shortest: 3.0, near: 15, misses_allowed: 0, hide_sound: '' },
   herd: { pen: 'corner', pen_radius: 12, pen_sound: '', speed: 1.6, flee_distance: 12 },
   rhythm: { beats_per_minute: 60, faster_every: 8, faster_by: 4, fastest: 160, window: 0.15, misses_allowed: 5, beat_sound: '' },
   sort: { wrong: 'lose_points', penalty: 5 },

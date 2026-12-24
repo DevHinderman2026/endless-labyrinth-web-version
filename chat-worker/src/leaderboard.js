@@ -88,7 +88,8 @@ const BOARDS = ['chaos', 'daily', 'event'];
 export const DAILY_VOIDS = { '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0), '2026-12-14': Date.UTC(2026, 11, 14, 17, 0, 0),
   '2026-12-15': Date.UTC(2026, 11, 15, 13, 6, 0), '2026-12-16': Date.UTC(2026, 11, 16, 13, 21, 0),
   '2026-12-17': Date.UTC(2026, 11, 17, 13, 43, 0),
-  '2026-12-22': Date.UTC(2026, 11, 22, 22, 56, 0) };     // (10.0.3, Russell: Storm Chase's shelter fixed; "reset all the tries"; 10.0.5: never under twenty seconds, "reset the daily challenge again")
+  '2026-12-22': Date.UTC(2026, 11, 22, 22, 56, 0), '2026-12-24': Date.UTC(2026, 11, 24, 19, 43, 0) };     // (10.1.1, Russell: Whack-a-Mole's items stay six seconds at first, never under three; "Reset it")
+      // (10.0.3, Russell: Storm Chase's shelter fixed; "reset all the tries"; 10.0.5: never under twenty seconds, "reset the daily challenge again")
 // (9.0.0, Russell, 9 December 2026: "Clear this week's board".) A week's Chaos board whose scoring changed
 // during the week, named by its Sunday: every score sent for it before the moment given is taken off the
 // board, and the score of a run begun before that moment is refused, so the week's winner is decided under

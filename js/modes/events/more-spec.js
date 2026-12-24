@@ -649,7 +649,7 @@ export const MORE = {
   "fields": [
    [
     "up_seconds",
-    4.0,
+    6.0,
     "float",
     0.5,
     30.0,
@@ -665,7 +665,7 @@ export const MORE = {
    ],
    [
     "shortest",
-    1.2,
+    3.0,
     "float",
     0.3,
     30.0,
@@ -1896,7 +1896,7 @@ export const HELP = [
  },
  {
   "title": "Events Shooting Gallery",
-  "desc": "Targets pop up ahead of you, one at a time, each for a few seconds. Step left or right, or turn, until one is centred between your ears, and shoot with Space: a shot more than about fifteen degrees off the middle misses. Some are friends, with a different sound: shooting one costs points. A target that gets away is a miss, and too many misses end the run. Enter tells you your hits and your misses.",
+  "desc": "Targets pop up ahead of you, one at a time. The first stays up for at least six seconds, and the later ones a little less each time, but never less than three seconds. Step left or right, or turn, until one is centred between your ears, and shoot with Space: a shot more than about fifteen degrees off the middle misses. Some are friends, with a different sound: shooting one costs points. A target that gets away is a miss, and too many misses end the run. Enter tells you your hits and your misses.",
   "sound": null
  },
  {

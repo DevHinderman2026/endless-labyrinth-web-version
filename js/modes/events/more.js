@@ -20,7 +20,7 @@
 
 import { spokenTime } from '../../clock.js';     // (10.0.12) one voice for every clock
 import { MORE, REC_DEFAULTS } from './more-spec.js';
-import { pyRound } from './schema.js';
+import { pyRound, staySeconds } from './schema.js';
 import { addMade, fromBuffer, pitch } from './sounds.js';
 import { uniform, randint, randrange, choice, random, shuffle } from './py.js';
 
@@ -937,7 +937,7 @@ export const MoreMixin = {
         const y = Math.max(-edge, this.playerPos[1] - c.distance);
         th = this._xThing(friend ? this.x.fsnd : this.x.tsnd, randint(-c.width, c.width) * STEP, y);
         th.role = friend ? 'friend' : 'target';
-        th.timer = Math.max(c.shortest, c.up_seconds - c.shorter_each * this.x.shown);
+        th.timer = staySeconds(c.up_seconds, c.shorter_each, c.shortest, this.x.shown);
         this.x.shown += 1;
         this.x.target = th;
       }
