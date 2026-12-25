@@ -111,6 +111,9 @@ try {
     const loud = (n) => { const v = c.find((x) => x[0] === n)[1]; return v.l + v.r; }; const at = (p, k) => { const d = Math.hypot(p[0] - g.playerPos[0], p[1] - g.playerPos[1]); return Math.min(1, Math.max(0.2, 1 - d / 60) * k) / Math.max(0.2, 1 - d / 60); };
     out.louder = [at(M.SH_SUPPLIES.planks.pos, M.SH_SUPPLIES.planks.call) / 0.6, at(M.SH_SUPPLIES.coal.pos, M.SH_SUPPLIES.coal.call) / 0.6, loud('sh_hammer') > loud('sh_clamp')].map((x) => (typeof x === 'number' ? +x.toFixed(2) : x));
     sh.hands = ['coal', 'sand']; c = await calls(3); out.hush = c.length; sh.hands = []; sh.deck = 1; c = await calls(4); out.above = [c.length, c.every((x) => x[0] === 'sh_sand')]; sh.deck = 0;
+    // The bell beside the damage: once, whichever way you face; again only after you have gone away; not from the other deck.
+    { sh.hands = []; sh.damage = []; g.playerPos = [0, 9]; const d2 = g._shBreak('hole', [0, 0]); await keep(0.6); const ch = async (p, s = 0.3) => { t.played = []; g.playerPos = p; await keep(s); return t.played.filter((x) => x[0] === 'evt_chime_clear').length; };
+      face(90); out.chime = [await ch([0, 6]), await ch([0, 3]), await ch([0, 0]), await ch([3, 0]), await ch([0, 9]), await ch([0, -3])]; sh.deck = 1; await ch([0, 9]); out.chime.push(await ch([0, 0])); sh.deck = 0; g._shQuiet(d2); sh.damage = []; }
     // Bella, louder here and in the Wizard battle, and nowhere else; a line with a sharp peak less.
     { const V = window.__el.speech.bella; const mk = (p) => { const b = a.ctx.createBuffer(1, 100, 24000); b.getChannelData(0)[50] = p; return b; }; const r3 = () => [V._raise([mk(0.6)]), V._raise([mk(0.6), mk(0.98)]), V._raise([mk(1.0)])].map((x) => +x.toFixed(2)).join('/');
       out.voice = { ship: r3() }; g.isPaused = false; t.menu(); out.voice.menu = r3(); g.startWizard(); out.voice.wizard = r3(); g.startBattle ? 0 : 0; t.menu(); g.startMonastery(); out.voice.monastery = r3(); t.menu(); const u = await t.start(); u.ammo = 5; g._utFinalStart(); out.voice.final = r3(); }
@@ -133,6 +136,7 @@ try {
   check(r.pause && r.resumed, 'a pause holds a wave');
   check(r.fires[0] >= 18 && r.fires[0] <= 31 && r.fires.slice(1).join() === '1,hole,0,1' && r.rocks2[0] === 1 && r.rocks2[1] > 0.2, `one damage at a time: a fire left alone becomes a hole, and rocks on top of a damage let water in (${r.fires}; ${r.rocks2})`);
   check(r.calls.slice(0, 3).every((n) => n >= 5 && n <= 7) && r.calls[3] === 0 && r.hush === 0 && r.above[0] >= 3 && r.above[0] <= 5 && r.above[1], `every store of your deck sounds once a second, none with your hands full (in six seconds ${r.calls}; ${r.hush}; above ${r.above})`);
+  check(r.chime.join() === '0,1,0,0,0,1,0', `beside the damage a clear bell, once, whichever way you face (${r.chime})`);
   check(r.louder[0] > 1.4 && r.louder[1] > 1.3 && r.louder[2], `the planks are louder, the coal a little (${r.louder})`);
   check(r.voice.ship === '1.3/1.14/1.12' && r.voice.wizard === r.voice.ship && r.voice.menu === '1/1/1' && r.voice.monastery === '1/1/1' && r.voice.final === '1/1/1', `Bella speaks louder in The Ship and the Wizard battle alone (${JSON.stringify(r.voice)})`);
   check(!r.unsaid.length, `every line is recorded (missing: ${r.unsaid.join(' | ')})`);
