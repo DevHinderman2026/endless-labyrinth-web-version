@@ -124,7 +124,7 @@ await page.evaluate(() => {
   t.ch = () => g.sm && g.sm.chapter;
 });
 const menu = await page.evaluate(() => window.__el.game._menuAllKeys());
-check(menu[0] === 'story' && menu[1] === 'standard' && menu.indexOf('ultimate') === menu.indexOf('ship') + 1, 'Story Mode is first on the main menu, above Standard Mode (7.5.0): ' + menu.join(', '));
+check(menu[0] === 'story' && menu[1] === 'standard' && menu.indexOf('ultimate') === menu.indexOf('museum') + 1, 'Story Mode is first on the main menu, above Standard Mode (7.5.0): ' + menu.join(', '));
 const firstHelp = await page.evaluate(() => window.__el.game.helpList.map((g) => g.name).slice(0, 3).join(', '));
 check(firstHelp === 'General, Story Mode, Standard Mode' || /^General, Story Mode, /.test(firstHelp), 'and its Help section comes first, after General: ' + firstHelp);
 const basics = await page.evaluate(async () => {

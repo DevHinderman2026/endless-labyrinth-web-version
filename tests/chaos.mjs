@@ -80,7 +80,7 @@ const setup = await page.evaluate(async () => {
 // (6.0.1: every mode comes before Events and Event High Scores.)
 check(setup.menu.indexOf('Water Park') === setup.menu.indexOf('Island Mode') + 1
   && setup.menu.indexOf('The Monastery') === setup.menu.indexOf('Water Park') + 1
-  && setup.menu.indexOf('Find the Voice') === setup.menu.indexOf('The Monastery') + 1
+  && setup.menu.indexOf('Find the Voice') === setup.menu.indexOf('The Ship') + 1
   && setup.menu.indexOf('The Abyss') === setup.menu.indexOf('Find the Voice') + 1
   && setup.menu.indexOf('The Cursed Park') === setup.menu.indexOf('The Abyss') + 1
   && setup.menu.indexOf('The Museum') === setup.menu.indexOf('The Cursed Park') + 1
