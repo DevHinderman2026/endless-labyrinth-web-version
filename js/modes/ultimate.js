@@ -191,7 +191,6 @@ export const SPEED_WELL = 1.02;                 // a world done well: enemies th
 export const SPEED_CAP = 1.5;
 export const WELL_POINTS = 20;                  // doing well in a world: at least this many base points... (10.1.0: a shorter world; 60 until then)
 export const WELL_DAMAGE = 5;                  // ...with no more damage than this (10.1.0: a shorter world; 25 until then)
-export const CHASER_SPEED = 2.2;                // units a second at the start (was 2.6; the player's run is about 14)
 export const CHASER_TOUCH = 1.6;
 export const CHASER_PUSH = 12.0;                // a chaser that struck is set back this far (10.1.0: a smaller area; 15.0 until then)
 // Web 6.3.3 (Russell, 21 November 2026: late in a run, "there's so many enemies, I can't
@@ -225,7 +224,7 @@ export const ULT_PEAK_SECONDS = 600;
 // (10.0.19, Russell, 23 December 2026: "make the survival mode two times harder with these health credits added in". What a hit costs,
 // the chasers at once and their speed, multiplied and averaged over the whole run, come to 2.1 times what they were when the climb is
 // twice as fast, he chose: easy for a minute and a half, a hit costs the most at about 7:08, everything is at its peak by seven and a half
-// minutes, and it stays there. No single number is higher than before. Chaos's worlds keep the slower climb.)
+// minutes, and it stays there. No single number is higher than before.)
 // (11.2.0, Russell, 24 December 2026: "it does need to be two times harder ... the enemies, they're too slow ... when there are at
 // least four minutes on the clock, it should be insanely difficult, and it should only keep getting tighter and tighter until you
 // fight the wizard".) The climb above is done by seven minutes, not seven and a half; and it no longer stops there: _utRage goes from
@@ -240,7 +239,11 @@ export const ULT_CHASER_FASTEST = 11.5;         // worlds done well included; yo
 export const ULT_MORE_FROM = 660;               // from here an area may hold four chasers, and all four come for you
 export const ULT_RESPAWN = [[84, 8, 15], [420, 6, 11], [660, 4, 8], [900, 3, 6]];     // seconds from a kill to the next chaser there
 export const RAGE_THROWER = 0.6;                // a tower's thrower, on top of ULT_SPEED_RISE
-export const CHAOS_STRETCH = RUN_SECONDS / 600;
+// (11.3.0, Russell, 24 December 2026: "go ahead and update that for chaos mode") Of World Survival's new climb a Chaos world has a
+// middle measure: easy for two minutes, at its hardest at ten (three and fifteen until then), and chasers with a speed of their own.
+// Three at once at the most, one shot replaced no sooner, and no climb past the peak: Chaos has one health bar for all its levels.
+export const CHAOS_STRETCH = 1.0;
+export const CHAOS_CHASER_SPEEDS = [[120, 3.0], [600, 6.5]];     // by the minutes played in the whole Chaos run (2.2 to 3.85 at fifteen, until then)
 export const CHASER_KEEP_OFF = 9.0;            // units: four steps (10.1.0: a smaller area; 12.0 until then)
 export const HIT_COOLDOWN = 2.0;                // between strikes (was 1.0)
 export const RESPAWN_ENEMY = [8, 15];           // seconds after a kill
@@ -1176,7 +1179,7 @@ const mixin = {
   // (9.0.0) The run's time as the danger reads it: stretched in Ultimate Mode (ULT_STRETCH), as it is in a Chaos world.
   // (9.1.32: a Chaos world's is stretched too, as its worlds are as long as Ultimate Mode's; the minutes are
   // those of the whole run.)
-  // (10.0.19: a Chaos world's by its own, half as fast.)
+  // (10.0.19: a Chaos world's by its own, CHAOS_STRETCH.)
   _utT() { return this.ut.elapsed / (this.ut.chaos ? CHAOS_STRETCH : ULT_STRETCH); },
   _utEasy() { return this._utT() < EASY_SECONDS; },
 
@@ -1205,10 +1208,9 @@ const mixin = {
   // (11.2.0) From seven minutes to the end of a World Survival run, 0 to 1: past its climb, it goes on getting harder. Never in a Chaos world.
   _utRage() { const u = this.ut; return u.chaos ? 0 : Math.max(0, Math.min(1, (u.elapsed - RAGE_FROM) / (RUN_SECONDS - RAGE_FROM))); },
   _utMore() { const u = this.ut; return !u.chaos && u.elapsed >= ULT_MORE_FROM; },
-  _utChaserSpeed(mul) {
+  _utChaserSpeed() {
     const u = this.ut;
-    if (u.chaos) return CHASER_SPEED * mul;
-    return Math.min(ULT_CHASER_FASTEST, along(ULT_CHASER_SPEEDS, u.elapsed)[0] * u.speedBonus);
+    return Math.min(ULT_CHASER_FASTEST, along(u.chaos ? CHAOS_CHASER_SPEEDS : ULT_CHASER_SPEEDS, u.elapsed)[0] * u.speedBonus);
   },
   // (8.4.40) How far the run has climbed from the easy stretch to its peak at ten minutes: 0 to 1.
   _utClimb() { const t = this._utT(); return Math.max(0, Math.min(1, (t - EASY_SECONDS) / (ULT_PEAK_SECONDS - EASY_SECONDS))); },
@@ -1694,7 +1696,7 @@ const mixin = {
       e.notice = atStart ? 2.5 : 1.0;
       e.voice = null;
     } else {
-      e = new Chaser(a, pos, this._utChaserSpeed(mul), randint(0, 9));
+      e = new Chaser(a, pos, this._utChaserSpeed(), randint(0, 9));
     }
     u.enemies.push(e);
     return e;
@@ -3157,7 +3159,7 @@ const mixin = {
     // Their speed: the lower figure at the start of a run, the upper one once the
     // enemies are as fast as they ever get.
     const pace = u.chaos ? Math.max(0, Math.min(1, (this._utSpeedMul() - 1) / (this._utSpeedCap() - 1))) : this._utClimb();
-    const speed = Math.max(HUNTER_SPEED[0] + (HUNTER_SPEED[1] - HUNTER_SPEED[0]) * pace + HUNTER_RAGE * this._utRage(), u.chaos ? 0 : this._utChaserSpeed(1));
+    const speed = Math.max(HUNTER_SPEED[0] + (HUNTER_SPEED[1] - HUNTER_SPEED[0]) * pace + HUNTER_RAGE * this._utRage(), this._utChaserSpeed());
     let came = 0;
     for (let i = 0; i < count; i++) {
       const avoid = u.enemies.filter((e) => e.area === c.area).map((e) => [e.x, e.y]);
