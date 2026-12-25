@@ -517,6 +517,8 @@ export class Game {
   constructor({ audio, speech, store, gestures, view, leave, braille = null }) {
     this.audio = audio;
     this.tts = speech;
+    // (11.0.2) How loud Bella speaks here: a mode's voiceLevel, 1 in every mode without one (js/voice.js _raise).
+    if (speech && speech.bella) speech.bella.levelNow = () => { const m = this.playing ? this.mode : null; return m && m.voiceLevel ? m.voiceLevel(this) : 1; };
     this.scores = store;
     this.gestures = gestures;
     this.braille = braille;      // Windows: the Braille keyboard and display (js/braille.js)

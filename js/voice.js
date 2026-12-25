@@ -340,7 +340,8 @@ export class GameVoice {
     this.resetTimer = null;
     return new Promise((resolve) => {
       const dry = ctx.createGain();
-      dry.gain.value = this._master();
+      const level = this._master() * this._raise(buffers);
+      dry.gain.value = level;
       dry.connect(out);
       let wet = null;
       const room = this._room();
@@ -348,7 +349,7 @@ export class GameVoice {
         const send = (RULES.REVERB_SEND && RULES.REVERB_SEND.speech !== undefined) ? RULES.REVERB_SEND.speech : 0.22;
         const g = Math.max(0, Math.min(1.5, a.roomGain === undefined ? 1 : a.roomGain));
         wet = ctx.createGain();
-        wet.gain.value = send * g * this._master();
+        wet.gain.value = send * g * level;
         try { wet.connect(this._conv(ctx, room)); } catch (e) { wet = null; }
       }
       const start = ctx.currentTime + 0.02;
@@ -404,6 +405,22 @@ export class GameVoice {
     });
   }
 
+  // (11.0.2, Russell, 24 December 2026: Bella "slightly louder" in The Ship and "a little bit louder" in the Wizard battle)
+  // How much louder than usual she speaks where the game is now: levelNow, which the game sets, asks the mode (its voiceLevel).
+  // A line with a sharp peak is raised less, so that no line is pushed hard into the limiter.
+  _raise(buffers) {
+    let want = 1;
+    try { want = (this.levelNow && this.levelNow()) || 1; } catch (e) { want = 1; }
+    if (want <= 1) return want;
+    let peak = 0;
+    for (const b of buffers) {
+      let p = PEAKS.get(b);
+      if (p === undefined) { p = 0; const x = b.getChannelData(0); for (let i = 0; i < x.length; i++) { const v = x[i] < 0 ? -x[i] : x[i]; if (v > p) p = v; } PEAKS.set(b, p); }
+      if (p > peak) peak = p;
+    }
+    return Math.max(1, Math.min(want, peak > 0 ? VOICE_PEAK / peak : want));
+  }
+
   // The game's master level differs between the 3D world and the other modes
   // (js/audio.js MASTER_LEVEL, MASTER_LEVEL_3D): she is levelled against it so she is
   // the same loudness in every mode.
@@ -413,6 +430,9 @@ export class GameVoice {
     return m > 0.05 ? 1 / m : 1;
   }
 }
+
+const PEAKS = new WeakMap();      // (a recording's highest point, found once)
+const VOICE_PEAK = 1.12;          // a raised line's highest point, at the most
 
 function sentenceTexts(text) {
   return String(text).trim().split(/(?<=[.!?])\s+/).map((p) => p.trim()).filter((p) => /\w/.test(p));

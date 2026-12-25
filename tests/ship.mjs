@@ -105,6 +105,15 @@ try {
     // One damage at a time (11.0.1): a fire left alone becomes a hole; rocks on top of a damage let water in, and break nothing more.
     sh.wave = null; sh.waveIn = 1e9; sh.rocks = null; sh.rocksIn = 1e9; sh.damage = []; sh.water = 0; g._shBreak('fire', [0, 0], 1); let ft = 0; let fm = 0; while (sh.damage[0].kind === 'fire' && ft < 60) { sh.rocksIn = 1e9; sh.waveIn = 1e9; await t.frames(1 / 30); ft += 1 / 30; fm = Math.max(fm, sh.damage.length); } out.fires = [Math.round(ft), sh.damage.length, sh.damage[0].kind, sh.damage[0].deck, fm];
     sh.rocksIn = 0.001; await keep(0.1); sh.water = 0.1; sh.rocks.t = sh.rocks.len - 0.02; await keep(0.1); out.rocks2 = [sh.damage.length, +(sh.water).toFixed(2)]; quiet(); sh.water = 0;
+    // (11.0.2) Every store of the deck once a second, the planks and the coal louder; quiet once your hands are full.
+    const calls = async (s) => { t.played = []; await keep(s); return t.played.filter((x) => /^sh_(hammer|clamp|coal|sand)$/.test(x[0])); };
+    sh.deck = 0; sh.hands = []; g.playerPos = [0, -3]; let c = await calls(6); const cnt = (n) => c.filter((x) => x[0] === n).length; out.calls = [cnt('sh_hammer'), cnt('sh_clamp'), cnt('sh_coal'), cnt('sh_sand')];
+    const loud = (n) => { const v = c.find((x) => x[0] === n)[1]; return v.l + v.r; }; const at = (p, k) => { const d = Math.hypot(p[0] - g.playerPos[0], p[1] - g.playerPos[1]); return Math.min(1, Math.max(0.2, 1 - d / 60) * k) / Math.max(0.2, 1 - d / 60); };
+    out.louder = [at(M.SH_SUPPLIES.planks.pos, M.SH_SUPPLIES.planks.call) / 0.6, at(M.SH_SUPPLIES.coal.pos, M.SH_SUPPLIES.coal.call) / 0.6, loud('sh_hammer') > loud('sh_clamp')].map((x) => (typeof x === 'number' ? +x.toFixed(2) : x));
+    sh.hands = ['coal', 'sand']; c = await calls(3); out.hush = c.length; sh.hands = []; sh.deck = 1; c = await calls(4); out.above = [c.length, c.every((x) => x[0] === 'sh_sand')]; sh.deck = 0;
+    // Bella, louder here and in the Wizard battle, and nowhere else; a line with a sharp peak less.
+    { const V = window.__el.speech.bella; const mk = (p) => { const b = a.ctx.createBuffer(1, 100, 24000); b.getChannelData(0)[50] = p; return b; }; const r3 = () => [V._raise([mk(0.6)]), V._raise([mk(0.6), mk(0.98)]), V._raise([mk(1.0)])].map((x) => +x.toFixed(2)).join('/');
+      out.voice = { ship: r3() }; g.isPaused = false; t.menu(); out.voice.menu = r3(); g.startWizard(); out.voice.wizard = r3(); g.startBattle ? 0 : 0; t.menu(); g.startMonastery(); out.voice.monastery = r3(); t.menu(); const u = await t.start(); u.ammo = 5; g._utFinalStart(); out.voice.final = r3(); }
     // What the voice said that is not recorded.
     const B = window.__el.speech.bella; const lines = ['Planks.', 'A clamp.', 'Coal.', 'Sand.', 'You need planks.', 'You need a clamp.', 'You need coal.', 'You need sand.', 'The wheel.', 'Upper deck.', 'Lower deck.', 'You dropped everything.', 'Knocked down.', 'The ship sank. Forty-five seconds lost.', 'Your hands are empty.', ...[0, 0.1, 0.25, 0.5, 0.7, 0.9].map(M.waterWord)];
     const K = Object.keys(M.SH_SUPPLIES); for (const x of K) { lines.push(M.handsWord([x])); for (const y of K) lines.push(M.handsWord([x, y])); } for (const n of [0, 1, 2, 17, 45]) lines.push(`${n} repair${n === 1 ? '' : 's'}.`, `${n % 6} of 6 repairs.`, `All ${3 + n % 4} repairs made.`, 'No clock here.');
@@ -123,6 +132,9 @@ try {
   check(r.waves.join() === '2,2,0', `a wave: standing still or stopping in time is safe, a step as it breaks is not (${r.waves})`);
   check(r.pause && r.resumed, 'a pause holds a wave');
   check(r.fires[0] >= 18 && r.fires[0] <= 31 && r.fires.slice(1).join() === '1,hole,0,1' && r.rocks2[0] === 1 && r.rocks2[1] > 0.2, `one damage at a time: a fire left alone becomes a hole, and rocks on top of a damage let water in (${r.fires}; ${r.rocks2})`);
+  check(r.calls.slice(0, 3).every((n) => n >= 5 && n <= 7) && r.calls[3] === 0 && r.hush === 0 && r.above[0] >= 3 && r.above[0] <= 5 && r.above[1], `every store of your deck sounds once a second, none with your hands full (in six seconds ${r.calls}; ${r.hush}; above ${r.above})`);
+  check(r.louder[0] > 1.4 && r.louder[1] > 1.3 && r.louder[2], `the planks are louder, the coal a little (${r.louder})`);
+  check(r.voice.ship === '1.3/1.14/1.12' && r.voice.wizard === r.voice.ship && r.voice.menu === '1/1/1' && r.voice.monastery === '1/1/1' && r.voice.final === '1/1/1', `Bella speaks louder in The Ship and the Wizard battle alone (${JSON.stringify(r.voice)})`);
   check(!r.unsaid.length, `every line is recorded (missing: ${r.unsaid.join(' | ')})`);
 
   // ---- Chaos: won by its repairs, or sunk
