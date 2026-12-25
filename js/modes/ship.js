@@ -58,7 +58,8 @@ export const SH_SUPPLIES = {
   sand: { deck: UPPER, pos: [-12.0, 12.0], sound: 'sh_sand', call: 0.6, took: 'Sand.', need: 'You need sand.', say: 'sand' },
 };
 // (11.0.2, Russell: "the supplies should sound every second instead of every couple of seconds") Every store of your deck is heard
-// this often, each at a moment of its own, while you have a hand free. (One of them every 1.2 s until then: each every 3.6.)
+// this often, each at a moment of its own. (One of them every 1.2 s until then: each every 3.6.) (11.0.3, Russell found it: with
+// both hands full they were silent, so with two loads of coal and a hole in the hull there were no planks to be found.)
 export const SH_CALL_EVERY = 1.0;
 export const SH_CALL_RATE = 0.85;
 export const SH_VOICE = 1.3;                    // (11.0.2, Russell) Bella, this much louder than elsewhere: 2.3 decibels
@@ -245,12 +246,12 @@ const mixin = {
       if (q < SH_REACH && !d.near && d.age >= 0.4 && !(sh.climb > 0) && !sh.sinking) { d.near = true; this._shOne(SH_CHIME, { at: d.pos, volume: 0.9 }); }
       else if (q > SH_CHIME_AGAIN) d.near = false;
     }
-    // The stores of this deck, one after another, while you have a hand free.
+    // The stores of this deck, one after another, whatever you carry.
     sh.callIn -= dt;
     if (sh.callIn <= 0) {
       const here = Object.values(SH_SUPPLIES).filter((s) => s.deck === sh.deck);
       sh.callIn += SH_CALL_EVERY / Math.max(1, here.length);
-      if (sh.hands.length < SH_HANDS && !sh.exit && here.length) { const s = here[sh.callAt++ % here.length]; this._shShot(s.sound, s.pos, s.deck, s.call, { rate: SH_CALL_RATE, keep: false }); }
+      if (!sh.exit && here.length) { const s = here[sh.callAt++ % here.length]; this._shShot(s.sound, s.pos, s.deck, s.call, { rate: SH_CALL_RATE, keep: false }); }
     }
     // The bell, stirring by the wheel.
     sh.bellIn -= dt;
@@ -462,7 +463,10 @@ const mixin = {
     if (atWheel && a.wheel) { this._shTakeWheel(); return; }
     if (!atWheel) a.wheel = true;
     const store = this._shStoreHere();
-    if (store && a.store !== store && sh.hands.length < SH_HANDS && !sh.exit) this._shTake(store);
+    // (11.0.3) With both hands full, only what the damage needs and you do not have is taken: it changes places with the one you
+    // have held longest.
+    const need = sh.damage.length ? SH_DAMAGE[sh.damage[0].kind].supply : null;
+    if (store && a.store !== store && !sh.exit && (sh.hands.length < SH_HANDS || (store === need && !sh.hands.includes(need)))) this._shTake(store);
     a.store = store;
   },
 
@@ -572,7 +576,7 @@ const HELP_SECTIONS = [
     { title: 'The Ship', sound: null, desc: 'The Ship is a mode of its own on the main menu. You are alone on a big ship in a growing storm, and she is breaking apart. Find the damage by ear, fetch the right supply, and mend it before she fills with water. There is no time limit: the run lasts until the ship sinks. Your score is the number of repairs you make.' },
     { title: 'The Ship The Two Decks', sound: null, desc: 'The ship points north. She has two decks, eleven steps wide and twenty-one steps long, joined by stairs near the middle of the east side; you hear them by their usual chimes. Walk onto the stairs and you change decks. On the upper deck are the open sea, the wheel at the bow, in the north, and the sand. Below are the engine at the stern, in the south, and the planks, the clamps and the coal. Most of the damage is below, and only the lower deck has water in it. From one deck you hear the damage of the other faintly, muffled, from the stairs.' },
     { title: 'The Ship Damage and Supplies', sound: null, desc: 'Only one thing is ever broken at a time, so there is only one damage to listen for. Every kind of damage has its own sound and needs its own supply. Rushing water is a hole in the hull: it needs planks, and it is the most common. Hissing steam is a burst pipe: it needs a clamp. Crackling is a fire, on either deck: it needs sand, and if you leave it for about half a minute, it burns through the hull and becomes a hole. When the engine slows down and grows deep, it is failing: it needs coal.' },
-    { title: 'The Ship Finding and Carrying Supplies', sound: null, desc: 'Each supply has one store that never moves and never runs out, and you hear it by its material: wood knocking for the planks, forward on the west side; metal for the clamps, forward on the east side; tumbling coal, aft on the west side; and sand, on the upper deck, a little aft on the west side. Every store of your deck is heard once a second while you have a hand free. Walk onto a store to take one. You can carry two supplies, of the same kind or of different kinds. Tap with two fingers at a store to take another; if both hands are full, it takes the place of the one you have held longest.' },
+    { title: 'The Ship Finding and Carrying Supplies', sound: null, desc: 'Each supply has one store that never moves and never runs out, and you hear it by its material: wood knocking for the planks, forward on the west side; metal for the clamps, forward on the east side; tumbling coal, aft on the west side; and sand, on the upper deck, a little aft on the west side. Every store of your deck is heard once a second, whatever you carry. Walk onto a store to take one. You can carry two supplies, of the same kind or of different kinds. Tap with two fingers at a store to take another; if both hands are full, it takes the place of the one you have held longest. When the damage needs a supply you do not have, you do not even have to tap: walk onto its store with both hands full, and it changes places by itself.' },
     { title: 'The Ship Repairing', sound: null, desc: 'Walk to the damage. When you are beside it, whichever way you face, you hear a clear bell, the same as beside a glass case: you can start repairing. With the right supply, tap with two fingers three times. You hear every blow, and a deeper ding when it is mended. The water keeps coming in until the last blow. With the wrong supplies in your hands, the voice tells you what you need.' },
     { title: 'The Ship The Water', sound: null, desc: 'Holes let in the most water, and burst pipes less. While the engine runs well it pumps water out all the time, so with nothing leaking the ship slowly dries. When it fails, nothing is pumped out and the ship fills faster. You hear how full she is on the lower deck: your steps are dry, then they splash, then you wade, and the engine grows duller and quieter. Double tap for a report: how full the ship is, what you carry, your repairs, the deck you are on, and the way you face. When the ship is full, she sinks, and the run is over.' },
     { title: 'The Ship Storm Waves', sound: null, desc: 'Before long, storm waves hit the ship, on both decks. You hear each one rising from the left or the right for nearly two seconds before it breaks. Stand still as it breaks and nothing happens. If you take a step just as it breaks, it knocks you down: you drop everything you carry, and it takes you a moment to stand up. Repairing is standing still, and at the wheel you hold on, so you are safe there.' },
