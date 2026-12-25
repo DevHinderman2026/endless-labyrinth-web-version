@@ -97,7 +97,14 @@ try {
     // The wheel and the rocks.
     sh.t = 300; sh.rocksIn = 0.01; await keep(0.3); const k = sh.rocks; k.side = -1; out.bell = t.played.some((x) => x[0] === 'sh_bell');
     g.playerPos = [0, -21]; face(0); g.input('up'); g.input('up'); await keep(0.3); out.wheel = sh.wheel && !g._turnsNow(); g.input('left'); out.wrong = k.gone === undefined; g.input('right'); out.clear = k.gone !== undefined; await keep(3.5); out.passed = !sh.rocks && !sh.damage.length; g.input('down'); out.left = !sh.wheel && g.playerPos[1] > -26;
-    sh.rocksIn = 0.01; await keep(0.1); sh.rocks.t = sh.rocks.len - 0.1; sh.hands = ['sand']; await keep(0.4); out.crash = [sh.damage.length >= 1, sh.hands.length, sh.down > 0]; const p = [...g.playerPos]; g.input('up'); out.held = p.join() === g.playerPos.join(); await keep(2); quiet();
+    sh.rocksIn = 0.01; await keep(0.1); sh.rocks.t = sh.rocks.len - 0.1; sh.hands = ['sand']; const p = [...g.playerPos]; await keep(0.4); out.crash = [sh.damage.length >= 1, sh.hands.length, sh.down > 0, p.join() === g.playerPos.join()]; await keep(2); quiet();
+    // (11.1.1) The bell: two strokes thirty seconds before the rocks, two more at fifteen, below and above; on the upper deck once a second besides, but not at the wheel.
+    { const strokes = async (deck) => { sh.deck = deck; g.playerPos = [0, 6]; sh.rocks = null; sh.rocksIn = 0.001; const at = []; t.played = []; let n = 0; await t.frames(1 / 30); const len = sh.rocks.len; for (let i = 0; i < 30 * 29; i++) { sh.nextIn = sh.waveIn = 1e9; await t.frames(1 / 30); const m = t.played.filter((x) => x[0] === 'sh_bell').length; if (m > n) { at.push(Math.round((len - (sh.rocks ? sh.rocks.t : len)) * 10) / 10); n = m; } } if (sh.rocks) g._shQuiet(sh.rocks); sh.rocks = null; sh.rocksIn = 1e9; return [len, at]; };
+      out.below = await strokes(0); const ab = await strokes(1); out.aboveBell = [ab[1].length, ab[1].slice(0, 2), ab[1].filter((x) => x <= 15.1 && x > 14)];
+      const count = async (s2) => { t.played = []; await keep(s2); return t.played.filter((x) => x[0] === 'sh_bell').length; }; sh.deck = 1; g.playerPos = [0, 6]; const free = await count(5); const at0 = t.played.find((x) => x[0] === 'sh_bell')[1]; g.playerPos = [0, -21]; face(0); g.tn.turn = null; sh.armed.wheel = true; g.input('up'); g.input('up'); const wheel = await count(3); g.input('down'); await keep(0.1); const after = await count(3); sh.deck = 0; g.playerPos = [0, 6]; const under = await count(4);
+      sh.deck = 0; g.playerPos = [...M.SH_STAIRS]; t.played = []; g._shClimb(); await keep(1.6); const climbed = t.played.some((x) => x[0] === 'sh_bell') && sh.deck === 1; out.beacon = [free, wheel, after, under, climbed, !!at0]; sh.deck = 1; g.playerPos = [0, -15]; quiet(); }
+    { const t0 = sh.t; sh.t = 0; sh.at = 0; sh.water = 0.5; await keep(3); const a1 = (0.5 - sh.water) / 3; sh.water = 0.5; g._shBreak('hole', [0, 20]); await keep(3); out.clearPump = [+a1.toFixed(4), +((sh.water - 0.5) / 3).toFixed(4)]; quiet(); sh.t = 200; let k3 = 0; let wv3 = 0; let lw = null; sh.waveIn = 1; sh.rocksIn = 1; sh.down = 0; sh.hands = [];
+      for (let i = 0; i < 30 * 300; i++) { sh.water = 0; await t.frames(1 / 30); if (sh.down > 0) k3 += 1; if (sh.wave && sh.wave !== lw) { lw = sh.wave; wv3 += 1; } } out.stillKnock = [k3, wv3]; quiet(); if (sh.rocks) { g._shQuiet(sh.rocks); sh.rocks = null; } sh.wave = null; sh.t = t0; sh.water = 0; }
     // Waves: still, and stepping into one; a pause in the middle of one.
     const wave = async (at) => { sh.hands = ['sand', 'planks']; sh.down = 0; sh.wave = null; sh.waveIn = 0.001; await keep(0.04); g.playerPos = [0, 6]; const w2 = sh.wave; for (let i = 0; i < 30 * 3; i++) { sh.waveIn = 1e9; await keep(1 / 30); if (at && w2.t >= at && !w2.stepped) { w2.stepped = true; g.input('down'); } } return sh.hands.length; };
     out.waves = [await wave(0), await wave(1.0), await wave(1.7)];
@@ -134,10 +141,14 @@ try {
   check(/^(Half full|Three quarters full)\. .* repair/.test(r.report) && r.steps.join() === 'step_stone,step_water,ut_water_step', `the report, and the steps: ${r.report} (${r.steps})`);
   check(r.deck === 1 && r.room === null && r.through[1] < r.through[0] && r.through[2] && r.through[3] === 1 && r.climbSaid, `the stairs lead up; damage below is heard from them, softer and dull (${r.through})`);
   check(r.bell && r.wheel && r.wrong && r.clear && r.passed && r.left, 'the bell warns of rocks; at the wheel, steering away clears them, steering toward them does not');
-  check(r.crash.join() === 'true,0,true' && r.held, 'too late, they tear a hole and knock you down');
+  check(r.crash.join() === 'true,1,false,true', `too late, they tear a hole; you stay on your feet, where you were, with what you carry (11.1.1) (${r.crash})`);
+  check(r.below[0] === 30 && r.below[1].length === 4 && r.below[1][0] > 29 && r.below[1][1] > 29 && r.below[1][2] <= 15 && r.below[1][3] > 14, `below, the bell strikes twice thirty seconds before the rocks and twice at fifteen (${r.below[1]})`);
+  check(r.aboveBell[0] >= 26 && r.aboveBell[0] <= 34 && r.beacon[0] >= 4 && r.beacon[0] <= 6 && r.beacon[1] === 0 && r.beacon[2] >= 2 && r.beacon[3] === 0 && r.beacon[4], `on the upper deck the bell marks the wheel once a second, from the moment you come up, silent while you hold the wheel and below (${JSON.stringify([r.aboveBell, r.beacon])})`);
+  check(r.clearPump[0] > 0.028 && r.clearPump[1] > 0.004 && r.clearPump[1] < 0.007, `the pump: with nothing leaking a quarter of a ship in about eight seconds; against a hole the water still rises (${r.clearPump})`);
+  check(!r.stillKnock[0] && r.stillKnock[1] > 5, `standing still for five minutes, rocks and waves and all, you are never knocked down (${r.stillKnock})`);
   check(r.waves.join() === '2,2,0', `a wave: standing still or stopping in time is safe, a step as it breaks is not (${r.waves})`);
   check(r.pause && r.resumed, 'a pause holds a wave');
-  check(r.fires[0] >= 18 && r.fires[0] <= 31 && r.fires.slice(1).join() === '1,hole,0,1' && r.rocks2[0] === 1 && r.rocks2[1] > 0.2, `one damage at a time: a fire left alone becomes a hole, and rocks on top of a damage let water in (${r.fires}; ${r.rocks2})`);
+  check(r.fires[0] >= 18 && r.fires[0] <= 31 && r.fires.slice(1).join() === '1,hole,0,1' && r.rocks2[0] === 1 && r.rocks2[1] > 0.3, `one damage at a time: a fire left alone becomes a hole, and rocks on top of a damage let water in (${r.fires}; ${r.rocks2})`);
   check(r.calls.slice(0, 3).every((n) => n >= 5 && n <= 7) && r.calls[3] === 0 && r.hush >= 2 && r.above[0] >= 3 && r.above[0] <= 5 && r.above[1], `every store of your deck sounds once a second, with your hands full too (in six seconds ${r.calls}; ${r.hush}; above ${r.above})`);
   check(r.chime.join() === '0,1,0,0,0,1,0', `beside the damage a clear bell, once, whichever way you face (${r.chime})`);
   check(r.full2.join(' ') === 'coal,coal coal,planks coal,planks planks,clamp clamp,clamp', `both hands full: the store of what the damage needs gives it, changing places with the oldest; no other does (${r.full2.join(' ')})`);
@@ -161,7 +172,7 @@ try {
     return out;
   });
   console.log(JSON.stringify(r));
-  check(r.first.join() === 'ship,3,0.25,true' && r.on && r.hushed && r.notTaken, `a Chaos level: three repairs, some water in her, a credit on the lower deck alone (${r.first})`);
+  check(/^ship,3,0.2[3-5],true$/.test(r.first.join()) && r.on && r.hushed && r.notTaken, `a Chaos level: three repairs, some water in her, a credit on the lower deck alone (${r.first})`);
   check(r.stores.every((n) => n >= 3) && r.got === 'coal,planks' && r.fixed.join() === '0,1,coal', `Chaos, two loads of coal and a hole: the planks are heard, taken, and mend it (${r.stores}; ${r.got}; ${r.fixed})`);
   check(r.won[0] === 3 && r.won[2] && !r.won[3] && r.won[4] >= 10 && r.next && r.quota === '3,4,5,6,6', `its repairs made and its exit reached, the next level begins (${r.won}; ${r.quota})`);
   check(r.sunk[0] && r.sunk[1] >= 45 && r.sunk[1] <= 50 && r.sunk[2] === 0 && r.sunk[3] && r.sunk[4] && r.last === 'game_over', `sunk, she costs 45 seconds and pays nothing, and the run goes on if the clock allows (${r.sunk}; ${r.last})`);

@@ -16,8 +16,9 @@
 // one, three blows mend it. The engine pumps the water out while it runs well: with nothing leaking, the water falls.
 //
 // The sea: a wave is heard rising from one side; stand still as it breaks, or you are knocked down and drop what you carry.
-// Rocks: the ship's bell rings at the wheel, and surf comes nearer ahead, to the left or the right. At the wheel, steer the
-// other way in time, or they tear a hole.
+// Rocks: the ship's bell strikes twice, thirty seconds before them, and twice again at fifteen, and surf comes nearer ahead,
+// to the left or the right. At the wheel, steer the other way in time, or they tear a hole. On the upper deck the bell
+// strikes once a second all the time, so that you can find the wheel. (11.1.1, Russell.)
 //
 // The storm builds: holes at first, then waves, pipes, rocks, fires and the engine, one after another, all of it faster.
 // How full the ship is, is heard: your steps below go from dry to splashing to wading, and the engine grows duller. The
@@ -72,11 +73,14 @@ export const SH_DAMAGE = {
   engine: { loop: null, supply: 'coal', water: 0.0055, weight: 1.5, from: 210 },
 };
 export const SH_WORSE = 1.8;                    // at the storm's worst the water comes in this much faster again
-export const SH_PUMP = 0.0092;                  // what the engine pumps out a second
+// What the engine pumps out a second: against a leak, and with nothing leaking. (11.1.1, Russell: "the engine doesn't pump out
+// water fast enough". Until then 0.0092 always: with nothing leaking, a quarter of a full ship took it 27 seconds.)
+export const SH_PUMP = 0.0092;
+export const SH_PUMP_CLEAR = 0.03;
 export const SH_HARD_AT = 600;                  // seconds until the storm is at its worst
 export const SH_REST = [9.0, 2.5];              // seconds from a repair to the next damage: in a calm sea, and at its worst
 export const SH_FIRE_BURNS = [30.0, 18.0];      // seconds a fire burns before it is through the hull
-export const SH_ROCKS_WATER = 0.15;             // what the rocks let in when something is broken already: there is never a second damage
+export const SH_ROCKS_WATER = 0.25;             // what the rocks let in at once (11.1.1: every time; 0.15, and only when something was broken already, until then)
 // Waves: from this many seconds on, this often, and the breaking one's sound, slowed, so that you hear it for a second and
 // three quarters before it breaks.
 export const SH_WAVE = 'sh_wave';                // (Water Park's wave, slowed two and a half times)
@@ -89,11 +93,14 @@ export const SH_DOWN = 1.6;                     // seconds on the floor
 export const SH_ROCKS = 'sh_surf';
 export const SH_ROCKS_FROM = 95;
 export const SH_ROCKS_EVERY = [55.0, 32.0];
-export const SH_ROCKS_TIME = [24.0, 16.0];
+export const SH_ROCKS_TIME = 30.0;              // (11.1.1, Russell; 24, falling to 16, until then)
+export const SH_ROCKS_AGAIN = 15.0;             // the bell strikes twice as they are sighted, and twice more with this many seconds left
+export const SH_ROCKS_STROKES = 2;
 export const SH_ROCKS_PASS = 3.0;               // seconds they take to go by, once you have steered clear
 export const SH_BELL = 'sh_bell';
 export const SH_HORN = 'evt_ship_horn';
-export const SH_WHEEL_EVERY = 6.0;              // the bell stirs, softly, by the wheel
+export const SH_WHEEL_EVERY = 1.0;              // (11.1.1, Russell) on the upper deck the bell marks the wheel, once a second (softly every 6 until then)
+export const SH_WHEEL_GAIN = 0.6;
 // The two decks' air: a calm sea, and the storm that grows over it. Below, both are dull and far.
 export const SH_SEA = 'island_06_wind_and_waves';
 export const SH_STORM = 'evt_amb_storm';
@@ -253,9 +260,10 @@ const mixin = {
       sh.callIn += SH_CALL_EVERY / Math.max(1, here.length);
       if (!sh.exit && here.length) { const s = here[sh.callAt++ % here.length]; this._shShot(s.sound, s.pos, s.deck, s.call, { rate: SH_CALL_RATE, keep: false }); }
     }
-    // The bell, stirring by the wheel.
+    // The bell, marking the wheel while you are on the upper deck and not at it. (The two strokes of a warning are not mixed with it.)
+    if (sh.rocks && sh.rocks.rings > 0) sh.bellIn = SH_WHEEL_EVERY;
     sh.bellIn -= dt;
-    if (sh.bellIn <= 0) { sh.bellIn = SH_WHEEL_EVERY; if (up && !sh.rocks && !sh.wheel) this._shShot(SH_BELL, SH_WHEEL, UPPER, 0.3, { keep: false }); }
+    if (sh.bellIn <= 0) { sh.bellIn += SH_WHEEL_EVERY; if (up && !sh.wheel && !sh.exit && !sh.sinking && !(sh.climb > 0)) this._shShot(SH_BELL, SH_WHEEL, UPPER, SH_WHEEL_GAIN, { keep: false }); }
   },
 
   // ---------------------------------------------------------------- damage
@@ -307,7 +315,7 @@ const mixin = {
     }
     // The water.
     const inflow = sh.damage.reduce((s, x) => s + SH_DAMAGE[x.kind].water, 0) * (1 + SH_WORSE * h);
-    sh.water = clamp(sh.water + (inflow - (this._shFailing() ? 0 : SH_PUMP)) * dt, 0, 1);
+    sh.water = clamp(sh.water + (inflow - (this._shFailing() ? 0 : inflow > 0 ? SH_PUMP : SH_PUMP_CLEAR)) * dt, 0, 1);
     if (sh.water >= 1) this._shSinks();
   },
 
@@ -356,13 +364,15 @@ const mixin = {
       k.pos = [k.side * (16 - 8 * s), -75 + 48 * s];
       this._shLoop(k, SH_ROCKS, UPPER, 0.45 + 0.75 * s, 85, 0.16);
       k.bell -= dt;
-      if (k.bell <= 0 && k.rings > 0) { k.bell = 0.42; k.rings -= 1; this._shShot(SH_BELL, SH_WHEEL, UPPER, sh.deck === UPPER ? 0.9 : 1.7); }
-      else if (k.rings === 0 && !k.again && s > 0.6) { k.again = true; k.rings = 3; }     // (once more, with less than half the time left)
+      if (k.bell <= 0 && k.rings > 0) { k.bell = 0.42; k.rings -= 1; this._shShot(SH_BELL, SH_WHEEL, UPPER, sh.deck === UPPER ? 1.0 : 2.0); }
+      else if (k.rings === 0 && !k.again && k.len - k.t <= SH_ROCKS_AGAIN) { k.again = true; k.rings = SH_ROCKS_STROKES; k.bell = 0; }
       if (s >= 1) {
         this._shQuiet(k, 1500); sh.rocks = null;
         this._shOne('sh_crash', { volume: 0.95 });
-        if (sh.damage.length) { sh.water = Math.min(1, sh.water + SH_ROCKS_WATER); this._shOne(choice(SPLASH), { volume: 1.0 }); } else this._shBreak('hole');
-        if (!sh.wheel) this._shKnocked(k.side);
+        sh.water = Math.min(1, sh.water + SH_ROCKS_WATER); this._shOne(choice(SPLASH), { volume: 1.0 });
+        if (!sh.damage.length) this._shBreak('hole');
+        // (11.1.1, Russell found it: "you actually get knocked down when you get hit with a wave when you're standing still". It was
+        // the rocks: they threw you down too, with a wave's splash, whatever you did. Now only a step into a wave does that.)
       }
       return;
     }
@@ -370,7 +380,7 @@ const mixin = {
     sh.rocksIn -= dt;
     if (sh.rocksIn > 0) return;
     sh.rocksIn = lerp(SH_ROCKS_EVERY, this._shHard()) * uniform(0.8, 1.2);
-    sh.rocks = { side: rand() < 0.5 ? -1 : 1, t: 0, len: lerp(SH_ROCKS_TIME, this._shHard()), pos: [0, -75], voice: null, bell: 0, rings: 3 };
+    sh.rocks = { side: rand() < 0.5 ? -1 : 1, t: 0, len: SH_ROCKS_TIME, pos: [0, -75], voice: null, bell: 0, rings: SH_ROCKS_STROKES };
   },
 
   // ---------------------------------------------------------------- the wheel
@@ -482,7 +492,7 @@ const mixin = {
     this._syncRoom();
     // Every loop begins again in this deck's echo.
     for (const o of [sh.engine, sh.stairs, sh.rocks, sh.exit, ...sh.damage]) this._shQuiet(o, 180);
-    sh.callIn = 0.6; sh.bellIn = Math.min(sh.bellIn, 1.2);
+    sh.callIn = 0.6; sh.bellIn = 0.3;
     this._shSay(sh.deck === UPPER ? 'Upper deck.' : 'Lower deck.');
   },
 
@@ -578,9 +588,9 @@ const HELP_SECTIONS = [
     { title: 'The Ship Damage and Supplies', sound: null, desc: 'Only one thing is ever broken at a time, so there is only one damage to listen for. Every kind of damage has its own sound and needs its own supply. Rushing water is a hole in the hull: it needs planks, and it is the most common. Hissing steam is a burst pipe: it needs a clamp. Crackling is a fire, on either deck: it needs sand, and if you leave it for about half a minute, it burns through the hull and becomes a hole. When the engine slows down and grows deep, it is failing: it needs coal.' },
     { title: 'The Ship Finding and Carrying Supplies', sound: null, desc: 'Each supply has one store that never moves and never runs out, and you hear it by its material: wood knocking for the planks, forward on the west side; metal for the clamps, forward on the east side; tumbling coal, aft on the west side; and sand, on the upper deck, a little aft on the west side. Every store of your deck is heard once a second, whatever you carry. Walk onto a store to take one. You can carry two supplies, of the same kind or of different kinds. Tap with two fingers at a store to take another; if both hands are full, it takes the place of the one you have held longest. When the damage needs a supply you do not have, you do not even have to tap: walk onto its store with both hands full, and it changes places by itself.' },
     { title: 'The Ship Repairing', sound: null, desc: 'Walk to the damage. When you are beside it, whichever way you face, you hear a clear bell, the same as beside a glass case: you can start repairing. With the right supply, tap with two fingers three times. You hear every blow, and a deeper ding when it is mended. The water keeps coming in until the last blow. With the wrong supplies in your hands, the voice tells you what you need.' },
-    { title: 'The Ship The Water', sound: null, desc: 'Holes let in the most water, and burst pipes less. While the engine runs well it pumps water out all the time, so with nothing leaking the ship slowly dries. When it fails, nothing is pumped out and the ship fills faster. You hear how full she is on the lower deck: your steps are dry, then they splash, then you wade, and the engine grows duller and quieter. Double tap for a report: how full the ship is, what you carry, your repairs, the deck you are on, and the way you face. When the ship is full, she sinks, and the run is over.' },
+    { title: 'The Ship The Water', sound: null, desc: 'Holes let in the most water, and burst pipes less. While the engine runs well it pumps water out all the time. Against a leak it only slows the water down, but as soon as nothing is leaking it pumps more than three times as fast: a quarter of a full ship is out in about eight seconds. When it fails, nothing is pumped out and the ship fills faster. You hear how full she is on the lower deck: your steps are dry, then they splash, then you wade, and the engine grows duller and quieter. Double tap for a report: how full the ship is, what you carry, your repairs, the deck you are on, and the way you face. When the ship is full, she sinks, and the run is over.' },
     { title: 'The Ship Storm Waves', sound: null, desc: 'Before long, storm waves hit the ship, on both decks. You hear each one rising from the left or the right for nearly two seconds before it breaks. Stand still as it breaks and nothing happens. If you take a step just as it breaks, it knocks you down: you drop everything you carry, and it takes you a moment to stand up. Repairing is standing still, and at the wheel you hold on, so you are safe there.' },
-    { title: 'The Ship Rocks and the Wheel', sound: null, desc: 'Now and then there are rocks ahead. The ship\'s bell at the wheel rings three times, and you hear surf in front of the ship, to the left or the right, coming closer. Go to the wheel at the bow of the upper deck and walk onto it. You then face north and hold the wheel. Swipe away from the rocks: right if they are on your left, left if they are on your right. The ship turns, and the surf passes by. Swipe down to step back and let go of the wheel. You have about twenty-four seconds at first, less later. If you are too late, they tear a hole in the hull; if something is broken already, a lot of water comes in at once instead. Steering toward them brings them closer.' },
+    { title: 'The Ship Rocks and the Wheel', sound: null, desc: 'Now and then there are rocks ahead. The ship\'s bell strikes twice, on both decks: you have thirty seconds. It strikes twice again when fifteen seconds are left. You hear surf in front of the ship, to the left or the right, coming closer. Go up to the wheel, at the bow of the upper deck, and walk onto it. On the upper deck the bell strikes once a second all the time, rocks or not, to tell you where the wheel is. You then face north and hold the wheel. Swipe away from the rocks: right if they are on your left, left if they are on your right. The ship turns, and the surf passes by. Swipe down to step back and let go of the wheel. If you are too late, the rocks hit: a quarter of a ship of water comes in at once, and they tear a hole in the hull if nothing else is broken. They do not knock you down, and you keep what you carry. Steering toward them brings them closer.' },
     { title: 'The Ship The Storm', sound: null, desc: 'A run begins in a calm sea with nothing but holes. Then the storm waves come, then burst pipes, rocks, fires, and at last trouble with the engine. There is never more than one damage at a time, but the next one comes sooner after each repair, the water pours in faster, and you hear the wind and the rain grow. After about ten minutes the storm is at its worst, if she is still afloat.' },
     { title: 'The Ship in Chaos Mode', sound: null, desc: 'Chaos Mode has Ship levels too: you know one by the engine and the creaking of the ship. She already has some water in her, and all the storm\'s dangers may come. Make three repairs at the start of a run, one more for every two minutes played, up to six, and then the damage stops and the exit sounds on your deck. The chaos clock runs all the time. If the ship sinks first, you lose forty-five seconds, and the next level begins.' },
   ]],
@@ -601,7 +611,7 @@ const HELP_DEMOS = [
     { title: 'Coal', sound: 'sh_coal', desc: 'Coal: its store, and each load as you feed the engine.' },
     { title: 'Sand', sound: 'sh_sand', desc: 'Sand: its store, and each throw as you put out a fire.' },
     { title: 'A Storm Wave', sound: 'sh_wave', desc: 'A wave rising, and breaking over the ship. Stand still as it breaks.' },
-    { title: 'The Ship\'s Bell', sound: 'sh_bell', desc: 'The bell by the wheel. Three quick strokes mean rocks ahead.' },
+    { title: 'The Ship\'s Bell', sound: 'sh_bell', desc: 'The bell by the wheel. Two quick strokes mean rocks ahead; once a second, on the upper deck, it marks the wheel.' },
     { title: 'Rocks Ahead', sound: 'sh_surf', desc: 'Surf breaking on rocks. Steer away from it.' },
     { title: 'The Wheel', sound: 'sh_wheel', desc: 'The ship\'s wheel turning.' },
   ]],
