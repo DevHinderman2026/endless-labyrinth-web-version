@@ -59,7 +59,7 @@ try {
   for (const plan of ['peak', 'early', 'fooled']) {
     await fresh();
     r = await page.evaluate(async (plan) => {
-      const g = window.__el.game; const t = window.__t; const out = { stage: {}, rooms: [], ambs: [], beeps: [], lines: [], rates: new Set(), notes: [] };
+      const g = window.__el.game; const t = window.__t; const out = { stage: {}, rooms: [], ambs: [], beeps: [], lines: [], rates: new Set(), notes: [], gained: 0 };
       const play = window.__el.audio.play.bind(window.__el.audio); let T = 0;
       window.__el.audio.play = (n, o = {}) => { if (n === 'countdown_high') out.beeps.push(+T.toFixed(2)); if (/^event_amb_file_|^vc_air/.test(n) && o.loops === -1) out.ambs.push(n); if (o.rate && o.rate !== 1) out.rates.add(o.rate); return play(n, o); };
       const u = await t.start(); const p0 = u.points; u.ammo = 2; u.elapsed = 899.9; u.worldTime = 60; u.lastWorld = true;
@@ -86,7 +86,7 @@ try {
         const peak = !!(f.cast && f.cast.t <= 0.6);
         if (plan === 'fooled' && f.twin && f.cast && f.cast.t < 2 && since > 0.8) { const h = f.hits; const c0 = f.cast; fire(f.twin.pos); fooled += 1; if (f.hits !== h || f.twin || !f.sealed) out.notes.push('the false one'); 
           while (f.cast && f.cast.t > 0.5) { await t.frames(1 / 30); T += 1 / 30; } if (f.cast === c0) { fire(f.pos); if (cp.shift || f.down) continue; if (!f.cast || f.hits > h + 1) out.notes.push('broke a sealed spell'); const b = hurt; await t.frames(0.7); T += 0.7; if (hurt !== b + 1) out.notes.push('no bolt'); if (f.sealed) out.notes.push('still sealed'); } continue; }
-        if (plan === 'early' ? (!(f.hidden > 0) && since > 1.0) : peak && since > 0.8 && !(f.hidden > 0)) { const s0 = cp.shots; const c = f.cast; fire(f.pos); if (c && !f.cast) st.breaks += 1; void s0; }
+        if (plan === 'early' ? (!(f.hidden > 0) && since > 1.0) : peak && since > 0.8 && !(f.hidden > 0)) { const s0 = cp.shots; const c = f.cast; fire(f.pos); if (c && !f.cast) { st.breaks += 1; const n0 = cp.carts.length; for (let j = 0; j < 30 && g.cp === cp && !f.down; j++) { await t.frames(1 / 30); u.hp = 1000; T += 1 / 30; since += 1 / 30; } void n0; if (cp.shots > s0 - 1) out.gained = (out.gained || 0) + 1; } }
         if (cp.shots <= 0 && cp.carts.length) { g.playerPos = [...cp.carts[0].pos]; }
       }
       out.T = +T.toFixed(0); out.shots = shots; out.rides = rides; out.carts = carts; out.hits = f.hits; out.finalHits = u.final.hits; out.minApart = +minApart.toFixed(2); out.bad = bad; out.both = cast ? +(both / cast).toFixed(2) : 1; /* (a player who shoots him the moment he appears never hears the two together) */ out.fooled = fooled; out.left = cp.shots; out.bolts = hurt;
@@ -101,7 +101,7 @@ try {
     check(a.rise === 3 && b.rise === 3 && c.rise === 3 && [a.every, b.every, c.every].join() === '5,5,5' && [a.rides, b.rides, c.rides].join(' ') === '10,10 10,10 8,8', `${plan}: his chant is as long in every stage; rides ten seconds apart, ten, then eight`);
     check(r.beeps.length === 0 && r.ambs.length === 2 && r.ambs[0] !== r.ambs[1] && r.lines.join() === 'second,last', `${plan}: the world changes with no beeps, to another place, between the stages (${r.ambs}, ${JSON.stringify(r.rooms)})`);
     check(!r.bad && !r.notes.length && !r.live.length, `${plan}: never two rides at once, nothing left between stages or after (${r.bad}; ${r.notes}; ${r.live})`);
-    if (plan === 'peak') check(r.carts === 0 && r.left >= 15, `${plan}: a player who breaks every spell never needs a cartridge (${r.left} shots left)`);
+    if (plan === 'peak') check(r.carts >= 1 && r.gained === 0, `${plan}: a spell broken gives no shots (11.3.0); more come only from cartridges (${r.carts} of them, ${r.left} shots left)`);
     if (plan === 'fooled') check(r.fooled >= 2 && r.rates.join() === '0.82', `${plan}: the false one shot, that spell cannot be broken and its bolt strikes (${r.fooled} times)`);
   }
 

@@ -146,7 +146,6 @@ export const FINAL_STAGES = [
   { hits: 20, speed: 6.0, every: 5.0, rise: 3.0, rides: [8, 8], line: 'last' },     // (11.2.0, Russell: "the third stage is practically almost impossible ... the length of the chant cannot change in any stage": 2.25 of every 3.75, and rides six seconds apart, until then)
 ];
 export const FINAL_HITS = FINAL_STAGES.reduce((n, s) => n + s.hits, 0);     // 60 (100 from 8.9.10, 50 from 8.4.41, 20 in 8.4.38)
-export const FINAL_RELOAD = 3;                  // shots for a spell of his broken at its height
 // Where the second and third stages are: a background of the worlds, its echo (audio.js setRoom; null, open air: none), its
 // level (each brought to about the same loudness, a little over the Wizard battle's own backgrounds) and its floor. None with
 // voices or thunder in it, which could be taken for his chant or his bolt.
@@ -2053,7 +2052,7 @@ const mixin = {
     u.place = 'final';
     this.state = 'wizard';     // (js/modes/cursedpark.js WZ_STATE: his fight plays in Wizard's state; this mode still owns the run, ownsRun)
     this._syncRoom();
-    this._cpBegin({ chaos: false, wz: true, ult: { stages: FINAL_STAGES, places: shuffle([...FINAL_PLACES]).slice(0, FINAL_STAGES.length - 1), reload: FINAL_RELOAD } });
+    this._cpBegin({ chaos: false, wz: true, ult: { stages: FINAL_STAGES, places: shuffle([...FINAL_PLACES]).slice(0, FINAL_STAGES.length - 1) } });
     if (filled && this.audio.has('ammo')) this.audio.play('ammo');     // (the pickup's own sound)
   },
 

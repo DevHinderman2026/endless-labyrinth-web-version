@@ -223,7 +223,6 @@ export const CP_SHIFT_FADE = 1.2;               // seconds the new place's backg
 export const CP_TWIN_RATE = 0.82;               // his chant's speed, and so its pitch: a little over three semitones lower
 export const CP_TWIN_APART = 1.5;               // radians round you from the real one, at the least, wherever there is room
 export const CP_TWIN_LAUGH = 'evt_evil_laugh';
-export const CP_RELOAD_AFTER = 0.7;             // seconds from a spell broken to its shots, so the pickup is heard clear of the glass
 // (8.4.25, Russell: "right now all you're doing is just shooting the wizard"; he chose to make the height of
 // his incantation the moment that matters.) A hit at any time still counts, but no longer stops his spell:
 // the bolt still comes where you stood, so you still have to move. Only a hit in the last CP_PEAK seconds
@@ -1463,7 +1462,7 @@ const mixin = {
       return;
     }
     // During a level or a fight: never stuck, one cartridge at a time while you hold two shots or fewer.
-    if (!this._wzCases() && !cp.brk && !cp.confess && cp.shots <= (cp.ult ? 0 : CP_LOW) && !cp.reload && !cp.carts.length && !cp.under) {     // (10.2.0: in World Survival's final round only once you have none; a spell broken reloads you)
+    if (!this._wzCases() && !cp.brk && !cp.confess && cp.shots <= CP_LOW && !cp.carts.length && !cp.under) {     // (11.3.0: World Survival's final round too, as before 10.2.0)
       const avoid = cp.fight && cp.fight.cast ? [cp.fight.cast.target] : [];
       this._cpPlaceCart(cp.shots <= 0 ? CP_EMPTY_CART : [12.0, 25.0], avoid);
     }
@@ -1842,7 +1841,6 @@ const mixin = {
       if (cp.incant && cp.incant.voice) { cp.incant.voice.fadeout(80); cp.incant = null; }
       const brk = this.audio.has(CP_SPELL_BREAK) ? CP_SPELL_BREAK : aliasRecording(this.audio, 'evt_glass_smash', 'event_sfx_file_evt_glass_smash');
       if (brk && this.audio.has(brk)) this._cpShot(brk, f.pos, 1.0, true);
-      if (cp.ult) cp.reload = { t: CP_RELOAD_AFTER, n: cp.ult.reload };     // (10.2.0: a spell broken gives you shots)
     }
     if (cp.ult) this._utFinalHit(worth);     // (8.4.38: points for every hit)
     this._cpThunder(f.pos);     // (8.4.1: every hit on him a thunderclap too)
@@ -1878,8 +1876,9 @@ const mixin = {
   // ---------------------------------------------------------------- World Survival's final round, stage by stage (10.2.0)
   // (Russell, 24 December 2026: "I want to make the battle more intense, cause right now all you're doing is just shooting and
   // reloading". He chose three stages: his fight as it was; then a false wizard beside him, whose chant is a little lower; then
-  // his last stand, his chants quicker and his rides sooner. A spell broken at its height gives you shots, so cartridges lie
-  // there only when you have none. Between two stages the world changes, and the next is in another place, drawn at random. 11.2.0: his chant is as long in
+  // his last stand, his rides sooner. (11.3.0, Russell: "get rid of the
+  // two shots for extra reload when you break the wizard spell". A spell broken gave three shots from 10.2.0, which he never asked for.)
+  // Between two stages the world changes, and the next is in another place, drawn at random. 11.2.0: his chant is as long in
   // every stage, and as long as in the Wizard battle: three seconds of every five.)
   _cpStage(n) {
     const cp = this.cp; const f = cp.fight; const st = cp.ult.stages[n];
@@ -1989,7 +1988,6 @@ const mixin = {
   _cpWizardDefeated() {
     const cp = this.cp; const f = cp.fight;
     f.down = true;
-    cp.reload = null;     // (10.2.0)
     this._cpTwinGone(f);
     // (8.4.28, Russell: beaten mid-chant, his chant went on looping) His spell dies with him.
     f.cast = null;
@@ -2234,7 +2232,6 @@ const mixin = {
     if (cp.lifeNews && !cp.speaker) { cp.lifeNews = false; this._cpExtraLife(true); }
     if (cp.wait) { cp.wait.t -= dt; if (cp.wait.t <= 0) { const f = cp.wait.then; cp.wait = null; f(); } return; }
     // (10.2.0) World Survival's final round: the shots of a spell you broke, and the way from one stage to the next.
-    if (cp.reload) { cp.reload.t -= dt; if (cp.reload.t <= 0) { const n = cp.reload.n; cp.reload = null; this._cpGainShots(n); } }
     if (cp.shift) { this._cpShift(dt); return; }
     if (cp.under) { this._cpUpdateUnder(dt); return; }
     if (cp.brk) { this._cpUpdateCarts(); this._cpUpdateBreak(dt); return; }
