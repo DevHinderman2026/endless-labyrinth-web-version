@@ -46,6 +46,7 @@ export const SH_CLIMB = 1.0;                    // seconds on the stairs
 export const SH_HANDS = 2;
 export const SH_CHIME = 'evt_chime_clear';      // (11.0.2, Russell) beside the damage: a glass case's bell, so that you know you can start repairing
 export const SH_CHIME_AGAIN = 5.5;              // (once; and again only after you have been this far from it)
+export const SH_MENDED_RATE = 0.55;             // the ding of a repair done, ten semitones deeper than it was, so it is never taken for that bell
 export const SH_BLOWS = 3;
 export const SH_BLOW_GAP = 0.22;                // seconds between two blows, at the least
 // Supplies: where each is stored, its sound (heard at the store, as you take it, and at every blow), how loud its store is
@@ -430,7 +431,7 @@ const mixin = {
     if (d.kind === 'engine') sh.engineRest = 40;
     sh.nextIn = lerp(SH_REST, this._shHard()) * uniform(0.7, 1.3);
     sh.repairs += 1;
-    this._shOne('wp_ding', { volume: 0.8 });
+    this._shOne('wp_ding', { volume: 0.85, rate: SH_MENDED_RATE });
     if (sh.chaos && sh.repairs >= sh.quota) this._shOpenExit();
   },
 
@@ -572,7 +573,7 @@ const HELP_SECTIONS = [
     { title: 'The Ship The Two Decks', sound: null, desc: 'The ship points north. She has two decks, eleven steps wide and twenty-one steps long, joined by stairs near the middle of the east side; you hear them by their usual chimes. Walk onto the stairs and you change decks. On the upper deck are the open sea, the wheel at the bow, in the north, and the sand. Below are the engine at the stern, in the south, and the planks, the clamps and the coal. Most of the damage is below, and only the lower deck has water in it. From one deck you hear the damage of the other faintly, muffled, from the stairs.' },
     { title: 'The Ship Damage and Supplies', sound: null, desc: 'Only one thing is ever broken at a time, so there is only one damage to listen for. Every kind of damage has its own sound and needs its own supply. Rushing water is a hole in the hull: it needs planks, and it is the most common. Hissing steam is a burst pipe: it needs a clamp. Crackling is a fire, on either deck: it needs sand, and if you leave it for about half a minute, it burns through the hull and becomes a hole. When the engine slows down and grows deep, it is failing: it needs coal.' },
     { title: 'The Ship Finding and Carrying Supplies', sound: null, desc: 'Each supply has one store that never moves and never runs out, and you hear it by its material: wood knocking for the planks, forward on the west side; metal for the clamps, forward on the east side; tumbling coal, aft on the west side; and sand, on the upper deck, a little aft on the west side. Every store of your deck is heard once a second while you have a hand free. Walk onto a store to take one. You can carry two supplies, of the same kind or of different kinds. Tap with two fingers at a store to take another; if both hands are full, it takes the place of the one you have held longest.' },
-    { title: 'The Ship Repairing', sound: null, desc: 'Walk to the damage. When you are beside it, whichever way you face, you hear a clear bell, the same as beside a glass case: you can start repairing. With the right supply, tap with two fingers three times. You hear every blow, and a short ding when it is mended. The water keeps coming in until the last blow. With the wrong supplies in your hands, the voice tells you what you need.' },
+    { title: 'The Ship Repairing', sound: null, desc: 'Walk to the damage. When you are beside it, whichever way you face, you hear a clear bell, the same as beside a glass case: you can start repairing. With the right supply, tap with two fingers three times. You hear every blow, and a deeper ding when it is mended. The water keeps coming in until the last blow. With the wrong supplies in your hands, the voice tells you what you need.' },
     { title: 'The Ship The Water', sound: null, desc: 'Holes let in the most water, and burst pipes less. While the engine runs well it pumps water out all the time, so with nothing leaking the ship slowly dries. When it fails, nothing is pumped out and the ship fills faster. You hear how full she is on the lower deck: your steps are dry, then they splash, then you wade, and the engine grows duller and quieter. Double tap for a report: how full the ship is, what you carry, your repairs, the deck you are on, and the way you face. When the ship is full, she sinks, and the run is over.' },
     { title: 'The Ship Storm Waves', sound: null, desc: 'Before long, storm waves hit the ship, on both decks. You hear each one rising from the left or the right for nearly two seconds before it breaks. Stand still as it breaks and nothing happens. If you take a step just as it breaks, it knocks you down: you drop everything you carry, and it takes you a moment to stand up. Repairing is standing still, and at the wheel you hold on, so you are safe there.' },
     { title: 'The Ship Rocks and the Wheel', sound: null, desc: 'Now and then there are rocks ahead. The ship\'s bell at the wheel rings three times, and you hear surf in front of the ship, to the left or the right, coming closer. Go to the wheel at the bow of the upper deck and walk onto it. You then face north and hold the wheel. Swipe away from the rocks: right if they are on your left, left if they are on your right. The ship turns, and the surf passes by. Swipe down to step back and let go of the wheel. You have about twenty-four seconds at first, less later. If you are too late, they tear a hole in the hull; if something is broken already, a lot of water comes in at once instead. Steering toward them brings them closer.' },
@@ -590,6 +591,7 @@ const HELP_DEMOS = [
     { title: 'A Burst Pipe', sound: 'sh_steam', desc: 'Steam hissing out: it needs a clamp.' },
     { title: 'A Fire', sound: 'sh_fire', desc: 'A fire crackling: it needs sand.' },
     { title: 'Beside the Damage', sound: SH_CHIME, desc: 'A clear bell, once: you are close enough to start repairing.' },
+    { title: 'Mended', sound: 'wp_ding', rate: SH_MENDED_RATE, desc: 'A deeper ding, after your third blow: the damage is mended.' },
     { title: 'Planks', sound: 'sh_hammer', desc: 'Wood: the store of planks, and each blow as you nail one over a hole.' },
     { title: 'Clamps', sound: 'sh_clamp', desc: 'Metal: the store of clamps, and each turn as you fix one to a pipe.' },
     { title: 'Coal', sound: 'sh_coal', desc: 'Coal: its store, and each load as you feed the engine.' },
