@@ -126,6 +126,7 @@ export const LEXICON = Object.freeze({
   // (11.0.0, The Ship)
   "wheel": "wˈil", "deck": "dˈɛk", "knocked": "nˈɑkt", "sank": "sˈæŋk", "repair": "ɹəpˈɛɹ", "repairs": "ɹəpˈɛɹz", "sinking": "sˈɪŋkɪŋ",
   "planks": "plˈæŋks", "clamp": "klˈæmp", "clamps": "klˈæmps", "coal": "kˈOl", "loads": "lˈOdz", "buckets": "bˈʌkəts",
+  "decks": "dˈɛks", "rushing": "ɹˈʌʃɪŋ", "hull": "hˈʌl", "steam": "stˈim", "pipe": "pˈIp", "rocks": "ɹˈɑks", "wood": "wˈʊd",
   "climb": "klˈIm", "climbed": "klˈImd",
   "climbing": "klˈImɪŋ", "climbs": "klˈImz", "clinks": "klˈɪŋks", "clock": "klˈɑk",
   "clockwork": "klˈɑkwˌɜɹk", "close": "klˈOs", "closed": "klˈOzd", "closely": "klˈOsli",

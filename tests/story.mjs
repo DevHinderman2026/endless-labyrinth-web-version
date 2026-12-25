@@ -31,19 +31,20 @@ const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (
   check(head.entries.every((e) => e.kind === 'voice' && buf.slice(12 + n + e.offset, 12 + n + e.offset + 4).toString() === 'OggS'), 'all of them Ogg recordings of kind voice');
   // (8.3.0: twenty-seven chapters. The Cursed Park's chapter's lines are story.cursed.*; four rewritten
   // lines have new names, story.<n>.story.b, so their old recordings are never played over the new words.)
-  const renamed = new Set([1, 4, 19, 26, 24]);
+  const renamed = new Set([4, 26]);
   const want = [];
-  for (let c = 1; c <= 25; c++) want.push(c === 19 ? 'story.19.story.c' : renamed.has(c) ? `story.${c}.story.b` : `story.${c}.story`, `story.${c}.task`, `story.${c}.done`);
+  for (let c = 1; c <= 25; c++) want.push(c === 19 || c === 1 || c === 24 ? `story.${c}.story.c` : renamed.has(c) ? `story.${c}.story.b` : `story.${c}.story`, `story.${c}.task`, `story.${c}.done`);
   want.push('story.cursed.story', 'story.cursed.task', 'story.cursed.done');
+  want.push('story.ship.story', 'story.ship.task', 'story.ship.task2', 'story.ship.done');     // (11.1.0)
   want.push('story.2.task2', 'story.5.task2', 'story.11.task2');
   want.push('story.26.story.b', 'story.26.end', 'story.twist.twist', 'story.twist.back');
   for (const k of ['battle', 'guardian', 'abyss']) want.push(`story.twist.${k}`, `story.twist.${k}.done`);
   for (let c = 1; c <= 5; c++) want.push(`story.16.call.${c}`);
-  check(want.every((id) => STORY_LINES[id]) && want.length === ids.length, `the lines (8.3.0: twenty-seven chapters): a story, a task and a done line for chapters 1 to 25 and The Cursed Park, second tasks for chapters 2, 5 and 11, chapter 26's story and end, the twist, its three areas, and Bella's five calls: ${ids.length}`);
-  check(/over twenty-seven chapters/.test(STORY_LINES['story.1.story.b']) && /^Now, walking\./.test(STORY_LINES['story.4.story.b']) && /^The Cursed Park is /.test(STORY_LINES['story.cursed.story']) && /^Toy Memory is /.test(STORY_LINES['story.11.story']) && /^Volcanic Caves is /.test(STORY_LINES['story.13.story']) && /^The Edge is /.test(STORY_LINES['story.18.story'])
-    && /forty to fifty-five seconds/.test(STORY_LINES['story.14.story']) && /the edge of an abyss,.* a volcanic cave, a toy memory floor/.test(STORY_LINES['story.24.story.b']),
-    '8.3.0: chapter 1 says twenty-seven chapters, Walking is explained anew, The Cursed Park has its chapter; 8.2.27: Toy Memory is chapter 11, Volcanic Caves 13, The Edge 18; the Tower chapter names its floor clock, and the Chaos chapter the three new kinds of level');
-  check(/headphones/.test(STORY_LINES['story.1.story.b']) && !/Gemini|Claude/.test(Object.values(STORY_LINES).join(' ')), 'the story is how the game works, not how it was made: chapter 1 is about headphones, and no line names Gemini or Claude');
+  check(want.every((id) => STORY_LINES[id]) && want.length === ids.length, `the lines (11.1.0: twenty-eight chapters): a story, a task and a done line for chapters 1 to 25 and The Cursed Park and The Ship, second tasks for chapters 2, 5, 11 and The Ship, chapter 26's story and end, the twist, its three areas, and Bella's five calls: ${ids.length}`);
+  check(/over twenty-eight chapters/.test(STORY_LINES['story.1.story.c']) && /^Now, walking\./.test(STORY_LINES['story.4.story.b']) && /^The Cursed Park is /.test(STORY_LINES['story.cursed.story']) && /^Toy Memory is /.test(STORY_LINES['story.11.story']) && /^Volcanic Caves is /.test(STORY_LINES['story.13.story']) && /^The Edge is /.test(STORY_LINES['story.18.story'])
+    && /forty to fifty-five seconds/.test(STORY_LINES['story.14.story']) && /the edge of an abyss,.* a volcanic cave, a toy memory floor, a monastery, a sinking ship/.test(STORY_LINES['story.24.story.c']),
+    '11.1.0: chapter 1 says twenty-eight chapters, Walking is explained anew, The Cursed Park has its chapter; 8.2.27: Toy Memory is chapter 11, Volcanic Caves 13, The Edge 18; the Tower chapter names its floor clock, and the Chaos chapter the three new kinds of level');
+  check(/headphones/.test(STORY_LINES['story.1.story.c']) && !/Gemini|Claude/.test(Object.values(STORY_LINES).join(' ')), 'the story is how the game works, not how it was made: chapter 1 is about headphones, and no line names Gemini or Claude');
 }
 
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -237,7 +238,7 @@ const basics = await page.evaluate(async () => {
   out.to9 = await t.through() && t.ch() === 9;
   return out;
 });
-check(basics.start[0] === 'story' && basics.start[1] === 1 && basics.start[2] === 'story.1.story.b' && basics.start[3], 'the old story walked does not count (7.4.0): Story Mode begins at chapter 1, with Bella\'s recording');
+check(basics.start[0] === 'story' && basics.start[1] === 1 && basics.start[2] === 'story.1.story.c' && basics.start[3], 'the old story walked does not count (7.4.0): Story Mode begins at chapter 1, with Bella\'s recording');
 check(basics.noFreshTalking && basics.fresh && basics.onlyOnce && basics.bellCarries, 'each chapter gets a fresh sound engine, once, at the first key or touch after Bella has finished speaking; the room\'s sounds carry on in it (7.5.3)');
 check(basics.bellQuiet && basics.early === 'story' && basics.task1 === 'task' && basics.bellOn, 'chapter 1: only the background while Bella speaks; the bell starts, and counts, once she has given the task');
 check(basics.off === 'task' && basics.c1 === 'done' && basics.chime && basics.doorBefore && basics.notYetSaid && basics.saidAfter && basics.to2 && basics.quiet, 'chapter 1: the bell centred is the task done; (8.3.0) the door opens first, Bella says so about two seconds later, and through it, three seconds of quiet before the next chapter' + ' ' + JSON.stringify(['off', 'c1', 'chime', 'doorBefore', 'notYetSaid', 'saidAfter', 'to2', 'quiet'].map((k) => [k, basics[k]])));
@@ -249,7 +250,7 @@ check(basics.louder && basics.c4 === 'done' && basics.to5, 'chapter 3: the fount
 check(basics.bellOn5 && basics.stepsNot && basics.ran && basics.backed && basics.c5 === 'done' && basics.to6, 'chapter 5: single steps are not running; a held slide up runs toward the bell, and a held slide down walks backwards, still facing it');
 check(basics.knock && basics.c6c === 'done' && basics.to7c, 'chapter 6: a wall knocks and stops you; the corridor walked to its chime is the task done');
 check(basics.small === 'lab' && basics.hall === 'cathedral' && basics.c7e === 'done' && basics.to8, 'chapter 7: a small room\'s echo, then a cathedral\'s');
-check(basics.wait7 === 'task' && /Chapter 8 of 27, The report/.test(basics.report || '') && basics.during === 'task' && basics.c8r === 'done' && basics.to9, 'chapter 8: a double tap gives the report, and once it has been heard the task is done: ' + basics.report);
+check(basics.wait7 === 'task' && /Chapter 8 of 28, The report/.test(basics.report || '') && basics.during === 'task' && basics.c8r === 'done' && basics.to9, 'chapter 8: a double tap gives the report, and once it has been heard the task is done: ' + basics.report);
 
 // ------------------------------------------------------------------ the modes, 8 to 10
 const modes = await page.evaluate(async () => {
@@ -511,7 +512,23 @@ const late = await page.evaluate(async () => {
   out.case = !!c && g.sm.phase === 'task';
   await t.walkTo(c.pos, 3.0); t.face(c.pos); await t.frames(0.1); g.input('space');
   out.smash = t.played.includes('ut_glass_smash'); out.c16 = g.sm.phase;
-  out.to17 = await t.through() && t.ch() === 22;
+  out.toShip = await t.through() && t.ch() === 22;
+  // 22. The Ship (11.1.0): only the sea and the engine while Bella talks; the planks knock once a second; the
+  // hole can't be mended without them; beside it a bell; three blows close it.
+  const sr = g.sm.room; t.played.length = 0; await t.frames(1.5);
+  out.shipQuiet = !t.played.includes('sh_hammer') && !sr.hole.voice && !!g.sm.bg && g.sm.sounds.some((x) => x.name === 'sh_engine' && x.voice);
+  await t.toTask(); t.played.length = 0; await t.frames(3.0);
+  out.knocks = t.played.filter((n) => n === 'sh_hammer').length; out.leak = !!sr.hole.voice;
+  const hole = [...sr.hole.pos];
+  await t.walkTo(hole, 2.0); t.played.length = 0; g.input('space'); g.input('space'); g.input('space'); out.noPlanks = t.played.filter((n) => n === 'empty_click').length === 3 && g.sm.phase === 'task' && !!sr.hole;
+  await t.walkTo(sr.planks, 1.6); await t.frames(0.1); out.took = sr.step === 1 && t.lines.length >= 0;
+  await t.skip(); await t.frames(0.2); out.second = sr.step === 2 && t.lines[t.lines.length - 1][0] === 'story.ship.task2';
+  t.played.length = 0; await t.frames(2.0); out.stops = !t.played.includes('sh_hammer');
+  g.input('space'); out.farBlow = t.played.includes('empty_click') && sr.blows === 0;
+  t.played.length = 0; await t.walkTo(hole, 2.0); await t.frames(0.1); out.shipBell = t.played.includes('evt_chime_clear');
+  t.played.length = 0; for (let k = 0; k < 3; k++) { if (k === 2) out.notTwo = g.sm.phase === 'task'; g.input('space'); await t.frames(0.7); }
+  out.blows = t.played.filter((n) => n === 'sh_hammer').length; out.cShip = g.sm.phase;
+  out.to17 = await t.through() && t.ch() === 23;
   await t.toTask();
   const r = g.sm.room;
   out.aOnly = r.vb && r.vb.r < 0.01 && r.va.r > 0.1;
@@ -519,7 +536,7 @@ const late = await page.evaluate(async () => {
   for (let i = 0; i < 8 && g.sm.phase === 'task'; i++) { g.input('up'); await t.frames(0.1); }
   out.bNow = r.vb && r.vb.r > r.va.r;
   out.c17 = g.sm.phase;
-  out.toCompass = await t.through() && t.ch() === 23;
+  out.toCompass = await t.through() && t.ch() === 24;
   // 19. The compass: the safe zone is silent; the compass on (a held finger), its beep
   // from the goal, higher facing it; followed there.
   await t.toTask();
@@ -536,7 +553,7 @@ const late = await page.evaluate(async () => {
   await t.walkTo(cr.goal, 1.0); await t.frames(3.0);
   out.arrived = t.said.some((x) => /You are in the safe zone\. Compass off\./.test(x));
   out.c19 = g.sm.phase;
-  out.toHazel = await t.through() && t.ch() === 24;
+  out.toHazel = await t.through() && t.ch() === 25;
   // 20. Mother Hazel: she greets from where she stands; met, her story, her gift.
   await t.toTask(); await t.frames(4.0);
   const hz = g.sm.room.hazel;
@@ -549,11 +566,11 @@ const late = await page.evaluate(async () => {
   out.hazelLines = t.lines.map((l) => l[0]).filter((x) => /^witch\.(story|gift)/.test(x)).join();
   out.gift = t.played.includes('potion_drink');
   out.c20 = g.sm.phase;
-  out.to21 = await t.through() && t.ch() === 25;
+  out.to21 = await t.through() && t.ch() === 26;
   out.chaosExit = !!g.sm.room.exit && !g.sm.door;
   out.c18 = await goal(() => g.sm.room.exit, 1.0);
   out.exitQuiet = !g.sm.room.exitSound;
-  out.to19 = await t.through() && t.ch() === 26;
+  out.to19 = await t.through() && t.ch() === 27;
   // 22. Events (9.1.2): it turns, as events do since 9.1.0; a step goes to the square nearest the
   // way you face, and a two-finger swipe is a sidestep.
   await t.toTask();
@@ -575,12 +592,12 @@ const late = await page.evaluate(async () => {
   out.picked = t.played.filter((n) => n === 'event_pickup_bell').length;
   out.c19e = g.sm.phase;
   await t.skip();
-  for (let i = 0; i < 90 && t.ch() === 26 && g.sm.door; i++) {
+  for (let i = 0; i < 90 && t.ch() === 27 && g.sm.door; i++) {
     t.face(g.sm.door.pos); g.input('up');
     await t.frames(0.1);
   }
   for (let i = 0; i < 50 && g.sm && g.sm.phase === 'between'; i++) await t.frames(0.1);
-  out.to20 = t.ch() === 27;
+  out.to20 = t.ch() === 28;
   out.before = !!(g.sm.door && g.sm.door.open);
   await t.skip();
   out.lines20 = t.lines.slice(-2).map((l) => l[0]).join();
@@ -599,13 +616,15 @@ check(late.notYet && late.c18e === 'done' && late.buzzOff && late.edgeDoor && la
 check(late.dryFeet, 'chapter 19: the park\'s ordinary footsteps, not wading (7.5.1)');
 check(late.board && late.c15 === 'done' && late.toCursed, 'chapter 19: the diving board among the park\'s sounds');
 check(late.cursedSilent && late.hunts && late.miss && late.stops && late.hit && late.to16, 'chapter 20, The Cursed Park (8.3.0): silence; the slide hunts you, and stops two steps away; a miss is the crackle alone, a hit the thunder, and the task is done');
-check(late.tune === 'tune' && late.case && late.smash && late.c16 === 'done' && late.to17, 'chapter 21: the memory\'s tune, then a glass case to smash');
-check(late.aOnly && late.bNow && late.c17 === 'done' && late.toCompass, 'chapter 22: one place\'s background gives way to the next across the border');
-check(late.silent && late.on && late.pitch && late.arrived && late.c19 === 'done' && late.toHazel, 'chapter 23: the safe zone is silent; a held finger turns the compass on, it names the goal and how far, beeps higher facing it, and says when you arrive');
-check(late.greets && late.herVoice && late.hazelLines === 'witch.story.001,witch.gift.001' && late.gift && late.c20 === 'done' && late.to21, 'chapter 24: Mother Hazel greets from where she stands, in her own recorded voice; beside her, her story and her gift');
-check(late.chaosExit && late.c18 === 'done' && late.exitQuiet && late.to19, 'chapter 25: the exit\'s Morse signal, reached; it falls silent, and the door opens elsewhere (7.5.1)');
-check(late.noTurn19 && late.east && late.picked === 3 && late.c19e === 'done' && late.to20, 'chapter 26 (9.1.2): it turns, as events do; a sidestep, a diagonal step the way you face, a flick a turn, not a step; three chimes collected');
-check(!late.before && late.lines20 === 'story.26.story.b,story.26.end' && late.menu === 'menu' && late.done2 && late.finished, 'chapter 27: no task; the last door leads back to the menu, the story marked as walked');
+check(late.tune === 'tune' && late.case && late.smash && late.c16 === 'done' && late.toShip, 'chapter 21: the memory\'s tune, then a glass case to smash');
+check(late.toShip && late.shipQuiet && late.knocks >= 2 && late.knocks <= 4 && late.leak && late.noPlanks && late.took && late.second && late.stops && late.farBlow && late.shipBell && late.notTwo && late.blows === 3 && late.cShip === 'done' && late.to17,
+  'chapter 22, The Ship (11.1.0): the engine alone while Bella talks; the planks knock once a second and are taken by walking onto them; then the hole, its bell, and three blows: ' + JSON.stringify([late.toShip, late.shipQuiet, late.knocks, late.leak, late.noPlanks, late.took, late.second, late.stops, late.farBlow, late.shipBell, late.notTwo, late.blows, late.cShip, late.to17]));
+check(late.aOnly && late.bNow && late.c17 === 'done' && late.toCompass, 'chapter 23: one place\'s background gives way to the next across the border');
+check(late.silent && late.on && late.pitch && late.arrived && late.c19 === 'done' && late.toHazel, 'chapter 24: the safe zone is silent; a held finger turns the compass on, it names the goal and how far, beeps higher facing it, and says when you arrive');
+check(late.greets && late.herVoice && late.hazelLines === 'witch.story.001,witch.gift.001' && late.gift && late.c20 === 'done' && late.to21, 'chapter 25: Mother Hazel greets from where she stands, in her own recorded voice; beside her, her story and her gift');
+check(late.chaosExit && late.c18 === 'done' && late.exitQuiet && late.to19, 'chapter 26: the exit\'s Morse signal, reached; it falls silent, and the door opens elsewhere (7.5.1)');
+check(late.noTurn19 && late.east && late.picked === 3 && late.c19e === 'done' && late.to20, 'chapter 27 (9.1.2): it turns, as events do; a sidestep, a diagonal step the way you face, a flick a turn, not a step; three chimes collected');
+check(!late.before && late.lines20 === 'story.26.story.b,story.26.end' && late.menu === 'menu' && late.done2 && late.finished, 'chapter 28: no task; the last door leads back to the menu, the story marked as walked');
 
 // ------------------------------------------------------------------ the chapter list
 const list = await page.evaluate(async () => {
@@ -614,7 +633,7 @@ const list = await page.evaluate(async () => {
   out.state = g.state; out.first = t.said[t.said.length - 1];
   g.input('up'); out.back = t.said[t.said.length - 1];
   g.input('up'); out.twenty = t.said[t.said.length - 1];
-  for (let i = 0; i < 6; i++) g.input('up');
+  for (let i = 0; i < 7; i++) g.input('up');
   out.fourteen = t.said[t.said.length - 1];
   g.input('enter'); await t.frames(0.3);
   out.started = g.state; out.chapter = t.ch(); out.twistDone = g.sm.twistDone;
@@ -629,7 +648,7 @@ const list = await page.evaluate(async () => {
   g._stopRunSounds(); g.runId += 1; g._toMenu();
   // (7.5.2) With the Speech setting Off, Mother Hazel is found by a beacon where she stands.
   const muted = g.tts.muted; g.tts.muted = () => true;
-  g.startStory(24);
+  g.startStory(25);
   for (let i = 0; i < 10 && g.sm.phase === 'story'; i++) await t.skip();
   await t.frames(1.5);
   const hz = g.sm.room.hazel; const bc = g.sm.room.beacon;
@@ -641,10 +660,10 @@ const list = await page.evaluate(async () => {
 check(list.hazelBeacon, 'with the Speech setting Off, a beacon sounds where Mother Hazel stands (7.5.2)');
 const aways = await page.evaluate(() => window.__t.doorAways);
 const near = aways.filter(([n, d]) => d !== null && d < 11.9);
-check(aways.length >= 24 && near.length === 0, `every door opens at least four steps from where you stand (7.5.1), the Abyss's too since 8.3.0: ${near.map(([n, d]) => `chapter ${n} ${d.toFixed(1)}`).join(', ') || 'none nearer'}`);
-check(list.state === 'story_menu' && /Choose a chapter\. Chapter 1, Welcome/.test(list.first) && list.back === 'Back to the main menu' && list.twenty === 'Chapter 27, Help and settings', 'once walked, Story Mode opens with the list of twenty-seven chapters: ' + list.first);
+check(aways.length >= 25 && near.length === 0, `every door opens at least four steps from where you stand (7.5.1), the Abyss's too since 8.3.0: ${near.map(([n, d]) => `chapter ${n} ${d.toFixed(1)}`).join(', ') || 'none nearer'}`);
+check(list.state === 'story_menu' && /Choose a chapter\. Chapter 1, Welcome/.test(list.first) && list.back === 'Back to the main menu' && list.twenty === 'Chapter 28, Help and settings', 'once walked, Story Mode opens with the list of twenty-eight chapters: ' + list.first);
 check(list.fourteen === 'Chapter 21, The Museum' && list.started === 'story' && list.chapter === 21 && list.twistDone, 'a chapter chosen from the list begins there (past chapter 13, no twist)');
-check(/Chapter 21 of 27, The Museum/.test(list.report || ''), 'double tap: the chapter: ' + list.report);
+check(/Chapter 21 of 28, The Museum/.test(list.report || ''), 'double tap: the chapter: ' + list.report);
 check(list.quit === 'confirm_exit' && list.menu === 'menu', 'Escape asks before leaving, as in every mode');
 check(list.nine === 9 && list.nineTwist, 'from chapter 9, the twist still comes after chapter 13');
 

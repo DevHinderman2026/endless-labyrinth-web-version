@@ -36,6 +36,7 @@ import { ED_STEPS, ED_GLASS_STONE, ED_GLASS_WHOOSH, ED_GLASS_BELOW, ED_KICK, ED_
 import { glassSpots, kickSpot } from './edge-rules.js';
 import { MU_BUZZER, MU_BUZZ_GAP, MU_BUZZ_LEN } from './museum.js';
 import { CP_CRACKLE, CP_AIM, makeCursedSounds } from './cursedpark.js';
+import { SH_CALL_EVERY, SH_CALL_RATE, SH_CHIME, SH_BLOWS, SH_BLOW_GAP, SH_REACH } from './ship.js';
 import { COMPASS_DIRS, wrapAngle } from '../turning.js';
 import { STORY_LINES } from '../storymode-lines.js';
 import { RULES } from '../sound-rules.js';
@@ -154,7 +155,7 @@ const VOICE_ROOMS = ['lab', 'tower', 'battle', 'cathedral', 'hall'];
 // The chapters, as the chapter list names them, and each room's echo (web 7.4.0: the
 // new Story Mode, about how the game works; Russell, 25 November 2026).
 // (8.3.0, Russell, 5 December 2026) Walking comes right after Turning, at the very beginning, and
-// The Cursed Park has a chapter right after Water Park's: twenty-seven chapters. A chapter's `key`
+// The Cursed Park has a chapter right after Water Park's, and (11.1.0) The Ship one after The Museum's: twenty-eight chapters. A chapter's `key`
 // names its room (SETUP) and its lines (story.<key>.story, ...), so the lines already recorded keep
 // their names when a chapter moves; `n` is its place in the story.
 export const CHAPTERS = [
@@ -182,12 +183,13 @@ export const CHAPTERS = [
   { n: 19, key: 19, title: 'Water Park', room: 'hall' },
   { n: 20, key: 'cursed', title: 'The Cursed Park', room: 'hall' },
   { n: 21, key: 20, title: 'The Museum', room: 'hall' },
-  { n: 22, key: 21, title: 'World Survival Mode', room: 'lab' },
-  { n: 23, key: 22, title: 'The compass', room: 'battle' },
-  { n: 24, key: 23, title: 'Safe zones and characters', room: 'lab' },
-  { n: 25, key: 24, title: 'Chaos Mode', room: 'battle' },
-  { n: 26, key: 25, title: 'Events', room: 'battle' },
-  { n: 27, key: 26, title: 'Help and settings', room: 'lab' },
+  { n: 22, key: 'ship', title: 'The Ship', room: 'tower' },     // (11.1.0, Russell)
+  { n: 23, key: 21, title: 'World Survival Mode', room: 'lab' },
+  { n: 24, key: 22, title: 'The compass', room: 'battle' },
+  { n: 25, key: 23, title: 'Safe zones and characters', room: 'lab' },
+  { n: 26, key: 24, title: 'Chaos Mode', room: 'battle' },
+  { n: 27, key: 25, title: 'Events', room: 'battle' },
+  { n: 28, key: 26, title: 'Help and settings', room: 'lab' },
 ];
 export const chapterOf = (key) => CHAPTERS.find((c) => c.key === key) || null;
 // (8.3.0) Seconds from a task's door opening to Bella saying the task is done, and of quiet after a
@@ -197,7 +199,7 @@ export const SM_SAY_AFTER_DOOR = 2.0;
 export const SM_QUIET_AFTER_DOOR = 3.0;
 // (8.3.0) Lines rewritten since they were recorded have new names, so the old recording is not
 // played over the new words (the device's voice says them until they are recorded).
-export const LINE_IDS = { 'story.1.story': 'story.1.story.b', 'story.4.story': 'story.4.story.b', 'story.19.story': 'story.19.story.c', 'story.24.story': 'story.24.story.b', 'story.26.story': 'story.26.story.b' };
+export const LINE_IDS = { 'story.1.story': 'story.1.story.c', 'story.4.story': 'story.4.story.b', 'story.19.story': 'story.19.story.c', 'story.24.story': 'story.24.story.c', 'story.26.story': 'story.26.story.b' };
 export const SM_CHAPTERS = CHAPTERS.length;
 export const SM_TWIST_AFTER = 13;               // the twist comes after this chapter's door (Volcanic Caves, midway; until 8.2.27, Driving's): its place in the story
 // The setting that says the story has been walked to its end. (7.4.0: a new one, so
@@ -732,6 +734,7 @@ const mixin = {
     if (sm.phase !== 'task' || !room) return;
     if (!t && room.fire === 'toy') { this._smToyShot(room); return; }
     if (!t && room.fire === 'cursed') { this._smLightning(room); return; }
+    if (!t && room.fire === 'ship') { this._smShipBlow(room); return; }
     let kind = t ? t.kind : room.fire;
     if (!kind) return;
     const list = t ? t.targets : (room.targets || []);
@@ -810,6 +813,17 @@ const mixin = {
     if (thunder) this._smShot(thunder, ride.pos, 1.0, true);
     this._smUnplace(ride, 80);
     room.ride = null;
+    this._smTaskDone();
+  },
+
+  // (11.1.0) The Ship's chapter: a blow on a plank, beside the hole and once you have the planks; the third closes it.
+  _smShipBlow(room) {
+    if (room.step !== 2 || !room.hole || dist2(room.hole.pos, this.playerPos) >= SH_REACH) { this.audio.play('empty_click'); return; }
+    if (room.blowGap > 0) return;
+    room.blowGap = SH_BLOW_GAP; room.blows += 1;
+    this.audio.play('sh_hammer', { volume: 1.0, keep: true });
+    if (room.blows < SH_BLOWS) return;
+    this._smUnplace(room.hole, 350); room.hole = null;
     this._smTaskDone();
   },
 
@@ -1465,6 +1479,28 @@ const SETUP = {
       r.ride.pos = [r.ride.pos[0] + (this.playerPos[0] - r.ride.pos[0]) * k, r.ride.pos[1] + (this.playerPos[1] - r.ride.pos[1]) * k];
     };
   },
+  // 22. The Ship (11.1.0): the lower deck, the engine astern. The planks knock, as in the mode; then the hole, its bell, three blows.
+  ship(room, p0) {
+    this._smBackground('island_06_wind_and_waves_muffled', 0.3);
+    room.fire = 'ship'; room.blows = 0; room.blowGap = 0; room.call = 0.3;
+    room.steps = ['step_water_1', 'step_water_2', 'step_water_3', 'step_water_4'].filter((n) => this.audio.has(n));
+    if (!room.steps.length) room.steps = SM_STEPS_STONE;
+    this._smPlace('sh_engine', at(p0, Math.PI, 26.0), { gain: 0.7, range: 60, floor: 0.25, always: true });
+    const b = uniform(-60, 60) * Math.PI / 180;
+    room.planks = at(p0, b, 15.0);
+    room.hole = this._smPlace('sh_leak', at(p0, b + uniform(110, 250) * Math.PI / 180, 18.0), { gain: 0.9, range: 50, floor: 0.16 });
+    room.check = function (r) {
+      if (r.step !== 0 || dist2(r.planks, this.playerPos) >= SH_REACH) return;
+      this.audio.play('sh_hammer', { volume: 0.9, keep: true });
+      this._smNextPart(r);
+    };
+    room.frame = function (r, dt) {
+      r.blowGap = Math.max(0, r.blowGap - dt);
+      if (this.sm.phase !== 'task') return;
+      if (r.step === 0) { r.call -= dt; if (r.call <= 0) { r.call += SH_CALL_EVERY; const [l, q] = this._smLevels(r.planks, 1.0, 50, 0.2); this.audio.play('sh_hammer', { at: r.planks, volume: Math.max(l, q), rate: SH_CALL_RATE }); } }
+      if (r.step === 2 && r.hole) { const d = dist2(r.hole.pos, this.playerPos); if (d < SH_REACH && !r.near) { r.near = true; this._smShot(SH_CHIME, r.hole.pos, 0.9, true); } else if (d > SH_REACH + 2) r.near = false; }
+    };
+  },
   // 20. The Museum: follow the memory's tune; then a glass case hums: smash it.
   20(room, p0) {
     if (!this.audio.has('event_beacon_story_tune')) addMade(this.audio, 'event_beacon_story_tune', tuneSound([0, 2, 4, 5, 4, 2]));
@@ -1617,7 +1653,7 @@ const SETUP = {
 // ------------------------------------------------------------------ help
 const HELP_SECTIONS = [
   ['Story Mode', [
-    { title: 'Story Mode', sound: null, desc: 'Story Mode is a walk through how Endless Labyrinth works, in twenty-seven chapters, told by Bella, the game\'s own voice. The first chapters are the basics: headphones and centring a sound, turning with a flick and with a held slide, walking, telling in front from behind, running and walking backwards, walls and edges, echo, and the report. Then there is a chapter for nearly every mode, from Standard Mode to Chaos Mode (The Monastery and the two Wizard modes have none), the modes found inside others among them, each after the mode it is inside (Toy Memory after Battle, Volcanic Caves after Driving and The Edge after The Abyss), and The Cursed Park right after Water Park, with three for World Survival Mode: the world, the compass, and the safe zones and their characters. Then Events, and last of all help and settings. Each chapter is a room with one small task: as you arrive, Bella tells you about it, then gives you the task. Only the room\'s background plays while she talks; everything you play with starts once she has finished. Nothing can hurt you, there is no clock, and no task can be failed: take as long as you like. You turn and walk as in every walking mode (see General Turning), except on the road in the Driving chapter, where north stays ahead, as it does in that mode. In the Events chapter you turn as in an event: a step goes to the square nearest the way you face, and a two-finger swipe left or right, or Shift with the left or right arrow on a computer, is a step to the side without turning. In the Volcanic Caves chapter you drive as in that mode: slide a finger up and hold it, or hold the up arrow, to accelerate, lift it and flick left or right to turn, and swipe down to brake. In The Edge\'s chapter a tap with two fingers, or the spacebar, throws glass, and no step can take you over the edge. In The Cursed Park\'s chapter the same tap, or the spacebar, fires the lightning pistol, and the ride hunting you cannot hurt you. About 40 minutes from start to finish. Double tap for the chapter you are in and whether its door is open, and the way you are facing. If Bella is speaking, she stops while you are answered, and then carries on.' },
+    { title: 'Story Mode', sound: null, desc: 'Story Mode is a walk through how Endless Labyrinth works, in twenty-eight chapters, told by Bella, the game\'s own voice. The first chapters are the basics: headphones and centring a sound, turning with a flick and with a held slide, walking, telling in front from behind, running and walking backwards, walls and edges, echo, and the report. Then there is a chapter for nearly every mode, from Standard Mode to Chaos Mode (The Monastery and the two Wizard modes have none), the modes found inside others among them, each after the mode it is inside (Toy Memory after Battle, Volcanic Caves after Driving and The Edge after The Abyss), The Cursed Park right after Water Park, and The Ship after The Museum, with three for World Survival Mode: the world, the compass, and the safe zones and their characters. Then Events, and last of all help and settings. Each chapter is a room with one small task: as you arrive, Bella tells you about it, then gives you the task. Only the room\'s background plays while she talks; everything you play with starts once she has finished. Nothing can hurt you, there is no clock, and no task can be failed: take as long as you like. You turn and walk as in every walking mode (see General Turning), except on the road in the Driving chapter, where north stays ahead, as it does in that mode. In the Events chapter you turn as in an event: a step goes to the square nearest the way you face, and a two-finger swipe left or right, or Shift with the left or right arrow on a computer, is a step to the side without turning. In the Volcanic Caves chapter you drive as in that mode: slide a finger up and hold it, or hold the up arrow, to accelerate, lift it and flick left or right to turn, and swipe down to brake. In The Edge\'s chapter a tap with two fingers, or the spacebar, throws glass, and no step can take you over the edge. In The Cursed Park\'s chapter the same tap, or the spacebar, fires the lightning pistol, and the ride hunting you cannot hurt you. About 40 minutes from start to finish. Double tap for the chapter you are in and whether its door is open, and the way you are facing. If Bella is speaking, she stops while you are answered, and then carries on.' },
     { title: 'Story Mode Doors', sound: null, desc: 'When a chapter\'s task is done you hear a chime, and a door opens somewhere in the room, always a few steps away: it sounds like a battle exit\'s Morse signal. About two seconds later Bella tells you the task is done. Find the door by ear and walk through it: it closes behind you, everything goes quiet for about three seconds, and then the next chapter begins. You can stay in a room as long as you like first. Through the last door, after chapter 27, you are back at the main menu.' },
     { title: 'Story Mode The Twist', sound: null, desc: 'Once, midway through the story, not everything is so easy. You will find out when you get there. Whatever happens, nothing there can hurt you either.' },
     { title: 'Story Mode Chapters', sound: null, desc: 'The first time, the chapters come in order. If you leave part-way, Story Mode remembers the furthest chapter you reached: next time it opens with a list of the chapters up to that one, starting on it. Once you have walked the story to its end, Story Mode opens with a list of the chapters: choose one and the story carries on from there to the end. With the Speech setting turned Off, Bella\'s lines go to your Braille display.' },

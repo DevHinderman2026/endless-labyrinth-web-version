@@ -21610,6 +21610,258 @@
 "from": [
 "js/modes/ship.js"
 ]
+},
+{
+"name": "vb_sc_1",
+"kind": "line",
+"end": 1,
+"text": "Chapter 1 of 28, Welcome.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_2",
+"kind": "line",
+"end": 1,
+"text": "Chapter 2 of 28, Turning.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_3",
+"kind": "line",
+"end": 1,
+"text": "Chapter 3 of 28, Walking.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_4",
+"kind": "line",
+"end": 1,
+"text": "Chapter 4 of 28, In front and behind.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_5",
+"kind": "line",
+"end": 1,
+"text": "Chapter 5 of 28, Running and walking backwards.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_6",
+"kind": "line",
+"end": 1,
+"text": "Chapter 6 of 28, Walls and edges.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_7",
+"kind": "line",
+"end": 1,
+"text": "Chapter 7 of 28, Echo.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_8",
+"kind": "line",
+"end": 1,
+"text": "Chapter 8 of 28, The report.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_9",
+"kind": "line",
+"end": 1,
+"text": "Chapter 9 of 28, Standard Mode.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_10",
+"kind": "line",
+"end": 1,
+"text": "Chapter 10 of 28, Battle Mode.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_11",
+"kind": "line",
+"end": 1,
+"text": "Chapter 11 of 28, Toy Memory.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_12",
+"kind": "line",
+"end": 1,
+"text": "Chapter 12 of 28, Driving Mode.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_13",
+"kind": "line",
+"end": 1,
+"text": "Chapter 13 of 28, Volcanic Caves.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_14",
+"kind": "line",
+"end": 1,
+"text": "Chapter 14 of 28, Tower Mode.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_15",
+"kind": "line",
+"end": 1,
+"text": "Chapter 15 of 28, Island Mode.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_16",
+"kind": "line",
+"end": 1,
+"text": "Chapter 16 of 28, Find the Voice.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_17",
+"kind": "line",
+"end": 1,
+"text": "Chapter 17 of 28, The Abyss.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_18",
+"kind": "line",
+"end": 1,
+"text": "Chapter 18 of 28, The Edge.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_19",
+"kind": "line",
+"end": 1,
+"text": "Chapter 19 of 28, Water Park.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_20",
+"kind": "line",
+"end": 1,
+"text": "Chapter 20 of 28, The Cursed Park.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_21",
+"kind": "line",
+"end": 1,
+"text": "Chapter 21 of 28, The Museum.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_22",
+"kind": "line",
+"end": 1,
+"text": "Chapter 22 of 28, The Ship.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_23",
+"kind": "line",
+"end": 1,
+"text": "Chapter 23 of 28, World Survival Mode.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_24",
+"kind": "line",
+"end": 1,
+"text": "Chapter 24 of 28, The compass.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_25",
+"kind": "line",
+"end": 1,
+"text": "Chapter 25 of 28, Safe zones and characters.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_26",
+"kind": "line",
+"end": 1,
+"text": "Chapter 26 of 28, Chaos Mode.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_27",
+"kind": "line",
+"end": 1,
+"text": "Chapter 27 of 28, Events.",
+"from": [
+"js/modes/story.js"
+]
+},
+{
+"name": "vb_sc_28",
+"kind": "line",
+"end": 1,
+"text": "Chapter 28 of 28, Help and settings.",
+"from": [
+"js/modes/story.js"
+]
 }
 ],
 "guide": [
