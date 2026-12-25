@@ -151,6 +151,9 @@ try {
     const g = window.__el.game; const t = window.__t; const out = {}; const M = await import('./js/modes/ship.js');
     const begin = (played) => { t.menu(); g.startChaos(); g.chaosPreview = null; g.chaosPlayed = played; g._chaosClearEverything(); g.chaosNext = 'ship'; g.timeLeft = 300; g._setupChaosLevel(); return g.sh; }; const rdy = async (s) => { while (!s.ready) await t.sleep(20); return s; };
     window.__elCredits = true; let sh = await rdy(begin(0)); await t.frames(0.2); out.first = [g.state, sh.quota, +sh.water.toFixed(2), !!g.chaosCredit]; const c = g.chaosCredit; out.on = c && Math.abs(c.x) <= 12 && !!c.channel; sh.deck = 1; await t.frames(0.3); out.hushed = c && !c.channel; g.playerPos = [c.x, c.y]; await t.frames(0.1); out.notTaken = g.chaosCredit === c; sh.deck = 0; g.playerPos = [0, 6]; window.__elCredits = false;
+    // (11.0.3) Both hands full in Chaos too: every store of the deck is heard, and the planks can be had.
+    { const quiet2 = async (s) => { for (let i = 0; i < s * 30; i++) { sh.nextIn = sh.waveIn = sh.rocksIn = 1e9; await t.frames(1 / 30); } }; sh.rocks = null; sh.damage.forEach((x) => g._shQuiet(x)); sh.damage = []; sh.hands = ['coal', 'coal']; sh.water = 0; g._shBreak('hole', [0, 9]); t.played = []; await quiet2(4); const n = (k) => t.played.filter((x) => x[0] === k).length; out.stores = [n('sh_hammer'), n('sh_clamp'), n('sh_coal')];
+      const walk = async (p) => { g.playerPos = p; g.tn.face = 0; g.tn.turn = null; sh.armed.store = null; g.input('up'); await quiet2(0.1); return sh.hands.join(); }; out.got = await walk([-12, -18]); g.playerPos = [0, 9]; for (let i = 0; i < 3; i++) { await quiet2(0.3); g.input('space'); } out.fixed = [sh.damage.length, sh.repairs, sh.hands.join()]; sh.repairs = 0; sh.hands = []; sh.water = 0.25; sh.nextIn = 1; sh.waveIn = 12; sh.rocksIn = 25; g.playerPos = [0, 6]; }
     const p0 = g.chaosPoints; const r1 = await t.sail({ think: 1, steer: true, two: true, max: 400, keepTime: true }); out.won = [r1.repairs, r1.t, sh.done, !!sh.sunk, g.chaosPoints - p0]; await t.frames(0.5); out.next = g.sh !== sh;
     out.quota = [0, 120, 240, 360, 900].map((p) => begin(p).quota).join();
     sh = await rdy(begin(0)); g.timeLeft = 200; const p1 = g.chaosPoints; t.said = []; sh.water = 0.999; g._shBreak('hole', [0, 0]); g._shBreak('hole', [0, 12]); for (let i = 0; i < 30 * 8 && !sh.done; i++) await t.frames(1 / 30); out.sunk = [sh.sunk, Math.round(200 - g.timeLeft), g.chaosPoints - p1, t.said.some((x) => /The ship sank/.test(x)), g.state !== 'game_over'];
@@ -159,6 +162,7 @@ try {
   });
   console.log(JSON.stringify(r));
   check(r.first.join() === 'ship,3,0.25,true' && r.on && r.hushed && r.notTaken, `a Chaos level: three repairs, some water in her, a credit on the lower deck alone (${r.first})`);
+  check(r.stores.every((n) => n >= 3) && r.got === 'coal,planks' && r.fixed.join() === '0,1,coal', `Chaos, two loads of coal and a hole: the planks are heard, taken, and mend it (${r.stores}; ${r.got}; ${r.fixed})`);
   check(r.won[0] === 3 && r.won[2] && !r.won[3] && r.won[4] >= 10 && r.next && r.quota === '3,4,5,6,6', `its repairs made and its exit reached, the next level begins (${r.won}; ${r.quota})`);
   check(r.sunk[0] && r.sunk[1] >= 45 && r.sunk[1] <= 50 && r.sunk[2] === 0 && r.sunk[3] && r.sunk[4] && r.last === 'game_over', `sunk, she costs 45 seconds and pays nothing, and the run goes on if the clock allows (${r.sunk}; ${r.last})`);
   check(!errors.length, `no errors (${errors.slice(0, 3).join(' | ')})`);
