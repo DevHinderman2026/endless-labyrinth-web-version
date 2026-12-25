@@ -50,6 +50,7 @@ export function makeAreaSounds(audio) {
 export const areaMixin = {
   // How far the run has climbed toward its peak, 0 to 1 (a Chaos world reads its own time the same way).
   _uaClimb() { return this._utClimb(); },
+  _uaRage() { return this._utRage(); },     // (11.2.0)
 
   // `air`: { pick (one of a list no other area of this world has), used (those taken), backgrounds (the
   // event backgrounds the packs have) }.

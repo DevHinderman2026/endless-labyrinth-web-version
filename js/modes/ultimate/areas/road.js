@@ -72,6 +72,7 @@ export const ROAD_SKIDS = ['drv_skid_1', 'drv_skid_2', 'drv_skid_3'];
 // ------------------------------------------------------------------ Ultimate Mode's own
 export const ROAD_SECONDS = [12, 18];           // one drive, at a good pace ... (10.1.0, the smaller areas: [20, 30] until then)
 export const ROAD_PACE = 40.0;                  // ... of this many metres a second: 480 to 720 metres of road
+export const ROAD_RAGE_SECONDS = 120;           // (11.2.0) and by the end of a World Survival run, five minutes in
 export const ROAD_PEAK_SECONDS = 180;           // (9.0.10) the run's peak drives as Driving does three minutes in
 export const ROAD_IDLE = 'engine_0';
 export const ROAD_IDLE_RANGE = 60.0;
@@ -197,7 +198,7 @@ export default {
   },
 
   // How hard the road is: Driving's ramp, at the run's place on its climb plus the seconds of this drive.
-  _ramp(g, sub) { return roadRamp(g._uaClimb() * ROAD_PEAK_SECONDS + sub.elapsed); },
+  _ramp(g, sub) { return roadRamp(g._uaClimb() * ROAD_PEAK_SECONDS + g._uaRage() * ROAD_RAGE_SECONDS + sub.elapsed); },
 
   // Driving's _driveFreeLane: a lane for an oncoming car that still leaves you somewhere to go.
   _freeLane(sub, where) {

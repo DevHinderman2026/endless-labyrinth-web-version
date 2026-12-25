@@ -98,8 +98,8 @@ try {
     const [a, b, c] = [r.stage[0], r.stage[1], r.stage[2]];
     check(r.start === 15 && r.hits === 60 && r.finalHits === 60 && r.won && Math.abs(r.points - 3000 * r.mult) <= 60, `${plan}: sixty hits and he is beaten, for 3000 points times the multiplier (${r.points}, times ${r.mult}, in ${r.T} seconds, ${r.shots} shots, ${r.carts} cartridges)`);
     check(a.twin === 0 && b.twin > (plan === 'early' ? 0 : 100) && c.twin === 0 && r.minApart > 0.9 && r.both > 0.95, `${plan}: the false wizard is there in the second stage alone, never close to the real one, chanting with him (${r.minApart}, ${r.both})`);
-    check(a.rise === 3 && b.rise === 3 && c.rise === 2.25 && c.every === 3.75 && [a.rides, b.rides, c.rides].join(' ') === '10,10 10,10 6,6', `${plan}: his last stand is quicker; rides ten seconds apart, ten, then six`);
-    check(r.beeps.length === 10 && r.beeps[4] - r.beeps[0] < 1.8 && r.ambs.length === 2 && r.ambs[0] !== r.ambs[1] && r.lines.join() === 'second,last', `${plan}: five beeps and another place between the stages (${r.ambs}, ${JSON.stringify(r.rooms)})`);
+    check(a.rise === 3 && b.rise === 3 && c.rise === 3 && [a.every, b.every, c.every].join() === '5,5,5' && [a.rides, b.rides, c.rides].join(' ') === '10,10 10,10 8,8', `${plan}: his chant is as long in every stage; rides ten seconds apart, ten, then eight`);
+    check(r.beeps.length === 0 && r.ambs.length === 2 && r.ambs[0] !== r.ambs[1] && r.lines.join() === 'second,last', `${plan}: the world changes with no beeps, to another place, between the stages (${r.ambs}, ${JSON.stringify(r.rooms)})`);
     check(!r.bad && !r.notes.length && !r.live.length, `${plan}: never two rides at once, nothing left between stages or after (${r.bad}; ${r.notes}; ${r.live})`);
     if (plan === 'peak') check(r.carts === 0 && r.left >= 15, `${plan}: a player who breaks every spell never needs a cartridge (${r.left} shots left)`);
     if (plan === 'fooled') check(r.fooled >= 2 && r.rates.join() === '0.82', `${plan}: the false one shot, that spell cannot be broken and its bolt strikes (${r.fooled} times)`);
@@ -113,8 +113,8 @@ try {
     const cp = g.cp; const f = cp.fight; const to = async (ok, s = 20) => { for (let i = 0; i < s * 30 && !ok(); i++) { await t.frames(1 / 30); u.hp = 1000; } return ok(); };
     await to(() => !f.starting && !f.hidden); f.hits = u.final.hits = f.till - 1; g._cpWizardHit(); out.shift = !!cp.shift && f.hits === 20;
     const n = t.played.length; g._cpFire(); out.click = t.played[n] && t.played[n][0]; out.shotKept = cp.shots;
-    // Held between the beeps: none comes while it is held.
-    await to(() => cp.shift && cp.shift.beeps === 2); g.input('pause'); out.paused = g.isPaused; const b0 = cp.shift.beeps; await t.frames(3); out.held = cp.shift.beeps === b0; g.input('pause');
+    // Held as the world changes: it waits.
+    g.input('pause'); out.paused = g.isPaused; const b0 = cp.shift.t; await t.frames(3); out.held = !!cp.shift && cp.shift.t === b0; g.input('pause');
     await to(() => f.twin && f.cast && f.cast.t < 1.5); out.both = !!(f.twin.chant && f.twin.chant.busy); const ch = f.twin.chant;
     out.rate = ch.sources.length && ch.sources.every((q) => Math.abs(q.playbackRate.value - 0.82) < 1e-3);
     g.input('pause'); await t.sleep(400); await t.frames(1); out.quiet = !f.cast && (!ch.busy || ch.fadingOut) && !(cp.incant && cp.incant.voice && cp.incant.voice.busy && !cp.incant.voice.fadingOut);
@@ -129,7 +129,7 @@ try {
   });
   console.log(JSON.stringify(r));
   check(r.shift && r.click === 'empty_click', 'between the stages the laser only clicks');
-  check(r.paused && r.held && r.both && r.rate && r.quiet && r.noBolt, 'paused, the beeps wait, both chants fall silent and no bolt comes');
+  check(r.paused && r.held && r.both && r.rate && r.quiet && r.noBolt, 'paused, the change waits, both chants fall silent and no bolt comes');
   check(/Stage 2\. \d+ hits to go\./.test(r.report) && /Stage 2 of 3/.test(r.status), `the report says the stage (${r.report})`);
   check(r.sealed && r.over === 'game_over' && !r.live.length && /20 of 60 hits/.test(r.end), `an end in the second stage: nothing goes on sounding (${r.end})`);
   check(r.wz.join() === '5,3,false,battle,false', `the Wizard battle itself is unchanged (${r.wz})`);

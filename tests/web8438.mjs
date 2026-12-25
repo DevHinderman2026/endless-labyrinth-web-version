@@ -146,11 +146,14 @@ const harder = await page.evaluate(() => {
   const u = g.ut; u.speedBonus = 1;
   const at = (t, chaos) => { u.elapsed = t; u.chaos = chaos; return chaos ? [g._utChasersAtOnce(), +g._utSpeedMul().toFixed(3)] : [g._utChasersAtOnce(), +g._utSpeedMul().toFixed(3), g._utThrowerHits()]; };
   const out = { ult: [45, 270, 450, 900].map((t) => at(t, false)), chaos: [60, 600, 900].map((t) => at(t, true)) };     // (9.0.0: World Survival Mode's danger is stretched over fifteen minutes; a Chaos world reads the time as it is)
-  u.chaos = false; u.speedBonus = 9; out.cap = +g._utSpeedMul().toFixed(3); u.speedBonus = 1;
+  out.chaosChaser = +g._utChaserSpeed(1.75).toFixed(2);
+  u.chaos = false; u.speedBonus = 9; out.cap = +g._utSpeedMul().toFixed(3); out.fastest = g._utChaserSpeed(1); u.speedBonus = 1;
+  { const ar = u.world.areas.find((x) => x.kind === 'battle' || x.kind === 'island') || u.world.areas[0]; const rnd = Math.random; Math.random = () => 0;
+    out.chasers = [45, 420, 660, 780, 900].map((s2) => { u.elapsed = s2; Math.random = rnd; const e = g._utSpawnEnemy({ ...ar, kind: 'battle' }); u.respawn.clear(); Math.random = () => 0; g._utKillEnemy(e); const w = Math.floor([...u.respawn.values()][0][0]); return [s2, +e.speed.toFixed(1), w]; }); Math.random = rnd; }
   g.utNoClock = false; g._stopRunSounds(); g.runId += 1; g.state = 'menu';
   return out;
 });
-check(JSON.stringify(harder.ult) === JSON.stringify([[2, 1, 1], [3, 1.375, 3], [3, 1.75, 4], [3, 1.75, 4]]) && harder.cap === 2.1, `(8.4.41) World Survival: (10.1.0) chasers at once 2, 3, 3; speed 1, 1.375, 1.75; thrower hits 1, 3, 4 at 45 seconds, four and a half and seven and a half minutes, and no more after (10.0.19); never above 2.1: ${JSON.stringify(harder.ult)} cap ${harder.cap}`);
+check(JSON.stringify(harder.ult) === JSON.stringify([[2, 1, 1], [3, 1.415, 3], [3, 1.788, 4], [4, 2.35, 4]]) && harder.cap === 2.7 && JSON.stringify(harder.chasers) === JSON.stringify([[45, 3.2, 8], [420, 6.5, 6], [660, 8.8, 4], [780, 9.8, 3], [900, 10.8, 3]]) && harder.fastest === 11.5 && harder.chaosChaser === 3.85, `(11.2.0) World Survival climbs to the very end: chasers at once, a thrower's speed and hits at 45, 270, 450 and 900 seconds ${JSON.stringify(harder.ult)}; a chaser's units a second, and the soonest one is replaced ${JSON.stringify(harder.chasers)}, never above ${harder.fastest}; in Chaos ${harder.chaosChaser}`);
 check(JSON.stringify(harder.chaos) === JSON.stringify([[2, 1], [3, 1.438], [3, 1.75]]), `(10.0.19) Chaos's worlds keep the slower climb: ${JSON.stringify(harder.chaos)}`);
 
 // Never in Chaos: a world stage has no run clock of its own.

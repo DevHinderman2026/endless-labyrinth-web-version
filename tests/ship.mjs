@@ -77,7 +77,7 @@ try {
     const quiet = () => { g.sh.nextIn = 1e9; g.sh.waveIn = 1e9; g.sh.rocksIn = 1e9; g.sh.damage.forEach((d) => g._shQuiet(d)); g.sh.damage = []; };
     const face = (deg) => { g.tn.face = deg * Math.PI / 180; g.tn.turn = null; };
     let sh = t.ship(); while (!sh.ready) await t.sleep(20); quiet(); const keep = async (s) => { for (let i = 0; i < s * 30; i++) { sh.nextIn = 1e9; await t.frames(1 / 30); } }; await keep(1);
-    out.menu = [g._menuTop().indexOf('ship'), g._menuTop().indexOf('ultimate'), g._menuLabel('ship')];
+    out.menu = [g._menuGroups().classic.keys.slice(-2).join(), g._menuTop().indexOf('ship'), g._menuLabel('ship')];
     out.engine = !!(sh.engine.voice && sh.engine.voice.busy) && sh.engine.voice.name === 'sh_engine' && !!sh.engine.voice.dull;
     // The stores, two hands, and swapping.
     g.playerPos = [-12, -18]; face(0); g.input('up'); out.one = sh.hands.join(); g.input('space'); g.input('space'); out.two = sh.hands.join(); const n0 = t.said.length; void n0;
@@ -134,7 +134,7 @@ try {
     return out;
   });
   console.log(JSON.stringify({ ...r, all: 0 }));
-  check(r.menu[0] === r.menu[1] - 1 && r.menu[2] === 'The Ship' && r.engine, 'on the main menu before World Survival; the engine is heard at once');
+  check(r.menu[0] === 'monastery,ship' && r.menu[1] === -1 && r.menu[2] === 'The Ship' && r.engine, 'under Classic Modes, after The Monastery (11.2.0); the engine is heard at once');
   check(r.one === 'planks' && r.two === 'planks,planks' && r.full === 'planks,planks' && r.swap === 'planks,clamp', `stores: one as you step on it, another when asked, two at most, the oldest given back (${[r.one, r.two, r.full, r.swap].join(' / ')})`);
   check(r.need === 'You need planks.' && r.still === 1 && r.mid === 1 && r.mended.join() === '0,1,0', 'the wrong supply mends nothing; the right one does, at the third blow');
   check(r.up > 0.02 && r.fall > 0.03 && r.slow < 0.65 && r.slowHeard && r.noPump, `the water rises with leaks and falls without; a failing engine slows and pumps nothing (${r.up}, ${r.fall}, ${r.slow})`);

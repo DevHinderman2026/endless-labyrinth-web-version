@@ -47,6 +47,7 @@ export const CP_BOARD = 'wp_board';
 export const CP_LAPS = ['ut_water_step_1', 'ut_water_step_2', 'ut_water_step_3', 'ut_water_step_4'];   // park.js PK_WADE
 export const CURSED_AT_ONCE = [1, 3];           // rides hunting at once: early in a run, and at its peak (10.1.0, the smaller areas: [1, 5] until then)
 export const CURSED_SPEED = [3.0, 4.75];        // units a second (a walk is about six)
+export const CURSED_RAGE = 2.5;                 // (11.2.0) and this much more by the end of a World Survival run
 export const CURSED_WAKE_FROM = 24.0;           // a ride wakes at least this far from you (10.1.0, the smaller areas: 40.0 until then)
 export const CURSED_RESPAWN = [4, 8];          // seconds after one is destroyed before another wakes (10.1.0, the smaller areas: [8, 15] until then)
 export const CURSED_AIM = 0.77;                 // a shot takes what is within about fifty degrees of straight ahead
@@ -115,7 +116,7 @@ export default {
     x.rides = []; x.wakeIn = [0.5]; x.deck = []; x.clock = 0; x.stepAt = -9; x.lastThunder = null;
   },
 
-  _speed(g) { return lerp(CURSED_SPEED[0], CURSED_SPEED[1], g._uaClimb()); },
+  _speed(g) { return lerp(CURSED_SPEED[0], CURSED_SPEED[1], g._uaClimb()) + CURSED_RAGE * g._uaRage(); },
   _wake(g, a) {
     const x = a.x; const b = boundsOf(a, 4.5);
     if (!x.deck.length) x.deck = shuffle(CP_KINDS.filter((k) => !x.rides.some((r) => r.kind === k)));

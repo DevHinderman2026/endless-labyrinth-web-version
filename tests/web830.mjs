@@ -57,9 +57,9 @@ const menu = await page.evaluate(() => {
   out.quit = [g.state, g.menuGroup, g.menuIndex];
   return out;
 });
-check(menu.top.join('|').replace(/Events: [^|]*/, 'Events') === 'Story Mode|Classic Modes|Dark Modes|The Ship|World Survival Mode|Chaos Mode|Events|Event High Scores|High Scores|Weekly Leaderboard|Settings|Leave Game', 'the main menu is grouped (8.3.0; 8.9.0: Weekly Leaderboard after High Scores): ' + menu.top.join(', '));
-check(menu.state === 'menu' && /^Classic Modes\. 7 modes\. Swipe up and down to choose, double tap to start\. Triple tap to go back\. Standard Mode$/.test(menu.classicSaid), 'a group opens its own list, and says so: ' + menu.classicSaid);
-check(menu.classic.join('|') === 'Standard Mode|Battle Mode|Driving Mode|Tower Mode|Island Mode|Water Park|The Monastery|Back to the main menu', 'Classic Modes: ' + menu.classic.join(', '));
+check(menu.top.join('|').replace(/Events: [^|]*/, 'Events') === 'Story Mode|Classic Modes|Dark Modes|World Survival Mode|Chaos Mode|Events|Event High Scores|High Scores|Weekly Leaderboard|Settings|Leave Game', 'the main menu is grouped (8.3.0; 8.9.0: Weekly Leaderboard after High Scores): ' + menu.top.join(', '));
+check(menu.state === 'menu' && /^Classic Modes\. 8 modes\. Swipe up and down to choose, double tap to start\. Triple tap to go back\. Standard Mode$/.test(menu.classicSaid), 'a group opens its own list, and says so: ' + menu.classicSaid);
+check(menu.classic.join('|') === 'Standard Mode|Battle Mode|Driving Mode|Tower Mode|Island Mode|Water Park|The Monastery|The Ship|Back to the main menu', 'Classic Modes: ' + menu.classic.join(', '));
 check(menu.dark.join('|') === 'Find the Voice|The Abyss|The Cursed Park|The Museum|Back to the main menu', 'Dark Modes: ' + menu.dark.join(', '));
 check(/^Speech Rate/.test(menu.settings[0]) && menu.settings[menu.settings.length - 1] === 'Back to the main menu' && /^Settings\. \d settings?\. Swipe up and down to choose, double tap to select\./.test(menu.settingsSaid), 'Settings: the Speech Rate first (and Gesture Practice on a touch screen): ' + menu.settings.join(', '));
 check(menu.backItem === 'Back to the main menu' && menu.backTo[0] === 'menu' && menu.backTo[1] === null && menu.backTo[2] === 'classic' && /^Main Menu\. Classic Modes$/.test(menu.backTo[3]), 'Back to the main menu returns to the group\'s own item');
@@ -86,10 +86,10 @@ const help = await page.evaluate(() => {
   out.left = g.state;
   return out;
 });
-check(/^Help menu\. .*General\. \d+ topics\. Section 1 of 8\.$/.test(help.open), 'help opens on the groups: ' + help.open);
-check(/^Classic Modes\. 10 modes\. Section 3 of 8\.$/.test(help.classic), 'a group: how many modes: ' + help.classic);
-check(/^Classic Modes\. 10 modes\. Standard Mode\. \d+ topics\. 1 of 10\.$/.test(help.modes), 'opened, its modes: ' + help.modes);
-check(/^Water Park\. \d+ topics\. 9 of 10\.$/.test(help.park) && /^Water Park\. \d+ topics\. Water Park\./.test(help.topics) && help.demoIn, 'a mode opens onto its topics, its demos among them');
+check(/^Help menu\. .*General\. \d+ topics\. Section 1 of 7\.$/.test(help.open), 'help opens on the groups: ' + help.open);
+check(/^Classic Modes\. 11 modes\. Section 3 of 7\.$/.test(help.classic), 'a group: how many modes: ' + help.classic);
+check(/^Classic Modes\. 11 modes\. Standard Mode\. \d+ topics\. 1 of 11\.$/.test(help.modes), 'opened, its modes: ' + help.modes);
+check(/^Water Park\. \d+ topics\. 9 of 11\.$/.test(help.park) && /^Water Park\. \d+ topics\. Water Park\./.test(help.topics) && help.demoIn, 'a mode opens onto its topics, its demos among them');
 check(/^Classic Modes\. Water Park\./.test(help.backModes) && /^Sections\. Classic Modes\./.test(help.backGroups), 'a triple tap steps back: to the modes, then the groups');
 check(help.story[0] && help.story[0][0] === 1 && /^Story Mode\. \d+ topics\. Story Mode\./.test(help.story[1]), 'a group of one mode opens straight onto its topics');
 check(help.left === 'menu', 'and out of help');

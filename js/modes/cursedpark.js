@@ -214,12 +214,10 @@ export const CP_VANISH = 1.5;                  // seconds gone after a hit
 // a second, no time at all for someone on the move. Water Park's crossing is unchanged.)
 export const CP_WAVE_HIT = [0.25, 0.25];
 // (10.2.0) World Survival's final round in three stages, its numbers in js/modes/ultimate.js FINAL_STAGES. Between two of them
-// he tears the world down: the worlds' five beeps, quicker, and the next stage is somewhere else.
-export const CP_SHIFT_FROM = 0.6;               // seconds from his cry to the first beep
-export const CP_SHIFT_BEEP = 0.4;               // from one to the next
-export const CP_SHIFT_BEEPS = 5;
-export const CP_SHIFT_QUIET = 0.6;              // from the last to the new place
-export const CP_SHIFT_SOUND = 'countdown_high';
+// he tears the world down, and the next stage is somewhere else at once. (11.2.0, Russell, 24 December 2026: "instead of the five
+// beeps for the world changing, just have the world change, and then the rules will change when the wizard is fighting". Five quick
+// beeps came between, until then.)
+export const CP_SHIFT_QUIET = 0.6;              // seconds from his crack of magic to the new place, while the old one fades
 export const CP_SHIFT_FADE = 1.2;               // seconds the new place's background comes up over
 // The false wizard: the same aura, the same steps, and his chant with every one of the real wizard's, a little lower.
 export const CP_TWIN_RATE = 0.82;               // his chant's speed, and so its pitch: a little over three semitones lower
@@ -1881,7 +1879,8 @@ const mixin = {
   // (Russell, 24 December 2026: "I want to make the battle more intense, cause right now all you're doing is just shooting and
   // reloading". He chose three stages: his fight as it was; then a false wizard beside him, whose chant is a little lower; then
   // his last stand, his chants quicker and his rides sooner. A spell broken at its height gives you shots, so cartridges lie
-  // there only when you have none. Between two stages the five beeps, and the next is in another place, drawn at random.)
+  // there only when you have none. Between two stages the world changes, and the next is in another place, drawn at random. 11.2.0: his chant is as long in
+  // every stage, and as long as in the Wizard battle: three seconds of every five.)
   _cpStage(n) {
     const cp = this.cp; const f = cp.fight; const st = cp.ult.stages[n];
     f.stage = n;
@@ -1901,21 +1900,14 @@ const mixin = {
     this._cpRidesGone(); f.ride = null;
     this._cpClearCarts();
     f.hidden = 1;     // (nothing of him to hit until he stands in the next place)
-    cp.shift = { t: 0, beeps: 0 };
+    cp.shift = { t: 0 };
+    if (this.ambienceChannel) { this.ambienceChannel.fadeout(CP_SHIFT_QUIET * 1000); this.ambienceChannel = null; }
   },
 
   _cpShift(dt) {
     const cp = this.cp; const f = cp.fight; const sh = cp.shift;
     sh.t += dt;
-    if (sh.beeps < CP_SHIFT_BEEPS) {
-      if (sh.t < CP_SHIFT_FROM + sh.beeps * CP_SHIFT_BEEP) return;
-      sh.beeps += 1;
-      if (this.audio.has(CP_SHIFT_SOUND)) this.audio.play(CP_SHIFT_SOUND, { keep: true });
-      // With the first beep, the place you are in begins to fade, and is gone by the last.
-      if (sh.beeps === 1 && this.ambienceChannel) { this.ambienceChannel.fadeout((CP_SHIFT_BEEPS - 1) * CP_SHIFT_BEEP * 1000); this.ambienceChannel = null; }
-      return;
-    }
-    if (sh.t < CP_SHIFT_FROM + (CP_SHIFT_BEEPS - 1) * CP_SHIFT_BEEP + CP_SHIFT_QUIET) return;
+    if (sh.t < CP_SHIFT_QUIET) return;
     cp.shift = null;
     this._cpStage(f.stage + 1);
     const pl = cp.place = cp.ult.places[f.stage - 1] || null;

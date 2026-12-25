@@ -45,5 +45,5 @@ import ship from './ship.js';
 // Web 8.4.0 (Russell, 6 December 2026): Wizard, Battle's sub mode, right after Toy Memory (Battle's
 // own menu offers both; no main menu entry of its own).
 // Web 10.0.0 (Russell, 22 December 2026): The Monastery, a Classic Mode, after the Water Park.
-// Web 11.0.0 (Russell, 24 December 2026): The Ship, on the main menu itself, before World Survival Mode.
-export const MODES = [toymemory, wizard, driving, volcanic, tower, island, findvoice, abyss, edge, park, monastery, cursedpark, museum, story, ship, ultimate, chaos, events];
+// Web 11.0.0 (Russell, 24 December 2026): The Ship, on the main menu itself; since 11.2.0 a Classic Mode, after The Monastery (Russell: "move the new mode, the ship, into classic modes").
+export const MODES = [toymemory, wizard, driving, volcanic, tower, island, findvoice, abyss, edge, park, monastery, ship, cursedpark, museum, story, ultimate, chaos, events];

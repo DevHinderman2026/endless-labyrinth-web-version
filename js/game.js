@@ -267,9 +267,8 @@ const runOwner = (game) => MODES.find((m) => m.ownsRun && m.ownsRun(game)) || nu
 export const HELP_ORDER = [
   ['General', ['General']],
   ['Story Mode', ['Story Mode']],
-  ['Classic Modes', ['Standard Mode', 'Battle Mode', 'Toy Memory', 'Wizard', 'Driving Mode', 'Volcanic Caves', 'Tower Mode', 'Island Mode', 'Water Park', 'The Monastery']],
+  ['Classic Modes', ['Standard Mode', 'Battle Mode', 'Toy Memory', 'Wizard', 'Driving Mode', 'Volcanic Caves', 'Tower Mode', 'Island Mode', 'Water Park', 'The Monastery', 'The Ship']],     // (11.2.0, Russell: The Ship is a Classic Mode; a group of its own until then)
   ['Dark Modes', ['Find the Voice', 'The Abyss', 'The Edge', 'The Cursed Park', 'The Museum']],
-  ['The Ship', ['The Ship']],     // (11.0.0)
   ['World Survival Mode', ['World Survival Mode']],
   ['Chaos Mode', ['Chaos Mode']],
   ['Events', ['Events']],
@@ -572,7 +571,7 @@ export class Game {
     // for a new device (js/braille.js).
     const windows = windowsOnly() ? ['speech', 'keytest'] : [];
     return {
-      classic: { label: 'Classic Modes', count: 'modes', keys: ['standard', 'battle', 'drive', 'tower', 'island', 'park', 'monastery'] },
+      classic: { label: 'Classic Modes', count: 'modes', keys: ['standard', 'battle', 'drive', 'tower', 'island', 'park', 'monastery', 'ship'] },
       dark: { label: 'Dark Modes', count: 'modes', keys: ['findvoice', 'abyss', 'cursed', 'museum'] },
       settings: { label: 'Settings', count: 'settings', keys: ['rate', 'leaderboards', ...practice, ...windows] },     // (8.9.0: Leaderboards, on or off)
     };
@@ -581,11 +580,11 @@ export class Game {
   _menuTop() {
     const items = this._menuItems();
     const groups = this._menuGroups();
-    const known = new Set(['story', 'ship', 'ultimate', 'chaos', 'events', 'event_score', ...Object.values(groups).flatMap((g) => g.keys)]);
+    const known = new Set(['story', 'ultimate', 'chaos', 'events', 'event_score', ...Object.values(groups).flatMap((g) => g.keys)]);
     // (A mode not placed in a group, should one ever be added without one: before High Scores.)
     const other = items.map((i) => i.key).filter((k) => !known.has(k));
     const has = (k) => items.some((i) => i.key === k);
-    return [...['story'].filter(has), 'classic', 'dark', ...['ship', 'ultimate', 'chaos', 'events', 'event_score'].filter(has), ...other, 'scores', 'weekly', 'settings', 'leave'];     // (8.9.0: the Weekly Leaderboard)
+    return [...['story'].filter(has), 'classic', 'dark', ...['ultimate', 'chaos', 'events', 'event_score'].filter(has), ...other, 'scores', 'weekly', 'settings', 'leave'];     // (8.9.0: the Weekly Leaderboard)
   }
 
   _menuKeys() {

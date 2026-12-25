@@ -69,7 +69,7 @@ const frame = await page.evaluate(() => {
   const out = { state: g.state, RUN: m.RUN_SECONDS, WORLD: m.WORLD_SECONDS, SAY: m.RUN_SAY_FAR, first: u.area.kind, areas: u.world.areas.length, len: u.worldLen };
   // Danger: the same climb, over seven and a half minutes (10.0.19; fifteen until then).
   const at = (t, f) => { const was = u.elapsed; u.elapsed = t; const v = f(); u.elapsed = was; return v; };
-  out.easy = [at(0, () => g._utDamage()), at(89, () => g._utDamage()), at(89, () => g._utEasy()), at(91, () => g._utEasy())];
+  out.easy = [at(0, () => g._utDamage()), at(83, () => g._utDamage()), at(83, () => g._utEasy()), at(85, () => g._utEasy())];
   out.peak = [at(428, () => g._utDamage()), at(300, () => g._utDamage()), at(450, () => g._utClimb()), at(450, () => g._utThrowerHits()), at(270, () => g._utThrowerHits()), at(900, () => g._utChasersAtOnce()), +at(900, () => g._utSpeedMul()).toFixed(2)];
   // The multiplier, and what counts toward a world done well.
   u.worlds = 2; out.mult = g._utMultiplier(); u.worlds = 0;
@@ -102,8 +102,8 @@ const frame = await page.evaluate(() => {
 });
 check(frame.state === 'ultimate' && frame.first === 'event' && frame.areas >= 4 && frame.areas <= 6, `a run starts in a safe zone of a world of 4 to 6 areas (${frame.areas}, in ${frame.first})`);
 check(frame.RUN === 900 && frame.WORLD.join() === '30,60' && frame.SAY.join() === '12,9,6', `a run is fifteen minutes; (10.1.0) worlds thirty seconds to a minute; the time left is said at 12, 9, 6, 4, 3, 2 and 1 minutes`);
-check(frame.easy.join() === '5,5,true,false', `the easy stretch is the first three minutes: a hit costs 5 (${frame.easy})`);
-check(frame.peak[0] === 30 && frame.peak[1] < 30 && frame.peak[2] === 1 && frame.peak[3] === 4 && frame.peak[4] === 3 && frame.peak[5] === 3 && frame.peak[6] === 1.75, `the same peak, stretched: a hit costs 30 at 14:15 (${frame.peak[1]} at ten minutes), (10.1.0) the thrower takes 4 hits at fifteen minutes and 3 at nine, three chasers at once, 75 percent faster (${frame.peak})`);
+check(frame.easy.join() === '5,5,true,false', `the easy stretch is the first 84 seconds: a hit costs 5 (${frame.easy})`);
+check(frame.peak[0] === 30 && frame.peak[1] < 30 && frame.peak[2] === 1 && frame.peak[3] === 4 && frame.peak[4] === 3 && frame.peak[5] === 4 && frame.peak[6] === 2.35, `(11.2.0) a hit costs 30 by seven minutes (${frame.peak[1]} at five), the thrower takes 4 hits and 3 at four and a half, four chasers at once at the end, throwers 2.35 times as fast (${frame.peak})`);
 check(Math.abs(frame.mult - 1.2) < 1e-9, '(10.1.0) the multiplier: times 1.2 in the third world');
 check(JSON.stringify(frame.score) === '[[10,0],[20,10]]', `only fighting points count toward a world done well: ${JSON.stringify(frame.score)}`);
 check(frame.worlds.bad.length === 0, 'forty worlds: 8 to 12 areas, two with enemies, one of each new kind at most; later worlds never set you down at the Edge, on a road, at a cave or near a danger; slides only in water parks; pickups only on plain floors; a museum never holds the safe zone\'s own character' + (frame.worlds.bad.length ? ': ' + [...new Set(frame.worlds.bad)].join('; ') : ''));

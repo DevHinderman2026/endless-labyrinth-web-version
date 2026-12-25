@@ -143,7 +143,7 @@ export const RUN_LAST_WORLD = 20;
 export const FINAL_STAGES = [
   { hits: 20, speed: 5.25, every: 5.0, rise: 3.0, rides: [10, 10] },
   { hits: 20, speed: 5.25, every: 5.0, rise: 3.0, rides: [10, 10], twin: true, line: 'second' },     // (11.0.0, Russell: ten seconds as in the first, "so that way it's predictable"; 14 in 10.2.0)
-  { hits: 20, speed: 6.0, every: 3.75, rise: 2.25, rides: [6, 6], line: 'last' },
+  { hits: 20, speed: 6.0, every: 5.0, rise: 3.0, rides: [8, 8], line: 'last' },     // (11.2.0, Russell: "the third stage is practically almost impossible ... the length of the chant cannot change in any stage": 2.25 of every 3.75, and rides six seconds apart, until then)
 ];
 export const FINAL_HITS = FINAL_STAGES.reduce((n, s) => n + s.hits, 0);     // 60 (100 from 8.9.10, 50 from 8.4.41, 20 in 8.4.38)
 export const FINAL_RELOAD = 3;                  // shots for a spell of his broken at its height
@@ -226,7 +226,20 @@ export const ULT_PEAK_SECONDS = 600;
 // the chasers at once and their speed, multiplied and averaged over the whole run, come to 2.1 times what they were when the climb is
 // twice as fast, he chose: easy for a minute and a half, a hit costs the most at about 7:08, everything is at its peak by seven and a half
 // minutes, and it stays there. No single number is higher than before. Chaos's worlds keep the slower climb.)
-export const ULT_STRETCH = RUN_SECONDS / 1200;
+// (11.2.0, Russell, 24 December 2026: "it does need to be two times harder ... the enemies, they're too slow ... when there are at
+// least four minutes on the clock, it should be insanely difficult, and it should only keep getting tighter and tighter until you
+// fight the wizard".) The climb above is done by seven minutes, not seven and a half; and it no longer stops there: _utRage goes from
+// 0 at seven minutes to 1 at the end. What had made it easy: since 10.1.0's small worlds three chasers come at once at the most, not
+// nine, as slow as ever. Now they have a speed of their own (ULT_CHASER_SPEEDS), a fourth comes, and one shot is sooner replaced.
+// What a hit costs, times the chasers at once, times their speed, averaged over the run, is two and a half times what it was. No hit costs more than 30, still.
+export const ULT_STRETCH = 0.7;
+export const RAGE_FROM = 420;
+// The run's time, and a chaser's speed then, in units a second; straight lines between them (2.2 to 3.85 at seven and a half minutes, until then).
+export const ULT_CHASER_SPEEDS = [[84, 3.2], [420, 6.5], [660, 8.8], [900, 10.8]];
+export const ULT_CHASER_FASTEST = 11.5;         // worlds done well included; your run is 14
+export const ULT_MORE_FROM = 660;               // from here an area may hold four chasers, and all four come for you
+export const ULT_RESPAWN = [[84, 8, 15], [420, 6, 11], [660, 4, 8], [900, 3, 6]];     // seconds from a kill to the next chaser there
+export const RAGE_THROWER = 0.6;                // a tower's thrower, on top of ULT_SPEED_RISE
 export const CHAOS_STRETCH = RUN_SECONDS / 600;
 export const CHASER_KEEP_OFF = 9.0;            // units: four steps (10.1.0: a smaller area; 12.0 until then)
 export const HIT_COOLDOWN = 2.0;                // between strikes (was 1.0)
@@ -567,6 +580,7 @@ export const CASE_HUNTERS = [[1, 0.35], [2, 0.45], [3, 0.20]];   // how many com
 export const HUNTER_FROM = [60, 50, 40, 30, 20, 14];   // units: they start as far from you as the area has floor, trying the furthest first (70 is out of earshot)
 export const HUNTER_QUIET = 1.2;                // seconds before one can be heard at all, wherever it started ...
 export const HUNTER_RISE = 2.0;                 // ... and seconds over which its sound then comes up to what the distance gives
+export const HUNTER_RAGE = 2.0;                 // (11.2.0) and this much more by the end of a World Survival run, never slower than the area's own
 export const HUNTER_SPEED = [6.5, 10.0];        // units a second, from the start of a run to the enemies' fastest: three to four and a half times an area's own chasers at the start (2.2), but always slower than your run (14)
 export const GLASS_RADIUS = 6.5;                // units: the broken glass lies two steps round where the case stood
 export const STEPS_GLASS = ['ut_glass_step_1', 'ut_glass_step_2', 'ut_glass_step_3', 'ut_glass_step_4'];
@@ -800,6 +814,14 @@ function slideRush(seconds) {
 // ------------------------------------------------------------------ things in the world
 // A chaser (Battle's enemy, in a battle or island area): it comes at you while you
 // are in its area, wanders when you are not, and never leaves the area.
+// (11.2.0) Rows of [time, value, ...]: the values at this time, in a straight line from one row to the next.
+function along(rows, t) {
+  let k = 0;
+  while (k < rows.length - 2 && t > rows[k + 1][0]) k += 1;
+  const [a, b] = [rows[k], rows[k + 1]]; const f = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0])));
+  return a.slice(1).map((v, i) => v + (b[i + 1] - v) * f);
+}
+
 class Chaser {
   constructor(area, pos, speed, soundIdx) {
     this.kind = 'chaser';
@@ -1169,6 +1191,7 @@ const mixin = {
     const t = this._utT();
     if (t < EASY_SECONDS) return randint(ENEMIES_EASY[0], ENEMIES_EASY[1]);
     const base = Math.min(ENEMIES_MAX, 1 + Math.floor((t - EASY_SECONDS) / 60 * ENEMIES_PER_MINUTE));
+    if (this._utMore()) return ENEMIES_MAX + 1;     // (11.2.0)
     return randint(base, Math.min(ENEMIES_MAX, base + 2));
   },
 
@@ -1176,15 +1199,23 @@ const mixin = {
   // and a little more for every world done well, never above SPEED_CAP.
   _utSpeedMul() {
     // (8.4.40) Up to 60% faster by the peak. (9.1.32: in Chaos's worlds too.)
-    const time = ULT_SPEED_RISE * this._utClimb();
-    return Math.min(ULT_SPEED_CAP, (1 + time) * this.ut.speedBonus);
+    const time = ULT_SPEED_RISE * this._utClimb() + RAGE_THROWER * this._utRage();
+    return Math.min(this._utSpeedCap(), (1 + time) * this.ut.speedBonus);
+  },
+  // (11.2.0) From seven minutes to the end of a World Survival run, 0 to 1: past its climb, it goes on getting harder. Never in a Chaos world.
+  _utRage() { const u = this.ut; return u.chaos ? 0 : Math.max(0, Math.min(1, (u.elapsed - RAGE_FROM) / (RUN_SECONDS - RAGE_FROM))); },
+  _utMore() { const u = this.ut; return !u.chaos && u.elapsed >= ULT_MORE_FROM; },
+  _utChaserSpeed(mul) {
+    const u = this.ut;
+    if (u.chaos) return CHASER_SPEED * mul;
+    return Math.min(ULT_CHASER_FASTEST, along(ULT_CHASER_SPEEDS, u.elapsed)[0] * u.speedBonus);
   },
   // (8.4.40) How far the run has climbed from the easy stretch to its peak at ten minutes: 0 to 1.
   _utClimb() { const t = this._utT(); return Math.max(0, Math.min(1, (t - EASY_SECONDS) / (ULT_PEAK_SECONDS - EASY_SECONDS))); },
   _utThrowerHits() { return 1 + Math.round((ULT_THROWER_HITS_MAX - 1) * this._utClimb()); },
-  _utSpeedCap() { return ULT_SPEED_CAP; },
+  _utSpeedCap() { return ULT_SPEED_CAP + (this.ut.chaos ? 0 : RAGE_THROWER * this._utRage()); },
   // (8.4.40) How many of an area's chasers may come for you at once.
-  _utChasersAtOnce() { return CHASERS_AT_ONCE + Math.round((ULT_CHASERS_AT_ONCE_MAX - CHASERS_AT_ONCE) * this._utClimb()); },
+  _utChasersAtOnce() { return CHASERS_AT_ONCE + Math.round((ULT_CHASERS_AT_ONCE_MAX - CHASERS_AT_ONCE) * this._utClimb()) + (this._utMore() ? 1 : 0); },
 
   // A thrower's difficulty for TowerEnemy: tower one's first floors at the start,
   // tower three's deep into a run (its hits needed and throws follow).
@@ -1663,7 +1694,7 @@ const mixin = {
       e.notice = atStart ? 2.5 : 1.0;
       e.voice = null;
     } else {
-      e = new Chaser(a, pos, CHASER_SPEED * mul, randint(0, 9));
+      e = new Chaser(a, pos, this._utChaserSpeed(mul), randint(0, 9));
     }
     u.enemies.push(e);
     return e;
@@ -1696,7 +1727,7 @@ const mixin = {
     if (e.hunter) return;
     const a = e.area;
     const t = u.respawn.get(a.id) || [];
-    t.push(uniform(RESPAWN_ENEMY[0], RESPAWN_ENEMY[1]));
+    t.push(uniform(...(u.chaos ? RESPAWN_ENEMY : along(ULT_RESPAWN, u.elapsed))));
     u.respawn.set(a.id, t);
   },
 
@@ -3125,8 +3156,8 @@ const mixin = {
     for (const [n, share] of CASE_HUNTERS) { count = n; roll -= share; if (roll < 0) break; }
     // Their speed: the lower figure at the start of a run, the upper one once the
     // enemies are as fast as they ever get.
-    const pace = Math.max(0, Math.min(1, (this._utSpeedMul() - 1) / (this._utSpeedCap() - 1)));
-    const speed = HUNTER_SPEED[0] + (HUNTER_SPEED[1] - HUNTER_SPEED[0]) * pace;
+    const pace = u.chaos ? Math.max(0, Math.min(1, (this._utSpeedMul() - 1) / (this._utSpeedCap() - 1))) : this._utClimb();
+    const speed = Math.max(HUNTER_SPEED[0] + (HUNTER_SPEED[1] - HUNTER_SPEED[0]) * pace + HUNTER_RAGE * this._utRage(), u.chaos ? 0 : this._utChaserSpeed(1));
     let came = 0;
     for (let i = 0; i < count; i++) {
       const avoid = u.enemies.filter((e) => e.area === c.area).map((e) => [e.x, e.y]);
