@@ -64,11 +64,9 @@ const reach = await page.evaluate(async () => {
   T.face(T.bearing(1.6, -1.4));
   const before = G.evCollected;
   G.input('up'); out.pos = [...G.playerPos]; out.inSquare = Math.abs(1.6 - G.playerPos[0]) <= 1.5 && Math.abs(-1.4 - G.playerPos[1]) <= 1.5;
-  out.dist = Math.hypot(1.6 - G.playerPos[0], -1.4 - G.playerPos[1]);      // (from where the bell stood: once rung it flies off)
+  out.dist = Math.hypot(1.6 - G.playerPos[0], -1.4 - G.playerPos[1]);      // (from where the bell stood: once rung it is somewhere else)
   G.frame(1 / 30);
   out.rung = G.evCollected - before; out.state1 = G.state;
-  // (It flies off; brought down at once for the next checks.)
-  for (let i = 0; i < 80 && (real.flying || (G.evFlights || []).length); i++) G.frame(0.1);
   // The same step taken at a false bell: nothing. Then into its own square: the run would end, so only looked at.
   T.clear(); at(0, 0); fake.x = 1.6; fake.y = -1.4; T.face(T.bearing(1.6, -1.4));
   G.input('up'); G.frame(1 / 30);
@@ -141,7 +139,7 @@ const echo = await page.evaluate(async () => {
   out.default = au.ECHO_ROUND;
   const real = G.evItems[0];
   T.clear(); G.playerPos = [0, 0]; T.face(0);
-  const hold = () => { G.playerPos = [0, 0]; real.x = 0; real.y = -15; real.flying = false; };
+  const hold = () => { G.playerPos = [0, 0]; real.x = 0; real.y = -15; };
   // Its echo is made in the background: started again until it has its own.
   for (let tries = 0; tries < 12; tries++) {
     hold(); if (real.channel) real.channel.stop(); real.channel = null; real.age = 0;

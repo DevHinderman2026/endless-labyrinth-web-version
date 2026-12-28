@@ -1,5 +1,7 @@
 """The flying bell's two sounds (web 9.1.2): packed as the small events4 pack.
 
+(28 December 2026: the bell no longer flies, by Russell's decision, so the game plays neither sound. The pack stays.)
+
 Run in Claude's workspace (Russell does not run it):
 
     python3 tools/sound/make_bell_sounds.py <folder holding the two finished WAV files> <web repository folder>
