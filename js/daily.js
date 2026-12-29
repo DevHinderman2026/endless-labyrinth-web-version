@@ -28,7 +28,7 @@ import { NAMES as MORE_NAMES } from './modes/events/more-spec.js';
 // The Windows game reads daily-rules.json when its Daily Challenge menu opens; if the website's number is higher
 // than its own, it tells its player that today's challenge there may differ and to update the game.
 // (tests/web914.mjs checks that the file and this number agree.)
-export const DAILY_RULES = 32;     // (32, 11.6.0: a world's water park attractions come back and pay every time)     // (31, 11.5.1: World Survival's enemies as in 11.4.0 again, a hit fifteen at most, the glass's chasers no faster)     // (30, 11.5.0: World Survival's climb, chasers, credits and toy rooms, in its worlds and Chaos's)     // (29, 11.4.0: World Survival's bus, in its worlds and Chaos's, leaves ten seconds before the world ends)     // (28, 11.3.1: the real ones of Real and False no longer fly away)     // (27, 11.3.0: Chaos's worlds climb faster)     // (26, 11.2.0: World Survival's danger climbs higher and to the end)     // (25, 10.1.1: Whack-a-Mole, the Shooting Gallery and Musical Chairs give six seconds at first and never under three)     // (24, 10.0.19: World Survival's danger climbs twice as fast)     // (23, 10.0.18: Chaos's time credits are 60, 70 or 80 seconds, its health credits in one level of seven, and a finished level gives no health)     // (22, 10.0.17: Chaos's time credits are 40, 50 or 60 seconds in one level of three, health in one of five; World Survival's credits are points again, with health credits beside them)     // (21, 10.0.16: one Chaos level in three has a health credit)     // (20, 10.0.15: Chaos's credits are 5, 10 and 15 seconds, and its clock runs while an exit is open; World Survival's credits are health and so are Tower's, and potions are gone)     // (19, 10.0.12: a World Survival day has the monastery, and every clock one voice)     // (18, 10.0.11: a thing a step and a half away is not stepped past either)     // (17, 10.0.10: The Cursed Park's free park is back)     // (16, 10.0.9: The Cursed Park's extra lives are rarer)     // (15, 10.0.8: the wizard speaks before he returns)     // (14, 10.0.7: no breaks in The Cursed Park)     // (13, 10.0.6: Wizard gives ten shots for a round won, and its extra lives are rarer)     // (12, 10.0.5: Storm Chase never gives under twenty seconds for a shelter)     // (11, 10.0.4: nor is anything else in front of you in an event's mission)     // (10, 10.0.3: a Storm Chase shelter in front of you is never stepped past)     // (9, 9.1.48: a Chaos day's silver time 65 seconds a level)     // (8, 9.1.24: each Stepping Stones note one step away, the way to step)
+export const DAILY_RULES = 33;     // (33, 11.6.1: four runaways on 29 December, not seven)     // (32, 11.6.0: a world's water park attractions come back and pay every time)     // (31, 11.5.1: World Survival's enemies as in 11.4.0 again, a hit fifteen at most, the glass's chasers no faster)     // (30, 11.5.0: World Survival's climb, chasers, credits and toy rooms, in its worlds and Chaos's)     // (29, 11.4.0: World Survival's bus, in its worlds and Chaos's, leaves ten seconds before the world ends)     // (28, 11.3.1: the real ones of Real and False no longer fly away)     // (27, 11.3.0: Chaos's worlds climb faster)     // (26, 11.2.0: World Survival's danger climbs higher and to the end)     // (25, 10.1.1: Whack-a-Mole, the Shooting Gallery and Musical Chairs give six seconds at first and never under three)     // (24, 10.0.19: World Survival's danger climbs twice as fast)     // (23, 10.0.18: Chaos's time credits are 60, 70 or 80 seconds, its health credits in one level of seven, and a finished level gives no health)     // (22, 10.0.17: Chaos's time credits are 40, 50 or 60 seconds in one level of three, health in one of five; World Survival's credits are points again, with health credits beside them)     // (21, 10.0.16: one Chaos level in three has a health credit)     // (20, 10.0.15: Chaos's credits are 5, 10 and 15 seconds, and its clock runs while an exit is open; World Survival's credits are health and so are Tower's, and potions are gone)     // (19, 10.0.12: a World Survival day has the monastery, and every clock one voice)     // (18, 10.0.11: a thing a step and a half away is not stepped past either)     // (17, 10.0.10: The Cursed Park's free park is back)     // (16, 10.0.9: The Cursed Park's extra lives are rarer)     // (15, 10.0.8: the wizard speaks before he returns)     // (14, 10.0.7: no breaks in The Cursed Park)     // (13, 10.0.6: Wizard gives ten shots for a round won, and its extra lives are rarer)     // (12, 10.0.5: Storm Chase never gives under twenty seconds for a shelter)     // (11, 10.0.4: nor is anything else in front of you in an event's mission)     // (10, 10.0.3: a Storm Chase shelter in front of you is never stepped past)     // (9, 9.1.48: a Chaos day's silver time 65 seconds a level)     // (8, 9.1.24: each Stepping Stones note one step away, the way to step)
                                   // 7, 9.1.23: a Stepping Stones path three stones at a time, back to where the three began
                                   // 6, 9.1.17: a Lure day's clock thirty seconds a gem, its target eighteen
                                   // 5, 9.1.16: the audit's fixes (creatures that do what the task says, Herding's
@@ -547,6 +547,9 @@ export const DAY_NOTES = {
     + 'three seconds or less, which was too little time to reach them. Now the first stays up for six seconds, and none ever '
     + 'stays up for less than three. Every try, medal and leaderboard score from before the fix has been cleared, so everyone '
     + 'has fresh tries today.',
+  '2026-12-29': 'A note from the developer: today\'s challenge has been changed. Catch the Runaways asked for seven gems, which was '
+    + 'too many. Now there are four to catch, and the clock and the medal times are the same as before. Every try, medal and '
+    + 'leaderboard score from before the change has been cleared, so everyone has fresh tries today.',
 };
 
 // (9.1.15) A target's seconds at a good pace, by mission (the clock is two and a half times the day's total).
@@ -571,6 +574,10 @@ const TARGET_SECONDS = {
 // Tag: seconds a point (one point a second at best); Hold the Spot: seconds for each second held.
 const OWN_SECONDS = { tag: 1.6, hold: 1.8 };
 function clockFor(goodPace) { return Math.min(420, Math.max(120, 30 * Math.ceil((goodPace * 2.5) / 30))); }
+
+// (11.6.1, Russell, 29 December 2026: "In today's challenge, decrease the catch the runaways count to four".) A day whose number of
+// targets is set by hand. Its clock and its medal times stay as the number drawn gave them; no other day changes.
+const DAY_TOTALS = { '2026-12-29': 4 };
 
 const THEME_PLURALS = { pumpkin: 'pumpkins', bell: 'bells', gem: 'gems', star: 'stars', snowflake: 'snowflakes', heart: 'hearts' };
 
@@ -608,6 +615,7 @@ export function missionEvent(day, mission, rnd) {
   if (goal === 'total' && day >= CLOCK_DAY) limit = clockFor((mission === 'cover' ? n * COVER_SQUARES_EACH : n) * (TARGET_SECONDS[mission] || TARGET_SECONDS_ANY));
   if (LURE_TIMES(mission, day)) limit = n * LURE_CLOCK_EACH;
   if (goal === 'own' && OWN_SECONDS[mission] && day >= CLOCK_DAY) limit = Math.max(own[2], clockFor(n * OWN_SECONDS[mission]));
+  if (goal === 'total' && DAY_TOTALS[day]) n = total = DAY_TOTALS[day];     // (11.6.1)
   const data = {
     id: `daily-${day}`, name: `Daily Challenge, ${missionTitle(mission)}`, mission,
     start: `${day}T00:00:00Z`, end: `${shiftDay(day, 2)}T00:00:00Z`, time_limit_seconds: limit,
@@ -837,7 +845,10 @@ export function medalFor(ch, { done, secs = 0, mistakes = 0, halfHealth = false,
 export const DAY_RESETS = { '2026-12-07': Date.UTC(2026, 11, 8, 4, 40, 0), '2026-12-09': Date.UTC(2026, 11, 9, 11, 58, 0),
   '2026-12-14': Date.UTC(2026, 11, 14, 17, 0, 0), '2026-12-15': Date.UTC(2026, 11, 15, 13, 6, 0),
   '2026-12-16': Date.UTC(2026, 11, 16, 13, 21, 0), '2026-12-17': Date.UTC(2026, 11, 17, 13, 43, 0),
-  '2026-12-22': Date.UTC(2026, 11, 22, 22, 56, 0), '2026-12-24': Date.UTC(2026, 11, 24, 19, 43, 0) };
+  '2026-12-22': Date.UTC(2026, 11, 22, 22, 56, 0), '2026-12-24': Date.UTC(2026, 11, 24, 19, 43, 0),
+  '2026-12-29': Date.UTC(2026, 11, 29, 20, 0, 0) };
+// (11.6.1, Russell, 29 December 2026: "decrease the catch the runaways count to four and then reset everything, including tries".) Every try,
+// medal and board score of 29 December from before the change is cleared (DAILY_VOIDS too).
 // (10.1.1, Russell, 24 December 2026: "Today's challenge is invalid. Reset it".) Whack-a-Mole's items hid after three seconds or less; now
 // six at first and never under three. Every try, medal and board score of 24 December from before the fix is cleared (DAILY_VOIDS too).
 // (10.0.3, Russell, 22 December 2026: Storm Chase's shelter was sometimes stepped past; "reset all the tries back to
