@@ -846,7 +846,7 @@ export const DAY_RESETS = { '2026-12-07': Date.UTC(2026, 11, 8, 4, 40, 0), '2026
   '2026-12-14': Date.UTC(2026, 11, 14, 17, 0, 0), '2026-12-15': Date.UTC(2026, 11, 15, 13, 6, 0),
   '2026-12-16': Date.UTC(2026, 11, 16, 13, 21, 0), '2026-12-17': Date.UTC(2026, 11, 17, 13, 43, 0),
   '2026-12-22': Date.UTC(2026, 11, 22, 22, 56, 0), '2026-12-24': Date.UTC(2026, 11, 24, 19, 43, 0),
-  '2026-12-29': Date.UTC(2026, 11, 29, 20, 0, 0) };
+  '2026-12-29': Date.UTC(2026, 11, 29, 20, 15, 0) };
 // (11.6.1, Russell, 29 December 2026: "decrease the catch the runaways count to four and then reset everything, including tries".) Every try,
 // medal and board score of 29 December from before the change is cleared (DAILY_VOIDS too).
 // (10.1.1, Russell, 24 December 2026: "Today's challenge is invalid. Reset it".) Whack-a-Mole's items hid after three seconds or less; now
