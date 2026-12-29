@@ -721,6 +721,17 @@ const PANNERS = new WeakMap();     // mix (a GainNode) -> panners plugged into i
 //   "the same as last time" and the direction is always worked out afresh.
 // So any free panner is as good as a new one: none is made while one is free, for a chime
 // or a voice either, and the pool stays small.
+// (11.5.2, Russell, 29 December 2026: "those same clicks are occurring" in the wizard's final round.) A panner that is moved
+// while a sound plays through it ticks: the browser's HRTF has a set of ear shapes, one to about every two degrees, and at each
+// one the sound passes, a click of its own can be heard over a soft, steady sound (measured in Chromium on his aura alone, six
+// thousand hertz and up: nothing over -49 decibels where it stands still, -38 as he circles you). A sound that goes round you
+// all the time (`steady`, AudioEngine.play) plays through two panners instead, and only one is heard: the other, silent, is
+// put a little further along his way, and once it has settled there the sound goes over to it, and so on, a tenth of a second
+// at a time. No panner is ever moved while it is heard, and he is heard from the same places (never over -56 so).
+const STEADY = new WeakMap();      // mix -> pairs of panners plugged into it, silent, free to take
+const STEADY_SETTLE = 0.045;       // seconds: a panner put in its new place, before it is heard (its own move inside takes about that)
+const STEADY_FADE = 0.05;          // seconds: the sound going over to it
+const STEADY_SAME = Math.cos(0.7 * Math.PI / 180);     // a move smaller than this waits
 const PANNER_COUNT = new WeakMap(); // mix -> how many panners have been made for it
 const PANNER_NEAR = 1; const PANNER_FAR = 1.5;
 const START_LEAD = 0.009;          // seconds: three slices of sound
@@ -1810,11 +1821,36 @@ export class AudioEngine {
     return p;
   }
 
+  // (11.5.2, see STEADY) Two panners behind one way in, one heard at a time. It stands in for a panner everywhere: placed,
+  // woken and given back as one is.
+  takeSteady(x, y, z) {
+    const bus = this.bus; const ctx = this.ctx;
+    const free = STEADY.get(bus);
+    let way = free && free.length ? free.shift() : null;
+    if (way) this.wakePanner(way);
+    else {
+      way = fixedStereo(ctx.createGain());
+      const pair = way.__pair = { p: [], g: [], k: 0, busy: 0 };
+      for (let i = 0; i < 2; i++) {
+        const p = ctx.createPanner(); const g = fixedStereo(ctx.createGain());
+        p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.refDistance = 1; p.maxDistance = 10000; p.rolloffFactor = 0;
+        perSlice(p, PANNER_PARAMS);
+        g.gain.value = i ? 0 : 1;
+        way.connect(p); p.connect(g); g.connect(bus);
+        pair.p.push(p); pair.g.push(g);
+      }
+      way.__bus = bus;
+    }
+    Voice._place(way, x, y, z, ctx.currentTime, true);
+    return way;
+  }
+
   // (6.3.6, see PANNER_NEAR.) A panner about to play again after a silence: made new
   // inside, and its next place sure to be taken as a new one. Only ever done to a panner
   // nothing is sounding through, so nothing is cut short.
   wakePanner(p) {
     if (!p) return;
+    if (p.__pair) { for (const q of p.__pair.p) this.wakePanner(q); return; }
     try { p.panningModel = 'equalpower'; p.panningModel = 'HRTF'; } catch (e) { /* as it was */ }
     p.__r = p.__r === PANNER_FAR ? PANNER_NEAR : PANNER_FAR;
     SENT.delete(p);
@@ -1825,11 +1861,11 @@ export class AudioEngine {
   // next sound (6.3.4: always; never unplugged).
   givePanner(p) {
     if (!p) return;
-    const bus = p.__bus;
-    let free = bus && PANNERS.get(bus);
-    if (bus && !free) { free = []; PANNERS.set(bus, free); }
+    const bus = p.__bus; const pool = p.__pair ? STEADY : PANNERS;
+    let free = bus && pool.get(bus);
+    if (bus && !free) { free = []; pool.set(bus, free); }
     if (!free || bus.context !== this.ctx || this.ctx.state === 'closed') {
-      try { p.disconnect(); } catch (e) { /* already */ }
+      try { p.disconnect(); if (p.__pair) for (const g of p.__pair.g) g.disconnect(); } catch (e) { /* already */ }
       return;
     }
     if (free.includes(p)) return;
@@ -1945,7 +1981,7 @@ export class AudioEngine {
   // loop on (game.js BATTLE_CROWD_COPY).
   // `clear` (3D only, web 6.3.3): placed, but heard past the world's filter and fade, as
   // a 'direct' sound is: the compass's guide, which must stand out of the frozen world's muffle.
-  play(name, { loops = 0, volume = 1.0, fadeMs = 0, at = null, pos = null, height = 0, areaMix = null, direct = false, send = null, keep = false, wide = false, offset = 0, clear = false, echo = null, levels = null, rate = 1 } = {}) {
+  play(name, { loops = 0, volume = 1.0, fadeMs = 0, at = null, pos = null, height = 0, areaMix = null, direct = false, send = null, keep = false, wide = false, offset = 0, clear = false, echo = null, levels = null, rate = 1, steady = false } = {}) {
     const pair = this.entries.get(name);
     if (!pair || !pair.dry) return null;
     if (loops === -1) {
@@ -1987,6 +2023,7 @@ export class AudioEngine {
     }
     const v = new Voice(this, name, pair, { loop: loops === -1, volume, fadeMs, src, behind });
     v.keep = !!keep;
+    v.steady = !!steady;     // (11.5.2, see STEADY)
     if (rate > 0) v.rate = rate;     // (10.2.0) played this much slower, and so lower: the false wizard's chant
     if (this.spatial) {
       v.direct = !!direct;
@@ -2094,6 +2131,7 @@ export class Voice {
     this.direct = false;
     this.wide = false;        // a recording with no place that still turns with the world (AudioEngine.play, _branch)
     this.keep = false;        // a cue that is never stopped to make room for a newer one-shot (AudioEngine.play)
+    this.steady = false;      // it goes round you all the time: through a pair of panners (STEADY), outside the 3D worlds
     this.clear = false;       // placed, but past the 3D world's filter and fade (AudioEngine.play, web 6.3.3)
     this.jump = false;        // its next place is set at once, not glided to (see resume)
     // Web 6.0.0: sounds that go with this one (Battle Mode's crowd goes with its
@@ -2296,6 +2334,7 @@ export class Voice {
     // Never exactly at the listener's own point: the panner's direction would be
     // undefined there. A thing underfoot is a step ahead, centred.
     if (Math.hypot(x, y, z) < 0.05) { x = 0; z = -0.05; }
+    if (panner.__pair) { Voice._placePair(panner.__pair, x, y, z, now, instant); return; }
     if (same) {
       // A direction no different from the last one sent is not sent again (web
       // 5.1.0; in the 3D worlds too from 6.3.0, with the panners' distance roll-off
@@ -2319,6 +2358,27 @@ export class Voice {
         if (instant) { p.cancelScheduledValues(now); p.setValueAtTime(v, now); } else glideTo(p, v, now, PLACE_GLIDE);
       }
     } else panner.setPosition(x, y, z);
+  }
+
+  // (11.5.2, see STEADY) Put at once, one of the two is there and heard, the other silent. Otherwise the silent one goes where
+  // the sound is now, and is heard once it has settled; until that is done, no other move is begun.
+  static _placePair(pair, x, y, z, now, instant) {
+    const u = unitDir(x, y, z);
+    if (instant) {
+      for (const g of pair.g) g.gain.cancelScheduledValues(now);
+      pair.g[pair.k].gain.setValueAtTime(1, now); pair.g[1 - pair.k].gain.setValueAtTime(0, now);
+      for (const p of pair.p) Voice._place(p, x, y, z, now, true);
+      pair.busy = 0; pair.dir = u;
+      return;
+    }
+    if (now < pair.busy) return;
+    if (pair.dir && u[0] * pair.dir[0] + u[1] * pair.dir[1] + u[2] * pair.dir[2] >= STEADY_SAME) return;
+    const from = pair.g[pair.k].gain; pair.k = 1 - pair.k; const to = pair.g[pair.k].gain;
+    Voice._place(pair.p[pair.k], x, y, z, now, true);
+    const t = now + STEADY_SETTLE;
+    from.cancelScheduledValues(now); from.setValueAtTime(1, now); from.setValueAtTime(1, t); from.linearRampToValueAtTime(0, t + STEADY_FADE);
+    to.cancelScheduledValues(now); to.setValueAtTime(0, now); to.setValueAtTime(0, t); to.linearRampToValueAtTime(1, t + STEADY_FADE);
+    pair.busy = t + STEADY_FADE + 0.005; pair.dir = u;
   }
 
   // (11.0.0) A sound under way slowed or quickened, and so deeper or higher: the ship's engine as it fails.
@@ -2656,8 +2716,9 @@ export class Voice {
   _binPanner(br) {
     if (br.panner) return br.panner;
     this._toMono(br);
-    const share = this.audio.spatial && br === this.dull && this.dry && this.dry.panner ? this.dry.panner : null;
-    const p = share || this.audio.takePanner(this.dir[0], 0, this.dir[1], null);
+    const steady = this.steady && !this.audio.spatial;     // (11.5.2)
+    const share = (this.audio.spatial || steady) && br === this.dull && this.dry && this.dry.panner ? this.dry.panner : null;
+    const p = share || (steady ? this.audio.takeSteady(this.dir[0], 0, this.dir[1]) : this.audio.takePanner(this.dir[0], 0, this.dir[1], null));
     if (share) br.shared = true;
     if (br.wide) {
       try { br.gl.disconnect(br.wide.west); br.gr.disconnect(br.wide.east); } catch (e) { /* already */ }

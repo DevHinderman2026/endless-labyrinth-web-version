@@ -1379,7 +1379,7 @@ const mixin = {
     const cp = this.cp;
     const name = this._cpName(CP_INCANT);
     if (cp.incant && cp.incant.voice) cp.incant.voice.fadeout(200);
-    cp.incant = { t: 0, len: seconds, pos, level, voice: name ? this.audio.play(name, { loops: -1, volume: 0.0, send: PK_SEND, fadeMs: 40 }) : null };     // (10.0.21: fadeMs, its first sample is not at nothing)
+    cp.incant = { t: 0, len: seconds, pos, level, voice: name ? this.audio.play(name, { loops: -1, volume: 0.0, send: PK_SEND, fadeMs: 40, steady: true }) : null };     // (10.0.21: fadeMs, its first sample is not at nothing)
   },
 
   _cpLevelIncantation(dt = 1 / 30) {
@@ -1815,7 +1815,7 @@ const mixin = {
     const name = this._cpName(CP_AURA);
     if (!name) return;
     if (f.hidden > 0 || f.down) { if (f.aura) { f.aura.fadeout(150); f.aura = null; } return; }
-    if (!f.aura || !f.aura.busy) f.aura = this._cpPlay(name, { loops: -1, volume: 0.0, fadeMs: 200 });
+    if (!f.aura || !f.aura.busy) f.aura = this._cpPlay(name, { loops: -1, volume: 0.0, fadeMs: 200, steady: true });     // (11.5.2, Russell: clicks as he circles you; js/audio.js STEADY)
     const [l, r] = this._cpLevels(f.pos, 0.9, 60, 0.2);
     if (f.aura) f.aura.setVolume(l, r, this._behind(f.pos));
   },
@@ -1992,7 +1992,7 @@ const mixin = {
     // His chant rises with the real one, exactly as loud for its distance; only lower.
     if (f.cast) {
       const name = this._cpName(CP_INCANT);
-      if (!tw.chant && name) tw.chant = this.audio.play(name, { loops: -1, volume: 0.0, send: PK_SEND, fadeMs: 40, rate: CP_TWIN_RATE });
+      if (!tw.chant && name) tw.chant = this.audio.play(name, { loops: -1, volume: 0.0, send: PK_SEND, fadeMs: 40, rate: CP_TWIN_RATE, steady: true });
       if (tw.chant) { const v = clamp((f.rise - f.cast.t) / f.rise, 0.05, 1) * 0.9; const [l, r] = this._cpLevels(tw.pos, v); tw.chant.setVolume(l, r, this._behind(tw.pos)); }
     } else if (tw.chant) { tw.chant.fadeout(150); tw.chant = null; }
   },

@@ -1637,12 +1637,12 @@ export const EngineMixin = {
   // Collect an ordinary item: walked onto, or (web 5.0.0) in a glass case that has
   // just been smashed. True if that was the last one, so the run has ended or a new
   // level has begun.
-  _eventTakeItem(th) {
+  _eventTakeItem(th, smashed = false) {
     const ev = this.ev; const it = ev.item;
     if (th.channel) th.channel.stop();
     if (this.evItems.includes(th)) this.evItems.splice(this.evItems.indexOf(th), 1);
     // (web 5.0.0: an item that is a musical fragment plays its own notes.)
-    this.audio.play(th.frag || (th.value ? this.evBonusPickup : this.evPickup), { at: this._ahead() });     // (11.5.1)
+    this.audio.play(th.frag || (th.value ? this.evBonusPickup : this.evPickup), { at: smashed ? [th.x, th.y] : this._ahead() });     // (11.5.1; 11.5.2, Russell: "don't modify glass cases": from a smashed one, where it was)
     this.evCollected += 1;
     this.evPoints += th.value ? it.bonus_points : it.points;
     this.evBonuses = (this.evBonuses || 0) + (th.value ? 1 : 0);

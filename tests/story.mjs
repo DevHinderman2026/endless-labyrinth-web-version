@@ -579,6 +579,8 @@ const late = await page.evaluate(async () => {
   const x0 = g.playerPos[0]; const y0 = g.playerPos[1]; g.input('side_right'); out.east = g.playerPos[0] === x0 + 3 && g.playerPos[1] === y0;
   g._face(Math.PI / 4, true); const x1 = g.playerPos[0]; const y1 = g.playerPos[1]; g.input('up'); out.east = out.east && g.playerPos[0] === x1 + 3 && g.playerPos[1] === y1 - 3;
   g.input('right'); out.east = out.east && g.playerPos[0] === x1 + 3 && g.playerPos[1] === y1 - 3;
+  // (11.5.2) Each bell collected rings straight ahead of you.
+  out.bellsAt = []; const shot = g._smShot; g._smShot = function (n, p, ...a) { if (n === 'event_pickup_bell') { const f = this._forward(); const d = [p[0] - this.playerPos[0], p[1] - this.playerPos[1]]; out.bellsAt.push(Math.abs(d[0] - f[0] * 1.5) + Math.abs(d[1] - f[1] * 1.5) < 0.01); } return shot.call(this, n, p, ...a); };
   for (let k = 0; k < 3 && g.sm.phase === 'task'; k++) {
     for (let i = 0; i < 30; i++) {
       const it = g.sm.room.item; if (!it) break;
@@ -590,6 +592,7 @@ const late = await page.evaluate(async () => {
     await t.frames(0.1);
   }
   out.picked = t.played.filter((n) => n === 'event_pickup_bell').length;
+  g._smShot = shot;
   out.c19e = g.sm.phase;
   await t.skip();
   for (let i = 0; i < 90 && t.ch() === 27 && g.sm.door; i++) {
@@ -624,6 +627,7 @@ check(late.silent && late.on && late.pitch && late.arrived && late.c19 === 'done
 check(late.greets && late.herVoice && late.hazelLines === 'witch.story.001,witch.gift.001' && late.gift && late.c20 === 'done' && late.to21, 'chapter 25: Mother Hazel greets from where she stands, in her own recorded voice; beside her, her story and her gift');
 check(late.chaosExit && late.c18 === 'done' && late.exitQuiet && late.to19, 'chapter 26: the exit\'s Morse signal, reached; it falls silent, and the door opens elsewhere (7.5.1)');
 check(late.noTurn19 && late.east && late.picked === 3 && late.c19e === 'done' && late.to20, 'chapter 27 (9.1.2): it turns, as events do; a sidestep, a diagonal step the way you face, a flick a turn, not a step; three chimes collected');
+check(late.bellsAt.join() === 'true,true,true', `(11.5.2) each chime collected rings right in front of you: ${late.bellsAt}`);
 check(!late.before && late.lines20 === 'story.26.story.b,story.26.end' && late.menu === 'menu' && late.done2 && late.finished, 'chapter 28: no task; the last door leads back to the menu, the story marked as walked');
 
 // ------------------------------------------------------------------ the chapter list

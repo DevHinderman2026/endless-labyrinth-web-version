@@ -1013,7 +1013,7 @@ export const BlocksMixin = {
     this._bReward(ca);
     if (ca.noise === 'wake') this._bNoise('smash', pos);
     else if (ca.noise === 'chasers') this._bChasers();
-    this._eventTakeItem(th);                  // last: it may end the level, or the run
+    this._eventTakeItem(th, true);            // last: it may end the level, or the run
   },
 
   _bNewTune() {

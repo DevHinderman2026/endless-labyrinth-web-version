@@ -1637,7 +1637,7 @@ const SETUP = {
     room.onLive = function (r) { r.next.call(this, r); };
     room.check = function (r) {
       if (!r.item || dist2(r.item.pos, this.playerPos) > 1.0) return;
-      this._smShot('event_pickup_bell', r.item.pos, 0.9, true);
+      this._smShot('event_pickup_bell', this._ahead(), 0.9, true);     // (11.5.2: in front of you, as in the events)
       this._smUnplace(r.item, 80);
       r.item = null;
       r.items += 1;

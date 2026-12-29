@@ -97,6 +97,15 @@ try {
     { t.menu(); await t.frames(0.2); g._menuStart ? g._menuStart('museum') : g.startMuseum(); for (let i = 0; i < 200 && !(g.mu && g.mu.memories && g.mu.memories.length); i++) { await t.sleep(30); await t.frames(0.05); }
       const at2 = {}; const pl2 = g._muPlay.bind(g); g._muPlay = (n, o = {}) => { if (o.at) at2[n] = [...o.at]; return pl2(n, o); }; const u3 = g.ut; g.ut = null;
       out.memM = []; const m = g.mu.memories[0]; g._face(Math.PI / 2, true); g.playerPos = [m.pos[0] - 1, m.pos[1] + 0.5]; g._muTake(m); out.memM.push(t.ahead(at2[m.tune])); delete g._muPlay; g.ut = u3; }
+    // (11.5.2) The wizard's hum goes through two panners, never moved while heard, in all his fights; a glass case's item is heard from the case.
+    { out.steady = {}; const sent = []; const AP = AudioParam.prototype; const sv = AP.setValueAtTime;
+      const look = async (k) => { for (let i = 0; i < 300 && !(g.cp && g.cp.fight && g.cp.fight.aura && g.cp.fight.aura.dry && g.cp.fight.aura.dry.panner); i++) { if (g.cp && g.cp.fight) { g.cp.fight.hidden = 0; } await t.frames(0.1); await t.sleep(10); }
+        const w = g.cp && g.cp.fight && g.cp.fight.aura && g.cp.fight.aura.dry && g.cp.fight.aura.dry.panner; const pr = w && w.__pair; if (!pr) { out.steady[k] = 'none'; return; }
+        let moves = 0; let heard = 0; AP.setValueAtTime = function (v, at) { const i = pr.p.findIndex((p) => p.positionX === this); if (i >= 0) { moves += 1; if (pr.g[i].gain.value > 0.01) heard += 1; } return sv.call(this, v, at); };
+        for (let i = 0; i < 60 && g.cp && g.cp.fight; i++) { await t.frames(1 / 30); await t.sleep(30); if (!g.cp.fight.aura || !g.cp.fight.aura.dry || g.cp.fight.aura.dry.panner !== w) break; }
+        AP.setValueAtTime = sv; out.steady[k] = [moves > 3, heard]; };
+      t.menu(); g.startWizard(); await look('wizard'); await t.level('wizard'); await look('chaos'); await t.start(['event', 'battle', 'labyrinth', 'event']); g._utFinalStart(); await look('final');
+      t.menu(); g.startCursedPark(); await t.frames(0.5); g.cp.fights = 0; g._cpFightBegin(); await look('cursed'); void sent; }
     // The diving board.
     const u = await t.start(['event', 'park', 'labyrinth', 'event']); const PB = await import('./js/modes/ultimate/areas/park.js'); const P = PB.default;
     const p = u.world.areas.find((x) => x.kind === 'park'); u.enemies = []; u.busAt = null; u.phase = 'play'; u.worldTime = 1000; const was = u.area; u.area = p; g._uaCrossed(was, p); t.played = [];
@@ -124,6 +133,7 @@ try {
   check(r.duck === 'ahead', `the duck stand dings right in front of you (${r.duck})`);
   check(r.memW.length > 0 && r.memW.every((x) => x === 'ahead'), `a memory found in a world's museum plays its tune right in front of you (${r.memW})`);
   check(r.memM.join() === 'ahead', `and so does one found in The Museum (${r.memM})`);
+  for (const [k, v] of Object.entries(r.steady)) check(Array.isArray(v) && v[0] && v[1] === 0, `${k}: the wizard's hum never clicks: no panner is moved while it is heard (${v})`);
   check(r.dive.n > 0 && r.dive.b && r.dive.b.join() === 'true,false,true,true' && r.dive.wet.join() === 'true,true', `the diving board bounces before the splash, and both ring in the hall (${JSON.stringify(r.dive)})`);
 
   // ---- what is left, everywhere else
