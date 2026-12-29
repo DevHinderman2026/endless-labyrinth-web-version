@@ -3,7 +3,8 @@
 // Russell's decisions (9 December 2026): two or three attractions, of the tipping
 // bucket, the wave pool, the diving pool, the duck stand and the water slide. Each one
 // completed scores, once a world. A mistake is the lifeguard's whistle and being set
-// back at the edge of that attraction; no health is lost. Water slides are here only
+// back at the edge of that attraction; no health is lost. (11.6.0: with every one completed they come back, and pay
+// again: _return.) Water slides are here only
 // now: they are gone from the safe zones (a slide's points and Chaos time with them).
 // The laser has no use in a park: the attack fires nothing and wastes no ammo; the
 // duck stand's shots are free.
@@ -66,6 +67,8 @@ export const PARK_SEND = 0.4;                   // park.js PK_SEND
 const S = { send: PARK_SEND };
 export const PARK_AIR = 0.7;                    // the park's air, kept low enough to hear every attraction
 export const PARK_APART = 18.0;     // (10.1.0, the smaller areas: 24.0 until then)
+export const PARK_RETURN = 10 * STEP;           // (11.6.0) units from you to where a completed park's attractions come back: ten steps
+export const PARK_RETURN_INSET = 6.0;           // and inside its walls
 export const PARK_RANGE = 90.0;
 export const PARK_FLOOR = 0.3;
 export const PARK_ENTER = 4.0;
@@ -108,7 +111,8 @@ export default {
   kind: 'park',
 
   // (9.0.4) Its main goal done: the compass and the report no longer lead you here this world.
-  finished(g, a) { return !!a.x.atts && a.x.atts.every((o) => o.done); },
+  // (11.6.0) Once every attraction has been completed, for the rest of the world, though they come back.
+  finished(g, a) { return !!a.x.atts && (a.x.rounds > 0 || a.x.atts.every((o) => o.done)); },
 
   setup(g, a) {
     a.ambience = g.audio.has(PK_BACKGROUND) ? PK_BACKGROUND : null;
@@ -132,26 +136,65 @@ export default {
       at.pos = clearSpot(a, avoid, PARK_APART, 9.0);
       if (kind === 'bucket') { at.t = 0; at.stage = 'fill'; at.under = 0; at.bells = 0; }
       if (kind === 'wave') {
-        // Across the pool: from its edge, where you walk in, to the token on the far side.
-        // Clear of every other attraction (a slide's pool by its own width too), or as clear as any way across can be.
-        const b = boundsOf(a, 6.0); let far = null; let best = -Infinity;
-        for (let i = 0; i < 400 && best < 0; i++) {
-          if (i && i % 40 === 0) at.pos = clearSpot(a, avoid, PARK_APART, 9.0);
-          const ang = uniform(0, Math.PI * 2); const d = uniform(PK_WAVE_LONG[0], PK_WAVE_LONG[1]);
-          const p = [at.pos[0] + Math.sin(ang) * d, at.pos[1] - Math.cos(ang) * d];
-          if (p[0] < b.x0 || p[0] > b.x1 || p[1] < b.y0 || p[1] > b.y1) continue;
-          const gap = Math.min(Infinity, ...x.atts.map((o) => pointToSegment(o.pos, at.pos, p) - (o.kind === 'pool' ? PK_WAVE_WIDE + 10.6 : PK_WAVE_CLEAR)));
-          if (gap > best) { best = gap; far = p; at.from = at.pos; }
-        }
-        if (at.from) at.pos = at.from;
-        at.far = far || [clamp(at.pos[0] + PK_WAVE_LONG[0], b.x0, b.x1), at.pos[1]];
-        at.t = uniform(0, PK_WAVE_EVERY); at.broke = -9; at.stepAt = -9; at.wave = null;
+        this._layWave(a, at, x.atts, () => clearSpot(a, avoid, PARK_APART, 9.0));
       }
       if (kind === 'dive') { at.bounce = 0; }
       if (kind === 'duck') { at.round = null; }
       x.atts.push(at);
     }
     x.atts = x.atts.filter((o) => !o.hidden).concat(x.atts.filter((o) => o.hidden));
+  },
+
+  // A wave pool's way across, from its edge, where you walk in, to the token on the far side.
+  // Clear of every other attraction (a slide's pool by its own width too), or as clear as any way across can be; and of `me`,
+  // where you stand, when the park's attractions come back.
+  _layWave(a, at, others, spot, me = null) {
+    const b = boundsOf(a, 6.0); let far = null; let best = -Infinity; at.from = null;
+    for (let i = 0; i < 400 && best < 0; i++) {
+      if (i && i % 40 === 0) at.pos = spot();
+      const ang = uniform(0, Math.PI * 2); const d = uniform(PK_WAVE_LONG[0], PK_WAVE_LONG[1]);
+      const p = [at.pos[0] + Math.sin(ang) * d, at.pos[1] - Math.cos(ang) * d];
+      if (p[0] < b.x0 || p[0] > b.x1 || p[1] < b.y0 || p[1] > b.y1) continue;
+      const gap = Math.min(me ? pointToSegment(me, at.pos, p) - PK_WAVE_CLEAR : Infinity, ...others.map((o) => pointToSegment(o.pos, at.pos, p) - (o.kind === 'pool' ? PK_WAVE_WIDE + 10.6 : PK_WAVE_CLEAR)));
+      if (gap > best) { best = gap; far = p; at.from = at.pos; }
+    }
+    if (at.from) at.pos = at.from;
+    at.far = far || [clamp(at.pos[0] + PK_WAVE_LONG[0], b.x0, b.x1), at.pos[1]];
+    at.t = uniform(0, PK_WAVE_EVERY); at.broke = -9; at.stepAt = -9; at.wave = null; at.breakIn = 0; at.carriedAt = null;
+  },
+
+  // (11.6.0, Russell, 29 December 2026: "as soon as you're done with the two attractions, then they both appear a bit further away from
+  // you, so I'd say maybe 10 steps away", and "it will keep paying out every time the user completes it") Every attraction of the park
+  // completed, they are all back at once, the same ones and no harder, each in a new place: PARK_RETURN from where you stand, or as
+  // near to that as the park has room for, and clear of one another. The slide's pool stays where it is: you may be standing in it.
+  _return(g, a) {
+    const x = a.x; const me = [...g.playerPos];
+    x.rounds = (x.rounds || 0) + 1;
+    const laid = x.atts.filter((o) => o.hidden);
+    for (const at of x.atts.filter((o) => !o.hidden)) {
+      g._uaQuiet(at, 'voice', 200); g._uaQuiet(at, 'ping', 200);
+      const avoid = laid.flatMap((o) => (o.kind === 'wave' ? [[o.pos, 0], ...[0.35, 0.7, 1].map((k) => [[o.pos[0] + (o.far[0] - o.pos[0]) * k, o.pos[1] + (o.far[1] - o.pos[1]) * k], PK_WAVE_CLEAR - PARK_APART])] : [[o.pos, 0]]));
+      const spot = () => this._returnSpot(a, me, avoid);
+      at.pos = spot();
+      if (at.kind === 'slide') { g._uaQuiet(at.sl, 'voice', 200); at.sl.pos = at.pos; }
+      if (at.kind === 'bucket') { at.t = 0; at.stage = 'fill'; at.under = 0; at.bells = 0; at.caught = false; }
+      if (at.kind === 'wave') this._layWave(a, at, laid, spot, me);
+      if (at.kind === 'dive') at.bounce = 0;
+      if (at.kind === 'duck') at.round = null;
+      at.done = false;
+      laid.push(at);
+    }
+  },
+  // One square of the park: PARK_RETURN from you, to within a step, clear of what is laid already; or the nearest to that there is.
+  _returnSpot(a, me, avoid) {
+    const n = Math.ceil(PARK_RETURN_INSET / CELL); const all = [];
+    for (let i = a.x0 + n; i <= a.x1 - n; i++) for (let j = a.y0 + n; j <= a.y1 - n; j++) {
+      const p = [i * CELL, j * CELL];
+      all.push({ p, off: Math.abs(dist2(p, me) - PARK_RETURN), short: Math.max(0, PARK_APART - Math.min(Infinity, ...avoid.map(([q, r]) => dist2(p, q) - r))) });
+    }
+    const least = Math.min(...all.map((o) => o.short)); const clear = all.filter((o) => o.short <= least + 1e-6);
+    const near = Math.min(...clear.map((o) => o.off));
+    return choice(clear.filter((o) => o.off <= near + STEP)).p;
   },
 
   // The bucket's bell, over six seconds long: each new one, and the dump, fades the one before, so the countdown is three
@@ -167,9 +210,9 @@ export default {
   _won(g, a, at) {
     at.done = true;
     g._uaShot(PK_TOKEN, null, 0.9, { keep: true, ...S });
-    g._uaPay(`park:${a.id}:${at.kind}`, PAY.attraction);
+    g._uaPay(`park:${a.id}:${at.kind}`, PAY.attraction, { again: a.x.rounds > 0 });     // (11.6.0: every time)
   },
-  // The slide's splash (ultimate.js _utUpdateSlide): the slide is an attraction, paying once a world.
+  // The slide's splash (ultimate.js _utUpdateSlide): the slide is an attraction, paying each time it is there to complete.
   slid(g, a, sl) { const at = a.x.atts.find((o) => o.sl === sl); if (at && !at.done) this._won(g, a, at); },
   // A mistake: the lifeguard's whistle, and back to the edge of the attraction. No health is lost.
   _whistle(g, a, at) {
@@ -184,7 +227,8 @@ export default {
   _inWave(at, p) { return !at.done && pointToSegment(p, at.pos, at.far) <= PK_WAVE_WIDE && dist2(p, at.pos) > 1.5; },
 
   update(g, a, dt, here) {
-    const u = g.ut; const x = a.x;
+    const x = a.x;
+    if (here && x.atts.some((o) => !o.hidden) && x.atts.every((o) => o.done)) this._return(g, a);     // (11.6.0)
     for (const at of x.atts) {
       if (at.kind === 'bucket' && !at.done) {
         // (10.0.22, Russell, 24 December 2026: "Yes, match Water Park") Filling, with the three bells over the end of it; the
