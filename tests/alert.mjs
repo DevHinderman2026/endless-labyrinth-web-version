@@ -1,7 +1,7 @@
 // The alerts on the home page, each a region named Alert (web 1.4.0; never a live alert since the evening of
 // 6 November 2026), with no way to dismiss it, on the home page only, judged by the site's own internet time:
 // the Windows version retired (web 9.1.26), for 30 days from 18 December 2026, whether or not GitHub answers;
-// the ordinary alert for a Windows release newer than 4.0.0, the final version, for 30 days after it, should
+// the ordinary alert for a Windows release newer than 4.0.0, the latest version, for 30 days after it, should
 // there ever be one; and the high scores' and the Daily Challenge's, long over.
 //   node tests/alert.mjs http://localhost:8765
 import { chromium } from 'playwright';
@@ -45,7 +45,7 @@ const only = (r, id) => r.alerts.length === 1 && r.alerts[0].id === id;
 const none = (r) => r.alerts.length === 0;
 
 // ------------------------------------------------------------------ the Windows version retired (web 9.1.26)
-const WORDS = 'The Windows version of Endless Labyrinth has been retired. Version 4.0.0 is the final version and will receive no more updates or fixes. You can keep playing it, and it can still be downloaded, but new events may need the website. The website has every mode and all new updates, and it plays on Windows computers in your browser, with nothing to install.';
+const WORDS = 'The Windows version of Endless Labyrinth is retired for now. Version 4.0.0 is the latest version, and an update may come in the future. You can keep playing it, and it can still be downloaded, but new events may need the website. The website has every mode and all new updates, and it plays on Windows computers in your browser, with nothing to install.';
 const w400 = rel('4.0.0', Date.UTC(2026, 11, 3, 16, 0, 0));
 {
   const r = await open('/index.html', w400, FROM + 60000);
@@ -54,7 +54,7 @@ const w400 = rel('4.0.0', Date.UTC(2026, 11, 3, 16, 0, 0));
   check(a && a.text === WORDS, `its words, exactly as approved: ${a && a.text}`);
   check(a && a.role === 'region' && a.label === 'Alert' && a.tag === 'SECTION' && a.first, `it is a region named Alert, the first thing on the page: ${a && [a.tag, a.role, a.label, a.first]}`);
   check(a && !a.live && r.live === 0, 'it is not a live alert, and the page has no live region to speak through, so it never interrupts the screen reader');
-  check(a && a.strong === 'The Windows version of Endless Labyrinth has been retired.' && a.link === null && a.buttons === 0, 'its first sentence is strong, with no link and nothing to dismiss it with');
+  check(a && a.strong === 'The Windows version of Endless Labyrinth is retired for now.' && a.link === null && a.buttons === 0, 'its first sentence is strong, with no link and nothing to dismiss it with');
   check(r.errors.length === 0, `no page errors: ${r.errors}`);
 }
 for (const [release, label] of [['down', 'GitHub out of reach'], ['hangs', 'GitHub never answering'], [null, 'no release from GitHub'], [rel('3.0.1', Date.UTC(2026, 10, 12)), 'GitHub on an older release, 3.0.1'], [rel('4.0.0', FROM - day), '4.0.0 published only the day before']]) {

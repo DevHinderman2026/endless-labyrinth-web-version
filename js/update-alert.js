@@ -16,7 +16,7 @@
 //
 // The Windows version was retired on 18 December 2026 (web 9.1.26): the home page says so
 // for ALERT_DAYS (30), whether or not GitHub answers. The ordinary alert for a new Windows
-// release stays, only for a release newer than 4.0.0, the final version, in case Windows
+// release stays, only for a release newer than 4.0.0, the latest version, in case Windows
 // returns one day. (Until then there were also an alert of 4.0.0's own, spoken over the
 // screen reader, and one saying that 4.0.0 was coming: web 5.2.0 to 9.1.25.)
 
@@ -81,15 +81,15 @@ export function buildAlert(release) {
 }
 
 // ------------------------------------------------------------------ the Windows version retired (web 9.1.26)
-// Russell, 18 December 2026: the Windows version is retired, and 4.0.0 is its final version. The
+// Russell, 18 December 2026: the Windows version is retired. (28 December 2026: retired for now, and an update may come.) The
 // home page says so, in words he approved, for thirty days from that day, judged by internet time,
 // and then it goes by itself. A plain region, not spoken over the screen reader. It does not wait
 // for GitHub. It takes the place of every older Windows alert.
 export const RETIRED_ALERT = {
   from: Date.UTC(2026, 11, 18, 16, 0, 0) / 1000,
   days: ALERT_DAYS,
-  heading: 'The Windows version of Endless Labyrinth has been retired.',
-  text: ' Version 4.0.0 is the final version and will receive no more updates or fixes. You can keep playing it, '
+  heading: 'The Windows version of Endless Labyrinth is retired for now.',
+  text: ' Version 4.0.0 is the latest version, and an update may come in the future. You can keep playing it, '
     + 'and it can still be downloaded, but new events may need the website. The website has every mode and all new '
     + 'updates, and it plays on Windows computers in your browser, with nothing to install.',
 };
