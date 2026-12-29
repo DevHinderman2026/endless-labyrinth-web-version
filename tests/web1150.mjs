@@ -91,6 +91,12 @@ try {
     // The duck stand's ding.
     { const u2 = await t.start(['event', 'park', 'labyrinth', 'event']); const PP = (await import('./js/modes/ultimate/areas/park.js')).default; const p2 = u2.world.areas.find((x) => x.kind === 'park'); u2.enemies = []; u2.busAt = null; u2.phase = 'play'; u2.worldTime = 1000; const w2 = u2.area; u2.area = p2; g._uaCrossed(w2, p2);
       let dk = null; for (let i = 0; i < 80 && !dk; i++) { PP.setup(g, p2); dk = p2.x.atts.find((x) => x.kind === 'duck' && !x.done); } p2.x.atts = [dk]; g._utFace(Math.PI / 2, true); g.playerPos = [dk.pos[0], dk.pos[1] + 3]; t.at = {}; PP.stepped(g, p2); out.duck = t.ahead(t.at.wp_ding); }
+    // (11.5.2) A found memory's tune, in a world's museum and in The Museum, walked onto from the side.
+    { const u2 = await t.start(['event', 'museum', 'labyrinth', 'event']); const MM = (await import('./js/modes/ultimate/areas/museum.js')).default; const a2 = u2.world.areas.find((x) => x.kind === 'museum'); u2.enemies = []; u2.busAt = null; u2.phase = 'play'; u2.worldTime = 1000; const w2 = u2.area; u2.area = a2; g._uaCrossed(w2, a2);
+      out.memW = []; for (const [k, m] of a2.x.memories.entries()) { g._utFace(k * Math.PI / 2, true); g.playerPos = [m.pos[0] - 1, m.pos[1] + 0.5]; t.at = {}; MM._take(g, a2, m); out.memW.push(t.ahead(t.at[m.tune])); } }
+    { t.menu(); await t.frames(0.2); g._menuStart ? g._menuStart('museum') : g.startMuseum(); for (let i = 0; i < 200 && !(g.mu && g.mu.memories && g.mu.memories.length); i++) { await t.sleep(30); await t.frames(0.05); }
+      const at2 = {}; const pl2 = g._muPlay.bind(g); g._muPlay = (n, o = {}) => { if (o.at) at2[n] = [...o.at]; return pl2(n, o); }; const u3 = g.ut; g.ut = null;
+      out.memM = []; const m = g.mu.memories[0]; g._face(Math.PI / 2, true); g.playerPos = [m.pos[0] - 1, m.pos[1] + 0.5]; g._muTake(m); out.memM.push(t.ahead(at2[m.tune])); delete g._muPlay; g.ut = u3; }
     // The diving board.
     const u = await t.start(['event', 'park', 'labyrinth', 'event']); const PB = await import('./js/modes/ultimate/areas/park.js'); const P = PB.default;
     const p = u.world.areas.find((x) => x.kind === 'park'); u.enemies = []; u.busAt = null; u.phase = 'play'; u.worldTime = 1000; const was = u.area; u.area = p; g._uaCrossed(was, p); t.played = [];
@@ -116,6 +122,8 @@ try {
     check(Object.keys(o.toy.gifts).sort().join('|') === '0,5|5,0' && o.toy.gifts['0,5'] === '5 shots.' && o.toy.gifts['5,0'] === '5 health. You have 105.', `${m}: the right one gives 5 health or 5 shots, and she says which (${JSON.stringify(o.toy.gifts)})`);
   }
   check(r.duck === 'ahead', `the duck stand dings right in front of you (${r.duck})`);
+  check(r.memW.length > 0 && r.memW.every((x) => x === 'ahead'), `a memory found in a world's museum plays its tune right in front of you (${r.memW})`);
+  check(r.memM.join() === 'ahead', `and so does one found in The Museum (${r.memM})`);
   check(r.dive.n > 0 && r.dive.b && r.dive.b.join() === 'true,false,true,true' && r.dive.wet.join() === 'true,true', `the diving board bounces before the splash, and both ring in the hall (${JSON.stringify(r.dive)})`);
 
   // ---- what is left, everywhere else

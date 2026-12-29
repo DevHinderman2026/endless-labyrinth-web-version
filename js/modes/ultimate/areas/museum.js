@@ -268,7 +268,7 @@ export default {
     m.taken = true;
     g._uaQuiet(m, 'voice', 150);
     x.found += 1;
-    x.takenTune = g._uaShot(m.tune, m.pos, 1.0, { keep: true });
+    x.takenTune = g._uaShot(m.tune, g._uaAhead(), 1.0, { keep: true });     // (11.5.2: in front of you, as in The Museum)
     g._uaPay(`museum:${a.id}:${m.id}`, PAY.memory);
     const story = this._line(x, 'memory', x.found);
     const tell = () => this._say(g, a, story, m.pos, { story: true, after: () => this._afterStory(g, a, m) });

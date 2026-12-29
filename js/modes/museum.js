@@ -814,7 +814,7 @@ const mixin = {
     mu.storyHold = true;
     mu.found += 1;
     mu.memoriesTotal += 1;
-    mu.takenTune = this.audio.has(m.tune) ? this._muPlay(m.tune, { at: m.pos, volume: 1.0, keep: true }) : null;
+    mu.takenTune = this.audio.has(m.tune) ? this._muPlay(m.tune, { at: this._ahead(), volume: 1.0, keep: true }) : null;     // (11.5.2, Russell: in front of you, not off to a side)
     this._muHush(100);
     if (sp.beacon) { sp.beacon.fadeout(200); sp.beacon = null; }
     sp.pos = [...m.pos];
