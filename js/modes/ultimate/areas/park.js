@@ -351,10 +351,10 @@ export default {
   subUpdate(g, sub, dt) {
     if (sub.c) { rideTick(sub.c, dt, this._rideOn(g, sub)); return; }
     if (sub.hop > 0) {
-      sub.hop -= dt;
-      if (sub.hop > 0) return;
-      sub.walks = true;
-      g._uaShot(PK_SPLASH, null, 1.0, { keep: true, ...S });
+      if (sub.hop - dt > 0) { sub.hop -= dt; return; }
+      g._uaShot(PK_SPLASH, null, 1.0, { keep: true, ...S });     // (it rings in the hall, as the board does; then you are under)
+      sub.hop = 0; sub.walks = true;
+      g._utRefreshRooms(); g._utListenerMix();
     }
     sub.breath -= dt;
     if (sub.breath <= PK_BREATH_WARN && !sub.warned) { sub.warned = true; g.audio.play('health_low', { keep: true }); }

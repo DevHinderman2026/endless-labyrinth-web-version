@@ -33,6 +33,7 @@ const r = await page.evaluate(async () => {
   const out = {};
   g.menuIndex = g._menuGoto('battle'); g.input('enter');
   g.input('down'); g.input('down'); g.input('enter'); g.frame(1 / 30);
+  Object.defineProperty(g.tts, 'speaking', { configurable: true, get: () => false, set() {} });     // (11.5.0: his lines wait for Bella, who speaks in real time while these frames fly by)
   const cp = g.cp; cp.lives = 40; cp.shots = 40;
   for (let i = 0; i < 100 && cp.speaker; i++) { await frames(0.1); await new Promise((res) => setTimeout(res, 10)); }
   await frames(0.1);

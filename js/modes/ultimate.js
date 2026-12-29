@@ -1617,6 +1617,7 @@ const mixin = {
   _utMixAt(pos) {
     const u = this.ut;
     if (u.sub && u.place === 'cave') return { [u.sub.area.id]: 1 };     // (11.4.0) in a cave everything rings in it
+    if (u.sub && u.sub.hop > 0) return echoMix(u.world, pos);     // (11.5.0) on the diving board, and as you go in, you are in the hall still
     if ((u.place !== 'world' && u.place !== 'slide' && u.place !== 'bus' && u.place !== 'coaster') || !u.world) return {};     // (9.1.28: the roller coaster rides in the park's hall)
     return echoMix(u.world, pos);
   },
@@ -1670,7 +1671,9 @@ const mixin = {
     // and the splash ring in it, as in the Water Park.)
     // (11.4.0, Russell, 28 December 2026: "the caves do not have reverb".) Inside a cave its echo is the cave mouth's, that of
     // Volcanic Caves' first caves. Every echo was let go as you drove in, and the whole cave was dry.
-    if (u.sub && u.place === 'cave') { const a = u.sub.area; this.audio.setAreaRooms([{ id: a.id, room: a.room, stretch: a.stretch }]); return; }
+    // (11.5.0: and the park's hall is kept ready while you are in its diving pool, for the board and the splash to ring in; under the
+    // water nothing else does, _utMixAt.)
+    if (u.sub && (u.place === 'cave' || u.place === 'dive')) { const a = u.sub.area; this.audio.setAreaRooms([{ id: a.id, room: a.room, stretch: a.stretch }]); return; }
     if (u.place !== 'world' && u.place !== 'bus' && u.place !== 'slide' && u.place !== 'coaster') { this.audio.setAreaRooms([]); return; }
     const near = this._utNearAreas();
     this.audio.setAreaRooms([...near.map((a) => ({ id: a.id, room: a.room, stretch: a.stretch })), ...(this._utAboard() ? [{ id: BUS_ECHO, room: BUS_CABIN, stretch: 1 }] : [])]);

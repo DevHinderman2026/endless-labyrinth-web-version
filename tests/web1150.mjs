@@ -88,7 +88,7 @@ try {
     const u = await t.start(['event', 'park', 'labyrinth', 'event']); const PB = await import('./js/modes/ultimate/areas/park.js'); const P = PB.default;
     const p = u.world.areas.find((x) => x.kind === 'park'); u.enemies = []; u.busAt = null; u.phase = 'play'; u.worldTime = 1000; const was = u.area; u.area = p; g._uaCrossed(was, p); t.played = [];
     let all = []; for (let i = 0; i < 60 && !all.length; i++) { P.setup(g, p); all = p.x.atts.filter((x) => x.kind === 'dive' && !x.done); } t.played = []; out.dive = { n: all.length };
-    if (all.length) { g.playerPos = [...all[0].pos]; await t.frames(0.05); P.stepped(g, p); const n1 = t.played.map((x) => x[0]); await t.frames(0.2); const n2 = t.played.map((x) => x[0]); await t.frames(0.4); const n3 = t.played.map((x) => x[0]); out.dive.b = [n1.includes(PB.PK_BOARD), n2.includes(PB.PK_SPLASH), n3.includes(PB.PK_SPLASH), !!u.sub]; }
+    if (all.length) { g.playerPos = [...all[0].pos]; await t.frames(0.05); P.stepped(g, p); const n1 = t.played.map((x) => x[0]); await t.frames(0.2); const n2 = t.played.map((x) => x[0]); await t.frames(0.4); const n3 = t.played.map((x) => x[0]); await t.sleep(700); const wet = (n) => { const x = t.played.find((q) => q[0] === n); return !!(x && x[1] && x[1].wet && x[1].wet.taps && x[1].wet.taps.size && x[1].send > 0); }; out.dive.wet = [wet(PB.PK_BOARD), wet(PB.PK_SPLASH)]; out.dive.b = [n1.includes(PB.PK_BOARD), n2.includes(PB.PK_SPLASH), n3.includes(PB.PK_SPLASH), !!u.sub]; }
     return out;
   });
   for (const m of ['world', 'chaos']) {
@@ -105,7 +105,7 @@ try {
     check(o.toy.miss.every((x) => x === 10) && o.toy.missSaid === '90 health left.', `${m}: a wrong shot costs 10 (${o.toy.miss.join()}; "${o.toy.missSaid}")`);
     check(Object.keys(o.toy.gifts).sort().join('|') === '0,5|5,0' && o.toy.gifts['0,5'] === '5 shots.' && o.toy.gifts['5,0'] === '5 health. You have 105.', `${m}: the right one gives 5 health or 5 shots, and she says which (${JSON.stringify(o.toy.gifts)})`);
   }
-  check(r.dive.n > 0 && r.dive.b && r.dive.b.join() === 'true,false,true,true', `the diving board bounces before the splash (${JSON.stringify(r.dive)})`);
+  check(r.dive.n > 0 && r.dive.b && r.dive.b.join() === 'true,false,true,true' && r.dive.wet.join() === 'true,true', `the diving board bounces before the splash, and both ring in the hall (${JSON.stringify(r.dive)})`);
 
   // ---- what is left, everywhere else
   await fresh();

@@ -191,7 +191,7 @@ check(new Set(clock.times.map((t) => t.said)).size >= 2 && clock.times.filter((t
   'the time is random, and what was left of the floor below is dropped, much or little');
 check(clock.firstCalls.every(([secs, beep]) => secs >= 40 && secs <= 55 && beep === -1),
   '8.2.28: on a floor of 40 to 55 seconds the only call is "30 seconds left" (none within ten seconds of the floor\'s announcement)');
-check(clock.calls.join(' / ') === '30 seconds left.' && clock.beeps === 15, `on a floor of 55 seconds the voice calls ${clock.calls.join(' / ')} and the last fifteen seconds beep (${clock.beeps})`);
+check(clock.calls.filter((x) => !/health left/.test(x)).join(' / ') === '30 seconds left.' && clock.beeps === 15, `on a floor of 55 seconds the voice calls ${clock.calls.join(' / ')} and the last fifteen seconds beep (${clock.beeps})`);
 check(clock.over.state === 'game_over' && clock.over.hp > 0 && clock.over.time <= 0 && clock.over.level === clock.over.level0 && /^Time up\. You climbed \d+ floors?\. /.test(clock.over.text) && clock.over.loops.length === 0,
   `when the clock runs out with the rival standing the climb is over: "${clock.over.text.slice(0, 60)}"; nothing left looping (${clock.over.loops.join(', ')})`);
 check(clock.dead.state === 'game_over' && clock.dead.time && /^Game Over\. You climbed 0 floors\. /.test(clock.dead.text), `out of health with time left is Game Over, not Time up: "${clock.dead.text.slice(0, 50)}"`);

@@ -100,7 +100,7 @@ check(std.pinch.cell[0] === 1 && std.pinch.cell[1] === 1 && !std.pinch.wall, `be
 check(std.pinchWall.wall && std.pinchWall.pos[0] === 0 && std.pinchWall.pos[1] === 0, `facing one of the two walls instead, it is a wall: ${JSON.stringify(std.pinchWall)}`);
 check(std.beep && std.beep.panner && std.beep.dir[0] === 0 && std.beep.dir[1] === 1 && std.beep.equal && std.beep.behind === 1, `the exit's beep goes through a panner placed where the exit is (south: behind you, dull): ${JSON.stringify(std.beep)}`);
 check(std.beepFacing && std.beepFacing.dir[1] === 1 && std.beepFacing.behind === 0, 'turn to face it and it is no longer behind you: the place in the world is the same, the dullness is gone');
-check(/^\d+ seconds? left\. Facing south\.$/.test(std.report), 'the report ends with the way you face: ' + std.report);
+check(/^(?:\d+ minutes? )?(?:\d+ seconds? )?left\. Facing south\.$/.test(std.report), 'the report ends with the way you face: ' + std.report);
 check(JSON.stringify(std.credits) === '[0,20,30,40]', 'credits are worth 20, 30 or 40 seconds: ' + std.credits);
 
 // ------------------------------------------------------------------ 2. Battle

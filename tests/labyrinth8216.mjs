@@ -170,7 +170,7 @@ const walked = await page.evaluate(async () => {
   return out;
 });
 check(walked.standard.every((w) => w.next === w.level + 1 && w.state === 'standard'), 'Standard: walked square to square by the game\'s own steps, every exit ends its level: ' + walked.standard.map((w) => `level ${w.level} in ${w.steps} steps`).join(', '));
-check(/^\d+ seconds? left\. Facing [a-z-]+\.$/.test(walked.report), 'the double tap reports as before: ' + walked.report);
+check(/^(?:\d+ minutes? )?(?:\d+ seconds? )?left\. Facing [a-z-]+\.$/.test(walked.report), 'the double tap reports as before: ' + walked.report);
 check(walked.edge[0] === walked.edge[1] && walked.wall, `the labyrinth's edge stops you where it always did (${walked.edge[0]}), and a wall still knocks`);
 
 // Chaos's labyrinths are laid out the same way.

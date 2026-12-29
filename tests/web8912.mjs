@@ -78,6 +78,7 @@ const r = await page.evaluate(async () => {
   await frames(0.3);
   out.bucketFills = b.phase === 'fill' && !!(b.voice && b.voice.busy);
   for (const x of cp.rides) { x.alive = false; if (x.voice) x.voice.stop(); } cp.rides = [];
+  Object.defineProperty(g.tts, 'speaking', { configurable: true, get: () => false, set() {} });     // (11.5.0: his lines wait for Bella, who speaks in real time while these frames fly by)
   // The wizard's prize: five shots (10.0.9: no lives; two from 9.1.27).
   start('cursed'); await frames(0.2);
   const c2 = g.cp; c2.lives = 40; c2.shots = 20; c2.level = 9; clear();

@@ -153,7 +153,7 @@ try {
   check(r.chime.join() === '0,1,0,0,0,1,0', `beside the damage a clear bell, once, whichever way you face (${r.chime})`);
   check(r.full2.join(' ') === 'coal,coal coal,planks coal,planks planks,clamp clamp,clamp', `both hands full: the store of what the damage needs gives it, changing places with the oldest; no other does (${r.full2.join(' ')})`);
   check(r.louder[0] > 1.4 && r.louder[1] > 1.3 && r.louder[2], `the planks are louder, the coal a little (${r.louder})`);
-  check(r.voice.ship === '1.3/1.14/1.12' && r.voice.wizard === r.voice.ship && r.voice.menu === '1/1/1' && r.voice.monastery === '1/1/1' && r.voice.final === '1/1/1', `Bella speaks louder in The Ship and the Wizard battle alone (${JSON.stringify(r.voice)})`);
+  check(r.voice.ship === '1.3/1.14/1.12' && r.voice.wizard === r.voice.ship && r.voice.menu === '1/1/1' && r.voice.monastery === '1/1/1' && r.voice.final === r.voice.ship, `Bella speaks louder in The Ship and in every fight with the wizard (11.5.0) (${JSON.stringify(r.voice)})`);
   check(!r.unsaid.length, `every line is recorded (missing: ${r.unsaid.join(' | ')})`);
 
   // ---- Chaos: won by its repairs, or sunk

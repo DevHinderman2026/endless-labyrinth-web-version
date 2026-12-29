@@ -339,7 +339,7 @@ check(r.row === '-3,-1,1,3' && r.south && r.wrong === 2 && r.done === 1 && r.poi
 await start(await X('dance'));
 r = await inGame(put + `const seq = [...G.x.seq]; const names = ['up', 'right', 'down', 'left']; const out = { len: seq.length };
   press('up'); out.still = G.playerPos[0] === 0 && G.playerPos[1] === 0; H.run(0.9 + 3 * 0.7 + 0.2); out.phase = G.x.phase;
-  press(names[(seq[0] + 1) % 4]); out.lives = G.xLives; H.run(0.9 + 3 * 0.7 + 0.2); for (const d of seq) press(names[d]);
+  press(names[(seq[0] + 1) % 4]); out.lives = G.xLives; H.run(0.7 + 0.9 + 3 * 0.7 + 0.2); for (const d of seq) press(names[d]);
   out.done = G.xDone; out.points = G.evPoints; out.next = G.x.seq.length; return out;`);
 check(r.len === 3 && r.still && r.phase === 'answer' && r.lives === 2 && r.done === 1 && r.points === 6 && r.next === 4, 'dance steps: the row is called, then repeated with swipes; a wrong one costs a life');
 await start(await X('tag'));
