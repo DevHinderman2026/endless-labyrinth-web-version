@@ -431,7 +431,7 @@ const mixin = {
     // Chaos: 35 health (with too little, the run ends there), then 75 seconds (8.1.4; with
     // too little time, the run ends there); then you land on the abyss's glass floor.
     const warned = this.towerLowWarned;
-    if (this._chaosHurt(ED_CHAOS_FALL_HEALTH, 'fall')) return;
+    if (this._chaosHurt(ED_CHAOS_FALL_HEALTH, 'fall', null)) return;
     this.timeLeft -= ED_CHAOS_FALL_TIME;
     if (this.timeLeft <= 0) { this.timeLeft = 0; this.triggerGameOver(); return; }
     this.lastBeepSecond = -1;
@@ -461,7 +461,7 @@ const mixin = {
     this._abBegin({ chaos: true, quota, lives: 0, adopt: wind, below: true });
     // (Bug sweep, 6 December 2026: only the fall that has just brought the Health low line leaves the
     // health out, as it has just said it. A warning given before the fall must not silence it.)
-    if (warned || !this.towerLowWarned) this.tts.speak(`Lost ${ED_CHAOS_FALL_TIME} seconds. ${this.towerHp} health.`, { interrupt: true });
+    if (warned || !this.towerLowWarned) this.tts.speak(`Lost ${ED_CHAOS_FALL_TIME} seconds. ${this.towerHp} health left.`, { interrupt: true });
     else this.tts.speak(`Lost ${ED_CHAOS_FALL_TIME} seconds.`);
   },
 

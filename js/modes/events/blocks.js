@@ -882,6 +882,7 @@ export const BlocksMixin = {
     if (hz.on_touch === 'end_run') {
       this.evLives = (this.evLives === undefined ? 1 : this.evLives) - 1;
       if (this.evLives <= 0) { this.evCaughtBy = hz.name; this._eventFinish('caught'); return true; }
+      this._evSayLeft(this.evLives);
     } else if (hz.on_touch === 'lose_time') {
       if (this.evClock) { this.timeLeft -= hz.penalty; this._bClockChanged(); }
     } else {
@@ -1197,6 +1198,7 @@ export const BlocksMixin = {
       } else if (what === 'life') {
         this.evLives = (this.evLives === undefined ? 1 : this.evLives) - 1;
         if (this.evLives <= 0) { this._eventFinish('trap'); return true; }
+        this._evSayLeft(this.evLives);
       }
     }
     this._bUpdateItems(dt);

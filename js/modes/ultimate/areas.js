@@ -50,7 +50,6 @@ export function makeAreaSounds(audio) {
 export const areaMixin = {
   // How far the run has climbed toward its peak, 0 to 1 (a Chaos world reads its own time the same way).
   _uaClimb() { return this._utClimb(); },
-  _uaRage() { return this._utRage(); },     // (11.2.0)
 
   // `air`: { pick (one of a list no other area of this world has), used (those taken), backgrounds (the
   // event backgrounds the packs have) }.
@@ -141,17 +140,14 @@ export const areaMixin = {
     return true;
   },
 
-  // A new danger's hit: what any hit costs (5 rising to 30), whatever cover you had. False when it
-  // ended the run. `say`: the voice says the health left (unless the low-health warning just did).
+  // A new danger's hit: what any hit costs (5 rising to 25; `cost`: a cost of its own), whatever cover you had.
+  // False when it ended the run. The voice says the health left (_utHurt).
   // `quiet` (9.0.1): the health goes, with no hit sound (the Edge's landing).
-  _uaHurt(by, { say = false, quiet = false } = {}) {
+  _uaHurt(by, { quiet = false, cost = 0 } = {}) {
     const u = this.ut;
     u.safe = 0; u.hitCooldown = 0;
-    const warned = u.lowWarned;
-    this._utHurt(by, { quiet });
-    if (this.ut !== u || this.state !== STATE) return false;
-    if (say && u.lowWarned === warned) this.tts.speak(`${u.hp} health.`, { interrupt: true });
-    return true;
+    this._utHurt(by, { quiet, cost });
+    return this.ut === u && this.state === STATE;
   },
   // A creature's or a ride's touch: a hit unless something covers you (the safe seconds after you are
   // set down, the moment after another hit). True when it struck; then see whether the run goes on.

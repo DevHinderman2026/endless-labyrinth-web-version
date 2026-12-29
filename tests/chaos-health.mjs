@@ -237,7 +237,7 @@ const tower = await page.evaluate(() => {
 });
 check(!tower.credit, '(10.0.15) no potion and no health credit on a Chaos tower floor');
 check(tower.warn1[0] && tower.warn1[1].includes('Health low. 30.'), 'falling to 35 or less, the notes and the voice: Health low, and how much: ' + JSON.stringify(tower.warn1));
-check(!tower.warnAgain.length && tower.warn2.includes('Health low. 30.'), 'once, and again only after healing above it');
+check(tower.warnAgain.join() === '25 health left.' && tower.warn2.includes('Health low. 30.'), 'once, and again only after healing above it; between, what is left (11.5.0)');
 check(/\b30 health\b/.test(tower.report), 'a tower floor\'s double tap gives the run\'s health: ' + tower.report);
 
 // ------------------------------------------------------------------ a world

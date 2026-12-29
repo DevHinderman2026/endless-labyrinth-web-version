@@ -3,16 +3,21 @@
 // Russell's decisions (9 December 2026): two or three boxes in the room. Walk into a
 // box and it opens: a toy plays the sound of one of Battle's enemies, once only. Then
 // enemies sound around you, one at a time, in a round; shoot the one that matches.
-// Each box solved scores. A wrong shot or a miss costs health, as any hit. Shots in a
-// toy room use no ammo. Two enemies sound early in a run, five at its peak. While the
-// enemies are out you stand where you are: a step only buzzes.
+// Each box solved scores. Shots in a toy room use no ammo. While the enemies are out you
+// stand where you are: a step only buzzes.
+//
+// (11.5.0, Russell, 29 December 2026: "it takes way too much time ... it feels like you waste time, especially in like
+// a 30 second world".) One or two boxes with two or three enemies each, the whole run long: it never gets harder. The
+// quiet between the sounds is shorter, so three are heard about six and a half seconds after the box is opened. A box
+// solved gives five health or five shots too, by chance, and the voice says which. A wrong shot or a miss costs ten
+// health, never more. And no world under TOY_WORLD_LEAST seconds has a toy room (ultimate.js _utNewWorld), as with the buses.
 //
 // As in Toy Memory (js/modes/toymemory.js, whose sounds these are): the enemies stand
 // on the quick turn's thirty degree steps, never two side by side, the laser is narrow
 // (twelve degrees either side), and the round goes clockwise, always in the same order.
 // A toy room is always walled with doorways, and never stands beside a battle area.
 
-import { PAY, REACH, uniform, randint, choice, shuffle, dist2, byClimb, clearSpot, had, firstHad } from './common.js';
+import { PAY, REACH, rand, randint, choice, shuffle, dist2, clearSpot, had, firstHad } from './common.js';
 import { forwardOf } from '../../../turning.js';
 
 export const TM_AMBIENCE = 'tm_ambience';       // a zen fountain, looped
@@ -22,23 +27,27 @@ export const TM_WRONGS = ['tm_wrong', 'event_wrong', 'evt_error_beep', 'boundary
 export const TM_VANISHES = ['tm_vanish', 'evt_magic_twinkle', 'evt_harp_glissando'];
 export const TM_ENEMY_SOUNDS = [...Array(10).keys()].map((i) => 'obstacle_' + i);
 export const TOY_BOXES = [1, 2];     // (10.1.0, the smaller areas: [2, 3] until then)
-export const TOY_ENEMIES = [2, 4];              // early in a run, and at its peak (10.1.0, the smaller areas: [2, 5] until then)
+export const TOY_ENEMIES = [2, 3];              // by chance (11.5.0; two rising to four with the run until then)
+export const TOY_WORLD_LEAST = 40;              // seconds: no toy room in a shorter world
+export const TOY_GIFT = 5;                      // health, or shots, for a box solved
+export const TOY_MISS = 10;                     // health, for a wrong shot or a miss
 export const TOY_BEACON_GAIN = 0.7;
 export const TOY_BEACON_RANGE = 60.0;
 export const TOY_BEACON_FLOOR = 0.2;
-export const TOY_OPEN_WAIT = 1.2;               // seconds from the box opening to the toy
+export const TOY_OPEN_WAIT = 0.6;               // seconds from the box opening to the toy
 export const TOY_AGAIN = 1.5;                   // (10.0.22) seconds after a pause before an interrupted toy plays
-export const TOY_AFTER_TOY = 1.5;               // seconds after the toy before the first enemy sounds
+export const TOY_AFTER_TOY = 0.6;               // seconds after the toy before the first enemy sounds
 export const TOY_ENEMY_DIST = 12.0;     // (10.1.0, the smaller areas: 15.0 until then)
 export const TOY_ENEMY_LEVEL = 0.9;
-export const TOY_TURN_GAP = 0.9;
-export const TOY_ROUND_PAUSE = 2.0;
-export const TOY_SOUND_LEN = [0.8, 3.0];        // an enemy's turn is as long as its recording, within these
+export const TOY_TURN_GAP = 0.4;                // (11.5.0: 0.9 until then)
+export const TOY_ROUND_PAUSE = 1.2;             // (2.0 until then)
+export const TOY_SOUND_LEN = [0.8, 3.0];        // the toy is waited for as long as its recording, within these
+export const TOY_TURN = 1.0;                    // (11.5.0) an enemy's turn: its sound, which only repeats itself after that, fades there
 export const TOY_AIM = 12 * Math.PI / 180;
 export const TOY_SHOT_GAP = 0.6;
 export const TOY_WRONG_AFTER = 0.25;
 export const TOY_VANISH_AFTER = 0.4;
-export const TOY_NEXT_HOLD = 2.0;               // seconds after the right shot before the next box sounds
+export const TOY_NEXT_HOLD = 1.0;               // seconds after the right shot before the next box sounds
 const SLOTS = 12; const SLOT = Math.PI / 6;
 
 // Where the enemy on a thirty degree step stands: `dist` from `from`, that way (clockwise from north).
@@ -82,6 +91,7 @@ export default {
     if (x.hold > 0) x.hold -= dt;
     if (!r) return;
     r.t -= dt;
+    if (r.cut > 0) { r.cut -= dt; if (r.cut <= 0 && r.voice && r.voice.busy) r.voice.fadeout(120); }
     if (r.t > 0) return;
     if (r.stage === 'open') {
       // The toy: one of Battle's enemies, once only, right in front of you.
@@ -97,7 +107,8 @@ export default {
       r.turn += 1;
       if (r.voice && r.voice.busy) r.voice.fadeout(120);
       r.voice = g._uaShot(e.sound, e.pos, TOY_ENEMY_LEVEL);
-      r.t = lenOf(g, e.sound) + (last ? TOY_ROUND_PAUSE : TOY_TURN_GAP);
+      r.cut = TOY_TURN;
+      r.t = TOY_TURN + (last ? TOY_ROUND_PAUSE : TOY_TURN_GAP);
     } else if (r.stage === 'won') {
       x.round = null;
       x.hold = TOY_NEXT_HOLD;
@@ -140,7 +151,7 @@ export default {
     g.stride = null;
     g._uaQuiet(b, 'voice', 150);
     g._uaShot(TM_OPEN, b.pos, 1.0, { keep: true });
-    const sounds = shuffle(had(g.audio, TM_ENEMY_SOUNDS)).slice(0, byClimb(g, TOY_ENEMIES[0], TOY_ENEMIES[1]));
+    const sounds = shuffle(had(g.audio, TM_ENEMY_SOUNDS)).slice(0, randint(TOY_ENEMIES[0], TOY_ENEMIES[1]));
     // On the thirty degree steps, never two side by side, going round clockwise.
     let slots = [];
     for (let k = 0; k < 40 && slots.length < sounds.length; k++) {     // (10.0.22: again if they did not all find a place: about one box in 27 had four enemies, not five)
@@ -177,14 +188,26 @@ export default {
       r.box.solved = true;
       r.stage = 'won'; r.t = TOY_VANISH_AFTER + 0.2;
       g._uaPay(`toys:${a.id}:${r.box.id}`, PAY.toyBox);
+      this._gift(g);
       return true;
     }
-    // A wrong shot or a miss: the buzz, and it costs health as any hit; the round goes on.
-    const u = g.ut;
+    // A wrong shot or a miss: the buzz, and TOY_MISS health; the round goes on.
     { const n = firstHad(g.audio, TM_WRONGS); if (n) g._utLater(TOY_WRONG_AFTER, n, null, { keep: true }); }
-    g._uaHurt('toy', { say: true });
-    if (!g._uaAlive(u)) return true;
+    g._uaHurt('toy', { cost: TOY_MISS });
     return true;
+  },
+
+  // (11.5.0) What the toy gives: health or shots, by chance. Bella says which.
+  _gift(g) {
+    const u = g.ut;
+    if (rand() < 0.5) {
+      u.hp += TOY_GIFT; if (u.hp > 35) u.lowWarned = false;     // (as a health credit: chaos-health.js LOW)
+      g.tts.speak(`${TOY_GIFT} health. You have ${u.hp}.`, { interrupt: true });
+    } else {
+      u.ammo += TOY_GIFT;
+      g.audio.play('ammo');
+      g.tts.speak(`${TOY_GIFT} shots.`, { interrupt: true });
+    }
   },
 
   nearby(g, a) { const b = this._calling(g, a); return b ? [{ name: 'a toy box', pos: b.pos }] : []; },

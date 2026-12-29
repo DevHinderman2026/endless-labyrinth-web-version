@@ -67,10 +67,12 @@ import {
   randomFloor, routeToward,
 } from './ultimate/world.js';
 import { KIND_NAMES, FIGHTING, OLD_KINDS } from './ultimate/kinds.js';
-import { CHAOS_CREDIT_BEACON, CHEST_COINS, chaosCreditCoins, creditBeacon, creditCoins, pickChaosCredit, pickHealthCredit, POTION_BEACON } from './chaos-credits.js';     // (9.1.32)
+import { BIG_HEALTH_CREDITS, CHAOS_CREDIT_BEACON, CHEST_COINS, chaosCreditCoins, creditBeacon, creditCoins, pickChaosCredit, pickHealthCredit, POTION_BEACON } from './chaos-credits.js';     // (9.1.32)
 import { AREAS, areaMixin, makeAreaSounds } from './ultimate/areas.js';
 import { PARK_SEND } from './ultimate/areas/park.js';
 import { ARRIVE_SAFE } from './ultimate/areas/common.js';
+import { TOY_WORLD_LEAST } from './ultimate/areas/toys.js';
+import { healthLeft } from '../left.js';
 
 import {
   DEG, TWO_PI, QUARTER, TURN_SLOW, TURN_FAST, TURN_EASE, TURN_STEP, TURN_STEPS, TURN_QUICK, TURN_LIMIT, TURN_BRIEF,
@@ -179,8 +181,8 @@ export const START_HP = 100;
 export const START_AMMO = [8, 12];
 export const START_ITEMS = [2, 4];
 export const DAMAGE_START = 5;                  // a hit in the easy stretch
-export const DAMAGE_CAP = 30;                   // (8.4.39, Russell: the hardest near ten minutes; 25, Tower's cap, until then) death still takes at least four hits
-export const DAMAGE_PER_MINUTE = 10 / 3;        // (8.4.39: 5 to 30 over 7.5 minutes, full at about nine and a half minutes) 3.0 in 8.4.34;           // after the easy stretch, toward the cap (8.4.34, Russell: twice as fast, full by about minute nine; 1.5 until then)
+export const DAMAGE_CAP = 25;                   // (11.5.0, Russell, 29 December 2026: "25 health is the highest that can be taken", in Chaos's worlds too; 30 from 8.4.39, 25 before it) death takes at least four hits
+export const DAMAGE_PER_MINUTE = 8 / 3;         // after the easy stretch, of the run's time as the danger reads it (_utT): 5 to 25 over 7.5 of those minutes, full by about eleven and a half minutes of a run (11.5.0; to 30 until then)
 export const ENEMIES_EASY = [1, 2];             // chasers per battle or island area in the easy stretch (1 to 1 until 9 Nov; Russell: a bit more)
 export const ENEMIES_MAX = 3;                  // (8.4.39, Russell: full at about nine and a half minutes; 8 until then)                   // chasers in one area (10, then 6 until 9 Nov); a tower area always has one thrower (10.1.0: an area has a quarter of the floor it had, so as crowded as before; 10 until then)
 export const ENEMIES_PER_MINUTE = 0.3;          // (8.4.39: 1 to 10 over 7.5 minutes) 2.0 in 8.4.34;          // the base count rises this fast after the easy stretch (8.4.34, Russell: twice as fast; 1.0 until then) (10.1.0: 1 to 3 over the same time; 1.2 until then)
@@ -230,22 +232,21 @@ export const ULT_PEAK_SECONDS = 600;
 // 0 at seven minutes to 1 at the end. What had made it easy: since 10.1.0's small worlds three chasers come at once at the most, not
 // nine, as slow as ever. Now they have a speed of their own (ULT_CHASER_SPEEDS), a fourth comes, and one shot is sooner replaced.
 // What a hit costs, times the chasers at once, times their speed, averaged over the run, is two and a half times what it was. No hit costs more than 30, still.
-export const ULT_STRETCH = 0.7;
-export const RAGE_FROM = 420;
+// (11.5.0, Russell, 29 December 2026: "by minute 7, it is way too brutal ... that should be at the 12-minute mark"; "the enemies are way
+// too fast. You don't even have enough time to turn and shoot before health is taken"; and, asked how fast: "you have to turn and center
+// the enemy in your ears like that's the thing".) One climb, done at twelve minutes, and level from there to the wizard: the easy stretch is
+// two minutes and twenty-four seconds, and 11.2.0's second climb past the peak (_utRage) is gone, with the fourth chaser it brought at
+// eleven minutes. And time is the rule now, not speed: from the moment a chaser sets out for you it needs CHASER_LEAD seconds at least to
+// reach you, however near it was, and after a hit nothing strikes for HIT_COOLDOWN. A Chaos world is the same, by the minutes of its run.
+export const ULT_STRETCH = 1.2;
 // The run's time, and a chaser's speed then, in units a second; straight lines between them (2.2 to 3.85 at seven and a half minutes, until then).
-export const ULT_CHASER_SPEEDS = [[84, 3.2], [420, 6.5], [660, 8.8], [900, 10.8]];
-export const ULT_CHASER_FASTEST = 11.5;         // worlds done well included; your run is 14
-export const ULT_MORE_FROM = 660;               // from here an area may hold four chasers, and all four come for you
-export const ULT_RESPAWN = [[84, 8, 15], [420, 6, 11], [660, 4, 8], [900, 3, 6]];     // seconds from a kill to the next chaser there
-export const RAGE_THROWER = 0.6;                // a tower's thrower, on top of ULT_SPEED_RISE
-// (11.3.0, Russell, 24 December 2026: "go ahead and update that for chaos mode") Of World Survival's new climb a Chaos world has a
-// middle measure: easy for two minutes, at its hardest at ten (three and fifteen until then), and chasers with a speed of their own.
-// Three at once at the most, one shot replaced no sooner, and no climb past the peak: Chaos has one health bar for all its levels.
-export const CHAOS_STRETCH = 1.0;
-export const CHAOS_CHASER_SPEEDS = [[120, 3.0], [600, 6.5]];     // by the minutes played in the whole Chaos run (2.2 to 3.85 at fifteen, until then)
+export const ULT_CHASER_SPEEDS = [[144, 3.2], [720, 4.5]];     // (11.5.0: a step a second, to one and a half; 6.5 at seven minutes and 10.8 at fifteen until then)
+export const ULT_CHASER_FASTEST = 4.8;          // worlds done well included; your run is 14 (11.5.0: 11.5 until then)
+export const CHASER_LEAD = 5.0;                 // (11.5.0) seconds from a chaser setting out for you to the soonest it can strike
+export const ULT_RESPAWN = [[144, 8, 15], [720, 6, 11]];     // seconds from a kill to the next chaser there (11.5.0: level from twelve minutes; 3 to 6 at the end until then)
+// (11.3.0 gave a Chaos world a climb of its own, at its hardest at ten minutes. 11.5.0, Russell: the same as World Survival's.)
 export const CHASER_KEEP_OFF = 9.0;            // units: four steps (10.1.0: a smaller area; 12.0 until then)
-export const HIT_COOLDOWN = 2.0;                // between strikes (was 1.0)
-export const RESPAWN_ENEMY = [8, 15];           // seconds after a kill
+export const HIT_COOLDOWN = 5.0;                // between strikes (11.5.0, Russell: time to turn, centre the next one and shoot; 2.0 until then, 1.0 at first)
 export const RESPAWN_PICKUP = [10, 20];         // ammo and credits, out in the world
 export const SAFE_AMMO_EVERY = 15;              // a safe zone's one cartridge comes back after this long
 export const AMMO_SHOTS = [3, 6];               // shots in every cartridge, the whole run (Russell, 9 Nov: they grew with the minutes and ammo piled up past 400)
@@ -257,7 +258,13 @@ export const AMMO_MIN = 2;     // (10.1.0: a smaller world; 3 until then)
 // three of points and three or four of health at a time, coming back after ten to twenty seconds; in Chaos time credits, one at a time.)
 export const CREDITS_A_WORLD = [1, 2];
 export const CREDIT_HEALTH_SHARE = 0.5;
-export const CREDIT_VALUES = [40, 50, 60];      // points, times the multiplier
+// (11.5.0, Russell, 29 December 2026: "more health credits need to appear, and they would be 10, 20, and 30 health"; "completely random ...
+// you want some worlds where the player doesn't find one at all", and he chose about one world in four with none.) How many a World
+// Survival world has: of health none, one or two, by HEALTH_CHANCES; and one of points in CREDIT_POINTS of the worlds, whatever it
+// has of health. Each lies in any area with a plain floor, safe zones included. A Chaos world still has one or two, each time or health.
+export const HEALTH_CHANCES = [0.25, 0.5, 0.25];
+export const CREDIT_POINTS = 0.25;
+export const CREDIT_VALUES = [100, 150, 200];   // points, times the multiplier (11.5.0; 40, 50 and 60 until then)
 // (10.0.15, Russell, 23 December 2026: "get rid of all of the potions and those point credits ... convert them into health",
 // "five for the lowest, 10 for the second, 15 for the third", "and then points are given when you actually do things in the world".)
 // A credit in World Survival Mode is health, added on top of what you have; the 10 the common one, as in Chaos. Potions are gone from
@@ -587,7 +594,6 @@ export const CASE_HUNTERS = [[1, 0.35], [2, 0.45], [3, 0.20]];   // how many com
 export const HUNTER_FROM = [60, 50, 40, 30, 20, 14];   // units: they start as far from you as the area has floor, trying the furthest first (70 is out of earshot)
 export const HUNTER_QUIET = 1.2;                // seconds before one can be heard at all, wherever it started ...
 export const HUNTER_RISE = 2.0;                 // ... and seconds over which its sound then comes up to what the distance gives
-export const HUNTER_RAGE = 2.0;                 // (11.2.0) and this much more by the end of a World Survival run, never slower than the area's own
 export const HUNTER_SPEED = [6.5, 10.0];        // units a second, from the start of a run to the enemies' fastest: three to four and a half times an area's own chasers at the start (2.2), but always slower than your run (14)
 export const GLASS_RADIUS = 6.5;                // units: the broken glass lies two steps round where the case stood
 export const STEPS_GLASS = ['ut_glass_step_1', 'ut_glass_step_2', 'ut_glass_step_3', 'ut_glass_step_4'];
@@ -1183,8 +1189,8 @@ const mixin = {
   // (9.0.0) The run's time as the danger reads it: stretched in Ultimate Mode (ULT_STRETCH), as it is in a Chaos world.
   // (9.1.32: a Chaos world's is stretched too, as its worlds are as long as Ultimate Mode's; the minutes are
   // those of the whole run.)
-  // (10.0.19: a Chaos world's by its own, CHAOS_STRETCH.)
-  _utT() { return this.ut.elapsed / (this.ut.chaos ? CHAOS_STRETCH : ULT_STRETCH); },
+  // (11.5.0: in a Chaos world too.)
+  _utT() { return this.ut.elapsed / ULT_STRETCH; },
   _utEasy() { return this._utT() < EASY_SECONDS; },
 
   _utDamage() {
@@ -1198,7 +1204,6 @@ const mixin = {
     const t = this._utT();
     if (t < EASY_SECONDS) return randint(ENEMIES_EASY[0], ENEMIES_EASY[1]);
     const base = Math.min(ENEMIES_MAX, 1 + Math.floor((t - EASY_SECONDS) / 60 * ENEMIES_PER_MINUTE));
-    if (this._utMore()) return ENEMIES_MAX + 1;     // (11.2.0)
     return randint(base, Math.min(ENEMIES_MAX, base + 2));
   },
 
@@ -1206,22 +1211,19 @@ const mixin = {
   // and a little more for every world done well, never above SPEED_CAP.
   _utSpeedMul() {
     // (8.4.40) Up to 60% faster by the peak. (9.1.32: in Chaos's worlds too.)
-    const time = ULT_SPEED_RISE * this._utClimb() + RAGE_THROWER * this._utRage();
+    const time = ULT_SPEED_RISE * this._utClimb();
     return Math.min(this._utSpeedCap(), (1 + time) * this.ut.speedBonus);
   },
-  // (11.2.0) From seven minutes to the end of a World Survival run, 0 to 1: past its climb, it goes on getting harder. Never in a Chaos world.
-  _utRage() { const u = this.ut; return u.chaos ? 0 : Math.max(0, Math.min(1, (u.elapsed - RAGE_FROM) / (RUN_SECONDS - RAGE_FROM))); },
-  _utMore() { const u = this.ut; return !u.chaos && u.elapsed >= ULT_MORE_FROM; },
   _utChaserSpeed() {
     const u = this.ut;
-    return Math.min(ULT_CHASER_FASTEST, along(u.chaos ? CHAOS_CHASER_SPEEDS : ULT_CHASER_SPEEDS, u.elapsed)[0] * u.speedBonus);
+    return Math.min(ULT_CHASER_FASTEST, along(ULT_CHASER_SPEEDS, u.elapsed)[0] * u.speedBonus);
   },
   // (8.4.40) How far the run has climbed from the easy stretch to its peak at ten minutes: 0 to 1.
   _utClimb() { const t = this._utT(); return Math.max(0, Math.min(1, (t - EASY_SECONDS) / (ULT_PEAK_SECONDS - EASY_SECONDS))); },
   _utThrowerHits() { return 1 + Math.round((ULT_THROWER_HITS_MAX - 1) * this._utClimb()); },
-  _utSpeedCap() { return ULT_SPEED_CAP + (this.ut.chaos ? 0 : RAGE_THROWER * this._utRage()); },
+  _utSpeedCap() { return ULT_SPEED_CAP; },
   // (8.4.40) How many of an area's chasers may come for you at once.
-  _utChasersAtOnce() { return CHASERS_AT_ONCE + Math.round((ULT_CHASERS_AT_ONCE_MAX - CHASERS_AT_ONCE) * this._utClimb()) + (this._utMore() ? 1 : 0); },
+  _utChasersAtOnce() { return CHASERS_AT_ONCE + Math.round((ULT_CHASERS_AT_ONCE_MAX - CHASERS_AT_ONCE) * this._utClimb()); },
 
   // A thrower's difficulty for TowerEnemy: tower one's first floors at the start,
   // tower three's deep into a run (its hits needed and throws follow).
@@ -1264,9 +1266,7 @@ const mixin = {
     // A world of Ultimate Mode: 8 to 12 areas, three to five minutes. (9.1.32, Russell: a Chaos world is the
     // same; from 9.0.0 it was three or four areas of any kind.)
     // (utKinds: the tests' worlds, made of exactly the kinds they name; utOnly: of those kinds alone, at random.)
-    const only = this.utOnly || null;
-    u.world = this.utKinds ? makeWorld({ kinds: this.utKinds }) : makeWorld({ only });
-    const w = u.world;
+    // (11.5.0: how long it lasts is drawn before what is in it, as a short one has no toy room.)
     u.worldLen = uniform(WORLD_SECONDS[0], WORLD_SECONDS[1]);
     // (8.4.35) A world that would end in the run's last seconds lasts to the run's end instead.
     if (!u.chaos && !this.utNoClock) {
@@ -1275,6 +1275,10 @@ const mixin = {
       if (u.lastWorld) u.worldLen = Math.max(1, runLeft + COUNT_FROM + FADE_OUT + 1);   // (its own count and fade never come)
     }
     u.worldTime = u.worldLen;
+    const only = this.utOnly || null;
+    const never = this._utWorldLeft() < TOY_WORLD_LEAST ? ['toys'] : [];
+    u.world = this.utKinds ? makeWorld({ kinds: this.utKinds }) : makeWorld({ only, never });
+    const w = u.world;
     u.lastCount = -1;
     u.phase = first ? 'play' : 'fadein';
     u.gap = first ? 0 : FADE_IN;
@@ -1389,8 +1393,7 @@ const mixin = {
     for (const a of w.areas.filter((x) => x.kind === 'event')) this._utSpawnPickup('ammo', a, { safe: true });
     // The world's credits (CREDITS_A_WORLD): no two in one area while there is another.
     const holds = w.areas.filter((x) => x.kind === 'event' || PICKUP_KINDS.includes(x.kind));
-    for (let i = randint(CREDITS_A_WORLD[0], CREDITS_A_WORLD[1]); i > 0 && holds.length; i--) {
-      const kind = rand() < CREDIT_HEALTH_SHARE ? 'health' : 'credit';
+    for (const kind of holds.length ? this._utDealCredits() : []) {
       const first = this._utCreditArea(holds);
       for (const a of [first, ...shuffle(holds.filter((x) => x !== first))]) if (this._utSpawnPickup(kind, a)) break;
     }
@@ -1738,7 +1741,7 @@ const mixin = {
     if (e.hunter) return;
     const a = e.area;
     const t = u.respawn.get(a.id) || [];
-    t.push(uniform(...(u.chaos ? RESPAWN_ENEMY : along(ULT_RESPAWN, u.elapsed))));
+    t.push(uniform(...along(ULT_RESPAWN, u.elapsed)));
     u.respawn.set(a.id, t);
   },
 
@@ -1751,11 +1754,12 @@ const mixin = {
 
   // Struck: the damage of the moment, never over the cap; the run ends at zero.
   // (9.0.1) `quiet`: no blow and no crowd, the health only (the Edge's landing, whose thud is the cue).
-  _utHurt(by, { quiet = false } = {}) {
+  // (11.5.0) `cost`: a cost of its own, not the moment's (a toy room's). And after every hit the voice says the health left.
+  _utHurt(by, { quiet = false, cost = 0 } = {}) {
     const u = this.ut;
     if (u.safe > 0 || u.hitCooldown > 0) return;
     if (u.place === 'bus' || u.place === 'slide' || u.place === 'coaster') return;   // aboard the bus, on the slide or on the roller coaster, nothing reaches you
-    const dmg = this._utDamage();
+    const dmg = cost || this._utDamage();
     u.hp = Math.max(0, u.hp - dmg);
     u.worldDamage += dmg;
     u.hitCooldown = HIT_COOLDOWN;
@@ -1781,7 +1785,7 @@ const mixin = {
       u.lowWarned = true;
       this.audio.play('health_low', { keep: true });
       this.tts.speak(`Health low. ${u.hp}.`, { interrupt: true });
-    }
+    } else this.tts.speak(healthLeft(u.hp), { interrupt: true });
   },
 
   _utRemovePickup(p) {
@@ -1810,7 +1814,7 @@ const mixin = {
     if (area.elevator && cellOf(p.pos)[0] === area.elevator[0] && cellOf(p.pos)[1] === area.elevator[1]) return null;
     if (kind === 'ammo') { p.shots = this._utShotsPerCartridge(); p.beacon = 'ammo_beacon'; p.gain = 0.55; }
     else if (kind === 'credit' && u.chaos) { p.value = pickChaosCredit(rand()); p.chaosTime = true; p.beacon = CHAOS_CREDIT_BEACON[p.value]; p.gain = 0.7; }     // (9.1.32)
-    else if (kind === 'health') { p.value = pickHealthCredit(rand()); p.beacon = POTION_BEACON; p.gain = 0.8; }
+    else if (kind === 'health') { p.value = pickHealthCredit(rand(), BIG_HEALTH_CREDITS); p.beacon = POTION_BEACON; p.gain = 0.8; }
     else { p.value = choice(CREDIT_VALUES); p.beacon = creditBeacon(p.value, CREDIT_VALUES); p.gain = 0.7; }
     u.pickups.push(p);
     return p;
@@ -1844,6 +1848,16 @@ const mixin = {
       if (p.chaosTime) { this._utChaosTime(p.value); return; }
       this._utScore(p.value, { safeOk: true });      // (10.0.17: in a safe zone too; until 10.0.14 one taken there paid nothing, though its coins rang)
     }
+  },
+
+  // What credits a new world has, by chance: 'health' or 'credit' for each.
+  _utDealCredits() {
+    if (this.ut.chaos) return Array.from({ length: randint(CREDITS_A_WORLD[0], CREDITS_A_WORLD[1]) }, () => (rand() < CREDIT_HEALTH_SHARE ? 'health' : 'credit'));
+    const roll = rand();
+    const n = roll < HEALTH_CHANCES[0] ? 0 : roll < HEALTH_CHANCES[0] + HEALTH_CHANCES[1] ? 1 : 2;
+    const deals = Array(n).fill('health');
+    if (rand() < CREDIT_POINTS) deals.push('credit');
+    return deals;
   },
 
   _utSpawnTowerItem(a) {
@@ -2090,7 +2104,7 @@ const mixin = {
     u.hp = Math.max(0, u.hp - dmg);
     if (u.hp <= 0) { u.final.died = true; cp.done = true; this.triggerGameOver(); return; }
     this._cpBellaFirst();     // (10.0.22)
-    this.tts.speak(`Health ${u.hp}.`, { interrupt: true });
+    this.tts.speak(healthLeft(u.hp), { interrupt: true });
     // (8.4.39) Now and then his taunt, once the voice has said your health.
     if (!cp.speaker && rand() < FINAL_TAUNT) this._cpUltTaunt();
   },
@@ -2164,7 +2178,7 @@ const mixin = {
       .sort((p, q) => dist2([p.x, p.y], this.playerPos) - dist2([q.x, q.y], this.playerPos));
     for (const e of waiting) {
       if (n >= most) break;
-      e.coming = true;
+      e.coming = true; e.lead = CHASER_LEAD;     // (11.5.0) it sets out for you
       n += 1;
     }
   },
@@ -2222,7 +2236,11 @@ const mixin = {
         }
         const dx = to[0] - e.x; const dy = to[1] - e.y;
         const d = Math.hypot(dx, dy);
-        if (d > 0) { const go = Math.min(d, e.speed * dt); e.x += dx / d * go; e.y += dy / d * go; }
+        // (11.5.0) No sooner at you than its CHASER_LEAD seconds: near you, it comes on slowly enough to need them all.
+        if (e.lead > 0) e.lead -= dt;
+        const gap = dist2([e.x, e.y], this.playerPos) - CHASER_TOUCH;
+        const pace = e.lead > 0 ? Math.min(e.speed, Math.max(0, gap) / e.lead) : e.speed;
+        if (d > 0) { const go = Math.min(d, pace * dt); e.x += dx / d * go; e.y += dy / d * go; }
       } else {
         // Not in its area: it wanders slowly between spots of its own area.
         e.goalTimer -= dt;
@@ -2242,12 +2260,13 @@ const mixin = {
       const inArea = this._utInArea(a);
       let d = Math.min(dist2([e.x, e.y], this.playerPos), dist2([e.x, e.y], inArea));
       for (const [p, q] of steps) d = Math.min(d, pointToSegment(was[0], was[1], p, q));
-      if (d < CHASER_TOUCH && u.safe <= 0 && u.hitCooldown <= 0) {
+      if (d < CHASER_TOUCH && !(e.lead > 0) && u.safe <= 0 && u.hitCooldown <= 0) {
         this._utHurt(e);
         if (this.state !== STATE) return;
         // It struck: set back, and it comes again.
         const back = randomFloor(u.world, a, rand, { from: this.playerPos, minDist: CHASER_PUSH });
         if (back) { [e.x, e.y] = back; e.path = null; }
+        e.lead = CHASER_LEAD;
       }
     }
   },
@@ -3213,8 +3232,7 @@ const mixin = {
     for (const [n, share] of CASE_HUNTERS) { count = n; roll -= share; if (roll < 0) break; }
     // Their speed: the lower figure at the start of a run, the upper one once the
     // enemies are as fast as they ever get.
-    const pace = u.chaos ? Math.max(0, Math.min(1, (this._utSpeedMul() - 1) / (this._utSpeedCap() - 1))) : this._utClimb();
-    const speed = Math.max(HUNTER_SPEED[0] + (HUNTER_SPEED[1] - HUNTER_SPEED[0]) * pace + HUNTER_RAGE * this._utRage(), this._utChaserSpeed());
+    const speed = Math.max(HUNTER_SPEED[0] + (HUNTER_SPEED[1] - HUNTER_SPEED[0]) * this._utClimb(), this._utChaserSpeed());
     let came = 0;
     for (let i = 0; i < count; i++) {
       const avoid = u.enemies.filter((e) => e.area === c.area).map((e) => [e.x, e.y]);
@@ -3222,7 +3240,7 @@ const mixin = {
       for (const far of HUNTER_FROM) { pos = randomFloor(u.world, c.area, rand, { from: this.playerPos, minDist: far, avoid, clearance: 4.0, tries: 80 }); if (pos) break; }
       if (!pos) continue;
       const e = new Chaser(c.area, pos, speed, randint(0, 9));
-      e.hunter = true; e.age = 0;
+      e.hunter = true; e.age = 0; e.lead = CHASER_LEAD;
       u.enemies.push(e);
       came += 1;
     }

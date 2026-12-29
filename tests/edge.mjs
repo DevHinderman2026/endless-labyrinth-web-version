@@ -402,12 +402,12 @@ check(chaos.windSame && chaos.windLanding < chaos.fallWind0 * 0.6 && chaos.windR
 check(chaos.hp1 === chaos.hp0 - 35 && Math.abs(chaos.clock1 - chaos.clock2 - 45) < 0.75, `a fall costs 35 health and 45 seconds (8.1.4: ${chaos.hp0} to ${chaos.hp1}, ${chaos.clock1.toFixed(1)} to ${chaos.clock2.toFixed(1)})`);
 check(chaos.state2 === 'abyss' && chaos.below && chaos.edKept, 'you land on the glass floor of the abyss below, the crossing waiting above');
 check(chaos.landed === 1 && !chaos.thunderAtLanding && chaos.thunderSoon, 'you land with a thud on the glass (8.1.1), and the first strike comes a moment later, not on top of it');
-check(chaos.said.some((s) => /^Lost 45 seconds\. 65 health\.$/.test(s)), 'the voice says the time lost and your health as you land: ' + chaos.said.join(' | '));
+check(chaos.said.some((s) => /^Lost 45 seconds\. 65 health left\.$/.test(s)), 'the voice says the time lost and your health as you land: ' + chaos.said.join(' | '));
 check(chaos.quota === 3 && JSON.stringify(chaos.quotas) === JSON.stringify([3, 4, 5, 6, 7, 8, 9, 12, 15, 15]), 'three cases in the first Edge level of a run, one more each Edge level after, at most fifteen (8.1.2): ' + JSON.stringify(chaos.quotas));
 check(chaos.creatures === 10 && chaos.cases === 3 && chaos.wind, 'The Abyss\'s rules below: ten creatures (8.4.36), three cases, the wind playing on');
 check(chaos.clockRuns > 1.9 && chaos.clockRuns < 2.1, 'below, the chaos clock keeps running: ' + chaos.clockRuns.toFixed(2));
 check(chaos.reportBelow.length === 1 && /^0 of 3 glass cases\. \d+ health\. \d+ shots?\. \d+ items?\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\./.test(chaos.reportBelow[0]), 'double tap below: the cases, then health, clock, points: ' + chaos.reportBelow.join(' | '));
-check(chaos.catchHp === 25 && Math.abs(chaos.catchTime - 10) < 0.01 && chaos.catchSaid.includes('Caught. Lost 10 seconds.'), `a catch below costs 25 health and 10 seconds (${chaos.catchHp}, ${chaos.catchTime.toFixed(2)}): ` + chaos.catchSaid.join(' | '));
+check(chaos.catchHp === 25 && Math.abs(chaos.catchTime - 10) < 0.01 && chaos.catchSaid.includes('Caught. Lost 10 seconds. 40 health left.'), `a catch below costs 25 health and 10 seconds (${chaos.catchHp}, ${chaos.catchTime.toFixed(2)}): ` + chaos.catchSaid.join(' | '));
 check(chaos.smash.every(([dt, said]) => dt === 0 && said === ''), 'cases below give no time, and smashing one says nothing (8.1.2): ' + JSON.stringify(chaos.smash));
 check(chaos.lift && chaos.after.creatures === 0 && chaos.after.cases === 0 && !chaos.after.exit, 'the last case brings an elevator, not an exit, and the creatures and cases go');
 check(chaos.hum && chaos.calls >= 1 && chaos.clickAtLift, 'the elevator hums and calls with its single note; the attack only clicks');

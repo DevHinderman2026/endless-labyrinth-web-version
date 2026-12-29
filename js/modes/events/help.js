@@ -37,7 +37,8 @@ export function eventHelp() {
       + '(Check for new events looks at once), so new '
       + 'ones simply appear. Events go by internet time, so until the game has reached the internet '
       + 'there are no events; if the connection drops later, only the built-in events stay. Every event has '
-      + 'a mission of its own, from collecting and surviving to memory tunes, dodging and fishing: '
+      + 'a mission of its own, from collecting and surviving to memory tunes, dodging and fishing. '
+      + 'Where you have lives, the voice says how many you have left each time you lose one: '
       + 'the help sections that follow describe each one.', sound: null },
     // (8.9.7, Russell, 9 December 2026: explain further that a swipe left or right in an event is one step
     // that way, not a turn. The topic below this said swipes left and right "turn you", which they do not.)

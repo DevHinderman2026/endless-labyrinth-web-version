@@ -682,8 +682,8 @@ const chaos = await page.evaluate(async () => {
   for (let i = 0; i < 50 && !(g.muSaid || []).some((id) => /\.fell\./.test(id)); i++) { if (bellaSaid()) r.bellaWaits = false; await t.frames(0.1); }
   r.gasp = (g.muSaid || []).some((id) => /\.fell\./.test(id));
   if (bellaSaid()) r.bellaWaits = false;
-  for (let i = 0; i < 80 && !t.said.slice(said0).some((x) => /^Pulled out of the pool\. 70 health\.$/.test(x)); i++) await t.frames(0.1);
-  r.bella = t.said.slice(said0).some((x) => /^Pulled out of the pool\. 70 health\.$/.test(x));
+  for (let i = 0; i < 80 && !t.said.slice(said0).some((x) => /^Pulled out of the pool\. 70 health left\.$/.test(x)); i++) await t.frames(0.1);
+  r.bella = t.said.slice(said0).some((x) => /^Pulled out of the pool\. 70 health left\.$/.test(x));
   for (let i = 0; i < 80 && !(sp.voice === storyVoice && !storyVoice.paused); i++) await t.frames(0.1);
   r.resumed = sp.voice === storyVoice && !storyVoice.paused && storyVoice.busy;
   for (let i = 0; i < 600 && !followed; i++) await t.frames(0.1);

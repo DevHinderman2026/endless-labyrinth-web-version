@@ -998,10 +998,10 @@ const mixin = {
     mu.lost = Math.max(mu.lost, MU_CHAOS_POOL_SAFE);           // they lose your trail
     mu.shoveGrace = Math.max(mu.shoveGrace || 0, MU_CHAOS_POOL_SAFE);   // and none can shove you
     mu.warnCool = MU_WARN_AGAIN;
-    this._chaosHurt(MU_CHAOS_POOL_COST, 'pool');
+    this._chaosHurt(MU_CHAOS_POOL_COST, 'pool', null);
     // (8.4.42, Russell) The character stops what they were saying and cries out (a fell line, in their own
     // voice); then the game's voice says what it cost; then they carry on where they left off.
-    const sp = mu.speaker; const words = `Pulled out of the pool. ${this.towerHp} health.`;
+    const sp = mu.speaker; const words = `Pulled out of the pool. ${this.towerHp} health left.`;
     let held = null;
     if (sp.voice && sp.voice.busy && sp.line && /\.memory\.|\.intro\./.test(sp.line.id || '')) {     // (a memory or their introduction; a warning simply stops)
       try { sp.voice.pause(); held = { voice: sp.voice, line: sp.line }; } catch (e) { held = null; }

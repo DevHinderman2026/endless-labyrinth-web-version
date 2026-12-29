@@ -85,6 +85,7 @@ export const PK_WAVE_HIT = [0.45, 0.25];
 export const PK_WAVE_BACK = 3;
 export const PK_TAKE = 2.5;
 export const PK_BOARD_EVERY = 0.9;
+export const PARK_HOP = 0.35;                  // seconds from the board under you to the water, as in the Water Park (park.js splashIn)
 export const PK_BREATH = 15.0;
 export const PK_BREATH_WARN = 6.0;
 export const PK_DIVE_TOKEN = [14.0, 20.0];
@@ -271,7 +272,7 @@ export default {
       const st = sub.c.stage;
       g._uaLoop(sub, 'chain', COASTER_CHAIN, g.playerPos, st === 'climb' ? 0.9 : 0, S);
       g._uaLoop(sub, 'run', COASTER_RUN, g.playerPos, st === 'fall' || st === 'curves' || st === 'out' ? 0.45 : 0, S);
-    } else if (sub) {
+    } else if (sub && !(sub.hop > 0)) {
       g._uaLoopFlat(sub, 'water', 'underwater', 0.45);
       g._uaLoop(sub, 'ping', PK_PING, sub.token, Math.max(0.2, 1 - dist2(sub.token, g.playerPos) / 45) * 0.9);
     }
@@ -308,10 +309,12 @@ export default {
         return;
       } else if (at.kind === 'dive' && dist2(at.pos, p) <= PARK_ENTER) {
         // Off the board: under the water, the token's ping, and your breath.
-        g._uaShot(PK_SPLASH, null, 1.0, { keep: true, ...S });
+        // (11.5.0, Russell, 29 December 2026: "you're supposed to bounce on the diving board once you hit it and then jump") The board under
+        // you first, and the splash PARK_HOP seconds later, as in the Water Park. Until then you were in the pool at once.
+        g._uaShot(PK_BOARD, null, 1.0, { keep: true, ...S });
         const b = boundsOf(a, 3.0); let token = null;
         for (let i = 0; i < 60 && !token; i++) { const ang = uniform(0, Math.PI * 2); const d = uniform(PK_DIVE_TOKEN[0], PK_DIVE_TOKEN[1]); const q = [p[0] + Math.sin(ang) * d, p[1] - Math.cos(ang) * d]; if (q[0] >= b.x0 && q[0] <= b.x1 && q[1] >= b.y0 && q[1] <= b.y1) token = q; }
-        g._uaEnterSub({ mod: this, place: 'dive', area: a, at, walks: true, turns: true, breath: PK_BREATH, warned: false, token: token || [...a.centre], from: [...p], b });
+        g._uaEnterSub({ mod: this, place: 'dive', area: a, at, walks: false, turns: true, hop: PARK_HOP, breath: PK_BREATH, warned: false, token: token || [...a.centre], from: [...p], b });
         return;
       }
     }
@@ -347,6 +350,12 @@ export default {
   // ---- under the water of the diving pool
   subUpdate(g, sub, dt) {
     if (sub.c) { rideTick(sub.c, dt, this._rideOn(g, sub)); return; }
+    if (sub.hop > 0) {
+      sub.hop -= dt;
+      if (sub.hop > 0) return;
+      sub.walks = true;
+      g._uaShot(PK_SPLASH, null, 1.0, { keep: true, ...S });
+    }
     sub.breath -= dt;
     if (sub.breath <= PK_BREATH_WARN && !sub.warned) { sub.warned = true; g.audio.play('health_low', { keep: true }); }
     if (sub.breath <= 0) this._surface(g, sub, false);
@@ -362,7 +371,7 @@ export default {
     if (won) { const b = boundsOf(a, 1.5); const d = dist2(a.centre, at.pos) || 1; g.playerPos = [clamp(at.pos[0] + (a.centre[0] - at.pos[0]) / d * PARK_BACK, b.x0, b.x1), clamp(at.pos[1] + (a.centre[1] - at.pos[1]) / d * PARK_BACK, b.y0, b.y1)]; g._utListenerMix(); }
   },
   subStep(g, sub, k) {
-    if (sub.c) return;
+    if (sub.c || sub.hop > 0) return;
     const f = g._utForward(); const dir = k === 'up' ? f : [-f[0], -f[1]]; const b = sub.b;
     const open = (p) => p[0] >= b.x0 && p[0] <= b.x1 && p[1] >= b.y0 && p[1] <= b.y1 && dist2(p, sub.from) <= PK_POOL_R;
     const w = walkStep([...g.playerPos], dir, CELL, open, cellOf, posOf, 1, true);

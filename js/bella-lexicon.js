@@ -231,7 +231,7 @@ export const LEXICON = Object.freeze({
   "fast": "fˈæst", "faster": "fˈæstəɹ", "fastest": "fˈæstəst", "fate": "fˈAt",
   "february": "fˈɛbjuˌɛɹi", "feel": "fˈil", "feels": "fˈilz", "feet": "fˈit", "fell": "fˈɛl",
   "felt": "fˈɛlt", "fence": "fˈɛns", "fetch": "fˈɛʧ", "few": "fjˈu", "fewer": "fjˈuəɹ",
-  "fewest": "fjˈuəst", "field": "fˈild", "fifteen": "fɪftˈin", "fifteenth": "fɪftˈinθ",
+  "fewest": "fjˈuəst", "field": "fˈild", "fifteen": "fˈɪftˈin", "fifteenth": "fɪftˈinθ",
   "fifth": "fˈɪfθ", "fiftieth": "fˈɪftiəθ", "fifty": "fˈɪfti", "fight": "fˈIt",
   "fighting": "fˈIɾɪŋ", "file": "fˈIl", "files": "fˈIlz", "fill": "fˈɪl", "filling": "fˈɪlɪŋ",
   "fills": "fˈɪlz", "final": "fˈInᵊl", "find": "fˈInd", "finding": "fˈIndɪŋ", "finds": "fˈIndz",

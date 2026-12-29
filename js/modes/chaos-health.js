@@ -9,7 +9,7 @@
 // next cave too) and a world (ultimate.js, a pickup in one of its areas). On an island it lies on the sand only: the air vents of a seabed
 // have the same chime, quietly, under their bubbling (island.js).
 import { BATTLE_BEACON_BOOST } from './ultimate.js';
-import { CHAOS_CREDIT_EVERY, pickHealthCredit, POTION_BEACON, POTION_DRINK } from './chaos-credits.js';
+import { BIG_HEALTH_CREDITS, CHAOS_CREDIT_EVERY, pickHealthCredit, POTION_BEACON, POTION_DRINK } from './chaos-credits.js';
 
 export const CHAOS_HEALTH_CHANCE = 1 / 7;    // of all levels; none has both, and one in three has a time credit
 export const CHAOS_HEALTH_APART = 10.0;      // units from a time credit, so that two beacons are never in one place
@@ -26,7 +26,7 @@ export const chaosHealthMixin = {
     if (typeof window !== 'undefined' && window.__elNoChests) return;
     const both = (typeof window !== 'undefined' && window.__elCredits);
     const chance = both ? CHAOS_HEALTH_CHANCE : this.chaosCreditsLeft > 0 ? 0 : CHAOS_HEALTH_CHANCE / (1 - 1 / CHAOS_CREDIT_EVERY);
-    if (rand() < chance) this.chaosHealth = { value: pickHealthCredit(rand()), state: this.state, pos: null, cell: null, channel: null, wait: 0, laid: false };
+    if (rand() < chance) this.chaosHealth = { value: pickHealthCredit(rand(), BIG_HEALTH_CREDITS), state: this.state, pos: null, cell: null, channel: null, wait: 0, laid: false };
   },
 
   _chaosHealthGone() {

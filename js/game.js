@@ -3,6 +3,7 @@
 // Names and numbers follow the desktop code so the two can be compared line by line.
 
 import { clockCalls, spokenTime, timeLeftLine } from './clock.js';     // (10.0.12) one voice for every clock
+export const WIZARD_VOICE = 1.3;     // (11.0.2; 11.5.0: in every fight with him) Bella over his lightning, 2.3 decibels louder
 import { apartFrom, nearestOf } from './ammo-spacing.js';
 import { HELP as BASE_HELP } from './help-data.js';
 import { MODES } from './modes/index.js';
@@ -517,7 +518,7 @@ export class Game {
     this.audio = audio;
     this.tts = speech;
     // (11.0.2) How loud Bella speaks here: a mode's voiceLevel, 1 in every mode without one (js/voice.js _raise).
-    if (speech && speech.bella) speech.bella.levelNow = () => { const m = this.playing ? this.mode : null; return m && m.voiceLevel ? m.voiceLevel(this) : 1; };
+    if (speech && speech.bella) speech.bella.levelNow = () => { const m = this.playing ? this.mode : null; return Math.max(m && m.voiceLevel ? m.voiceLevel(this) : 1, m && (this.state === 'cursed' || this.state === 'wizard') && this._wzLoud() ? WIZARD_VOICE : 1); };
     this.scores = store;
     this.gestures = gestures;
     this.braille = braille;      // Windows: the Braille keyboard and display (js/braille.js)

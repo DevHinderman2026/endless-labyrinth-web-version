@@ -4,6 +4,7 @@
 // (start_event is startEvent, self.ev_items is this.evItems) so the two can be read
 // side by side. Inside these methods `this` is the game.
 
+import { livesLeft } from '../../left.js';
 import { clockCalls, timeLeftLine } from '../../clock.js';     // (10.0.12) one voice for every clock
 import { EventFeed, EventScores, EVENT_START_CHECK, localTestId } from './feed.js';
 import { saysLives, status as eventStatus, describeDuration, hasClock, ITEMS_NEEDED, canEndWithoutClock, TOTAL_UNUSED,
@@ -1057,6 +1058,13 @@ export const EngineMixin = {
     return (this.evDowns || 0) * this.ev.hazards.points_for_down;
   },
 
+  // (11.5.0) A life lost and the run goes on: the voice says what is left, `whose` before it when they are not your own
+  // ("Your friend has").
+  _evSayLeft(n, whose = '') {
+    if (!(n > 0)) return;
+    this.tts.speak(whose ? `${whose} ${livesLeft(n)}` : livesLeft(n), { interrupt: true });
+  },
+
   // '6 ghosts', or '2 beasts and 6 ghosts'.
   _evDownsWords() {
     const names = (this.evDownNames && Object.keys(this.evDownNames).length)
@@ -1091,7 +1099,7 @@ export const EngineMixin = {
             this._eventFinish('caught');
             return true;
           }
-          // A life lost: nothing is said, the hit is the sign.
+          this._evSayLeft(this.evLives);     // (11.5.0: nothing was said until then)
         } else if (hz.on_touch === 'lose_time') {
           this.timeLeft -= hz.penalty;
           this.lastBeepSecond = -1;

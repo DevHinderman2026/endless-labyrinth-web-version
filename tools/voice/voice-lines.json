@@ -21862,6 +21862,96 @@
 "from": [
 "js/modes/story.js"
 ]
+},
+{
+"name": "vb_15_1",
+"kind": "num",
+"end": 0,
+"text": "fifteen",
+"from": [
+"11.5.0: fifteen said again"
+]
+},
+{
+"name": "vb_15_2",
+"kind": "num",
+"end": 1,
+"text": "fifteen.",
+"from": [
+"11.5.0: fifteen said again"
+]
+},
+{
+"name": "vb_15_3",
+"kind": "line",
+"end": 1,
+"text": "Level 15.",
+"from": [
+"11.5.0: fifteen said again"
+]
+},
+{
+"name": "vb_15_4",
+"kind": "line",
+"end": 1,
+"text": "15 seconds left.",
+"from": [
+"11.5.0: fifteen said again"
+]
+},
+{
+"name": "vb_15_5",
+"kind": "line",
+"end": 1,
+"text": "15 seconds remaining.",
+"from": [
+"11.5.0: fifteen said again"
+]
+},
+{
+"name": "vb_15_6",
+"kind": "line",
+"end": 1,
+"text": "Compass ready in 15 seconds.",
+"from": [
+"11.5.0: fifteen said again"
+]
+},
+{
+"name": "vb_15_7",
+"kind": "line",
+"end": 1,
+"text": "Chapter 15 of 28, Island Mode.",
+"from": [
+"11.5.0: fifteen said again"
+]
+},
+{
+"name": "vb_15_8",
+"kind": "line",
+"end": 1,
+"text": "health left.",
+"from": [
+"11.5.0: what you have left, after every hit"
+]
+},
+{
+"name": "vb_15_9",
+"kind": "line",
+"end": 0,
+"text": "Your friend has",
+"from": [
+"11.5.0: what you have left, after every hit"
+]
+},
+{
+"name": "vb_15_10",
+"kind": "line",
+"end": 1,
+"text": "5 shots.",
+"from": [
+"11.5.0: a toy room's gift"
+]
 }
 ],
 "guide": [

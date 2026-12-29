@@ -5,6 +5,7 @@
 // musical chairs, fishing, step limit, key and door, whack-a-mole, herding, rhythm,
 // sorting and lamplighter. Names follow the desktop in camelCase.
 
+const REFLEX_AFTER_MISS = 1.4;      // (11.5.0) Reflex: seconds after a miss before the next cue, at least, while the voice says the lives left
 import { spokenTime } from '../../clock.js';     // (10.0.12) one voice for every clock
 import { Thing } from './engine.js';
 import { addLazy, fromBuffer, pitch } from './sounds.js';
@@ -989,6 +990,7 @@ export const MissionsMixin = {
           this._eventFinish('hit');
           return true;
         }
+        this._evSayLeft(this.mDodgeLives);
       } else {
         this.mDodged += 1;
         this.evPoints += dd.points_per_dodge;
@@ -1014,6 +1016,7 @@ export const MissionsMixin = {
           this._eventFinish('stolen');
           return true;
         }
+        this._evSayLeft(this.mTreasureLives, 'The treasure has');
         this._mDefendRespawn(th);
       }
     }
@@ -1204,6 +1207,7 @@ export const MissionsMixin = {
         this._eventFinish('bang');
         return true;
       }
+      this._evSayLeft(this.mBombLives);
       this._mBombNew();
     }
     return false;
@@ -1299,7 +1303,9 @@ export const MissionsMixin = {
       this._eventFinish('slow');
       return true;
     }
+    this._evSayLeft(this.mReflexLives);
     this._mReflexNext();
+    this.mCueAt = Math.max(this.mCueAt, this.evElapsed + REFLEX_AFTER_MISS);
     return false;
   },
 

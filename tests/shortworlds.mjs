@@ -62,7 +62,7 @@ try {
   for (const m of ['world', 'chaos']) {
     const o = r[m];
     check(o.len[0] >= 30 && o.len[1] <= 60 && Object.keys(o.areas).join() === '4,5,6' && !o.bad, `${m}: 30 to 60 seconds, four to six areas 17 steps across (${JSON.stringify(o.len.map((x) => Math.round(x)))}, ${JSON.stringify(o.areas)})`);
-    check(Object.keys(o.credits).join() === '1,2' && Object.keys(o.kinds).sort().join() === (m === 'chaos' ? 'health,time' : 'health,points'), `${m}: one or two credits, mixed (${JSON.stringify(o.credits)}, ${JSON.stringify(o.kinds)})`);
+    check(Object.keys(o.credits).every((n) => (m === 'chaos' ? [1, 2] : [0, 1, 2, 3]).includes(Number(n))) && Object.keys(o.kinds).sort().join() === (m === 'chaos' ? 'health,time' : 'health,points'), `${m}: one or two credits in Chaos, none to three in World Survival (11.5.0), mixed (${JSON.stringify(o.credits)}, ${JSON.stringify(o.kinds)})`);
     check(o.enemies <= (m === 'chaos' ? 3 : 4) && o.ammo[0] >= 2, `${m}: at most three enemies in an area (four late in a World Survival run, 11.2.0), two cartridges or more in a world (${o.enemies}, ${o.ammo})`);
   }
 

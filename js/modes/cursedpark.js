@@ -61,6 +61,7 @@
 // (CP_STAND_INS), and the crackle is made by the game. The wizard's lines are Kokoro recordings
 // (vc_<id>, the cursed-voice pack); without them the device's voice says them.
 
+import { healthLeft, livesLeft } from '../left.js';
 import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { apartFrom, nearestOf } from '../ammo-spacing.js';
 import { aliasRecording, addMade } from './events/sounds.js';
@@ -153,6 +154,7 @@ export const CP_FEATS = { clean: 1 / 50, nowaste: 1 / 40, close: 1 / 30, double:
 // (8.4.48, Russell, 7 December 2026: "move extra lives that the wizard can give to every 2 levels instead of 1".)
 // A feat's life at most once in two levels: after one, none on the next level. (One a level from 8.3.3.)
 export const CP_FEAT_EVERY = 2;
+export const CP_WAIT_BELLA = 12;               // (11.5.0) seconds at most that a line of his waits for Bella to finish
 export const CP_TAUNT = 1 / 3;                 // a taunt on about one lost life in three
 // The slide.
 export const CP_SLIDE_CHARGE = 14.0;           // units: it rushes from this near
@@ -1153,7 +1155,7 @@ const mixin = {
     u.breath -= dt;
     if (u.breath <= 0) { this._cpSurface(false); return; }
     if (u.breath <= PK_BREATH_WARN) {
-      if (!u.warned) { u.warned = true; this.tts.speak('Low air.'); }
+      if (!u.warned) { u.warned = true; this._cpBellaFirst(); this.tts.speak('Low air.'); }
       u.beepIn -= dt;
       if (u.beepIn <= 0) { u.beepIn = Math.max(0.15, 1.0 * u.breath / PK_BREATH_WARN); this.audio.play('countdown_high'); }
     }
@@ -1186,11 +1188,17 @@ const mixin = {
     this.audio.play(CP_HURT, { keep: true });
     if (cp.lvl) cp.lvl.lost = true;
     if (cp.ult) { this._utFinalHurt(r ? 'ride' : 'bolt'); return; }     // (8.4.38: the run's health)
-    if (cp.chaos) { this._chaosHurt(CP_CHAOS_HURT, 'cursed'); return; }
+    if (cp.chaos) {
+      this._cpBellaFirst();
+      if (this._chaosHurt(CP_CHAOS_HURT, 'cursed')) return;
+      // (11.5.0) In Chaos's Wizard levels he taunts you too, once Bella has said your health, as in the battle itself.
+      if (cp.wz && !cp.speaker && rand() < CP_TAUNT) this._cpUltTaunt();
+      return;
+    }
     cp.lives -= 1;
     if (cp.lives <= 0) { cp.lives = 0; this._cpEnd(); return; }
     this._cpBellaFirst();
-    this.tts.speak(`${cp.lives} ${plural(cp.lives, 'life', 'lives')} left.`, { interrupt: true });
+    this.tts.speak(livesLeft(cp.lives), { interrupt: true });
     // (9.0.6, Russell, 10 December 2026: "the wizard uses ride lines like keep your arms inside the ride at all
     // times. That should only be if a ride hits you ... if you fail to dodge the wizard, then the wizard should
     // use its own lines. For example, you can't dodge forever".) A ride's hit: his park taunts, the ride lines
@@ -1215,7 +1223,7 @@ const mixin = {
     if (cp.shots <= 0) {
       this.audio.play('empty_click');
       const now = performance.now();
-      if (now - (cp.noShotsAt || 0) > 2500) { cp.noShotsAt = now; this.tts.speak('No shots.', { interrupt: true }); }
+      if (now - (cp.noShotsAt || 0) > 2500) { cp.noShotsAt = now; const say = () => { if (cp.shots <= 0) this.tts.speak('No shots.', { interrupt: true }); }; if (!this._cpAfterHim(say)) say(); }
       return;
     }
     cp.shots -= 1;
@@ -1537,10 +1545,17 @@ const mixin = {
 
   _cpUpdateSpeaker(dt) {
     const cp = this.cp; const sp = cp.speaker;
+    if (cp.due && !(sp && sp.started) && !(this.tts && this.tts.speaking)) { const f = cp.due; cp.due = null; f(); }
     if (!sp) return;
+    // (11.5.0, Russell, 29 December 2026: in "any battle with the wizard", Bella speaks, "then the wizard speaks after that".)
+    // A line of his due while she speaks waits until she has finished. One under way is cut off only for your lives or your
+    // health after a hit (_cpBellaFirst); what you ask her for waits for him instead (_cpAfterHim).
+    // (CP_WAIT_BELLA: never held up for good by a voice that does not say it is done.)
+    const bella = !!(this.tts && this.tts.speaking);
     if (!sp.started) {
       sp.delay -= dt;
       if (sp.delay > 0) return;
+      if (bella && (sp.held = (sp.held || 0) + dt) < CP_WAIT_BELLA) return;
       let silent = false; try { silent = !!(this.tts && this.tts.muted && this.tts.muted()); } catch (e) { /* no */ }
       const cv = this._cpVoices();
       if (!silent && cv.has(sp.ln)) {
@@ -1820,6 +1835,15 @@ const mixin = {
 
   // (10.0.22, Russell, 24 December 2026: "Cut his line for Bella") What Bella has to say about your lives or your health is
   // never said over him: a line of his under way is cut off there. (One still waiting to begin keeps its place.)
+  // (11.5.0, Russell, 29 December 2026: "if the wizard is speaking and the player double tapped the screen and Bella speaks the
+  // report, the wizard shouldn't be cut off for that".) What she is asked for while he speaks is said once he has finished, as
+  // things stand then. True if it waits. (Asked twice, it is said once.)
+  _cpAfterHim(say) {
+    const cp = this.cp; const sp = cp && cp.speaker;
+    if (!sp || !sp.started) return false;
+    cp.due = () => { if (this.cp === cp && !cp.done) say(); };
+    return true;
+  },
   _cpBellaFirst() { if (this.cp && this.cp.speaker && this.cp.speaker.started) this._cpWizardHush(); },
 
   _cpWizardHit() {
@@ -2103,6 +2127,9 @@ const mixin = {
   },
 
   // Wizard as Battle's sub mode: not its Chaos stage, nor World Survival's final round.
+  // (11.5.0, Russell, 29 December 2026: "so you can hear Bella's voice clearly" over his lightning) Bella is louder in every fight
+  // against him: the Wizard battle, Chaos's Wizard levels, World Survival's final round, and when he comes in The Cursed Park.
+  _wzLoud() { const cp = this.cp; return !!cp && (!!cp.wz || !!cp.ult || !!cp.fight); },
   _wzMode() { const cp = this.cp; return !!cp && !!cp.wz && !cp.chaos && !cp.ult; },
   // (9.1.47) The Wizard battle and his Chaos levels: glass cases in place of cartridges, and what he says of them.
   _wzCases() { const cp = this.cp; return !!cp && !!cp.wz && !cp.ult; },
@@ -2270,6 +2297,7 @@ const mixin = {
 
   _cpReport() {
     const cp = this.cp;
+    if (this._cpAfterHim(() => this._cpReport())) return;
     const f = cp.fight;
     const toGo = f ? Math.max(0, f.need - f.hits) : 0;
     if (cp.ult) {
@@ -2372,8 +2400,9 @@ export function cpInput(game, g) {
   const cp = game.cp;
   if (!cp) return;
   if (g === 'clock') {
+    if (game._cpAfterHim(() => cpInput(game, 'clock'))) return;
     if (cp.chaos) { game.tts.speak(timeLeftLine(game.timeLeft), { interrupt: true }); return; }
-    if (cp.ult && game.ut) { game.tts.speak(`Health ${game.ut.hp}.`, { interrupt: true }); return; }     // (10.0.22: the final round has the run's health, not lives)
+    if (cp.ult && game.ut) { game.tts.speak(healthLeft(game.ut.hp), { interrupt: true }); return; }     // (10.0.22: the final round has the run's health, not lives)
     game.tts.speak(`No clock here. ${cp.lives} ${plural(cp.lives, 'life', 'lives')}.`, { interrupt: true });
     return;
   }

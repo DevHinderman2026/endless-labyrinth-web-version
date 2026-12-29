@@ -219,7 +219,7 @@ export default {
     // that ends the run is played past the 3D chain, which goes with the run in this same instant.
     const last = u.hp - g._utDamage() <= 0;
     if (g.audio.has(ED_LAND)) g._utPlay(ED_LAND, null, { keep: true, direct: last });
-    if (!g._uaHurt('fall', { quiet: true, say: true })) return;
+    if (!g._uaHurt('fall', { quiet: true })) return;
     const lo = 1; const hi = AREA_CELLS - 2;     // (10.1.0: under the whole area, so that the smaller one still has room below; it was under the chasm alone)
     const b = { x0: (a.x0 + lo) * CELL, x1: (a.x0 + hi) * CELL, y0: (a.y0 + lo) * CELL, y1: (a.y0 + hi) * CELL };
     sub.b = b;

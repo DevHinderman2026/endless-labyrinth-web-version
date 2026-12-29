@@ -45,7 +45,7 @@ try {
     const rings = (v) => !!(v && v.wet && v.wet.taps && [...v.wet.taps.values()].some((x) => x.want > 0) && v.send > 0);
     for (const mode of ['world', 'chaos']) {
       const o = out[mode] = {}; let u;
-      if (mode === 'chaos') { g.utOnly = ['cave']; u = await t.chaos(); } else u = await t.start(['event', 'cave', 'battle', 'labyrinth']);
+      if (mode === 'chaos') { g.utOnly = ['cave']; for (let i = 0; i < 12; i++) { u = await t.chaos(); if (u.world.areas.some((x) => x.kind === 'cave')) break; } } else u = await t.start(['event', 'cave', 'battle', 'labyrinth']);
       const c = u.world.areas.find((x) => x.kind === 'cave'); o.has = !!c; if (!c) continue;
       u.enemies = []; u.busAt = null; u.worldTime = 1000; const was = u.area; u.area = c; g.playerPos = [...c.x.car.pos]; g._uaCrossed(was, c); g._utRefreshRooms(); g._utListenerMix(); await t.frames(0.5); await t.sleep(800);
       cave.stepped(g, c); const sub = u.sub; o.in = u.place; sub.bombs.length = 0; sub.bombs.push({ pos: [sub.start[0] + 9, sub.start[1]], tick: 0, tock: false });

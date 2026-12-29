@@ -45,9 +45,11 @@ export const KIND_NAMES = {
 // then at least one safe zone, and at least `fighting` areas with enemies (never more
 // than the world can hold beside its safe zone).
 // (`only`: the kinds to deal from, for the tests of one kind or of the old five.)
-export function dealKinds(r, n, { fighting = FIGHTING_MIN, only = null } = {}) {
+// `never` (11.5.0): kinds this world may not have (a toy room in a short one).
+export function dealKinds(r, n, { fighting = FIGHTING_MIN, only = null, never = [] } = {}) {
   const pick = (list) => list[Math.floor(r() * list.length)];
-  const all = only && only.length ? only : KINDS;
+  const allowed = (only && only.length ? only : KINDS).filter((k) => !never.includes(k));
+  const all = allowed.length ? allowed : only && only.length ? only : KINDS;
   const fighters = FIGHTING.filter((k) => all.includes(k));
   const kinds = [];
   for (let i = 0; i < n; i++) kinds.push(pick(all.filter((k) => OLD_KINDS.includes(k) || !kinds.includes(k))));

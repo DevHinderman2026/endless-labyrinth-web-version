@@ -297,7 +297,7 @@ const chaos = await page.evaluate(() => {
 check(chaos.state === 'toymemory' && chaos.chaos && chaos.quota === 2 && chaos.lives === 0, 'Chaos can bring a Toy Memory level: two boxes the first time in a run');
 check(chaos.amb === 'tm_ambience' && chaos.beacon, 'with its fountain and its music box');
 check(chaos.clockRuns > 4.9 && chaos.clockRuns < 5.1, 'the chaos clock runs as usual: ' + chaos.clockRuns.toFixed(2));
-check(chaos.hurt === 15 && chaos.stillOn && chaos.wrongSaid.includes('Wrong.'), 'a wrong shot costs 15 health instead of a life, and the round goes on: ' + chaos.wrongSaid.join(' | '));
+check(chaos.hurt === 10 && chaos.stillOn && chaos.wrongSaid.includes('Wrong. 90 health left.'), 'a wrong shot costs 10 health (11.5.0) instead of a life, and the round goes on: ' + chaos.wrongSaid.join(' | '));
 check(chaos.report.length === 1 && /^0 of 2 boxes\. \d+ health\. \d+ shots?\. \d+ items?\. Clock (?:\d+ minutes?(?: \d+ seconds?)?|\d+ seconds?)\. \d+ points total\. Facing /.test(chaos.report[0]), 'double tap: boxes solved and wanted, health, clock, points: ' + chaos.report.join(' | '));
 check(chaos.afterOne === 'toymemory' && chaos.box2 === 'box', 'one box solved: the next box');
 check(chaos.afterTwo === 2 && chaos.pts === 20 && chaos.tmGone, `the second solves the level: on to the next (here another Toy Memory level), for twenty points (${chaos.afterTwo}, ${chaos.pts})`);

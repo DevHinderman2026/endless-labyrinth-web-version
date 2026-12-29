@@ -68,11 +68,17 @@ export function sentenceParts(text) {
 
 // The recordings' index: key -> [{ name, end, kind }]. Built once from the voice
 // pack's entries (js/voice.js) or from the tool's list.
+// (11.5.0, Russell, 29 December 2026: of "15 shots", "it just says teen, and it barely enunciates" the rest) Bella's lines with fifteen in
+// them were recorded again, both halves of the word stressed; he chose it by ear from four. No recording is ever changed, so the new ones have
+// names of their own, and the first ones stay in their packs, unplayed.
+const SAID_AGAIN = /(^| )fifteen( |$)/;
+const AGAIN_PREFIX = 'vb_15_';
 export function makeIndex(entries) {
   const index = new Map();
   let longest = 1;
   for (const e of entries) {
     if (!e || !e.key) continue;
+    if (SAID_AGAIN.test(e.key) && /^vb_/.test(e.name) && !e.name.startsWith(AGAIN_PREFIX)) continue;
     const list = index.get(e.key) || [];
     list.push({ name: e.name, end: !!e.end, kind: e.k || 'line' });
     index.set(e.key, list);

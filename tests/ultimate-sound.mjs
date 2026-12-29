@@ -531,14 +531,14 @@ const third = await page.evaluate(async () => {
   for (let i = 0; i < 12; i++) { g._utSpawnTowerItem(tw); const it = u.towerItems.get(tw.id); if (it) dists.push(W.dist2 ? 0 : Math.hypot(g._utItemPos(it)[0] - g.playerPos[0], g._utItemPos(it)[1] - g.playerPos[1])); }
   out.itemDists = dists.map((d) => Math.round(d));
   out.itemsNear = dists.length === 12 && dists.every((d) => d >= ITEM_NEAR[0] - 0.01 && d <= ITEM_NEAR[1] + 0.01);
-  // The rival's ramp: difficulty and hits at seven and a half minutes (10.0.19; fifteen until then).
+  // The rival's ramp: difficulty and hits at twelve minutes (11.5.0; seven and a half until then).
   const el0 = u.elapsed;
-  u.elapsed = 450;
+  u.elapsed = 720;
   out.diff10 = g._utThrowerDifficulty();
   const e = g._utSpawnEnemy(tw);
   out.hits10 = e ? e.hitsNeeded : null;
   if (e) { u.enemies.splice(u.enemies.indexOf(e), 1); }
-  u.elapsed = 225;
+  u.elapsed = 360;
   out.diff5 = g._utThrowerDifficulty();
   const e5 = g._utSpawnEnemy(tw);
   out.hits5 = e5 ? e5.hitsNeeded : null;
@@ -975,7 +975,7 @@ const potions = await page.evaluate(async () => {
   out.points = u.points - p0; return out;
 });
 check(!/potion/.test(potions.kinds), 'nearly out of health, and no potion anywhere: ' + potions.kinds);
-check(potions.values.every((v) => [5, 10, 15].includes(v)) && potions.got.join() === '5,10,15' && potions.points === 0, `health credits, on top of what you have, even over 100, and no points: ${JSON.stringify(potions)}`);
+check(potions.values.every((v) => [10, 20, 30].includes(v)) && potions.got.join() === '5,10,15' && potions.points === 0, `health credits, on top of what you have, even over 100, and no points: ${JSON.stringify(potions)}`);
 
 // --------------------------------------------------------------- 15. the crowd rings in the arena (Russell, 8 Nov; web 3.1.0)
 const crowdRoom = await page.evaluate(async () => {

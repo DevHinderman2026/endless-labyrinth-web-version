@@ -147,7 +147,7 @@ check(w0.labsQuiet && w0.kindsRight, 'enemies only in battle, island and tower a
 check(w0.easyOk, `easy stretch: ${w0.enemies} enemies in ${w0.enemyAreas} enemy areas (one or two chasers in each battle or island area, one rival in each tower area): ` + JSON.stringify(w0.perArea));
 check(w0.farFromEnemies, 'no enemy within 10 units of the player at the start');
 check(w0.pickups.filter((k) => k === 'ammo').length >= 3 && w0.safeAmmo === w0.eventAreas, `ammo scattered (${w0.pickups.filter((k) => k === 'ammo').length}), one in each safe zone`);
-check([1, 2].includes(w0.pickups.filter((k) => k === 'credit' || k === 'health').length), 'one or two credits, points or health (10.1.0)');
+check([0, 1, 2, 3].includes(w0.pickups.filter((k) => k === 'credit' || k === 'health').length), 'none to three credits, points or health (11.5.0)');
 check(w0.towerItems === w0.towers, 'one item lying in each tower area');
 check(w0.placed >= 1 && w0.loops >= 1 && w0.buses >= 1, `${w0.loops} loops, ${w0.placed} placed in 3D, ${w0.buses} area echo buses`);
 check(w0.echo && (w0.echo.skipped || (w0.echo.taps >= 1 && w0.echo.gain > 0.2 && w0.echo.wl > 0.02 && w0.echo.conv)), 'a placed sound sends into its area\'s echo: ' + JSON.stringify(w0.echo));
@@ -243,7 +243,7 @@ const hit = await page.evaluate(async () => {
   u.safe = 0; u.hitCooldown = 0;
   let chaser = u.enemies.find((e) => e.area === battle && e.kind === 'chaser');
   if (!chaser) chaser = g._utSpawnEnemy(battle);
-  chaser.x = g.playerPos[0]; chaser.y = g.playerPos[1] + 0.5;
+  chaser.x = g.playerPos[0]; chaser.y = g.playerPos[1] + 0.5; chaser.coming = true; chaser.lead = 0;     // (11.5.0: its five seconds are over)
   const hp0 = u.hp;
   g.updateUltimateMode(1 / 30);
   const hp1 = u.hp;
@@ -256,7 +256,7 @@ const hit = await page.evaluate(async () => {
 if (!hit.skipped) {
   check(hit.hp1 === hit.hp0 - 5, `a touch in the easy stretch costs 5 health (${hit.hp0} to ${hit.hp1})`);
   check(hit.far >= 11.9, `the chaser that struck is set back (${hit.far.toFixed(1)} units)`);
-  check(hit.dmgEasy === 5 && hit.dmgLate === 30, `(8.4.39: cap 30) damage: ${hit.dmgEasy} early, ${hit.dmgLate} an hour in (the cap)`);
+  check(hit.dmgEasy === 5 && hit.dmgLate === 25, `(11.5.0: cap 25) damage: ${hit.dmgEasy} early, ${hit.dmgLate} an hour in (the cap)`);
   check(hit.cooldown > 0, 'hits cannot chain (cooldown set)');
 }
 

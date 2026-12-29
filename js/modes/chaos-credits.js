@@ -70,8 +70,11 @@ export const POTION_DRINK = 'potion_drink';
 for (const name of [POTION_BEACON, POTION_DRINK]) RULES.ROOMS[name] = [...new Set([...(RULES.ROOMS[name] || []), 'lab', 'tower', 'battle', 'tunnel', 'cathedral', 'hall'])];     // (as the credits' beacons)
 export const HEALTH_CREDITS = [5, 10, 15];
 export const HEALTH_CREDIT_WEIGHTS = [25, 50, 25];
-export function pickHealthCredit(roll = Math.random()) {
+// (11.5.0, Russell, 29 December 2026: "they would be 10, 20, and 30 health") In World Survival and in all of Chaos Mode; Tower Mode's one
+// credit a floor stays as it is.
+export const BIG_HEALTH_CREDITS = [10, 20, 30];
+export function pickHealthCredit(roll = Math.random(), values = HEALTH_CREDITS) {
   let r = roll * HEALTH_CREDIT_WEIGHTS.reduce((t, w) => t + w, 0);
-  for (let i = 0; i < HEALTH_CREDITS.length; i++) { r -= HEALTH_CREDIT_WEIGHTS[i]; if (r < 0) return HEALTH_CREDITS[i]; }
-  return HEALTH_CREDITS[0];
+  for (let i = 0; i < values.length; i++) { r -= HEALTH_CREDIT_WEIGHTS[i]; if (r < 0) return values[i]; }
+  return values[0];
 }

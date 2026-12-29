@@ -1194,14 +1194,16 @@ const mixin = {
       if (this.chaosDrown >= 1.0) {
         this.chaosDrown -= 1.0;
         this.audio.play('player_hit');
-        if (this._chaosHurt(10, 'drown')) { this.islandDeath = 'drown'; return; }   // chaos.js CHAOS_DROWN
+        // (11.5.0) The health left is said at the first of them and then every third, or she would do nothing but cut herself off.
+        this.chaosDrownHits = (this.chaosDrownHits || 0) + 1;
+        if (this._chaosHurt(10, 'drown', this.chaosDrownHits % 3 === 1 ? '' : null)) { this.islandDeath = 'drown'; return; }   // chaos.js CHAOS_DROWN
       }
     } else if (this.islandAir <= 0) {
       this.audio.play('drown');
       this.islandDeath = 'drown';
       this.triggerGameOver();
       return;
-    } else this.chaosDrown = 0;
+    } else { this.chaosDrown = 0; this.chaosDrownHits = 0; }
     if (this.islandAir <= ISLAND_AIR_WARN) {
       if (!this.islandAirWarned) {
         this.islandAirWarned = true;

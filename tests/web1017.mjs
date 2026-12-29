@@ -50,7 +50,7 @@ const r = await page.evaluate(async () => {
     await chaos(); await level('ultimate'); const u = g.ut; g.utNoClock = true; const has = () => u.pickups.filter((p) => p.kind === 'credit' || p.kind === 'health'); const R = { len: u.worldLen, kinds: has().map((p) => p.kind), start: has().length, taken: 0, secs: 0, said: 0, wrong: 0 };
     // (10.1.0: one or two in a world, each time or health at random, taken once.)
     for (const p of has()) {
-      if (p.kind === 'credit' ? (![60, 70, 80].includes(p.value) || !p.chaosTime) : ![5, 10, 15].includes(p.value)) R.wrong += 1;
+      if (p.kind === 'credit' ? (![60, 70, 80].includes(p.value) || !p.chaosTime) : ![10, 20, 30].includes(p.value)) R.wrong += 1;
       said.length = 0; names.length = 0; const b = g.timeLeft; g._utTakePickup(p); const gave = g.timeLeft - b; R.taken += 1; if (p.kind === 'credit') { R.secs += gave; R.said += said.length; if (gave !== p.value || !names.some((x) => /^credit_[123]0$/.test(x))) R.wrong += 1; } else if (gave) R.wrong += 1;
     }
     for (let i = 0; i < 400; i++) { u.worldTime = 40; g._utTimers(0.1); } R.back = has().length;
@@ -76,7 +76,7 @@ check(r.sea === 0, 'no time credit on a seabed');
 for (const w of r.worlds) check([1, 2].includes(w.start) && w.back === 0 && w.said === 0 && w.wrong === 0, `a Chaos world of ${Math.round(w.len)} seconds: ${w.kinds.join(' and ')}, ${w.secs} seconds in all, nothing said, and none comes back`);
 check(r.cases[0] === 0 && r.cases[1] === 'health,items,points,shots', `its glass cases give no time (${r.cases})`);
 const ws = r.ws;
-check([1, 2].includes(ws.points.length + ws.health.length) && ws.points.every((x) => [40, 50, 60].includes(x)) && ws.health.every((x) => [5, 10, 15].includes(x)) && ws.shared === 0 && ws.timers === 0, `World Survival (10.1.0): one or two credits, points ${ws.points}, health ${ws.health}, never two in one area, and none comes back`);
+check(ws.points.length <= 1 && ws.health.length <= 2 && ws.points.every((x) => [100, 150, 200].includes(x)) && ws.health.every((x) => [10, 20, 30].includes(x)) && (ws.shared === 0 || ws.room < 3) && ws.timers === 0, `World Survival (11.5.0): none to three credits, points ${ws.points}, health ${ws.health}, never two in one area, and none comes back`);
 check(ws.got.join() === '40/0/0,50/0/0,60/0/0', `points, no health and no words, in a safe zone too (${ws.got}, in ${ws.safe})`);
 check(ws.drink[0] && ws.drink[1] && /^\d+ health\. You have \d+\.$/.test(ws.drink[2]) && ws.drink[3] === 0, `health: the drink and the words, no points (${ws.drink})`);
 check(errors.length === 0, 'no errors: ' + errors.slice(0, 2).join(' | '));

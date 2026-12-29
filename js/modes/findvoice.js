@@ -26,6 +26,7 @@
 // Chaos Mode plays Find the Voice stages too (js/modes/chaos.js): a quota of finds,
 // then an exit, with the stage's own three lives for the whole chaos run.
 
+import { livesLeft } from '../left.js';
 import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { aliasRecording } from './events/sounds.js';
 import { EVENT_BACKGROUNDS, AMBIENCE_LEVEL, BACKGROUND_SEND } from './ultimate.js';
@@ -584,7 +585,7 @@ const mixin = {
     // In chaos (web 6.3.0) a catch costs 25 of the run's one health bar, not a life.
     const warned = this.towerLowWarned;
     if (fv.chaos) {
-      if (this._chaosHurt(this._chaosCatchDamage(), 'catch')) { fv.lost = true; return; }
+      if (this._chaosHurt(this._chaosCatchDamage(), 'catch', null)) { fv.lost = true; return; }
     } else {
       fv.lives -= 1;
       if (fv.lives <= 0) {
@@ -602,8 +603,8 @@ const mixin = {
     fv.caughtAt = K(...cellOf(this.playerPos));
     // (Bug sweep, 6 December 2026, as Toy Memory since 8.2.12: the word is left out only when this very
     // catch brought the Health low line, which it would cut off; not on every catch while health stays low.)
-    if (fv.chaos) { if (warned || !this.towerLowWarned) this.tts.speak('Caught.', { interrupt: true }); }
-    else this.tts.speak(`Caught. ${fv.lives} ${plural(fv.lives, 'life', 'lives')} left.`, { interrupt: true });
+    if (fv.chaos) this._chaosSayLeft(warned, 'Caught.');     // (11.5.0: and the health left)
+    else this.tts.speak(`Caught. ${livesLeft(fv.lives)}`, { interrupt: true });
   },
 
   // ---------------------------------------------------------------- Chaos: the exit

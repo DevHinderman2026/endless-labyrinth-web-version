@@ -69,6 +69,7 @@ try {
       let hurt = 0; const oh = g._cpHurt; g._cpHurt = (r) => { hurt += r ? 0 : 1; };
       let shots = 0; let carts = 0; const seen = new Set(); let since = 9; let twinSeen = 0; let minApart = 9; let bad = 0; let pair = 0; let rides = 0; let sealedBreak = 0; let cast = 0; let had = false; let fooled = 0; let both = 0;
       const aim = (q) => { g.facing = 0; const a = Math.atan2(q[0] - g.playerPos[0], -(q[1] - g.playerPos[1])); g._forwardIs = null; cpAim = a; };
+      let castAt = null; let stood = null;     // (his bolt strikes where you stood as his chant began: a player gone for a cartridge meanwhile is not hit)
       let cpAim = 0; const rel = g._rel.bind(g); g._rel = (q) => { const dx = q[0] - g.playerPos[0]; const dy = q[1] - g.playerPos[1]; const c = Math.cos(cpAim); const s = Math.sin(cpAim); return [dx * c + dy * s, dx * s - dy * c]; };
       const fire = (q) => { aim(q); g._cpFire(); shots += 1; since = 0; };
       for (let k = 0; k < 30 * 600 && !f.down && g.cp === cp; k++) {
@@ -81,11 +82,12 @@ try {
         if (cp.shift && (f.twin || g._cpAlive().length || cp.carts.length || f.aura || cp.incant)) bad += 1;
         if (f.twin) { twinSeen += 1; st.twin += 1; const a = Math.abs(Math.atan2(Math.sin(f.twin.angle - f.angle), Math.cos(f.twin.angle - f.angle))); minApart = Math.min(minApart, a); }
         if (f.twin && f.cast && f.cast.t < f.rise - 0.3) { cast += 1; if (f.twin.chant && f.twin.chant.busy && cp.incant && cp.incant.voice && cp.incant.voice.busy) both += 1; }
+        if (f.cast !== castAt) { castAt = f.cast; stood = [...g.playerPos]; }
         if (cp.shift || f.starting) continue;
         const alive = g._cpAlive(); if (alive.length && since > 1.2 && !(f.cast && f.cast.t < 1.4)) { fire(alive[0].pos); rides += 1; continue; }
         const peak = !!(f.cast && f.cast.t <= 0.6);
         if (plan === 'fooled' && f.twin && f.cast && f.cast.t < 2 && since > 0.8) { const h = f.hits; const c0 = f.cast; fire(f.twin.pos); fooled += 1; if (f.hits !== h || f.twin || !f.sealed) out.notes.push('the false one'); 
-          while (f.cast && f.cast.t > 0.5) { await t.frames(1 / 30); T += 1 / 30; } if (f.cast === c0) { fire(f.pos); if (cp.shift || f.down) continue; if (!f.cast || f.hits > h + 1) out.notes.push('broke a sealed spell'); const b = hurt; await t.frames(0.7); T += 0.7; if (hurt !== b + 1) out.notes.push('no bolt'); if (f.sealed) out.notes.push('still sealed'); } continue; }
+          while (f.cast && f.cast.t > 0.5) { await t.frames(1 / 30); T += 1 / 30; } if (f.cast === c0) { fire(f.pos); if (cp.shift || f.down) continue; if (!f.cast || f.hits > h + 1) out.notes.push('broke a sealed spell'); const b = hurt; await t.frames(0.7); T += 0.7; if (hurt !== b + 1 && Math.hypot(g.playerPos[0] - stood[0], g.playerPos[1] - stood[1]) < 1) out.notes.push('no bolt'); if (f.sealed) out.notes.push('still sealed'); } continue; }
         if (plan === 'early' ? (!(f.hidden > 0) && since > 1.0) : peak && since > 0.8 && !(f.hidden > 0)) { const s0 = cp.shots; const c = f.cast; fire(f.pos); if (c && !f.cast) { st.breaks += 1; const n0 = cp.carts.length; for (let j = 0; j < 30 && g.cp === cp && !f.down; j++) { await t.frames(1 / 30); u.hp = 1000; T += 1 / 30; since += 1 / 30; } void n0; if (cp.shots > s0 - 1) out.gained = (out.gained || 0) + 1; } }
         if (cp.shots <= 0 && cp.carts.length) { g.playerPos = [...cp.carts[0].pos]; }
       }

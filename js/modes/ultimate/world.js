@@ -111,7 +111,7 @@ export function makeWorld(opts = {}) {
     const at = new Map(slots.map(([ax, ay], i) => [key(ax, ay), i]));
     const pairs = [];
     slots.forEach(([ax, ay], i) => { for (const [dx, dy] of [[1, 0], [0, 1]]) { const j = at.get(key(ax + dx, ay + dy)); if (j !== undefined) pairs.push([i, j]); } });
-    kinds = arrangeKinds(r, dealKinds(r, n, { ...(opts.fighting === undefined ? {} : { fighting: opts.fighting }), only: opts.only || null }), pairs);
+    kinds = arrangeKinds(r, dealKinds(r, n, { ...(opts.fighting === undefined ? {} : { fighting: opts.fighting }), only: opts.only || null, never: opts.never || [] }), pairs);
   }
   const areas = slots.map(([ax, ay], i) => {
     const x0 = ax * PITCH; const y0 = ay * PITCH;

@@ -11,6 +11,7 @@
 
 import { SLIPS, seeded, medalFor, recordMedal, countTry, triesLeft, streak, bestStreak, titleReached, MEDALS, DONE_REASONS, CLOCK_REASONS,
   words, timeWords, hasBonus, BONUS_WORDS, dayResult, huntSpeed, easternDay } from './daily.js';
+import { livesLeft } from './left.js';
 import { kinds, hasCreatures } from './modes/events/schema.js';
 import { S_EVENT, S_EVENTS_MENU } from './modes/events/engine.js';
 
@@ -22,6 +23,7 @@ const DAY_LIVES = { storm: 'storm', tide: 'tide', chairs: 'no_chair' };
 // (9.1.16) Memory: a wrong pad replays the tune (js/daily.js) and costs one of three lives of the day's own;
 // the third ends the try. Courier: a customer who gives up is the day's mistake (gold), as a life is.
 const MEMORY_LIVES = 3;
+const MEMORY_AFTER_SAY = 0.7;     // (11.5.0) seconds more before the tune after a wrong pad, while the voice says the lives left
 const CHAOS_WORLD = 'ultimate';                  // Chaos's world stage
 const DAY_LIVES_EACH = 3;
 const LAYOUT_DAY = '2026-12-17';                 // (9.1.16) the sounds leave the day's random numbers alone from this day
@@ -160,6 +162,7 @@ export const DailyRun = {
             d.dayLives -= 1;
             d.mistakes += 1;
             this.audio.play(this.audio.has('player_hit') ? 'player_hit' : 'event_wrong');
+            this.tts.speak(livesLeft(d.dayLives), { interrupt: true });     // (11.5.0)
             if (ch.mission === 'storm') this._bStormNext();
             else if (ch.mission === 'tide') this._x_tide_level(this.ev.tide);
             else if (ch.mission === 'chairs') this._mChairsMusic();
@@ -178,6 +181,11 @@ export const DailyRun = {
             d.mistakes += 1;
             d.dayLives -= 1;
             if (d.dayLives <= 0) { this._eventFinish('wrong_pad'); return undefined; }
+            this.tts.speak(livesLeft(d.dayLives), { interrupt: true });     // (11.5.0) and the tune waits until it has been said
+            const out = play.apply(this, args);
+            for (const n of this.mPlaying) n[0] += MEMORY_AFTER_SAY;
+            this.mTurnAt += MEMORY_AFTER_SAY;
+            return out;
           }
           d.memStarted = true;
           d.memRounds = this.mRoundsDone;

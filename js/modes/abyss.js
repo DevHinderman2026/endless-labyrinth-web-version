@@ -43,6 +43,7 @@
 // "Hungry Monster Growl: Deep Demonic Beast Breathing SFX" while it hunts, each cut
 // to a seamless loop (Developer Tools/Web Packs/web-only/abyss.json).
 
+import { livesLeft } from '../left.js';
 import { timeLeftLine } from '../clock.js';     // (10.0.12) one voice for every clock
 import { aliasRecording } from './events/sounds.js';
 import { RULES } from '../sound-rules.js';
@@ -687,7 +688,7 @@ const mixin = {
     // In chaos (web 6.3.0) a catch costs 25 of the run's one health bar, not a life.
     const warned = this.towerLowWarned;
     if (ab.chaos) {
-      if (this._chaosHurt(this._chaosCatchDamage(), 'catch')) { ab.lost = true; return; }
+      if (this._chaosHurt(this._chaosCatchDamage(), 'catch', null)) { ab.lost = true; return; }
       // (8.1.0) Below the Edge, a catch costs time too.
       if (ab.below) {
         this.timeLeft -= AB_BELOW_CATCH_TIME;
@@ -709,9 +710,8 @@ const mixin = {
     ab.grace = AB_GRACE;
     // (Bug sweep, 6 December 2026: left out only when this very catch brought the Health low line,
     // which it would cut off, as Toy Memory 8.2.12. It used to be left out whenever health was low.)
-    if (ab.below) { if (warned || !this.towerLowWarned) this.tts.speak(`Caught. Lost ${AB_BELOW_CATCH_TIME} seconds.`, { interrupt: true }); }
-    else if (ab.chaos) { if (warned || !this.towerLowWarned) this.tts.speak('Caught.', { interrupt: true }); }
-    else this.tts.speak(`Caught. ${ab.lives} ${plural(ab.lives, 'life', 'lives')} left.`, { interrupt: true });
+    if (ab.chaos) this._chaosSayLeft(warned, ab.below ? `Caught. Lost ${AB_BELOW_CATCH_TIME} seconds.` : 'Caught.');     // (11.5.0: and the health left)
+    else this.tts.speak(`Caught. ${livesLeft(ab.lives)}`, { interrupt: true });
   },
 
   // No two creatures nearer than AB_APART (three steps): any two that are, are eased

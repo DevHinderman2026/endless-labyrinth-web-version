@@ -18,6 +18,7 @@
 // found by name. Every step is one square (3 units), north is up (y falls going
 // north). A square is kept as the text 'i,j'.
 
+import { livesLeft } from '../../left.js';
 import { spokenTime } from '../../clock.js';     // (10.0.12) one voice for every clock
 import { MORE, REC_DEFAULTS } from './more-spec.js';
 import { pyRound, staySeconds } from './schema.js';
@@ -30,6 +31,7 @@ const NEAR8 = [];
 for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) if (i || j) NEAR8.push([i, j]);
 const RED_GRACE = 0.35;            // seconds after the music stops before a step counts against you
 const CLICK_GAP = 0.13;            // seconds between a minefield's clicks
+const DANCE_AFTER_SLIP = 0.7;      // Dance Steps: after a slip the row waits this much more, while the voice says the lives left (11.5.0)
 const COUNT_AFTER_MISS = 2.0;      // Count the Chimes: after a miscount, the next count waits this much more (6.1.0)
 const GALLERY_AIM = 0.27;          // (10.0.22) how far off centre the Shooting Gallery's shot still counts: about fifteen degrees
 const PONG_REACH = 1.9;            // how near the ball's line counts as in it (a square is 3 across)
@@ -130,6 +132,8 @@ export const MoreMixin = {
     this.xLives -= 1;
     this.audio.play(this.audio.has('player_hit') ? 'player_hit' : 'event_wrong');
     if (this.xLives <= 0) { this._eventFinish(reason); return true; }
+    // (After "It was 4.", a miscount's own word, which it follows.)
+    if (reason === 'miscount') this._bSay(livesLeft(this.xLives)); else this._evSayLeft(this.xLives);
     return false;
   },
 
@@ -897,6 +901,7 @@ export const MoreMixin = {
         this._mStop(th);
         th.downFor = 0.0; th.timer = 3.0;
         if (this.x.lives <= 0) { this._eventFinish('friend_lost'); return true; }
+        this._evSayLeft(this.x.lives, 'Your friend has');
         continue;
       }
       this._bFollow(th, 1.0);
@@ -1210,7 +1215,7 @@ export const MoreMixin = {
 
   // The caller plays the row (a new one, or the same again after a slip); the
   // player's turn begins when it has finished.
-  _x_dance_round(c, fresh) {
+  _x_dance_round(c, fresh, wait = 0) {
     if (fresh) {
       const length = Math.min(c.longest, c.first_length + this.xDone);
       this.x.seq = Array.from({ length }, () => randrange(4));
@@ -1218,9 +1223,9 @@ export const MoreMixin = {
     this.xPending = [];
     const [px, py] = this.playerPos;
     this.x.seq.forEach((d, k) => {
-      this._xSoon(0.9 + k * c.beat_seconds, this._xNote(DANCE_NOTES[d]), [px + DIRS[d][0] * 6.0, py + DIRS[d][1] * 6.0], 1.0, 'dance');
+      this._xSoon(0.9 + wait + k * c.beat_seconds, this._xNote(DANCE_NOTES[d]), [px + DIRS[d][0] * 6.0, py + DIRS[d][1] * 6.0], 1.0, 'dance');
     });
-    const turn = 0.9 + this.x.seq.length * c.beat_seconds;
+    const turn = 0.9 + wait + this.x.seq.length * c.beat_seconds;
     this._xSoon(turn, 'event_lost_tick', null, 0.8, 'dance');
     Object.assign(this.x, { phase: 'call', turnAt: this.evElapsed + turn, at: 0 });
   },
@@ -1237,7 +1242,7 @@ export const MoreMixin = {
   _x_dance_slip(c) {
     this.audio.play('event_wrong');
     if (this._xLoseLife('misstep')) return true;
-    this._x_dance_round(c, false);
+    this._x_dance_round(c, false, DANCE_AFTER_SLIP);
     return false;
   },
 

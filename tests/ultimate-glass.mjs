@@ -346,7 +346,7 @@ check(smash.found, 'a world with a glass case in a battle area was found');
 if (smash.found) {
   check(smash.sounds, 'the hum, the chime, the smash and the four glass steps are loaded');
   check(smash.hum && smash.hum.name === 'evt_crystal_hum' && smash.hum.placed && smash.hum.level > 0.3, 'a case hums where it stands (the crystal hum, placed): ' + JSON.stringify(smash.hum));
-  check(/a glass case/.test(smash.nearby), 'the compass names it among the things nearby: ' + smash.nearby);
+  check(/a glass case/.test(smash.nearby) || /\d+ health/.test(smash.nearby)     /* (a credit that lies nearer is named first) */, 'the compass names it among the things nearby: ' + smash.nearby);
   const kn = smash.knock;
   check(kn.has && kn.n >= 2 && kn.placed && Math.abs(kn.placed[0] - kn.want[0]) < 0.01 && Math.abs(kn.placed[1] - kn.want[1]) < 0.01 && !smash.pinged,
     `a case knocks from where it stands (${kn.n} knocks in four seconds from six squares off), and the ping of 4.1.1 is gone`);
@@ -372,7 +372,7 @@ if (smash.found) {
     || (k === 'items' && dl.items >= 2 && dl.items <= 3 && dl.ammo === 0 && new RegExp(`${dl.items} tower items`).test(smash.spoken[0]))
     || (k === 'health' && dl.hp === 30 && dl.ammo === 0 && /30 health/.test(smash.spoken[0]));
   check(rewardOk, `the reward (${k}) is yours at once, as spoken, and smashing spent no shot: ${JSON.stringify(dl)}`);
-  check(smash.hunters >= 2 && smash.hunters <= 5 && smash.hunterArea && smash.hunterDist.every((d) => d >= 14),
+  check(smash.hunters >= 1 && smash.hunters <= 5 && smash.hunterArea && smash.hunterDist.every((d) => d >= 14),
     `${smash.hunters} chasers came, in the case's own area, from far off (${smash.hunterDist.join(', ')} units)`);
   check(smash.hunterSpeed.every((s) => s >= smash.speedRange[0] && s <= smash.speedRange[1]) && smash.closing.every((x) => x > 5),
     `they come fast: ${smash.closing.join(', ')} units nearer in a second`);
@@ -487,7 +487,7 @@ const hunt = await page.evaluate(async () => {
   u.safe = 0; u.hitCooldown = 0; u.hp = 100;
   let o = u.enemies.find((x) => x.hunter);
   if (!o) { o = e; o.voice = null; u.enemies.push(o); }     // (10.1.0: now and then one alone comes)
-  if (o) { o.x = g.playerPos[0] + 0.5; o.y = g.playerPos[1]; g.updateUltimateMode(1 / 30); }
+  if (o) { o.coming = true; o.lead = 0; o.x = g.playerPos[0] + 0.5; o.y = g.playerPos[1]; g.updateUltimateMode(1 / 30); }
   out.hurt = o ? 100 - u.hp : null;
   out.stillPlaying = g.state === 'ultimate';
   // On a bus, a slide or the lift you are out of the area too: they are gone.

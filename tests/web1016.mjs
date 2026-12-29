@@ -90,7 +90,7 @@ check(r.kinds.drive.again, 'driven past on a road, it comes again');
 check(r.kinds.volcanic.next, 'not taken in one cave, it lies in the next');
 check(r.kinds.island.hushed && r.kinds.island.back, 'silent while you are down on a seabed, and there again after');
 check(Math.abs(r.share - 1 / 7) < 0.03, `in one level in seven since 10.0.18 (${r.share.toFixed(3)})`);
-check(Object.keys(r.vals).join() === '5,10,15' && r.vals[10] > 1.6 * r.vals[5] && r.vals[10] > 1.6 * r.vals[15], `5, 10 or 15, the 10 the common one (${JSON.stringify(r.vals)})`);
+check(Object.keys(r.vals).join() === '10,20,30' && r.vals[20] > 1.6 * r.vals[10] && r.vals[20] > 1.6 * r.vals[30], `(11.5.0) 10, 20 or 30, the 20 the common one (${JSON.stringify(r.vals)})`);
 check(r.left[0] && !r.left[1] && !r.left[2], `the level left, it is gone (${r.left})`);
 check(r.menu[0] && !r.menu[1], `and with the run (${r.menu})`);
 check(r.off === 0 && !r.tower, 'none in Tower Mode, nor when tests turn credits off');
