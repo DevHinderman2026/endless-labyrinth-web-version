@@ -236,7 +236,7 @@ export const ULT_PEAK_SECONDS = 600;
 // too fast. You don't even have enough time to turn and shoot before health is taken"; and, asked how fast: "you have to turn and center
 // the enemy in your ears like that's the thing".) One climb, done at twelve minutes, and level from there to the wizard: the easy stretch is
 // two minutes and twenty-four seconds, and 11.2.0's second climb past the peak (_utRage) is gone, with the fourth chaser it brought at
-// eleven minutes. And time is the rule now, not speed: from the moment a chaser sets out for you it needs CHASER_LEAD seconds at least to
+// eleven minutes. And time is the rule now, not speed: from the moment a chaser sets out for you it needs five seconds at least to
 // reach you, however near it was, and after a hit nothing strikes for HIT_COOLDOWN. A Chaos world is the same, by the minutes of its run.
 // (11.5.1, Russell, the same day, having played it: "revert it back to how it was originally", the enemies alone.) The climb, the speeds, the
 // fourth chaser, how soon one shot is replaced and the two seconds between strikes are 11.4.0's again, here and in Chaos's worlds. What a

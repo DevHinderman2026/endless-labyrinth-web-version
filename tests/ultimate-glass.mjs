@@ -180,7 +180,7 @@ check(places.total > 0 && places.bad.length === 0 && places.most <= places.max,
 // ------------------------------------------------------------------ 3. the hum, the chime, the smash
 const smash = await page.evaluate(async () => {
   const g = window.__el.game; const u = g.ut; const T = window.__t; const W = T.world; const a = window.__el.audio;
-  const { CASE_SOUND, CASE_CHIME, CASE_SMASH, CASE_REACH, CASE_REARM, GLASS_RADIUS, STEPS_GLASS, HUNTER_QUIET, HUNTER_RISE, HUNTER_SPEED } = T.mod;
+  const { CASE_SOUND, CASE_CHIME, CASE_SMASH, CASE_REACH, CASE_REARM, GLASS_RADIUS, STEPS_GLASS, HUNTER_QUIET, HUNTER_RISE } = T.mod;
   const out = {};
   // A case in a battle area with four open squares in a row to one side of it.
   const way = () => {
@@ -294,7 +294,7 @@ const smash = await page.evaluate(async () => {
   out.hunterDist = hunters.map((e) => Math.round(Math.hypot(e.x - g.playerPos[0], e.y - g.playerPos[1])));
   out.hunterArea = hunters.every((e) => e.area === area && W.areaAt(u.world, [e.x, e.y]) === area);
   out.hunterSpeed = hunters.map((e) => e.speed);
-  out.speedRange = HUNTER_SPEED;
+  out.chaserSpeed = g._utChaserSpeed();
   out.delta = { ammo: after.ammo - before.ammo, hp: after.hp - before.hp, items: after.items - before.items, points: after.points - before.points, time: Math.round(after.time - before.time) };
   // A second attack there is the laser again (nothing left to smash).
   L.played.length = 0; const ammoWas = u.ammo;
@@ -374,8 +374,8 @@ if (smash.found) {
   check(rewardOk, `the reward (${k}) is yours at once, as spoken, and smashing spent no shot: ${JSON.stringify(dl)}`);
   check(smash.hunters >= 1 && smash.hunters <= 5 && smash.hunterArea && smash.hunterDist.every((d) => d >= 14),
     `${smash.hunters} chasers came, in the case's own area, from far off (${smash.hunterDist.join(', ')} units)`);
-  check(smash.hunterSpeed.every((s) => s >= smash.speedRange[0] && s <= smash.speedRange[1]) && smash.closing.every((x) => x > 5),
-    `they come fast: ${smash.closing.join(', ')} units nearer in a second`);
+  check(smash.hunterSpeed.every((s) => Math.abs(s - smash.chaserSpeed) < 0.2) && smash.closing.every((x) => x > 1),
+    `(11.5.1) they come as fast as the other chasers do then: ${smash.closing.join(', ')} units nearer in a second`);
   check(smash.quietAtFirst && (smash.heardLater || smash.stillThere === 0), 'they are not heard at once, and are heard a few seconds on');
   check(smash.second.laser && !smash.second.smashAgain, 'a smashed case cannot be smashed again');
   check(smash.pingAfter === 0, 'a smashed case no longer knocks');
