@@ -50,6 +50,7 @@ export function makeAreaSounds(audio) {
 export const areaMixin = {
   // How far the run has climbed toward its peak, 0 to 1 (a Chaos world reads its own time the same way).
   _uaClimb() { return this._utClimb(); },
+  _uaRage() { return this._utRage(); },     // (11.2.0)
 
   // `air`: { pick (one of a list no other area of this world has), used (those taken), backgrounds (the
   // event backgrounds the packs have) }.
@@ -140,7 +141,7 @@ export const areaMixin = {
     return true;
   },
 
-  // A new danger's hit: what any hit costs (5 rising to 25; `cost`: a cost of its own), whatever cover you had.
+  // A new danger's hit: what any hit costs (5 rising to 15; `cost`: a cost of its own), whatever cover you had.
   // False when it ended the run. The voice says the health left (_utHurt).
   // `quiet` (9.0.1): the health goes, with no hit sound (the Edge's landing).
   _uaHurt(by, { quiet = false, cost = 0 } = {}) {
@@ -186,6 +187,9 @@ export const areaMixin = {
     this.ut.voices.delete(v);
     o[k] = null;
   },
+  // (11.5.1, Russell, 29 December 2026: "it's supposed to sound in front of you, not off to the side") Where a thing you have just walked up
+  // to is heard: right in front of you, whichever side of you it stands (it is reached from up to a step and more away).
+  _uaAhead(d = 1.5) { const f = this._utForward(); return [this.playerPos[0] + f[0] * d, this.playerPos[1] + f[1] * d]; },
   // A one-shot of a thing, where it is (nothing when the packs have no such sound).
   _uaShot(name, pos, volume = 1.0, opts = {}) {
     if (!name || !this.audio.has(name)) return null;

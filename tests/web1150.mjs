@@ -1,6 +1,6 @@
-// Web 11.5.0 (Russell's decisions of 29 December 2026): World Survival and Chaos's worlds climb to twelve minutes and are level from
-// there; five seconds from a chaser setting out to its first strike, and after any hit; 25 the most a hit costs; health credits of 10,
-// 20 and 30, by chance; toy rooms small and quick; the diving board bounces; Bella says what you have left after every hit, in every
+// Web 11.5.0 and 11.5.1 (Russell's decisions of 29 December 2026): in World Survival and Chaos's worlds 15 is the most a hit costs, the
+// enemies as in 11.4.0 but for the glass's chasers, who are no faster than the others; what you walk up to sounds in front of you;
+// World Survival's board reset; health credits of 10, 20 and 30, by chance; toy rooms small and quick; the diving board bounces; Bella says what you have left after every hit, in every
 // mode and event; she is louder in every fight with the wizard, and his lines wait for hers.
 //   node --import ./tests/github-stub.mjs tests/web1150.mjs http://localhost:8765
 import { chromium } from 'playwright';
@@ -32,6 +32,9 @@ try {
       t.level = async (kind, start = true) => { if (start) { t.menu(); g.startChaos(); await t.frames(0.1); } g.chaosPreview = null; g._chaosClearEverything(); g.chaosNext = kind; g._setupChaosLevel(); g.timeLeft = 1000; g.towerHp = 100; g.towerLowWarned = false; g.chaosHitGrace = 0; return g; };
       t.chaos = async (kinds = null) => { g.utKinds = kinds; await t.level('ultimate'); return g.ut; };
       t.mute = (on) => { if (on) { t.dec = a._decode; t.sar = a.setAreaRooms; a._decode = () => new Promise(() => {}); a.setAreaRooms = () => {}; } else { a._decode = t.dec; a.setAreaRooms = t.sar; } };
+      // Whether a sound placed there is straight ahead of you.
+      t.at = {}; const shot = g._uaShot.bind(g); g._uaShot = (n, p, ...r) => { if (p) t.at[n] = [...p]; return shot(n, p, ...r); };
+      t.ahead = (p) => { if (!p) return 'nowhere'; const u2 = g.ut && g.state === 'ultimate'; const f = u2 ? g._utForward() : g._forward(); const dx = p[0] - g.playerPos[0]; const dy = p[1] - g.playerPos[1]; const d = Math.hypot(dx, dy); return d > 0.5 && d < 3 && (dx * f[0] + dy * f[1]) / d > 0.999 ? 'ahead' : `at ${dx.toFixed(1)}, ${dy.toFixed(1)}`; };
       t.last = () => t.said[t.said.length - 1];
     });
   };
@@ -44,7 +47,7 @@ try {
       t.mute(true); let u = mode === 'chaos' ? await t.chaos() : await t.start();
       // The climb.
       const at = (m) => { u.elapsed = m * 60; const n = []; for (let i = 0; i < 300; i++) n.push(g._utEnemyCount()); return { dmg: g._utDamage(), sp: g._utChaserSpeed(), n: Math.max(...n), once: g._utChasersAtOnce() }; };
-      o.at = [0, 7, 11.9, 12.1, 14.9].map(at);
+      o.at = [0, 3, 7, 10, 14.99].map(at);
       // The credits and the toy rooms, over many worlds.
       const c = o.credits = { n: 0, h: [0, 0, 0, 0], p: 0, safe: 0, all: 0, values: {}, points: {} }; o.toys = { short: 0, long: 0, worldsLong: 0, boxes: [9, 0] };
       for (let i = 0; i < 700; i++) {
@@ -69,13 +72,14 @@ try {
         o.first.push(hits[0]); for (let i = 1; i < hits.length; i++) o.gaps.push(hits[i] - hits[i - 1]);
       }
       o.said = t.last();
+      o.glass = [60, 420, 890].map((s2) => { u.elapsed = s2; u.enemies = []; u.speedBonus = 1; g._utSmash({ area: b, pos: [...g.playerPos], voice: null, near: true, smashed: false }); const v = u.enemies.filter((e) => e.hunter).map((e) => e.speed); u.enemies = []; u.glass = []; return [Math.max(...v), g._utChaserSpeed()]; });
       // The toy room.
       u = mode === 'chaos' ? await t.chaos(['event', 'toys', 'labyrinth', 'event']) : await t.start(['event', 'toys', 'labyrinth', 'event']);
       const y = u.world.areas.find((x) => x.kind === 'toys'); const mod = Y.default; const q = o.toy = { counts: new Set(), gifts: {}, miss: [], heard: [] };
       u.enemies = []; u.pickups = []; u.cases = []; u.busAt = null; u.phase = 'play'; { const was = u.area; u.area = y; g.playerPos = W.posOf(...y.floorCells[Math.floor(y.floorCells.length / 2)]); g._uaCrossed(was, y); }
       for (let i = 0; i < 24; i++) {
         u.elapsed = (i % 2 ? 14 : 1) * 60; u.worldTime = 1000; u.lastWorld = false; u.safe = 0; u.hitCooldown = 0; u.hp = 100; u.lowWarned = false; u.ammo = 10; y.x.round = null; y.x.hold = 0;
-        const box = y.x.boxes[0]; for (const z of y.x.boxes) z.solved = z !== box; g.playerPos = [...box.pos]; mod.stepped(g, y); const rd = y.x.round; q.counts.add(rd.enemies.length);
+        g._utFace((i % 4) * Math.PI / 2, true); const box = y.x.boxes[0]; for (const z of y.x.boxes) z.solved = z !== box; g.playerPos = [box.pos[0] + 2.5, box.pos[1]]; t.at = {}; mod.stepped(g, y); const rd = y.x.round; q.counts.add(rd.enemies.length); q.open = q.open || t.ahead(t.at['tm_box_open']);
         let s = 0; await t.frames(12, 1 / 30, () => { s += 1 / 30; u.elapsed = 60; return !(rd.turn >= rd.enemies.length && rd.t <= Y.TOY_ROUND_PAUSE + 0.01); }); if (rd.enemies.length === 3) q.heard.push(s);
         const right = rd.enemies.find((e) => e.sound === rd.toy); const wrong = rd.enemies.find((e) => e !== right);
         const aim = (e) => { y.x.shotAt = -9; g.ut.turn = null; g._utFace(Math.atan2(e.pos[0] - g.playerPos[0], -(e.pos[1] - g.playerPos[1])), true); mod.attack(g, y); };
@@ -84,6 +88,9 @@ try {
       }
       q.counts = [...q.counts].sort().join();
     }
+    // The duck stand's ding.
+    { const u2 = await t.start(['event', 'park', 'labyrinth', 'event']); const PP = (await import('./js/modes/ultimate/areas/park.js')).default; const p2 = u2.world.areas.find((x) => x.kind === 'park'); u2.enemies = []; u2.busAt = null; u2.phase = 'play'; u2.worldTime = 1000; const w2 = u2.area; u2.area = p2; g._uaCrossed(w2, p2);
+      let dk = null; for (let i = 0; i < 80 && !dk; i++) { PP.setup(g, p2); dk = p2.x.atts.find((x) => x.kind === 'duck' && !x.done); } p2.x.atts = [dk]; g._utFace(Math.PI / 2, true); g.playerPos = [dk.pos[0], dk.pos[1] + 3]; t.at = {}; PP.stepped(g, p2); out.duck = t.ahead(t.at.wp_ding); }
     // The diving board.
     const u = await t.start(['event', 'park', 'labyrinth', 'event']); const PB = await import('./js/modes/ultimate/areas/park.js'); const P = PB.default;
     const p = u.world.areas.find((x) => x.kind === 'park'); u.enemies = []; u.busAt = null; u.phase = 'play'; u.worldTime = 1000; const was = u.area; u.area = p; g._uaCrossed(was, p); t.played = [];
@@ -93,18 +100,22 @@ try {
   });
   for (const m of ['world', 'chaos']) {
     const o = r[m]; const A = o.at; const c = o.credits;
-    check(A[0].dmg === 5 && A[1].dmg < 20 && A[3].dmg === 25 && A[4].dmg === 25, `${m}: a hit costs 5 at first and 25 at the most (${A.map((x) => x.dmg)})`);
-    check(A[3].sp <= 4.8 && A[4].sp === A[3].sp && A.every((x) => x.n <= 3 && x.once <= 3) && A[3].once === 3, `${m}: the climb is done at twelve minutes, three chasers at once at the most (${JSON.stringify(A.map((x) => [x.sp, x.n, x.once]))})`);
+    check(A[0].dmg === 5 && A[1].dmg < 15 && A[3].dmg === 15 && A[4].dmg === 15 && (m === 'chaos' || A[2].dmg === 15), `${m}: a hit costs 5 at first and 15 at the most (${A.map((x) => x.dmg)})`);
+    if (m === 'world') check(A[2].sp === 6.5 && A[4].sp > 10.7 && A[4].n === 4 && A[4].once === 4 && A[2].once === 3, `world: the climb of 11.4.0, to the very end, a fourth chaser with it (${JSON.stringify(A.map((x) => [x.sp, x.n, x.once]))})`);
+    else check(A[3].sp === 6.5 && A[4].sp === 6.5 && A.every((x) => x.n <= 3 && x.once <= 3), `chaos: at its hardest at ten minutes, three chasers at the most (${JSON.stringify(A.map((x) => [x.sp, x.n, x.once]))})`);
+    check(o.glass.every(([a, b]) => a === b), `${m}: the chasers the glass brings are as fast as the others, never faster (${JSON.stringify(o.glass)})`);
     if (m === 'world') { const s = c.h.map((x) => x / c.n); check(Math.abs(s[0] - 0.25) < 0.06 && Math.abs(s[1] - 0.5) < 0.07 && Math.abs(s[2] - 0.25) < 0.06 && !c.h[3], `world: no health credit in about one world in four, one in half, two in the rest (${s.map((x) => x.toFixed(2))})`); check(Math.abs(c.p / c.n - 0.25) < 0.06, `world: a point credit in about one world in four (${(c.p / c.n).toFixed(2)})`); check(Object.keys(c.points).join() === '100,150,200', 'world: point credits of 100, 150 and 200'); } else check(c.h[0] > 0 && c.h[1] > 0 && c.h[2] > 0, `chaos: one or two credits a world, time or health (${c.h})`);
     check(Object.keys(c.values).join() === '10,20,30' && c.values[20] > c.values[10], `${m}: health credits of 10, 20 and 30, the 20 the most common (${JSON.stringify(c.values)})`);
     check(c.safe > 0 && c.safe < c.all, `${m}: some lie in safe zones (${c.safe} of ${c.all})`);
-    check(o.first.every((x) => x >= 4.95) && o.gaps.length > 3 && o.gaps.every((x) => x >= 4.95), `${m}: five seconds at least before the first strike and between strikes (${o.first.map((x) => x && x.toFixed(1))}; least gap ${Math.min(...o.gaps).toFixed(1)})`);
+    check(o.first.every((x) => x > 0) && o.gaps.length > 3 && o.gaps.every((x) => x >= 1.95) && Math.min(...o.gaps) < 4, `${m}: two seconds at least between strikes (${o.first.map((x) => x && x.toFixed(1))}; least gap ${Math.min(...o.gaps).toFixed(1)})`);
     check(/^\d+ health left\.$/.test(o.said), `${m}: Bella says the health left ("${o.said}")`);
     check(o.toys.short === 0 && o.toys.long > 0 && o.toys.boxes[0] >= 1 && o.toys.boxes[1] <= 2, `${m}: no toy room in a world under forty seconds, one or two boxes (${JSON.stringify(o.toys)})`);
     check(o.toy.counts === '2,3' && o.toy.heard.length > 0 && Math.max(...o.toy.heard) < 7.2, `${m}: two or three toys, early and late, three heard in ${Math.max(...o.toy.heard).toFixed(1)} seconds`);
+    check(o.toy.open === 'ahead', `${m}: the box opens right in front of you, whichever side of you it stands (${o.toy.open})`);
     check(o.toy.miss.every((x) => x === 10) && o.toy.missSaid === '90 health left.', `${m}: a wrong shot costs 10 (${o.toy.miss.join()}; "${o.toy.missSaid}")`);
     check(Object.keys(o.toy.gifts).sort().join('|') === '0,5|5,0' && o.toy.gifts['0,5'] === '5 shots.' && o.toy.gifts['5,0'] === '5 health. You have 105.', `${m}: the right one gives 5 health or 5 shots, and she says which (${JSON.stringify(o.toy.gifts)})`);
   }
+  check(r.duck === 'ahead', `the duck stand dings right in front of you (${r.duck})`);
   check(r.dive.n > 0 && r.dive.b && r.dive.b.join() === 'true,false,true,true' && r.dive.wet.join() === 'true,true', `the diving board bounces before the splash, and both ring in the hall (${JSON.stringify(r.dive)})`);
 
   // ---- what is left, everywhere else
@@ -188,8 +199,25 @@ try {
         out[m] = t.said.join(' / ');
       } catch (e) { out[m] = 'error ' + e.message; }
     }
+    // What you walk onto in an event: heard in front of you, whichever side of you it lay.
+    const at = {}; const pl = window.__el.audio.play; window.__el.audio.play = (n, o = {}) => { if (o && o.at) at[n] = [...o.at]; return pl(n, o); };
+    const ahead = out.ahead = {};
+    for (const m of ['decoys', 'collect', 'sneak', 'lamps', 'order']) { try {
+      let ok = false; for (let i = 0; i < 900 && !ok; i++) { const day = new Date(Date.UTC(2027, 0, 1) + i * 864e5).toISOString().slice(0, 10); const ch = D.challengeFor(day); if (ch.kind === 'mission' && ch.mission === m) { ok = true; t.menu(); g.scores.settings.dailyTries = undefined; g.startDaily(ch); } }
+      if (!ok) { ahead[m] = 'no day'; continue; }
+      for (let i = 0; i < 100 && !g.ev; i++) { await t.sleep(50); await t.frames(0.05); } await t.frames(0.3);
+      const th = m === 'lamps' ? g.mPads.find((x) => !x.value) || g.mPads[0] : m === 'order' ? g.evItems.find((x) => x.note === g.mOrderNeed[0]) : g.evItems[0]; if (m === 'lamps') { th.goal = null; th.age = 0.01; }
+      g._face(Math.PI / 2, true); g.playerPos = [Math.round(th.x / 3) * 3, Math.round(th.y / 3) * 3]; th.x = g.playerPos[0] - 0.6; th.y = g.playerPos[1] - 1.1; const n = g.evPickup; for (const k of Object.keys(at)) delete at[k];
+      await t.frames(1 / 30); ahead[m] = t.ahead(at[m === 'lamps' ? g.mLightSound : n]);
+    } catch (e) { ahead[m] = 'error ' + e.message; } }
+    window.__el.audio.play = pl;
+    const S = await import('./js/storage.js'); out.reset = [S.BOARD_RESETS.ultimate, S.BOARD_RESETS_SCORE_ONLY.has('ultimate')];
     return out;
   });
+  const { ahead, reset } = r; delete r.ahead; delete r.reset;
+  for (const [m, s] of Object.entries(ahead)) check(s === 'ahead' || s === 'no day', `the day's ${m}: what you walk onto sounds in front of you (${s})`);
+  check(ahead.decoys === 'ahead', 'the real bell among them, as in Call of Fate');
+  check(reset[0] > Date.UTC(2026, 11, 29) && reset[1], "World Survival's board is reset, its score only");
   for (const [m, s] of Object.entries(r)) check(/(^| )(\d+ lives|1 life) left\./.test(s), `the day's ${m}: "${s}"`);
   check(errors.length === 0, `no page errors ${errors.slice(0, 3).join(' | ')}`);
 } catch (e) { console.log('FAIL crashed: ' + (e.stack || e)); failures += 1; } finally { await browser.close(); }

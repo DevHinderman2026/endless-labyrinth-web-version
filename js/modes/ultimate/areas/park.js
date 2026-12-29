@@ -300,7 +300,7 @@ export default {
         if (at.stepAt - at.broke <= PK_WAVE_HIT[1] && at.carriedAt !== at.broke) { this._carried(g, a, at); return; }     // (10.0.22: once for each wave, and nothing else is walked into from where you stood)
       } else if (at.kind === 'duck' && !at.round && dist2(at.pos, p) <= PARK_ENTER) {
         g.stride = null;
-        g._uaShot(PK_DING, at.pos, 1.0, { keep: true, ...S });
+        g._uaShot(PK_DING, g._uaAhead(), 1.0, { keep: true, ...S });     // (11.5.1: in front of you, as in the Water Park)
         at.round = { t: 0, nextAt: PK_DUCK_START, sent: 0, down: 0, ducks: [], reload: 0 };
       } else if (at.kind === 'coaster' && dist2(at.pos, p) <= PARK_ENTER) {
         // Aboard: up, the drop, the curves (subUpdate, subInput).

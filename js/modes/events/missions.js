@@ -308,7 +308,7 @@ export const MissionsMixin = {
       if (this._mReached(th, it.volume)) {
         this._mStop(th);
         remove(this.evItems, th);
-        this.audio.play(th.value ? this.evBonusPickup : this.evPickup, { at: [th.x, th.y] });
+        this.audio.play(th.value ? this.evBonusPickup : this.evPickup, { at: this._ahead() });
         this.mCarry += 1;
         this.mCarryBonus = (this.mCarryBonus || 0) + (th.value ? 1 : 0);
         this.evCollected += 1;
@@ -387,7 +387,7 @@ export const MissionsMixin = {
       if (this._mReached(th, it.volume)) {
         this._mStop(th);
         remove(this.evItems, th);
-        this.audio.play(th.value ? this.evBonusPickup : this.evPickup, { at: [th.x, th.y] });
+        this.audio.play(th.value ? this.evBonusPickup : this.evPickup, { at: this._ahead() });
         this.evCollected += 1;
         this.evPoints += th.value ? it.bonus_points : it.points;
         this.evBonuses = (this.evBonuses || 0) + (th.value ? 1 : 0);
@@ -600,7 +600,7 @@ export const MissionsMixin = {
       if (this.evSteppedOnto([th.x, th.y], REACH)) {
         if (th.extra) { try { th.extra.stop(); } catch (e) { /* gone */ } }
         remove(this.evItems, th);
-        this.audio.play(th.value ? this.evBonusPickup : this.evPickup, { at: [th.x, th.y] });
+        this.audio.play(th.value ? this.evBonusPickup : this.evPickup, { at: this._ahead() });
         this.evCollected += 1;
         this.evPoints += th.value ? it.bonus_points : it.points;
         this.evBonuses = (this.evBonuses || 0) + (th.value ? 1 : 0);
@@ -680,7 +680,7 @@ export const MissionsMixin = {
         this._mStop(th);
         remove(this.evItems, th);
         this.mOrderNeed.shift();
-        this.audio.play(this.evPickup, { at: [th.x, th.y] });
+        this.audio.play(this.evPickup, { at: this._ahead() });
         this.evCollected += 1;
         this.evPoints += it.points;
         if (!this.mOrderNeed.length) {
@@ -1235,7 +1235,7 @@ export const MissionsMixin = {
         this._mLevel(th, it.volume);
         if (this.evSteppedOnto([th.x, th.y], REACH)) {
           th.goal = 'follow';
-          this.audio.play(th.value ? this.evBonusPickup : this.evPickup, { at: [th.x, th.y] });
+          this.audio.play(th.value ? this.evBonusPickup : this.evPickup, { at: this._ahead() });
         }
       }
     }
@@ -1538,7 +1538,7 @@ export const MissionsMixin = {
       if (this._mReached(th, it.volume)) {
         this._mStop(th);
         remove(this.evItems, th);
-        this.audio.play(this.evPickup, { at: [th.x, th.y] });
+        this.audio.play(this.evPickup, { at: this._ahead() });
         this.evCollected += 1;
         this.evPoints += it.points;
         if (it.total && this.evCollected >= it.total) {
@@ -1687,7 +1687,7 @@ export const MissionsMixin = {
         if (this._mReached(th, it.volume)) {
           this._mStop(th);
           remove(this.evItems, th);
-          this.audio.play(th.beacon, { at: [th.x, th.y] });     // what kind it is, once more
+          this.audio.play(th.beacon, { at: this._ahead() });     // what kind it is, once more
           this.mHeld = th.beacon;
           for (const b of this.mBins) {
             b.channel = this.audio.play(b.beacon, { loops: -1, volume: 0.0 });
@@ -1790,7 +1790,7 @@ export const MissionsMixin = {
         th.full = th.age;
         this.mLit += 1;
         this.evPoints += it.points;
-        this.audio.play(this.mLightSound, { at: [th.x, th.y] });
+        this.audio.play(this.mLightSound, { at: this._ahead() });
       }
     }
     return false;

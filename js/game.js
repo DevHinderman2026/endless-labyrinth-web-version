@@ -2244,6 +2244,9 @@ export class Game {
   }
 
   // The way you face, as a unit vector in the world ([east, south]); north wherever nothing turns.
+  // (11.5.1) Where a thing you have just walked onto in an event is heard: right in front of you (it lies anywhere in its square, beside you
+  // or behind you as often as not).
+  _ahead(d = 1.5) { const f = this._forward(); return [this.playerPos[0] + f[0] * d, this.playerPos[1] + f[1] * d]; }
   _forward() { return forwardOf(this._turnsNow() ? this.tn.face : 0); }
 
   // A place as you meet it: [to your right, ahead of you], by the way you face

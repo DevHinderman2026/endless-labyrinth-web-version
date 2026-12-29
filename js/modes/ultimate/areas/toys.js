@@ -96,8 +96,7 @@ export default {
     if (r.stage === 'open') {
       // The toy: one of Battle's enemies, once only, right in front of you.
       r.stage = 'toy';
-      const f = g._utForward();
-      r.toyVoice = g._uaShot(r.toy, [g.playerPos[0] + f[0] * 1.5, g.playerPos[1] + f[1] * 1.5], 1.0, { keep: true });
+      r.toyVoice = g._uaShot(r.toy, g._uaAhead(), 1.0, { keep: true });
       r.t = lenOf(g, r.toy) + TOY_AFTER_TOY;
     } else if (r.stage === 'toy' || r.stage === 'round') {
       // The enemies, one at a time, clockwise, again and again.
@@ -150,7 +149,7 @@ export default {
     // Walking into it opens it.
     g.stride = null;
     g._uaQuiet(b, 'voice', 150);
-    g._uaShot(TM_OPEN, b.pos, 1.0, { keep: true });
+    g._uaShot(TM_OPEN, g._uaAhead(), 1.0, { keep: true });     // (11.5.1: in front of you, as the toy is; it was heard at the box's own spot, beside you as often as not)
     const sounds = shuffle(had(g.audio, TM_ENEMY_SOUNDS)).slice(0, randint(TOY_ENEMIES[0], TOY_ENEMIES[1]));
     // On the thirty degree steps, never two side by side, going round clockwise.
     let slots = [];

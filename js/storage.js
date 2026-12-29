@@ -120,7 +120,8 @@ const CHAOS_RESET = Date.UTC(2026, 11, 24, 19, 25, 0);
 const TOWER_RESET = Date.UTC(2026, 11, 23, 21, 21, 0);
 // (10.0.19, Russell, the same evening: twice as hard; asked, he chose "Reset them".) World Survival alone, score only.
 // (11.2.0, Russell, 24 December 2026: much harder, and to the very end; asked, he chose "Yes, reset them".) Again, score only.
-const WORLDS_RESET = Date.UTC(2026, 11, 25, 3, 59, 0);
+// (11.5.1, Russell, 29 December 2026: "reset the scores I think in this case for world survival": a hit costs half as much.) Again, score only.
+const WORLDS_RESET = Date.UTC(2026, 11, 29, 10, 40, 0);
 // (9.1.35, Russell, the same day: no breaks in Wizard any more.) Wizard's board, score only.
 const WIZARD_RESET = Date.UTC(2026, 11, 20, 15, 8, 0);
 export const BOARD_RESETS = { abyss: Date.UTC(2026, 11, 14, 16, 0, 0), edge: Date.UTC(2026, 10, 27, 1, 0, 0), volcanic: CAVES_RESET,

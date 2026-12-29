@@ -243,7 +243,7 @@ const hit = await page.evaluate(async () => {
   u.safe = 0; u.hitCooldown = 0;
   let chaser = u.enemies.find((e) => e.area === battle && e.kind === 'chaser');
   if (!chaser) chaser = g._utSpawnEnemy(battle);
-  chaser.x = g.playerPos[0]; chaser.y = g.playerPos[1] + 0.5; chaser.coming = true; chaser.lead = 0;     // (11.5.0: its five seconds are over)
+  chaser.x = g.playerPos[0]; chaser.y = g.playerPos[1] + 0.5;
   const hp0 = u.hp;
   g.updateUltimateMode(1 / 30);
   const hp1 = u.hp;
@@ -256,7 +256,7 @@ const hit = await page.evaluate(async () => {
 if (!hit.skipped) {
   check(hit.hp1 === hit.hp0 - 5, `a touch in the easy stretch costs 5 health (${hit.hp0} to ${hit.hp1})`);
   check(hit.far >= 11.9, `the chaser that struck is set back (${hit.far.toFixed(1)} units)`);
-  check(hit.dmgEasy === 5 && hit.dmgLate === 25, `(11.5.0: cap 25) damage: ${hit.dmgEasy} early, ${hit.dmgLate} an hour in (the cap)`);
+  check(hit.dmgEasy === 5 && hit.dmgLate === 15, `(11.5.1: cap 15) damage: ${hit.dmgEasy} early, ${hit.dmgLate} an hour in (the cap)`);
   check(hit.cooldown > 0, 'hits cannot chain (cooldown set)');
 }
 

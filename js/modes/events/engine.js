@@ -1398,7 +1398,7 @@ export const EngineMixin = {
       this._decoySound(th, it.volume);
       if (this.evSteppedOnto([th.x, th.y], EVENT_REACH)) {
         if (th.channel) { th.channel.stop(); th.channel = null; }
-        this.audio.play(this.evPickup, { at: [th.x, th.y] });
+        this.audio.play(this.evPickup, { at: this._ahead() });     // (11.5.1, Russell: the bell's chord "in front of you")
         this.evCollected += 1;
         this.evLevelFound += 1;
         this.evPoints += it.points;
@@ -1642,7 +1642,7 @@ export const EngineMixin = {
     if (th.channel) th.channel.stop();
     if (this.evItems.includes(th)) this.evItems.splice(this.evItems.indexOf(th), 1);
     // (web 5.0.0: an item that is a musical fragment plays its own notes.)
-    this.audio.play(th.frag || (th.value ? this.evBonusPickup : this.evPickup), { at: [th.x, th.y] });
+    this.audio.play(th.frag || (th.value ? this.evBonusPickup : this.evPickup), { at: this._ahead() });     // (11.5.1)
     this.evCollected += 1;
     this.evPoints += th.value ? it.bonus_points : it.points;
     this.evBonuses = (this.evBonuses || 0) + (th.value ? 1 : 0);

@@ -487,7 +487,7 @@ const hunt = await page.evaluate(async () => {
   u.safe = 0; u.hitCooldown = 0; u.hp = 100;
   let o = u.enemies.find((x) => x.hunter);
   if (!o) { o = e; o.voice = null; u.enemies.push(o); }     // (10.1.0: now and then one alone comes)
-  if (o) { o.coming = true; o.lead = 0; o.x = g.playerPos[0] + 0.5; o.y = g.playerPos[1]; g.updateUltimateMode(1 / 30); }
+  if (o) { o.x = g.playerPos[0] + 0.5; o.y = g.playerPos[1]; g.updateUltimateMode(1 / 30); }
   out.hurt = o ? 100 - u.hp : null;
   out.stillPlaying = g.state === 'ultimate';
   // On a bus, a slide or the lift you are out of the area too: they are gone.
