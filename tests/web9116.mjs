@@ -41,7 +41,7 @@ check(f.detector.ev.detector.directional === true, 'Treasure Detector: the beep 
 check(f.tide.ev.tide.treasures === 0, 'Rising tide: no treasures');
 const herds = all.filter((c) => c.mission === 'herd');
 check(herds.length > 0 && herds.every((c) => c.n >= 3 && c.n <= 5), `Herding: three to five animals (${herds.map((c) => c.n).join(',')})`);
-const totals = all.filter((c) => c.kind === 'mission' && c.goal === 'total');
+const totals = all.filter((c) => c.kind === 'mission' && c.goal === 'total' && c.day !== '2026-12-29');     // (11.6.1: that day's number was set by hand, its clock kept)
 const byMission = {};
 for (const c of totals) (byMission[c.mission] = byMission[c.mission] || []).push(c);
 let grows = true;

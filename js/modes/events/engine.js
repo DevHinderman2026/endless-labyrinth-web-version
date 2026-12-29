@@ -94,6 +94,13 @@ const DECOY_GAPS = [0.9, 2.2];        // silence after each ring: two rhythms pe
 const DECOY_START_SPREAD = 2.5;       // the bells of a new level start ringing within this many seconds
 const DECOY_EXIT_GAP = 15.0;          // the exit appears at least this far from you
 const DECOY_DARK_GUARD = 6.0;         // the exit of the dead opens this far in front of the way out (2 steps)
+// (11.7.0, Russell, 29 December 2026: "there are certain cases where the false [bells] can be so close to the original one that the player
+// can never actually tell what the note is") Bells of one length keep step for as long as they ring: a false one that happened to start
+// with the real one struck with it every time. Now each starts at a moment of its own, this far from the real one's strike or more (a
+// quarter of a short bell's length); and the real one is never laid closer to a false one than four steps, as far as
+// the room allows: his standing rule for every Real and False event, with no setting ("four steps minimum").
+const DECOY_STRIKE_APART = 0.25;
+const DECOY_FAKE_APART = 12.0;        // four steps
 const DECOY_RING_PAUSE = 1.5;         // after a ring, the real bell is quiet this long before ringing from its new place
 // (Russell, 28 December 2026: "remove the bell laughing ... you just hear the chord and then the bell appears somewhere
 // else like before".) From 9.1.2 to 11.3.0 a rung real bell flew to its new place: a laugh crossed the room for a second
@@ -175,6 +182,8 @@ export class Thing {
     this.downFor = -1.0;      // a hazard: -1 while up, else seconds it has been down
     this.extra = null;        // a second sound played with it (the light's shimmer)
     this.note = null;         // a decoys bell: which recording it is ringing now
+    this.wait = null;         // ...and, until its moment is chosen, the least it waits and how much more it may (_decoyTimes)
+    this.from = 0.0;          // ...and that moment, on the bells' own clock
     this.full = null;
     // web 5.0.0, for the building blocks (blocks.js)
     this.kind = null;         // a creature of the second or third kind, or a chaser: its settings
@@ -779,7 +788,8 @@ export const EngineMixin = {
     return idx;
   },
 
-  _eventSpot(minD, maxD, direction = 'anywhere') {
+  // `apart`: places it is kept further from than the rest, [x, y, how far] each (11.7.0).
+  _eventSpot(minD, maxD, direction = 'anywhere', apart = []) {
     const lim = this.arenaLimit - 2.0;
     const [px, py] = this.playerPos;
     // Kept clear: everything already out, the pads of this round as they are laid,
@@ -806,6 +816,7 @@ export const EngineMixin = {
       // (9.1.0: ahead, behind and the sides are the way you face, in an event that turns.)
       if (attempt < 250 && !inDirection(...this._evRelDelta(x, y), direction)) continue;
       if (taken.some(([a, b]) => Math.hypot(x - a, y - b) < EVENT_ITEM_SPACING * relax)) continue;
+      if (apart.some(([a, b, far]) => Math.hypot(x - a, y - b) < far * relax)) continue;
       return [x, y];
     }
     // A crowded room: the spot, out of a few dozen tried, farthest from everything
@@ -820,7 +831,7 @@ export const EngineMixin = {
         if (leastIn === null || out > leastIn) { least = [x, y]; leastIn = out; }
         continue;
       }
-      const gap = taken.length ? Math.min(...taken.map(([a, b]) => Math.hypot(x - a, y - b))) : 99.0;
+      const gap = Math.min(99.0, ...taken.map(([a, b]) => Math.hypot(x - a, y - b)), ...apart.map(([a, b, far]) => Math.hypot(x - a, y - b) - far + EVENT_ITEM_SPACING));
       if (gap > bestGap) { best = [x, y]; bestGap = gap; }
     }
     // (10.0.22: the last resort is never inside a wall)
@@ -1201,7 +1212,7 @@ export const EngineMixin = {
     const strength = ev.decoys.distortion;
     const every = ev.decoys.ring_every_seconds;
     const real = []; const fake = [];
-    this.evNotes = {};
+    this.evNotes = {}; this.evBellLong = {};     // (11.7.0) each copy's length, from strike to strike
     const draws = this._eventWarpDraws();
     for (const [stem, buf] of sources) {
       this.evNotes[stem] = [[], []];
@@ -1217,6 +1228,7 @@ export const EngineMixin = {
             one = one || ringPeriodCopy(src(), every);
             addMade(this.audio, name, kind === 'real' ? one : warpCopy(one, strength, seed));
           }
+          this.evBellLong[name] = every;
           (kind === 'real' ? real : fake).push(name);
           this.evNotes[stem][kind === 'real' ? 0 : 1].push(name);
         }
@@ -1229,6 +1241,7 @@ export const EngineMixin = {
             const a = kind === 'real' ? src() : warpCopy(src(), strength, seed);
             addMade(this.audio, name, padded(a, gap));
           }
+          this.evBellLong[name] = buf.duration + gap;
           (kind === 'real' ? real : fake).push(name);
           this.evNotes[stem][kind === 'real' ? 0 : 1].push(name);
         }
@@ -1321,9 +1334,34 @@ export const EngineMixin = {
       const nw = choice(this.evNotes[note][1]);
       if (th.channel) { th.channel.stop(); th.channel = null; }
       th.beacon = nw;
-      th.age = -uniform(0.0, DECOY_START_SPREAD) - (delay ? DECOY_RING_PAUSE : 0.0);
+      th.wait = [delay ? DECOY_RING_PAUSE : 0.0, DECOY_START_SPREAD];
     }
   },
+
+  // (11.7.0) The moment each waiting bell starts (its `wait`): the real ones first, clear of the false ones that ring on, then the false
+  // ones, each clear of every real one. Only bells of the same length matter: others drift past one another. With more real ones than
+  // there is room for, the moment farthest from them all.
+  _decoyTimes() {
+    const now = this.evBellClock || 0.0;
+    const start = (th, others) => {
+      const [least, more] = th.wait; const long = this.evBellLong[th.beacon] || 0;
+      const same = long ? others.filter((o) => Math.abs((this.evBellLong[o.beacon] || 0) - long) < 0.02) : [];
+      const want = Math.min(DECOY_STRIKE_APART, long / 4);
+      let best = 0.0; let bestGap = -1.0;
+      for (let i = 0; i < 60; i++) {
+        // (A real one rung starts as its pause ends, or, if that would be with a false one, a moment later.)
+        const wait = least + (more ? uniform(0.0, more) : i ? uniform(0.0, long) : 0.0);
+        const gap = Math.min(long, ...same.map((o) => { const d = (((now + wait - o.from) % long) + long) % long; return Math.min(d, long - d); }));
+        if (gap > bestGap) { best = wait; bestGap = gap; }
+        if (gap >= want) break;
+      }
+      th.wait = null; th.age = -best; th.from = now + best;
+    };
+    for (const th of this.evItems) if (th.wait) start(th, this.evFakes.filter((f) => !f.wait));
+    for (const th of this.evFakes) if (th.wait) start(th, this.evItems);
+  },
+  // (11.7.0) Where the real ones may not be: near a false one.
+  _decoyApart() { return this.evFakes.map((f) => [f.x, f.y, DECOY_FAKE_APART]); },
 
   _decoyClear() {
     const exits = [this.evExit, this.evDarkExit].filter((e) => e);
@@ -1344,17 +1382,18 @@ export const EngineMixin = {
     for (let i = 0; i < fakeN; i++) {
       const th = new Thing(...this._eventSpot(dc.fake_closest, 0));
       th.beacon = choice(this.evFakePool);
-      th.age = -uniform(0.0, DECOY_START_SPREAD);
+      th.wait = [0.0, DECOY_START_SPREAD];
       this.evFakes.push(th);
     }
     for (let i = 0; i < realN; i++) {
-      const th = new Thing(...this._eventSpot(it.min_distance, it.max_distance, it.direction || 'anywhere'));
+      const th = new Thing(...this._eventSpot(it.min_distance, it.max_distance, it.direction || 'anywhere', this._decoyApart()));
       this._decoyGiveNote(th);
       th.hits = rings;
-      th.age = -uniform(0.0, DECOY_START_SPREAD);
+      th.wait = [0.0, DECOY_START_SPREAD];
       this.evItems.push(th);
     }
     this._decoyFakesFollow(false);
+    this._decoyTimes();
     // Level 1 is described in the Events menu, so the run starts in silence. Each level
     // after says only how many rings (or real ones) it asks for.
     if (dc.announce_levels && this.evLevel > 1) {
@@ -1382,7 +1421,7 @@ export const EngineMixin = {
   // Returns true if the run has ended.
   _decoyUpdate(dt) {
     const it = this.ev.item; const dc = this.ev.decoys;
-    this._evDt = dt;
+    this._evDt = dt; this.evBellClock = (this.evBellClock || 0.0) + dt;
     for (const th of [...this.evFakes]) {
       this._decoySound(th, it.volume);
       if (this.evSteppedOnto([th.x, th.y], EVENT_REACH, true)) {      // (9.1.7: a danger, only in its own square)
@@ -1406,14 +1445,15 @@ export const EngineMixin = {
         if (th.hits > 0) {
           // Rung, but not done: it falls quiet, then rings from somewhere new with
           // another note, and the fakes take up that note too.
-          [th.x, th.y] = this._eventSpot(it.min_distance, it.max_distance);
+          [th.x, th.y] = this._eventSpot(it.min_distance, it.max_distance, 'anywhere', this._decoyApart());
           this._decoyGiveNote(th, th.note);
-          th.age = -DECOY_RING_PAUSE;
+          th.wait = [DECOY_RING_PAUSE, 0.0];
           this._decoyFakesFollow();
+          this._decoyTimes();
           continue;
         }
         this.evItems.splice(this.evItems.indexOf(th), 1);
-        if (this.evItems.length) this._decoyFakesFollow();
+        if (this.evItems.length) { this._decoyFakesFollow(); this._decoyTimes(); }
         else this._decoyOpenExit();
       }
     }
