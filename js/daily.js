@@ -28,7 +28,7 @@ import { NAMES as MORE_NAMES } from './modes/events/more-spec.js';
 // The Windows game reads daily-rules.json when its Daily Challenge menu opens; if the website's number is higher
 // than its own, it tells its player that today's challenge there may differ and to update the game.
 // (tests/web914.mjs checks that the file and this number agree.)
-export const DAILY_RULES = 34;     // (34, 11.7.0: Real and False's false ones keep out of step with the real ones, and four steps from them)     // (33, 11.6.1: four runaways on 29 December, not seven)     // (32, 11.6.0: a world's water park attractions come back and pay every time)     // (31, 11.5.1: World Survival's enemies as in 11.4.0 again, a hit fifteen at most, the glass's chasers no faster)     // (30, 11.5.0: World Survival's climb, chasers, credits and toy rooms, in its worlds and Chaos's)     // (29, 11.4.0: World Survival's bus, in its worlds and Chaos's, leaves ten seconds before the world ends)     // (28, 11.3.1: the real ones of Real and False no longer fly away)     // (27, 11.3.0: Chaos's worlds climb faster)     // (26, 11.2.0: World Survival's danger climbs higher and to the end)     // (25, 10.1.1: Whack-a-Mole, the Shooting Gallery and Musical Chairs give six seconds at first and never under three)     // (24, 10.0.19: World Survival's danger climbs twice as fast)     // (23, 10.0.18: Chaos's time credits are 60, 70 or 80 seconds, its health credits in one level of seven, and a finished level gives no health)     // (22, 10.0.17: Chaos's time credits are 40, 50 or 60 seconds in one level of three, health in one of five; World Survival's credits are points again, with health credits beside them)     // (21, 10.0.16: one Chaos level in three has a health credit)     // (20, 10.0.15: Chaos's credits are 5, 10 and 15 seconds, and its clock runs while an exit is open; World Survival's credits are health and so are Tower's, and potions are gone)     // (19, 10.0.12: a World Survival day has the monastery, and every clock one voice)     // (18, 10.0.11: a thing a step and a half away is not stepped past either)     // (17, 10.0.10: The Cursed Park's free park is back)     // (16, 10.0.9: The Cursed Park's extra lives are rarer)     // (15, 10.0.8: the wizard speaks before he returns)     // (14, 10.0.7: no breaks in The Cursed Park)     // (13, 10.0.6: Wizard gives ten shots for a round won, and its extra lives are rarer)     // (12, 10.0.5: Storm Chase never gives under twenty seconds for a shelter)     // (11, 10.0.4: nor is anything else in front of you in an event's mission)     // (10, 10.0.3: a Storm Chase shelter in front of you is never stepped past)     // (9, 9.1.48: a Chaos day's silver time 65 seconds a level)     // (8, 9.1.24: each Stepping Stones note one step away, the way to step)
+export const DAILY_RULES = 35;     // (35, 11.8.0: a background of its own and its echo for each mission day, and The Monastery and The Ship among the modes, from 30 December)     // (34, 11.7.0: Real and False's false ones keep out of step with the real ones, and four steps from them)     // (33, 11.6.1: four runaways on 29 December, not seven)     // (32, 11.6.0: a world's water park attractions come back and pay every time)     // (31, 11.5.1: World Survival's enemies as in 11.4.0 again, a hit fifteen at most, the glass's chasers no faster)     // (30, 11.5.0: World Survival's climb, chasers, credits and toy rooms, in its worlds and Chaos's)     // (29, 11.4.0: World Survival's bus, in its worlds and Chaos's, leaves ten seconds before the world ends)     // (28, 11.3.1: the real ones of Real and False no longer fly away)     // (27, 11.3.0: Chaos's worlds climb faster)     // (26, 11.2.0: World Survival's danger climbs higher and to the end)     // (25, 10.1.1: Whack-a-Mole, the Shooting Gallery and Musical Chairs give six seconds at first and never under three)     // (24, 10.0.19: World Survival's danger climbs twice as fast)     // (23, 10.0.18: Chaos's time credits are 60, 70 or 80 seconds, its health credits in one level of seven, and a finished level gives no health)     // (22, 10.0.17: Chaos's time credits are 40, 50 or 60 seconds in one level of three, health in one of five; World Survival's credits are points again, with health credits beside them)     // (21, 10.0.16: one Chaos level in three has a health credit)     // (20, 10.0.15: Chaos's credits are 5, 10 and 15 seconds, and its clock runs while an exit is open; World Survival's credits are health and so are Tower's, and potions are gone)     // (19, 10.0.12: a World Survival day has the monastery, and every clock one voice)     // (18, 10.0.11: a thing a step and a half away is not stepped past either)     // (17, 10.0.10: The Cursed Park's free park is back)     // (16, 10.0.9: The Cursed Park's extra lives are rarer)     // (15, 10.0.8: the wizard speaks before he returns)     // (14, 10.0.7: no breaks in The Cursed Park)     // (13, 10.0.6: Wizard gives ten shots for a round won, and its extra lives are rarer)     // (12, 10.0.5: Storm Chase never gives under twenty seconds for a shelter)     // (11, 10.0.4: nor is anything else in front of you in an event's mission)     // (10, 10.0.3: a Storm Chase shelter in front of you is never stepped past)     // (9, 9.1.48: a Chaos day's silver time 65 seconds a level)     // (8, 9.1.24: each Stepping Stones note one step away, the way to step)
                                   // 7, 9.1.23: a Stepping Stones path three stones at a time, back to where the three began
                                   // 6, 9.1.17: a Lure day's clock thirty seconds a gem, its target eighteen
                                   // 5, 9.1.16: the audit's fixes (creatures that do what the task says, Herding's
@@ -123,6 +123,10 @@ export function untilWords(secs) {
   return plural(h, 'hour', 'hours') + (r ? ` and ${plural(r, 'minute', 'minutes')}` : '');
 }
 
+// (11.8.0) The first day with a background of its own for a mission, and with The Monastery and The Ship among the modes. The days
+// before keep the challenge they had.
+export const PLACES_DAY = '2026-12-30';
+
 // ------------------------------------------------------------------ the mode tasks
 // Each: the mode, its difficulty word (as on the home page), the range of the day's number, the
 // task in words, the target time for silver (seconds for each one of the number), the gold mistake
@@ -167,6 +171,15 @@ export const MODE_TASKS = [
   // (9.1.48, Russell: 65 seconds a level, 50 until then: its battles, cursed park and wizard take longer since 9.1.47.)
   { key: 'chaos', name: 'Chaos', level: 'Hardest', range: [4, 6], par: 65,
     task: (n) => `Clear ${plural(n, 'level', 'levels')}.`, mistake: 'losing any health', bonus: 'time' },
+  // (11.8.0, Russell, 29 December 2026) The Monastery: his numbers, "8 to 12 is good, but the clock would be four minutes": silver
+  // within three, gold within two, whatever the number. No time credits on such a day (js/modes/monastery.js), so four are four.
+  { key: 'monastery', name: 'The Monastery', level: 'Easy', range: [8, 12], from: PLACES_DAY, clock: 240, silver: 180, gold: 120,
+    task: (n) => `Free ${plural(n, 'monk', 'monks')} before the clock runs out: every key you find frees one. There is one clock, four minutes, and nothing adds to it.`,
+    mistake: null, bonus: 'time' },
+  // The Ship: no clock, and the damage comes one at a time, so how well you sail is judged, not how fast. A wave that knocks you
+  // down does not count ("if you hit a rock, it should").
+  { key: 'ship', name: 'The Ship', level: 'Hard', range: [6, 10], from: PLACES_DAY, afloat: true,
+    task: (n) => `Make ${plural(n, 'repair', 'repairs')} before the ship sinks. There is no clock.`, mistake: 'hitting rocks', bonus: 'rocks' },
 ];
 
 // ------------------------------------------------------------------ the missions
@@ -442,6 +455,8 @@ const MODE_MOVES = {
     + 'swipe down to brake. To turn, lift the accelerating finger first, then flick left or right for a turn of '
     + 'thirty degrees, or slide and hold to keep turning. On a computer, hold the up arrow to accelerate, the left '
     + 'and right arrows turn you, and the down arrow brakes.',
+  ship: TURN_WORDS + ' Walk onto the stairs to change decks. At the wheel, on the upper deck, flick left or right to steer, or press '
+    + 'the left or right arrow on a computer.',
   chaos: 'Chaos mixes both ways of moving. Its walking levels turn with you: flick left or right for a turn of '
     + 'thirty degrees, or slide and hold to keep turning, then swipe up to step the way you face and down to step '
     + 'back. Its roads do not turn: north stays ahead, slide up and hold to accelerate, swipe down to brake, and '
@@ -500,6 +515,7 @@ const SHOOTING_TASKS = ['battle', 'toymemory', 'wizard', 'drive', 'tower', 'isla
 // (9.1.48) What the same tap does where there is nothing to shoot, or not only.
 const ATTACK_WORDS = {
   abyss: ' Beside a glass case and facing it, tap with two fingers to smash it, or press the spacebar on a computer.',
+  ship: ' Beside the damage, with the right supply in your hands, tap with two fingers three times to repair it, or press the spacebar on a computer.',
   park: ' At the duck stand, tap with two fingers to shoot, or press the spacebar on a computer.',
 };
 const SHOOT_WORDS = ' Tap with two fingers to shoot, or press the spacebar on a computer.';
@@ -581,6 +597,51 @@ const DAY_TOTALS = { '2026-12-29': 4 };
 
 const THEME_PLURALS = { pumpkin: 'pumpkins', bell: 'bells', gem: 'gems', star: 'stars', snowflake: 'snowflakes', heart: 'hearts' };
 
+// (11.8.0, Russell, 29 December 2026: "for missions, it always uses the default cathedral sound"; he chose "one background a day with
+// the echoes matching it, so not the random option".) Each mission day has one of the events' backgrounds, the same for everyone,
+// and the event room that rings as that place does: the same pairs as World Survival's safe zones (js/modes/ultimate.js
+// BACKGROUND_ROOMS), with no echo in the open air. `calm`: steady, with no music, voices, drips, ticks or bangs in it. A
+// mission that is won by careful listening (CAREFUL) has only those, and none has a background that sounds like its own danger.
+const calm = true;
+export const DAILY_PLACES = [
+  { amb: 'cathedral', room: 'cathedral', calm }, { amb: 'evt_amb_cathedral', room: 'cathedral', calm },
+  { amb: 'evt_amb_cathedral_organ', room: 'cathedral' }, { amb: 'evt_amb_organ', room: 'cathedral' },
+  { amb: 'evt_amb_dark_choir', room: 'cathedral' }, { amb: 'evt_amb_ghost_choir', room: 'cathedral' },
+  { amb: 'evt_amb_cave_drips', room: 'cathedral' }, { amb: 'evt_amb_ice_cave', room: 'cathedral' }, { amb: 'evt_amb_water_drip', room: 'cathedral' },
+  { amb: 'evt_amb_lava', room: 'cathedral', calm }, { amb: 'evt_amb_train_station', room: 'cathedral' },
+  { amb: 'evt_amb_haunted_house', room: 'hall' }, { amb: 'evt_amb_haunted_space', room: 'hall' }, { amb: 'evt_amb_space', room: 'hall', calm },
+  { amb: 'evt_amb_industrial', room: 'hall' },
+  { amb: 'evt_amb_spooky', room: 'battle' }, { amb: 'evt_amb_halloween_strings', room: 'battle' }, { amb: 'evt_amb_witch', room: 'battle' },
+  { amb: 'evt_amb_spaceship', room: 'battle', calm }, { amb: 'evt_amb_underwater', room: 'battle', calm },
+  { amb: 'evt_amb_library', room: 'tower' }, { amb: 'evt_amb_clock', room: 'tower' }, { amb: 'evt_amb_ship_creak', room: 'tower' },
+  { amb: 'evt_amb_fireplace', room: 'tower' }, { amb: 'evt_amb_kitchen', room: 'tower' }, { amb: 'evt_amb_restaurant_kitchen', room: 'tower' },
+  { amb: 'evt_amb_sizzling_oil', room: 'tower' }, { amb: 'evt_amb_cafe', room: 'tower' }, { amb: 'evt_amb_fast_food', room: 'tower' },
+  { amb: 'evt_amb_tavern', room: 'tower' },
+  { amb: 'night', room: 'open', calm }, { amb: 'evt_amb_blizzard', room: 'open', calm }, { amb: 'evt_amb_cicadas', room: 'open', calm },
+  { amb: 'evt_amb_crickets', room: 'open', calm }, { amb: 'evt_amb_desert', room: 'open', calm }, { amb: 'evt_amb_forest_night', room: 'open', calm },
+  { amb: 'evt_amb_howling_wind', room: 'open', calm }, { amb: 'evt_amb_ocean_night', room: 'open', calm }, { amb: 'evt_amb_rain', room: 'open', calm },
+  { amb: 'evt_amb_river', room: 'open', calm }, { amb: 'evt_amb_waterfall', room: 'open', calm }, { amb: 'evt_amb_wind_trees', room: 'open', calm },
+  { amb: 'evt_amb_winter_wind', room: 'open', calm },
+  { amb: 'evt_amb_bees', room: 'open' }, { amb: 'evt_amb_campfire', room: 'open' }, { amb: 'evt_amb_city_night', room: 'open' },
+  { amb: 'evt_amb_fireworks', room: 'open' }, { amb: 'evt_amb_graveyard', room: 'open' }, { amb: 'evt_amb_jungle', room: 'open' },
+  { amb: 'evt_amb_market', room: 'open' }, { amb: 'evt_amb_marsh_frogs', room: 'open' }, { amb: 'evt_amb_medieval_village', room: 'open' },
+  { amb: 'evt_amb_morning_birds', room: 'open' }, { amb: 'evt_amb_spring_birds', room: 'open' }, { amb: 'evt_amb_storm', room: 'open' },
+  { amb: 'evt_amb_summer', room: 'open' },
+];
+// Notes and tunes to know again, a beat to keep, a false one to tell from a real one, or something soft to find.
+export const CAREFUL = ['memory', 'pairs', 'memories', 'echo', 'song', 'order', 'code', 'stones', 'count', 'dance', 'courier', 'odd', 'lamps', 'mirror',
+  'rhythm', 'march', 'chairs', 'decoys', 'sneak', 'silent', 'lure', 'sonar', 'detector', 'seek', 'map', 'mines', 'redlight', 'reflex'];
+// The missions whose own danger a background could be taken for: thunder, falling things, a fuse, cars, rising water.
+export const PLACE_CLASHES = {
+  storm: ['evt_amb_storm', 'evt_amb_fireworks'], dodge: ['evt_amb_fireworks', 'evt_amb_storm'], bomb: ['evt_amb_clock', 'evt_amb_fireworks'],
+  crossing: ['evt_amb_city_night'], tide: ['evt_amb_river', 'evt_amb_waterfall', 'evt_amb_ocean_night', 'evt_amb_rain', 'evt_amb_storm', 'evt_amb_underwater'],
+};
+// (Drawn from a sequence of its own, so nothing else in the day's challenge is moved by it.)
+export function placeFor(day, mission) {
+  const list = DAILY_PLACES.filter((p) => (p.calm || !CAREFUL.includes(mission)) && !(PLACE_CLASHES[mission] || []).includes(p.amb));
+  return list[Math.floor(seeded(`endless-labyrinth-daily-place|${day}`)() * list.length)];
+}
+
 // The day's mission, as an event the engine can run (checked as every event is). Null if the
 // engine refuses it (the plan then falls back to a mode task).
 export function missionEvent(day, mission, rnd) {
@@ -627,6 +688,11 @@ export function missionEvent(day, mission, rnd) {
   const needs = MISSION_NEEDS[mission];
   // (A plain value, such as a room size, is set as it is; a block of settings is merged.)
   if (needs) for (const [k, v] of Object.entries(needs)) data[k] = v && typeof v === 'object' ? { ...(data[k] || {}), ...v } : v;
+  if (day >= PLACES_DAY) {     // (11.8.0)
+    const place = placeFor(day, mission);
+    data.ambience = place.amb.startsWith('evt_') ? `${place.amb}.ogg` : place.amb;
+    data.room = place.room;
+  }
   if (NO_ITEMS.includes(mission)) data.item = { ...data.item, at_once: 0 };       // (8.9.7) nothing to collect
   // (9.1.15, audit) Rising tide laid four treasures on the way, worth only points (a day has none), with the
   // day's item sound: something lying about to collect where collecting is not the task.
@@ -662,6 +728,10 @@ function medalWordsFor(ch) {
   if (ch.survive) {
     return [`Bronze: survive ${plural(ch.n, 'minute', 'minutes')}.`, 'Silver: survive with at least half your health.',
       'Gold: survive without taking a single hit.'];
+  }
+  if (ch.afloat) {
+    return ['Bronze: make all the repairs before the ship sinks.', 'Silver: make them all without the ship ever getting more than half full of water.',
+      'Gold: the same, without hitting any rocks. Being knocked down by a wave does not count against you.'];
   }
   if (!ch.mistake) return ['Bronze: complete the task.', `Silver: complete it within ${timeWords(ch.silver)}.`, `Gold: complete it within ${timeWords(ch.goldTime)}.`];
   return ['Bronze: complete the task.', `Silver: complete it within ${timeWords(ch.silver)}.`,
@@ -718,12 +788,13 @@ function baseChallenge(day, attempt = 0) {
       seed: `endless-labyrinth-daily-run|${day}`,
     };
   }
-  const t = MODE_TASKS[Math.floor(rnd() * MODE_TASKS.length)];
+  const tasks = MODE_TASKS.filter((x) => !x.from || day >= x.from);
+  const t = tasks[Math.floor(rnd() * tasks.length)];
   const [lo, hi] = t.range;
   const n = lo + Math.floor(rnd() * (hi - lo + 1));
   return {
     day, kind: 'mode', key: t.key, name: t.name, title: t.name, level: t.level, task: t.task(n), n,
-    survive: !!t.survive, silver: t.survive ? null : t.par * n, goldTime: t.goldPar ? t.goldPar * n : null,
+    survive: !!t.survive, afloat: !!t.afloat, silver: t.survive || t.afloat ? null : t.silver || t.par * n, goldTime: t.gold || (t.goldPar ? t.goldPar * n : null), ownClock: t.clock || null,
     mistake: t.mistake, bonus: t.bonus, seed: `endless-labyrinth-daily-run|${day}`,
   };
 }
@@ -789,7 +860,7 @@ export function challengeFor(day) {
   // case has a clock of its own. He chose one clock for the whole challenge, with room: ABYSS_DAILY_CASE seconds
   // for each case to smash, on one clock that nothing adds to. The task says it.
   // Medals as they were: bronze for all the cases in time, silver within the target, gold without a catch.)
-  ch.clock = null;
+  ch.clock = ch.ownClock || null;     // (11.8.0: The Monastery's four minutes)
   if (ch.kind === 'mode' && ch.key === 'abyss' && ch.day >= ABYSS_ONE_CLOCK_DAY) {
     ch.clock = ABYSS_DAILY_CASE * ch.n;
     ch.task = `Smash ${plural(ch.n, 'glass case', 'glass cases')} before the clock runs out. There is one clock for the whole challenge, ${timeWords(ch.clock)}, and nothing adds to it.`;
@@ -814,10 +885,11 @@ export function titleReached(days) { const t = TITLES.find(([n]) => days === n);
 //   secs: how long it took; mistakes: how many of the day's mistakes (or lives lost) there were;
 //   halfHealth: (Ultimate) you ended with at least half your health; hasLives: (missions) something
 //   could cost you a life.
-export function medalFor(ch, { done, secs = 0, mistakes = 0, halfHealth = false, hasLives = false }) {
+export function medalFor(ch, { done, secs = 0, mistakes = 0, halfHealth = false, hasLives = false, tooFull = false }) {
   if (!done) return 0;
   if (ch.kind === 'mission' && !ch.finishing) return mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
   if (ch.survive) return mistakes === 0 ? 3 : halfHealth ? 2 : 1;
+  if (ch.afloat) return tooFull ? 1 : mistakes === 0 ? 3 : 2;     // (11.8.0) The Ship
   if (!(secs <= ch.silver)) return 1;
   if (ch.kind === 'mission') return hasLives ? (mistakes === 0 ? 3 : 2) : (secs <= ch.goldTime ? 3 : 2);
   if (!ch.mistake) return secs <= ch.goldTime ? 3 : 2;      // The Edge: a tighter time
@@ -968,5 +1040,6 @@ export function missionBonusWords(ch) {
 }
 export const BONUS_WORDS = {
   life: 'an extra life', time: 'thirty more seconds on the clock', air: 'thirty more seconds of air on your first dive',
-  health: 'twenty-five more health',
+  health: 'twenty-five more health', rocks: 'your first hit on the rocks forgiven',     // (11.8.0) The Ship: it does not cost gold
+
 };

@@ -136,11 +136,12 @@ const plural = (n, word, many = word + 's') => (n === 1 ? word : many);
 const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 // How full she is, as the report says it.
+export const SH_OVER_HALF = 0.62;               // (11.8.0: named) from here on, more than half; a Daily Challenge's silver is lost (js/daily-run.js)
 export function waterWord(w) {
   if (w < 0.03) return 'The ship is dry.';
   if (w < 0.18) return 'A little water.';
   if (w < 0.38) return 'A quarter full.';
-  if (w < 0.62) return 'Half full.';
+  if (w < SH_OVER_HALF) return 'Half full.';
   if (w < 0.85) return 'Three quarters full.';
   return 'Nearly sinking.';
 }
@@ -174,7 +175,7 @@ const mixin = {
     }
     this.sh = {
       run: this.runId, chaos, quota, t: 0, at, deck: LOWER, water: chaos ? SH_CHAOS_WATER : 0, repairs: 0, hands: [],
-      damage: [], nextIn: chaos ? 1.0 : 4.0, lastKind: null, engineRest: 0,
+      rocksHit: 0, damage: [], nextIn: chaos ? 1.0 : 4.0, lastKind: null, engineRest: 0,
       wave: null, waveIn: uniform(10, 18), rocks: null, rocksIn: chaos ? uniform(20, 30) : 6.0, down: 0,
       wheel: false, climb: 0, clock: 0, lastStepAt: -9, lastBlowAt: -9, lastNeedAt: -9,
       armed: { stairs: true, wheel: true, store: null }, callIn: 0.8, callAt: 0, bellIn: 2.0,
@@ -367,7 +368,7 @@ const mixin = {
       if (k.bell <= 0 && k.rings > 0) { k.bell = 0.42; k.rings -= 1; this._shShot(SH_BELL, SH_WHEEL, UPPER, sh.deck === UPPER ? 1.0 : 2.0); }
       else if (k.rings === 0 && !k.again && k.len - k.t <= SH_ROCKS_AGAIN) { k.again = true; k.rings = SH_ROCKS_STROKES; k.bell = 0; }
       if (s >= 1) {
-        this._shQuiet(k, 1500); sh.rocks = null;
+        this._shQuiet(k, 1500); sh.rocks = null; sh.rocksHit += 1;
         this._shOne('sh_crash', { volume: 0.95 });
         sh.water = Math.min(1, sh.water + SH_ROCKS_WATER); this._shOne(choice(SPLASH), { volume: 1.0 });
         if (!sh.damage.length) this._shBreak('hole');

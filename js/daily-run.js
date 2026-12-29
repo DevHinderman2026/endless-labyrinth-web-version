@@ -13,6 +13,7 @@ import { SLIPS, seeded, medalFor, recordMedal, countTry, triesLeft, streak, best
   words, timeWords, hasBonus, BONUS_WORDS, dayResult, huntSpeed, easternDay } from './daily.js';
 import { livesLeft } from './left.js';
 import { kinds, hasCreatures } from './modes/events/schema.js';
+import { SH_OVER_HALF } from './modes/ship.js';
 import { S_EVENT, S_EVENTS_MENU } from './modes/events/engine.js';
 
 const BONUS_AMOUNT = { life: 1, time: 30, air: 30, health: 25 };
@@ -58,6 +59,8 @@ const PROGRESS = {
   park: (g) => (g.pk ? g.pk.completed : 0),
   cursed: (g) => (g.cp ? g.cp.destroyed : 0),
   museum: (g) => (g.mu ? g.mu.freed : 0),
+  monastery: (g) => (g.mk ? g.mk.keys : 0),     // (11.8.0)
+  ship: (g) => (g.sh ? g.sh.repairs : 0),
   chaos: (g) => Math.max(0, (g.level || 1) - 1),
 };
 // A number that going down is the day's mistake.
@@ -75,6 +78,7 @@ const FALLING = {
   ultimate: (g) => (g.ut ? g.ut.hp : null),
   // (a wrong shot counts up: watched as falling. 9.1.16, Russell approved: a miss costs a life too, so it
   // loses gold as well.)
+  ship: (g) => (g.sh ? -g.sh.rocksHit : null),     // (11.8.0) rocks hit, counted up in the same way
   toymemory: (g) => (g.tm ? -(g.tm.wrong + (g.tm.missed || 0)) : null),
 };
 // A mistake that is a moment: the method that makes it.
@@ -247,6 +251,8 @@ export const DailyRun = {
         };
         d.wrapped.push('_chaosPickNext');
       }
+      // (11.8.0) The Ship's bonus, yesterday's gold: the first rocks hit cost no gold. (No life or clock there to add to.)
+      if (d.bonus && ch.bonus === 'rocks') { d.bonusUsed = true; d.forgive = 1; }
       DAILY_START[ch.key](this);
     }
     d.started = true;
@@ -376,12 +382,13 @@ export const DailyRun = {
     if (fall) {
       const v = fall(this);
       if (typeof v === 'number') {
-        if (typeof d.last === 'number' && v < d.last) d.mistakes += 1;
+        if (typeof d.last === 'number' && v < d.last) { if (d.forgive > 0) d.forgive -= 1; else d.mistakes += 1; }
         d.last = v;
       }
     }
     if (ch.key === 'standard' && this.state === 'standard' && this.timeLeft <= 30 && !d.lowClock) { d.lowClock = this.level; d.mistakes += 1; }
     if (ch.key === 'standard' && d.lowClock && d.lowClock !== this.level) d.lowClock = 0;
+    if (ch.key === 'ship' && this.sh && this.sh.water >= SH_OVER_HALF) d.tooFull = true;     // (11.8.0) from here on the report says "Three quarters full."
     if (ch.key === 'island' && this.islandPhase === 'seabed' && this.islandAir <= 5 && !d.lowAir) { d.lowAir = true; d.mistakes += 1; }
     if (ch.key === 'island' && this.islandPhase !== 'seabed') d.lowAir = false;
     // Done?
@@ -399,6 +406,8 @@ export const DailyRun = {
     if (ch.key === 'cursed') return !!(this.cp && this.cp.brk);
     if (ch.key === 'park') return this.state === 'park_machine';     // (9.1.48: the park's own clock stops at the token machine)
     if (ch.key === 'abyss') { const ab = this.ab; return !!(ab && (ab.hold || (!ab.chaos && !ab.below && ab.grace > 0))); }
+    if (ch.key === 'monastery') return !!(this.mk && this.mk.walk);     // (11.8.0: its clock stands still on the way into a new wing)
+    if (ch.key === 'ship') return !(this.sh && this.sh.ready);
     if (ch.key === 'ultimate') { try { return this.state === 'ultimate' && (!!this._utInSafeZone() || this._utHelpless()); } catch (e) { return false; } }
     return false;
   },
@@ -465,7 +474,7 @@ export const DailyRun = {
     this.runId += 1;          // anything a mode had waiting for this run is called off
     this.state = 'game_over';
     this._wake(false);
-    const medal = medalFor(ch, { done, secs: d.secs, mistakes: d.mistakes, halfHealth, hasLives: !!d.hasLives });
+    const medal = medalFor(ch, { done, secs: d.secs, mistakes: d.mistakes, halfHealth, hasLives: !!d.hasLives, tooFull: !!d.tooFull });
     this._lbDailyEnd(ch, medal, d);     // (8.9.0) the try's medal to the Daily Challenge's board (nothing is said of it)
     const before = dayResult(settings, ch.day).medal;
     const longest = bestStreak(settings);
@@ -512,6 +521,7 @@ export const DailyRun = {
     }
     if (ch.kind === 'mission' && !ch.finishing) return `${ch.mission === 'defend' ? 'The treasure' : ch.mission === 'escort' ? 'Your friend' : 'You'} lost ${words(d.mistakes)} ${d.mistakes === 1 ? 'life' : 'lives'}. `;     // (10.0.22)
     if (ch.survive) return d.mistakes ? 'You took a hit. ' : '';
+    if (ch.afloat && medal === 1) return 'Silver needs the ship never more than half full of water. ';     // (11.8.0)
     if (medal === 1) return `Silver needs ${timeWords(ch.silver)} or less. `;
     if (ch.kind === 'mission') return ch.mission === 'courier' ? 'Gold needs no customer lost. ' : d.hasLives ? 'Gold needs no life lost. ' : `Gold needs ${timeWords(ch.goldTime)} or less. `;
     if (!ch.mistake) return `Gold needs ${timeWords(ch.goldTime)} or less. `;
@@ -591,6 +601,8 @@ const DAILY_START = {
   park: (g) => g.startPark(),
   cursed: (g) => g.startCursedPark(),
   museum: (g) => g.startMuseum(),
+  monastery: (g) => g.startMonastery(),     // (11.8.0)
+  ship: (g) => g.startShip(),
   ultimate: (g) => g.startUltimate(),
   chaos: (g) => g.startChaos(),
 };

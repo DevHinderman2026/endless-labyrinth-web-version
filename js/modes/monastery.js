@@ -147,7 +147,8 @@ const mixin = {
     this._wake(true);
     if (this.ambienceChannel) { this.ambienceChannel.stop(); this.ambienceChannel = null; }
     if (this.beatChannel) { this.beatChannel.stop(); this.beatChannel = null; }
-    this.timeLeft = MK_START_TIME;
+    // (11.8.0) A Daily Challenge has a clock of its own (js/daily.js), with yesterday's gold's thirty seconds; every other run, three minutes.
+    this.timeLeft = this.daily ? this._dailyClock(this.daily.ch.clock || MK_START_TIME) : MK_START_TIME;
     this.lastBeepSecond = -1;
     this._mkBegin({ chaos: false });
   },
@@ -252,7 +253,7 @@ const mixin = {
     let apartFrom = mk.credit ? mk.credit.pos : null;
     if (mk.chaos) apartFrom = this.chaosCredit && this.chaosCredit.active ? [this.chaosCredit.x, this.chaosCredit.y] : (this.chaosHealth && this.chaosHealth.pos ? this.chaosHealth.pos : null);
     mk.key = { pos: this._mkSpot(Math.min(lo, mk.half), Math.min(hi, mk.half + MK_KEY_DIST[2]), apartFrom, apartFrom ? MK_CREDIT_APART : 0), voice: null };
-    if (!mk.chaos && !mk.credit && rand() < MK_CREDIT_CHANCE) this._mkNewCredit(weighted(MK_CREDIT_VALUES, MK_CREDIT_WEIGHTS));
+    if (!mk.chaos && !this.daily && !mk.credit && rand() < MK_CREDIT_CHANCE)     /* (11.8.0: none in a Daily Challenge: nothing adds to its clock) */ this._mkNewCredit(weighted(MK_CREDIT_VALUES, MK_CREDIT_WEIGHTS));
   },
 
   _mkNewCredit(value) {
