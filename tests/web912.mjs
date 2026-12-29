@@ -92,7 +92,7 @@ let r = await inGame(`
   const old = [bell.x, bell.y]; const note = bell.note; const before = G.evCollected; const points = G.evPoints;
   standOn(bell.x, bell.y); T.plays.length = 0; frame(); T.rungAt = T.now;
   out.rang = G.evCollected - before; out.points = G.evPoints - points; out.old = old; out.pickup = G.evPickup;
-  out.pickupAt = (T.plays.find((p) => p.name === G.evPickup) || {}).at;
+  out.pickupAt = (T.plays.find((p) => p.name === G.evPickup) || {}).at; out.you = [...G.playerPos];
   out.moved = Math.hypot(bell.x - old[0], bell.y - old[1]); out.fromYou = Math.hypot(bell.x - G.playerPos[0], bell.y - G.playerPos[1]);
   out.silent = bell.channel === null; out.newNote = bell.note !== note;
   out.follow = G.evFakes.every((f) => G.evNotes[bell.note][1].includes(f.beacon));
@@ -105,7 +105,7 @@ let r = await inGame(`
 `);
 const noFlight = (names) => !names.some((n) => /laugh|cackle|thump|drum_hit/.test(n));
 check(r.ringing && r.rang === 1 && r.points === 5, `stepping onto the real bell rings it, for its points: ${JSON.stringify([r.rang, r.points])}`);
-check(r.pickupAt && r.pickupAt[0] === r.old[0] && r.pickupAt[1] === r.old[1], `the chord sounds where the bell was: ${r.pickup}`);
+check(r.pickupAt && Math.abs(Math.hypot(r.pickupAt[0] - r.you[0], r.pickupAt[1] - r.you[1]) - 1.5) < 0.01, `(11.5.1) the chord sounds right by you, in front (web1150.mjs has the way you face), not where the bell was: ${r.pickup}`);
 check(noFlight(r.played), `no laugh and no thump: ${JSON.stringify(r.played)}`);
 check(r.moved > 3 && r.fromYou >= 10 && r.silent, `the bell is at its new place at once, silent, ${r.fromYou.toFixed(1)} units from you`);
 check(r.newNote && r.fakes > 0 && r.follow, `it has another note, and all ${r.fakes} false bells take it up`);
