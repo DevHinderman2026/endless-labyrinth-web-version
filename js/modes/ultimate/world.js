@@ -472,6 +472,29 @@ export function throughGap(listenerArea, area, from, to) {
   return [from[0] + way[0] * far, from[1] + way[1] * far];
 }
 
+// (11.4.0) The way a bus takes from a place in one area to the middle of another: through the doorways and borders of the fewest
+// areas between them. [{ area, from, to, length }], one stretch for each area it passes through; null when there is no way.
+export function busRoad(world, start, pos, goal) {
+  const came = new Map([[start.id, null]]);
+  const next = [start];
+  while (next.length && !came.has(goal.id)) {
+    const a = next.shift();
+    for (const bd of a.borders) {
+      const id = bd.a === a.id ? bd.b : bd.a;
+      if (!came.has(id)) { came.set(id, { from: a, bd }); next.push(world.areas[id]); }
+    }
+  }
+  if (!came.has(goal.id)) return null;
+  const hops = [];
+  for (let a = goal; came.get(a.id); a = came.get(a.id).from) hops.unshift({ to: a, bd: came.get(a.id).bd });
+  const mid = (bd) => bd.door || [bd.cells.reduce((s, c) => s + c[0], 0) / bd.cells.length * CELL, bd.cells.reduce((s, c) => s + c[1], 0) / bd.cells.length * CELL];
+  const road = []; let area = start; let at = [...pos];
+  const add = (to) => { road.push({ area, from: at, to, length: Math.hypot(to[0] - at[0], to[1] - at[1]) }); at = to; };
+  for (const h of hops) { add([...mid(h.bd)]); area = h.to; }
+  add([...goal.centre]);
+  return road;
+}
+
 // The echo weights of a position over the areas near it: its own area, and,
 // within BLEND units of a border, the area across that border too.
 export const BLEND = 9.0;

@@ -61,6 +61,7 @@ export const CAVE_ENGINE_LEVEL = [0.3, 0.2];
 export const CAVE_LAVA_LEVEL = 0.3;
 export const CAVE_AIR_LEVEL = 0.5;
 export const CAVE_IDLE = 'engine_0';
+export const CAVE_BACKGROUND_SEND = 0.15;       // (11.4.0) the air and the lava ring lightly, as Volcanic Caves' (ultimate.js BACKGROUND_SEND)
 
 export default {
   kind: 'cave',
@@ -167,7 +168,7 @@ export default {
     const t = performance.now() / 1000;
     if (t - sub.prox > clamp(d * 0.02, 0.14, 1.2)) {
       sub.prox = t;
-      g._uaShot(`prox_${clamp(19 - Math.trunc(d / CAVE_STEP), 0, 19)}`, sub.hole, Math.max(CAVE_HOLE_FLOOR, 1 - d / CAVE_HOLE_RANGE) * CAVE_HOLE_GAIN, { send: 0 });
+      g._uaShot(`prox_${clamp(19 - Math.trunc(d / CAVE_STEP), 0, 19)}`, sub.hole, Math.max(CAVE_HOLE_FLOOR, 1 - d / CAVE_HOLE_RANGE) * CAVE_HOLE_GAIN);     // (11.4.0: it rings, as in Volcanic Caves)
     }
     // The nearest bombs tick: tick, tock, quicker as you close.
     const near = sub.bombs.map((o) => [o, dist2(o.pos, g.playerPos)]).filter(([, e]) => e < CAVE_TICK_RANGE).sort((p, q) => p[1] - q[1]).slice(0, CAVE_TICK_HEARD);
@@ -185,9 +186,9 @@ export default {
   _subSounds(g, sub) {
     const band = Math.max(0, Math.min(CAVE_ENGINE_BANDS - 1, Math.floor(sub.speed / CAVE_MAX_SPEED * CAVE_ENGINE_BANDS)));
     const vol = sub.drop > 0 ? 0 : CAVE_ENGINE_LEVEL[0] + CAVE_ENGINE_LEVEL[1] * sub.speed / CAVE_MAX_SPEED;
-    g._uaLoopFlat(sub, 'engine', `engine_${band}`, vol);
-    g._uaLoopFlat(sub, 'lava', VC_LAVA, CAVE_LAVA_LEVEL);
-    g._uaLoopFlat(sub, 'air', VC_AIR, CAVE_AIR_LEVEL);
+    g._uaLoopFlat(sub, 'engine', `engine_${band}`, vol, vol, { send: null });     // (11.4.0: all three ring in the cave; dry until then)
+    g._uaLoopFlat(sub, 'lava', VC_LAVA, CAVE_LAVA_LEVEL, CAVE_LAVA_LEVEL, { send: CAVE_BACKGROUND_SEND });
+    g._uaLoopFlat(sub, 'air', VC_AIR, CAVE_AIR_LEVEL, CAVE_AIR_LEVEL, { send: CAVE_BACKGROUND_SEND });
   },
 
   nearby(g, a) { return [{ name: 'the car', pos: a.x.car.pos }]; },

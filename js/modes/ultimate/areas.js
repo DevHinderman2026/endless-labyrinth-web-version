@@ -174,11 +174,12 @@ export const areaMixin = {
     return v;
   },
   // The same for a loop with no place (your own engine): left and right levels.
-  _uaLoopFlat(o, k, name, left, right = left, { fadeMs = 150 } = {}) {
+  // (`send`: 0, no echo; null, the sound's own, as anywhere: 11.4.0, in a cave.)
+  _uaLoopFlat(o, k, name, left, right = left, { fadeMs = 150, send = 0 } = {}) {
     const u = this.ut;
     let v = o[k];
     if (v && (!v.busy || v.name !== name)) { v.fadeout(160); u.voices.delete(v); v = o[k] = null; }
-    if (!v && name && this.audio.has(name)) v = o[k] = this._utPlay(name, null, { loops: -1, volume: 0.0, fadeMs, send: 0 });
+    if (!v && name && this.audio.has(name)) v = o[k] = this._utPlay(name, null, { loops: -1, volume: 0.0, fadeMs, send });
     if (v) v.setVolume(left, right);
     return v;
   },

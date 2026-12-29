@@ -63,7 +63,7 @@ import { loadCast, castFor, CastVoices, pickStory, noteHeard } from './ultimate/
 import { sayLocatable } from './findvoice-guide.js';
 import { RULES } from '../sound-rules.js';
 import {
-  makeWorld, makeSeabed, CELL, AREA_CELLS, key, cellOf, posOf, isFloor, areaAt, nearestPointOf, leakPoint, gapDistance, throughGap, echoMix,
+  makeWorld, makeSeabed, CELL, AREA_CELLS, key, cellOf, posOf, isFloor, areaAt, nearestPointOf, leakPoint, gapDistance, throughGap, busRoad, echoMix,
   randomFloor, routeToward,
 } from './ultimate/world.js';
 import { KIND_NAMES, FIGHTING, OLD_KINDS } from './ultimate/kinds.js';
@@ -456,7 +456,11 @@ export const BUS_CHANCE = 0.85;                 // of a world having a bus at al
 // (10.1.0, Russell, 24 December 2026: "they would appear a lot more often, but the rides I'd say would only be five seconds at
 // most", and where it goes: "Safe zone if hurt, otherwise something new".) It comes to any plain floor, a water park or a safe
 // zone, however near a safe zone is; until then only 45 steps or more from one, and the ride was ten to twenty seconds.
-export const BUS_APPEARS = [4, 16];             // from this many seconds in, to this many before the regeneration: it takes ten to pull up
+// (11.4.0, Russell, 28 December 2026) It does not wait for ever: with BUS_LEAVES seconds left in the world it drives off without
+// you. And it is worth walking to: it waits BUS_WAITS seconds at least, so a world too short for that (under forty seconds, with
+// the ten it takes to pull up) has none. Until then it stood there until the world ended, and could come with six seconds left.
+export const BUS_LEAVES = 10;
+export const BUS_WAITS = 20;
 export const BUS_RIDE = [3, 5];                 // seconds on the road, by how far it goes
 export const BUS_FAREST = 150.0;                // units: that far, or further, is the longest ride
 export const BUS_NEAR = [9, 21];                // it stands this far from you
@@ -473,6 +477,7 @@ export const BUS_GO_AT = 3.1;                   // the ride begins, or the bus d
 // (Pixabay), the pull-in ending on the air brakes, where it stands; then the chime.
 export const BUS_PULL_STOP = 9.8;               // the air brakes, in the recording: the bus has stopped
 export const BUS_PULL_GAIN = 0.9;
+export const BUS_APPEARS = [0.2, BUS_PULL_STOP + BUS_WAITS + BUS_LEAVES];     // from this many seconds in, to this many before the regeneration (11.4.0: [4, 16] until then)
 export const BUS_IDLE_GAIN = 0.9;
 // The bus's own echo (10.1.0): a cabin eleven metres long, two and a half wide and two high, of glass, metal and seats. Made by
 // the game: the first reflections off the windows and the roof come within a few thousandths of a second, and all of it is gone
@@ -1406,7 +1411,8 @@ const mixin = {
     // The bus, if this world has one: due at a random moment; it comes the first time, from then, that you are where it can stop.
     u.bus = null;
     const ba = BUS_APPEARS;
-    u.busAt = (rand() < BUS_CHANCE && u.worldTime > ba[0] + ba[1]) ? uniform(ba[0], u.worldTime - ba[1]) : null;
+    const lasts = this._utWorldLeft();
+    u.busAt = (rand() < BUS_CHANCE && lasts >= ba[0] + ba[1]) ? uniform(ba[0], lasts - ba[1]) : null;
     if (u.chaos && !CHAOS_WORLD_BUSES) u.busAt = null;
     u.busElapsed = 0;
     // The safe zones' characters (each character in one zone a world).
@@ -1607,6 +1613,7 @@ const mixin = {
 
   _utMixAt(pos) {
     const u = this.ut;
+    if (u.sub && u.place === 'cave') return { [u.sub.area.id]: 1 };     // (11.4.0) in a cave everything rings in it
     if ((u.place !== 'world' && u.place !== 'slide' && u.place !== 'bus' && u.place !== 'coaster') || !u.world) return {};     // (9.1.28: the roller coaster rides in the park's hall)
     return echoMix(u.world, pos);
   },
@@ -1658,6 +1665,9 @@ const mixin = {
     // no echo until you crossed a border.)
     // (9.1.15: and on a water slide, which is above the water in a water park's hall: the climb, the rush
     // and the splash ring in it, as in the Water Park.)
+    // (11.4.0, Russell, 28 December 2026: "the caves do not have reverb".) Inside a cave its echo is the cave mouth's, that of
+    // Volcanic Caves' first caves. Every echo was let go as you drove in, and the whole cave was dry.
+    if (u.sub && u.place === 'cave') { const a = u.sub.area; this.audio.setAreaRooms([{ id: a.id, room: a.room, stretch: a.stretch }]); return; }
     if (u.place !== 'world' && u.place !== 'bus' && u.place !== 'slide' && u.place !== 'coaster') { this.audio.setAreaRooms([]); return; }
     const near = this._utNearAreas();
     this.audio.setAreaRooms([...near.map((a) => ({ id: a.id, room: a.room, stretch: a.stretch })), ...(this._utAboard() ? [{ id: BUS_ECHO, room: BUS_CABIN, stretch: 1 }] : [])]);
@@ -1968,6 +1978,7 @@ const mixin = {
       this._utEndWorld();
       return;
     }
+    this._utBusClock(dt);
     this._utUpdateTurn(dt);
     // (10.1.0: the guide beeps while you play; the compass no longer freezes the world.)
     if (u.compass.on) this._utGuideTick(dt);
@@ -2431,13 +2442,41 @@ const mixin = {
     return this._uaUnfinished().filter((a) => a !== u.area).sort((x, y) => far(y) - far(x))[0] || safe;
   },
 
+  // (11.4.0) Seconds until this world ends: in a run's last world, until the run does (its own clock runs past it: _utBeginWorld).
+  _utWorldLeft() {
+    const u = this.ut;
+    return u.lastWorld && !u.chaos && !this.utNoClock ? Math.min(u.worldTime, RUN_SECONDS - u.elapsed) : u.worldTime;
+  },
+
+  // (11.4.0, Russell, 28 December 2026) A bus still waiting with BUS_LEAVES seconds left drives off, wherever you are; one you are
+  // already getting on takes you. While you are in a place of an area's own, or in an elevator or on a slide, one that is
+  // pulling up goes on pulling up, and its chime waits until you are back on the ground to hear it.
+  _utBusClock(dt) {
+    const u = this.ut; const b = u.bus;
+    if (!b || (b.stage !== 'coming' && b.stage !== 'waiting')) return;
+    if (b.stage === 'coming' && (u.sub || u.place === 'ride' || u.place === 'slide')) {
+      b.t += dt;
+      if (b.t >= BUS_PULL_STOP) { b.stage = 'waiting'; b.t = 0; b.pullVoice = null; b.chimeOwed = true; }
+    }
+    if (this._utWorldLeft() <= BUS_LEAVES) {
+      if (b.pullVoice) { b.pullVoice.fadeout(600); b.pullVoice = null; }
+      if (b.voice) { b.voice.fadeout(600); u.voices.delete(b.voice); b.voice = null; }
+      // As loud as its engine was from there: nothing of it on the seabed or in a cave.
+      const near = this._utReach(b.area, b.pos, HEAR_RANGE, b.area === u.area ? 0.35 : 0);
+      if (near > 0.005 && this.audio.has('ut_bus_leave')) this._utPlay('ut_bus_leave', b.pos, { volume: near * BUS_IDLE_GAIN, keep: true });
+      u.bus = null;
+      return;
+    }
+    if (b.chimeOwed && u.place === 'world') { b.chimeOwed = false; this._utBusChime(); }
+  },
+
   _utUpdateBus(dt) {
     const u = this.ut;
     u.busElapsed += dt;
     // Due: the bus comes, near you, with its chime, wherever you are that it can stop; else it looks again in a moment.
     if (!u.bus && u.busAt !== null && u.busElapsed >= u.busAt && u.place === 'world' && this.audio.has('ut_bus_idle')) {
       const here = u.area;
-      if (u.worldTime < BUS_APPEARS[1] - 1) u.busAt = null;
+      if (this._utWorldLeft() < BUS_APPEARS[1] - 0.15) u.busAt = null;     // (a few frames' grace: it is due at the last moment in a world of forty seconds)
       else if (!(PICKUP_KINDS.includes(here.kind) || here.kind === 'park' || here.kind === 'event') || !this._utBusGoal()) u.busAt = u.busElapsed + BUS_RETRY;
       else {
         const pos = randomFloor(u.world, here, rand, { from: this.playerPos, minDist: BUS_NEAR[0], maxDist: BUS_NEAR[1], avoid: u.pickups.map((p) => p.pos), clearance: 4.0 })
@@ -2481,13 +2520,15 @@ const mixin = {
         // Where to, and so for how long.
         b.goal = this._utBusGoal() || u.area;
         b.ride = BUS_RIDE[0] + (BUS_RIDE[1] - BUS_RIDE[0]) * Math.min(1, dist2(b.goal.centre, b.pos) / BUS_FAREST);
+        b.from = u.area; b.road = busRoad(u.world, u.area, this.playerPos, b.goal);
       }
     } else if (b.stage === 'riding') {
+      this._utBusAlong(b);
       if (b.t >= b.ride) {
         // Arrived: the engine idles at the stop, the doors open. Never set down among an area's dangers.
         b.stage = 'arriving'; b.t = 0; b.stepped = false; b.closed = false;
         if (b.rideVoice) { b.rideVoice.fadeout(700); u.voices.delete(b.rideVoice); b.rideVoice = null; }
-        const was = u.area; const near = b.goal;
+        const was = b.from || u.area; const near = b.goal;     // (11.4.0: the area you got on in, not the last one passed)
         const spot = this._uaClearSpotIn(near, u.enemies.filter((e) => e.area === near).map((e) => [this._utEnemyPos(e), 0]))
           || randomFloor(u.world, near, rand, { avoid: u.pickups.map((p) => p.pos), clearance: 3.0 }) || posOf(...near.floorCells[0]);
         b.pos = spot; b.area = near;
@@ -2513,6 +2554,21 @@ const mixin = {
         u.bus = null;
       }
     }
+  },
+
+  // (11.4.0, Russell, 28 December 2026: "when you pass by certain worlds ... you don't hear it changing".) Your seat goes along the
+  // bus's road, gathering speed and slowing down again, so each area it passes through rises and falls away outside the windows.
+  // Until then you stood where you got on until the ride was over. Passing through an area is not entering it (_uaCrossed).
+  _utBusAlong(b) {
+    const u = this.ut;
+    if (!b.road) return;
+    const t = Math.max(0, Math.min(1, b.t / b.ride));
+    let left = b.road.reduce((s, p) => s + p.length, 0) * t * t * (3 - 2 * t);
+    let part = b.road[0];
+    for (const p of b.road) { part = p; if (left <= p.length) break; if (p !== b.road[b.road.length - 1]) left -= p.length; }
+    const k = part.length > 0 ? Math.min(1, left / part.length) : 1;
+    this.playerPos = [part.from[0] + (part.to[0] - part.from[0]) * k, part.from[1] + (part.to[1] - part.from[1]) * k];
+    if (u.area !== part.area) { u.area = part.area; this._utRefreshRooms(); }
   },
 
   // The two notes that say a bus has come. A cue: nothing is allowed to push it

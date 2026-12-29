@@ -128,7 +128,7 @@ try {
     out.well = await trip(['labyrinth', 'event', 'museum', 'battle'], false);
     out.hurt = await trip(['labyrinth', 'event', 'museum', 'battle'], true);
     // How often a world has one that can still come.
-    t.mute(true); const u = await t.start(); let n = 0; let fits = 0; for (let i = 0; i < 300; i++) { if (i % 10 === 0) await t.sleep(30); u.lastWorld = false; u.elapsed = 60; g._utStopWorld(); g._utNewWorld(); if (u.busAt !== null) { n += 1; if (u.busAt + T.BUS_PULL_STOP < u.worldLen - 4) fits += 1; } } out.often = n / 300; out.fits = fits === n; t.mute(false);
+    t.mute(true); const u = await t.start(); let n = 0; let fits = 0; for (let i = 0; i < 300; i++) { if (i % 10 === 0) await t.sleep(30); u.lastWorld = false; u.elapsed = 60; g._utStopWorld(); g._utNewWorld(); if (u.busAt !== null) { n += 1; if (u.worldLen >= 40 && u.busAt + T.BUS_PULL_STOP + 20 <= u.worldLen - 10 + 1e-6) fits += 1; } } out.often = n / 300; out.fits = fits === n; t.mute(false);
     const ir = a.irBuffers.get(T.BUS_CABIN + '#0'); const e = (b, from = 0, to = 1e9) => { const c = b.getChannelData(0); let s = 0; for (let i = Math.floor(from * b.sampleRate); i < Math.min(c.length, to * b.sampleRate); i++) s += c[i] * c[i]; return s; };
     out.echo = { energy: e(ir).toFixed(2), early: (e(ir, 0, 0.05) / e(ir)).toFixed(2), late: (e(ir, 0.15) / e(ir)).toExponential(1) }; out.rooms = {};
     for (const k of ['lab', 'battle', 'tower', 'tunnel', 'hall', 'cathedral']) { const b = a.irBuffers.get(k + '#0'); if (b) out.rooms[k] = e(b).toFixed(2); }
@@ -141,7 +141,7 @@ try {
     check(o.mix === '900002' && o.room === 'ut_bus_cabin' && o.conv && o.wet && !o.aboard && o.mixAfter, `${k}: inside it, everything rings in its own cabin, and outside it no longer`);
   }
   check(r.well.to === 'museum' && r.well.safe && r.hurt.to === 'event', `it goes to the unfinished area, or to the safe zone when you are hurt (${r.well.to}, ${r.hurt.to})`);
-  check(r.often > 0.75 && r.often < 0.95 && r.fits, `in most worlds, and always with time to pull up (${r.often.toFixed(2)})`);
+  check(r.often > 0.45 && r.often < 0.69 && r.fits, `(11.4.0) in worlds of forty seconds and more, and always with time to pull up and to wait twenty seconds before it leaves (${r.often.toFixed(2)})`);
 
   // ---- the compass
   await fresh();
