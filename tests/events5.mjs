@@ -151,12 +151,12 @@ r = await inGame(`
   G.evElapsed = 10; L.x = 0; L.y = 0; L.face = [0, -1];
   G.playerPos = [9, 0]; H.run(0.2); out.beside = L.state;
   G.playerPos = [0, 6]; H.run(0.2); out.behind = L.state; out.quiet = G._bGain(L, G.ev.hazards);
-  G.playerPos = [0, -9]; out.clear = G._bGain(L, G.ev.hazards); H.run(0.1); out.front = L.state; out.said = H.said();
+  G.playerPos = [0, -9]; out.clear = G._bGain(L, G.ev.hazards); H.run(0.1); out.stood = L.state; G.bLastStepAt = G.evElapsed; H.run(0.1); out.front = L.state; out.said = H.said();
   G.playerPos = [0, -45]; H.run(1.2); out.charge = L.state; H.run(2.2); out.after = L.state; out.y = L.y;
   G.playerPos = [L.x + 12, L.y]; G.bGlassExtra.add(Math.round(G.playerPos[0] / 3) + ',' + Math.round(G.playerPos[1] / 3)); G._bOnStep(); out.glass = L.state;
   return out;`);
 check(r.start === 'rest' && r.beside === 'rest' && r.behind === 'rest' && r.quiet === 0.6 && r.clear === 1, 'a listener rests; beside and behind it are safe, and it is quieter from behind');
-check(r.front === 'growl' && /It has heard you\./.test(r.said) && r.charge === 'charge' && r.after === 'rest' && r.y < -3, 'in front of it wakes it: a growl, a charge, then it stops where it is');
+check(r.stood === 'rest' && r.front === 'growl' && /It has heard you\./.test(r.said) && r.charge === 'charge' && r.after === 'rest' && r.y < -3, 'standing in front of it does not wake it (11.9.0), a step there does: a growl, a charge, then it stops where it is');
 check(r.glass === 'growl', 'a step on glass within its hearing wakes it');
 
 // ------------------------------------------------------------ walls and floors

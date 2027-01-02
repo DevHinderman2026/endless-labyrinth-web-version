@@ -79,6 +79,7 @@ const r = await page.evaluate(async (d) => {
   // Close in front of it: it wakes, growls, then charges.
   const hx = g.x; const hy = g.y;
   G.playerPos = [g.x + g.face[0] * STEP * 2, g.y + g.face[1] * STEP * 2];
+  run(0.2); out.stood = g.state; G.bLastStepAt = G.evElapsed;      // (11.9.0: only a step in front of it wakes it)
   run(0.2); out.woke = g.state;
   run(1.6); out.after = g.state;
   // Its speed while charging, measured over one second with the player well ahead of it.
@@ -127,7 +128,7 @@ check(r.state === 'event', 'Dungeon Keys starts: ' + r.state);
 check(r.guards === 1 && r.restState === 'rest', `the first cell has one guard, resting: ${r.guards}, ${r.restState}`);
 check(r.beside && r.beside.state === 'rest' && r.beside.lives === r.lives0 && r.beside.moved < 0.01, `standing still beside a guard for a minute: not woken, not caught, it never moves: ${JSON.stringify(r.beside)}`);
 check(r.behind && r.behind.state === 'rest' && r.behind.lives === r.lives0 && r.behind.moved < 0.01, `the same behind it: ${JSON.stringify(r.behind)}`);
-check(r.woke === 'growl' && r.after === 'charge', `close in front of it, it growls, then charges: ${r.woke}, ${r.after}`);
+check(r.stood === 'rest' && r.woke === 'growl' && r.after === 'charge', `standing close in front of it is safe; a step there, close in front of it, it growls, then charges: ${r.woke}, ${r.after}`);
 check(r.chargeSpeed > 0.6 && r.chargeSpeed < 0.8, `it charges at about 0.7 steps a second: ${r.chargeSpeed && r.chargeSpeed.toFixed(2)} (${r.chargeTrace})`);
 check(r.livesAfterEscape === r.lives0, `walking away from the charge escapes it: lives ${r.lives0} -> ${r.livesAfterEscape}`);
 check(JSON.stringify(r.cells) === JSON.stringify([2, 3, 4, 5, 6, 7]), `cells 2 to 7 add one guard each: ${JSON.stringify(r.cells)}`);

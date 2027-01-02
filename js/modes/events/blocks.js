@@ -30,8 +30,23 @@ const CASE_KNOCK_EVERY = [0.35, 1.1];  // seconds between knocks: beside the cas
 const CASE_KNOCK_LEVEL = [0.35, 0.9];  // the knock's level: at the edge of the range, and beside the case
 const CHARGE_STEP_GAIN = 0.9;          // a charging creature's footsteps, against its own volume
 const LISTENER_ROOM = 2.5 * STEP;      // no item lies this near a resting listener, nor it this near one
+// (11.9.0, Russell, 1 January 2027, Dungeon Keys: "I still think the guards are too cramped together", and the room "to
+// obviously stay at its normal size, and the guards just get tighter and tighter".) Each new cell spreads its guards out: no
+// two nearer than six steps while the cell has room for that, and after that as far apart as it allows (Claude's number).
+export const LISTENERS_APART = 6 * STEP;
 const GLASS_RADIUS = 4.5;              // broken glass: the case's square and the eight round it, three steps across
-export const CHASER_FADE = 4.0;        // seconds a chaser takes to be heard at full, after a smash
+// (11.9.0, Russell, 1 January 2027, Shattered Heaven: "the ghosts come at the player way too fast. So give an extra 3
+// seconds to that count ... the ghost should be audible, I'd say, after about 1 second after the glass shatters".) A
+// chaser stands where it appeared for CHASER_WAIT seconds before it comes. It is silent for CHASER_HEARD seconds, while the
+// glass is still falling, then heard within CHASER_RISE (until then it faded in over four seconds, CHASER_FADE, and was
+// beside you before it was at full). And from far off it is never fainter than CHASER_LEAST (Claude's number): at the
+// far side of the room the usual falling off left it at an eighth, under the background; within about eight steps it
+// grows louder as it nears, as before.
+export const CHASER_WAIT = 3.0;
+export const CHASER_HEARD = 1.0;
+export const CHASER_RISE = 0.3;
+export const CHASER_LEAST = 0.4;
+const LISTENER_GAP = 18.0;             // a listener is never put nearer to you than this (the engine's EVENT_HAZARD_START_GAP)
 const CHASER_START = 30.0;             // a chaser starts at least this far from you
 const CREATURES_MOST = 10;             // creatures up at a time, chasers included
 const NOTICE_CONE = 0.707;             // a listener's front: within 45 degrees of the way it faces
@@ -702,7 +717,7 @@ export const BlocksMixin = {
 
   _bRest(th, hz, face = null) {
     th.state = 'rest'; th.timer = 0.0; th.target = null; th.path = null;
-    th.home = [th.x, th.y];
+    th.home = [th.x, th.y]; th.restAt = this.evElapsed || 0.0;
     if (face) th.face = face;
     this._bListenerSound(th, hz, true);
   },
@@ -724,6 +739,53 @@ export const BlocksMixin = {
     }
   },
 
+  // Whether a listener at (x, y) facing `f` leaves every one of these spots out of its sight, with a step to spare.
+  _bOutOfSight(x, y, f, hz, spots) {
+    const reach = hz.notice_steps * STEP;
+    return spots.every(([sx, sy]) => {
+      const d = Math.hypot(sx - x, sy - y);
+      if (d <= reach + STEP && ((sx - x) * f[0] + (sy - y) * f[1]) >= NOTICE_CONE * d) return false;
+      return Math.hypot(sx - x - f[0] * reach / 2, sy - y - f[1] * reach / 2) > reach / 2 + STEP;
+    });
+  },
+
+  // The way a listener faces as it settles: `first` if that leaves you and everything you have to reach out of its sight,
+  // else another way that does; if none does, one that at least leaves you out of it.
+  _bFaceAway(th, hz, first = null) {
+    const clear = (face, spots) => this._bOutOfSight(th.x, th.y, face, hz, spots);
+    const faces = shuffle([...DIRS]);
+    if (first) faces.unshift(first);
+    const me = [...this.playerPos]; const all = [...this._bGoalSpots(), me];
+    const away = (f) => (me[0] - th.x) * f[0] + (me[1] - th.y) * f[1];
+    return faces.find((f) => clear(f, all)) || faces.find((f) => clear(f, [me])) || faces.reduce((a, b) => (away(b) < away(a) ? b : a));
+  },
+
+  // A spot for a listener well away from every other, from you, and from what you have to reach: the first one tried with
+  // LISTENERS_APART all round it and a way to face that leaves you and those things out of its sight, else the best.
+  _bListenerSpot(th, hz) {
+    const lim = this.arenaLimit - 3.0; const [px, py] = this.playerPos;
+    const others = this.evHazards.filter((h) => h !== th && h.downFor < 0 && !h.role);
+    const goals = [...this._bGoalSpots(), [px, py]];
+    let best = null;
+    for (let i = 0; i < 300; i++) {
+      const [x, y] = this._bOpenNear(uniform(-lim, lim), uniform(-lim, lim));
+      if (Math.hypot(x - px, y - py) < Math.min(LISTENER_GAP, lim) || this._bCrowdsAnItem(x, y, hz)) continue;
+      const gap = Math.min(LISTENERS_APART, ...others.map((h) => Math.hypot(h.x - x, h.y - y)));
+      const faces = DIRS.some((f) => this._bOutOfSight(x, y, f, hz, goals));
+      const score = gap - (faces ? 0 : 2 * STEP);
+      if (best === null || score > best[2]) best = [x, y, score];
+      if (score >= LISTENERS_APART) break;
+    }
+    return best ? [best[0], best[1]] : this._bOpenNear(...this._eventFarSpot());
+  },
+
+  // A listener is put somewhere new, at rest.
+  _bMoveListener(th, hz) {
+    [th.x, th.y] = this._bListenerSpot(th, hz);
+    th.age = 0.0;
+    this._bRest(th, hz, this._bFaceAway(th, hz));
+  },
+
   // A creature has just been put in the room (new, or back after being brought
   // down): a listener settles facing a way that leaves the player and every item out
   // of its sight; a thrower waits a while before its first throw.
@@ -732,14 +794,7 @@ export const BlocksMixin = {
     th.state = null; th.timer = 0.0; th.target = null; th.path = null;
     if (['sneak', 'defend'].includes(this.ev.mission) && !th.kind) return;   // those missions move the first kind themselves
     if (hz.behavior === 'listen') {
-      const reach = hz.notice_steps * STEP;
-      const spots = [...this._bGoalSpots(), [...this.playerPos]];
-      const clear = (face) => {
-        const cx = th.x + face[0] * reach / 2; const cy = th.y + face[1] * reach / 2;
-        return spots.every(([sx, sy]) => Math.hypot(sx - cx, sy - cy) > reach / 2 + STEP);
-      };
-      const faces = shuffle([...DIRS]);
-      th.face = faces.find(clear) || faces[0];
+      th.face = this._bFaceAway(th, hz);
       th.note = null;
       this._bRest(th, hz);
     } else if (hz.behavior === 'throw') {
@@ -753,14 +808,17 @@ export const BlocksMixin = {
     const speed = hz.speed * STEP * dt;
     const d = Math.hypot(px - th.x, py - th.y);
     if (th.role === 'chaser') {
-      th.fade = Math.min(CHASER_FADE, (th.fade || 0.0) + dt);
-      this._bMoveToward(th, px, py, speed, lim);
+      th.fade = (th.fade || 0.0) + dt;        // seconds since the smash
+      if (th.fade > CHASER_WAIT) this._bMoveToward(th, px, py, speed, lim);
       return;
     }
     const beh = hz.behavior;
     if (beh === 'listen') {
       if (th.state === 'rest') {
-        if (this.evElapsed > 3.0 && d > 0.01 && th.face) {
+        // (11.9.0, Russell, 1 January 2027, Dungeon Keys: "if the player is standing still, for some reason, the guards can
+        // still get in front of the player, and then the guards charge".) Only a step taken in front of it wakes it: one
+        // that has come to rest facing you waits until you move.
+        if (this.evElapsed > 3.0 && d > 0.01 && th.face && this.bLastStepAt > (th.restAt ?? -99.0)) {
           let reach = hz.notice_steps * STEP + STEP / 2;
           if (QUIET_FLOORS.includes(this._bFloorAt())) reach *= 0.5;   // wading (6.0.0: or swimming) is quiet
           const ahead = ((px - th.x) * th.face[0] + (py - th.y) * th.face[1]) / d;
@@ -793,7 +851,8 @@ export const BlocksMixin = {
         const mx = gx - ox; const my = gy - oy;
         let face = th.face;
         if (Math.abs(mx) > 0.01 || Math.abs(my) > 0.01) face = Math.abs(mx) >= Math.abs(my) ? [sign(mx), 0] : [0, sign(my)];
-        this._bRest(th, hz, face);          // it stops where it is, not back where it began
+        // (11.9.0) It stops where it is, not back where it began, and never facing you: you have a way out beside it.
+        this._bRest(th, hz, this._bFaceAway(th, hz, face));
       }
       return;
     }
@@ -837,11 +896,14 @@ export const BlocksMixin = {
     }
   },
 
-  // How loud a creature is, on top of its own volume: a chaser fades in from silence,
-  // and a listener at rest is clearer from in front of it, which is how a player
+  // How loud a creature is, on top of its own volume: a chaser is silent for its first second
+  // and heard from wherever it is after that (CHASER_LEAST), and a listener at rest is clearer from in front of it, which is how a player
   // hears which way it faces.
   _bGain(th, hz) {
-    if (th.role === 'chaser') return Math.min(1.0, (th.fade || 0.0) / CHASER_FADE);
+    if (th.role === 'chaser') {
+      const far = Math.max(0.12, 1.0 - Math.hypot(th.x - this.playerPos[0], th.y - this.playerPos[1]) / 40.0);     // (as _battleLevels)
+      return Math.min(1.0, Math.max(0.0, ((th.fade || 0.0) - CHASER_HEARD) / CHASER_RISE)) * Math.max(1.0, CHASER_LEAST / far);
+    }
     if (hz.behavior === 'listen' && th.state === 'rest' && th.face) {
       const ahead = (this.playerPos[0] - th.x) * th.face[0] + (this.playerPos[1] - th.y) * th.face[1];
       return ahead > 0 ? 1.0 : LISTEN_BESIDE;
@@ -893,7 +955,7 @@ export const BlocksMixin = {
     return false;
   },
 
-  // A smash has been heard: a few fast creatures come from far off, silent at first.
+  // A smash has been heard: a few fast creatures come from far off, after a moment (CHASER_WAIT).
   // They follow the first kind's rules for a touch and for being shot.
   _bChasers() {
     const ca = this.ev.cases; const cs = this.ev.chasers;

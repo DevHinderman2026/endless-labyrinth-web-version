@@ -122,6 +122,10 @@ const ZONE_TWINS = 4;
 const ZONE_TWIN_LEVEL = Math.SQRT1_2;
 const ZONE_NEAR = 3.0;                // units: this close to a zone's spot its way from you is held (10.0.0)
 const ZONE_SMOOTH = 0.6;              // seconds the air takes to settle after a step
+// (11.9.0, Russell, 1 January 2027: "the portal should sound every 2 seconds. Right now, it's sounding every 5, and it's way
+// too long".) The magic portal's recording is a second of sound and five of silence. Where it calls you to a way out, in any
+// event, it is heard every two seconds.
+export const CALLS_EVERY = { evt_exit_warp: 2.0 };
 const EVENT_HAZARD_REACH = 2.5;       // a hazard this close has reached you
 const EVENT_HAZARD_COOLDOWN = 2.0;    // after reaching you, a creature cannot again for this long
 const EVENT_HAZARD_GRACE = 3.0;       // seconds at the start of a run nothing can reach you
@@ -535,7 +539,18 @@ export const EngineMixin = {
       }
       this.evHeld.push(name);
     }
-    return name;
+    return role === 'beacon' && CALLS_EVERY[stem] ? this._evEvery(name, CALLS_EVERY[stem]) : name;
+  },
+
+  // A copy of a way out's recording that calls once every `secs` seconds as it loops (the recording itself is untouched).
+  _evEvery(name, secs) {
+    const copy = `${name}_every${Math.round(secs * 100)}`;
+    if (!this.audio.has(copy)) {
+      const src = this.audio.buffers.get('dry:' + name);
+      if (!src) return name;
+      addMade(this.audio, copy, ringPeriodCopy(fromBuffer(src), secs));
+    }
+    return copy;
   },
 
   // ------------------------------------------------------------ a run
@@ -1126,6 +1141,9 @@ export const EngineMixin = {
           this.evHazards.splice(this.evHazards.indexOf(th), 1);
           continue;
         }
+        // (11.9.0) A listener that has caught you rests again, somewhere away from you and the others. (Until then it was
+        // thrown back still charging, and came for you again from there.)
+        if (hz.behavior === 'listen' && !th.role && th.state) { this._bMoveListener(th, hz); continue; }
         // Thrown back, well clear of you, so one touch never becomes two.
         [th.x, th.y] = th.home;
         if (Math.hypot(th.x - this.playerPos[0], th.y - this.playerPos[1]) < EVENT_HAZARD_START_GAP) [th.x, th.y] = this._eventFarSpot();

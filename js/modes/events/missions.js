@@ -1462,6 +1462,11 @@ export const MissionsMixin = {
   _mKeysRoom() {
     const ke = this.ev.keys; const it = this.ev.item;
     for (const th of [this.mKey, this.mExit]) this._mStop(th);
+    // (11.9.0) A new cell: the guards of the last one are set out afresh in it, once its key and its door are laid
+    // (until then they stayed where they had stopped, often in a cluster where you had been).
+    const fresh = this.mRoom > 1;
+    const before = this.evHazards; const listens = (h) => h.downFor < 0 && !h.role && (h.kind || this.ev.hazards).behavior === 'listen';
+    if (fresh) this.evHazards = before.filter((h) => !listens(h));
     const k = new Thing(...this._eventSpot(Math.max(12.0, it.min_distance), it.max_distance));
     k.channel = this.audio.play(this.mKeySound, { loops: -1, volume: 0.0 });
     this.mKey = k;
@@ -1476,6 +1481,7 @@ export const MissionsMixin = {
     }
     this.mExit = new Thing(best[0], best[1]);
     this.mHasKey = false;
+    this.evHazards = before;
     if (ke.more_creatures_each_room && this.mRoom > 1) {
       for (let i = 0; i < ke.more_creatures_each_room; i++) {
         // A creature shot down for good comes back as one of the new room's.
@@ -1483,6 +1489,11 @@ export const MissionsMixin = {
         if (down.length) this._eventSpawnHazard(0, down[0]);
         else if (this.evHazards.length < 10) this._eventSpawnHazard(this.evHazards.length);
       }
+    }
+    if (fresh) {
+      const guards = this.evHazards.filter(listens);
+      this.evHazards = this.evHazards.filter((h) => !listens(h));
+      for (const g of guards) { this.evHazards.push(g); this._bMoveListener(g, g.kind || this.ev.hazards); }
     }
   },
 

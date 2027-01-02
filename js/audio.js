@@ -442,6 +442,8 @@ export const TWO_SIDED = new Map([
   ['evt_amb_ship_creak', { at: S, db: 2.5 }], ['evt_amb_spooky', { at: S }], ['evt_amb_summer', { at: S }],
   ['evt_amb_waterfall', { at: S, db: 0.8 }], ['event_amb_cathedral', { at: S, db: 1.6 }], ['event_amb_night', { at: S, db: 0.5 }],
   ['evt_amb_ghost_choir', { at: 0.73 }],
+  // (11.9.0, Russell, 1 January 2027: every background two-sided.) The storm as it is heard below the deck of The Ship.
+  ['sh_storm_below', { at: S }],
   // (9.1.9) nearly one-sided (above 0.9):
   ['wp_park', { at: S }], ['lab_10_dreary_tunnels', { at: S, db: 0.6 }], ['evt_amb_morning_birds', { at: S, db: 1.4 }],
   ['evt_amb_water_drip', { at: S, db: 0.9 }], ['evt_amb_fireworks', { at: S }],
