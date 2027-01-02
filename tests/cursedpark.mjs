@@ -259,7 +259,7 @@ const fight = await page.evaluate(async () => {
   for (let i = 0; i < 100 && !f.cast; i++) await t.frames(0.25);
   g.playerPos = [...f.cast.target];
   const l1 = cp.hp; await t.frames(3.2);
-  out.struck = cp.hp === l1 - 25;     // (11.9.0: level 10)
+  out.struck = cp.hp === l1 - 22;     // (11.9.0: level 10)
   // Five hits: each one a cry and a vanishing; the last, the scream.
   let lives = 0; let shots = 0;
   // (8.4.28) His spells keep a steady beat, and after a hit mid-spell he stays gone until its bolt:
@@ -355,7 +355,7 @@ check(late.endQuiet, `(8.4.0) a ride takes the last life: the run ends, and no o
 // ------------------------------------------------------------------ (11.9.0) the health bar
 const bar = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const out = {}; const M = await import('./js/modes/cursedpark.js');
-  out.table = [1, 5, 6, 10, 11, 15, 16, 20, 50, 200].map(M.cpHit).join();
+  out.table = [1, 5, 6, 10, 11, 16, 21, 25, 26, 30, 200].map(M.cpHit).join();
   t.start('cursed'); await t.frames(0.2); const cp = g.cp; cp.rides = []; if (cp.lvl) cp.lvl.queue = [];
   const hits = []; for (const [lv, n] of [[1, 2], [7, 1], [30, 1]]) for (let i = 0; i < n; i++) { cp.level = lv; cp.grace = 0; cp.speaker = null; t.said.length = 0; g._cpHurt(null); hits.push([cp.hp, t.said[0]].join()); }
   out.hits = hits.join(' '); out.lives = cp.lives;
@@ -364,12 +364,12 @@ const bar = await page.evaluate(async () => {
   // His taunts about how many you have are not said here.
   cp.hp = 50; const said = new Set(); for (let i = 0; i < 400; i++) { said.add(g._cpWizardSay('taunt').id); said.add(g._cpWizardSay('taunt', { duel: true }).id); } cp.speaker = null;
   out.taunts = !said.has('cursed.wizard.taunt.3') && !said.has('wizard.duel.taunt.2') && said.has('cursed.wizard.taunt.1') && said.has('wizard.duel.taunt.1') && said.size >= 10;
-  cp.level = 30; cp.hp = 35; cp.grace = 0; g._cpHurt(null); out.end = g.state;
+  cp.level = 30; cp.hp = 30; cp.grace = 0; g._cpHurt(null); out.end = g.state;
   g._toMenu(''); g.startWizard(); await t.frames(0.2); out.wizard = [g.cp.lives, g.cp.bar, g.cp.hp].join(); g.cp.speaker = null; g.cp.grace = 0; t.said.length = 0; g._cpHurt(null); out.wizard += ' ' + t.said[0];
   return out;
 });
-check(bar.table === '20,20,25,25,30,30,35,35,35,35', `(11.9.0) a hit takes 20 to level 5, then 5 more after each of his fights, never over 35: ${bar.table}`);
-check(bar.hits === '80,80 health left. 60,60 health left. 35,35 health left. 0,' || bar.hits.startsWith('80,80 health left. 60,60 health left. 35,35 health left.'), `each hit is told: ${bar.hits}`);
+check(bar.table === '20,20,22,22,24,26,28,28,30,30,30', `(11.9.0) a hit takes 20 to level 5, then 2 more after each of his fights, 30 from level 26 and never more: ${bar.table}`);
+check(bar.hits === '80,80 health left. 60,60 health left. 38,38 health left. 8,8 health left.', `each hit is told: ${bar.hits}`);
 check(bar.end === 'game_over' && bar.lives === 0, `no health left ends the run (${bar.end})`);
 check(/^No clock here\. \d+ health\.$/.test(bar.clock) && / \d+ health\. /.test(bar.status), `${bar.clock} | ${bar.status}`);
 check(bar.heal === '5,100,0,100' && bar.over === '0,125', `nothing fills it past 100: ${bar.heal} ${bar.over}`);
