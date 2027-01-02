@@ -1340,7 +1340,7 @@ export const MORE = {
  },
  "count": {
   "label": "Count the chimes (3.0.0): walk as many steps as the chimes rang",
-  "about": "Count the chimes: chimes ring a number of times. Walk that many steps forward from where the round began, then press Space. Right is worth points. Wrong costs a life, and the voice says the number. Later rounds ring more chimes, faster.",
+  "about": "Count the chimes: chimes ring a number of times. Walk that many steps forward from where the round began, then press Space. Right is worth points. Wrong costs a life, and the voice says the number. Later rounds ring more chimes, faster. In some events the later rounds also ring unevenly, or have a false bell, which is a warped copy of the chime: count only the real one.",
   "word": "Round",
   "counts": true,
   "items": false,
@@ -1410,6 +1410,54 @@ export const MORE = {
     "pickup",
     "A bell, made by the game",
     "the chime"
+   ],
+   [
+    "uneven",
+    false,
+    "bool",
+    null,
+    null,
+    "an uneven rhythm, new in 5.0.0. From the round set next, the gaps between the chimes vary, so they cannot be counted by the beat. Unticked, they always ring evenly"
+   ],
+   [
+    "uneven_from",
+    5,
+    "int",
+    1,
+    100,
+    "the round the uneven rhythm starts, when it is ticked"
+   ],
+   [
+    "false_bell",
+    false,
+    "bool",
+    null,
+    null,
+    "a false bell, new in 5.0.0. The game makes a warped copy of the chime, as Call of Fate does, and rings it among the real ones, one to three times a round. Only the real ones count. Unticked, every chime is real"
+   ],
+   [
+    "false_from",
+    10,
+    "int",
+    2,
+    100,
+    "the round the false bell starts, when it is ticked"
+   ],
+   [
+    "false_more_from",
+    20,
+    "int",
+    2,
+    100,
+    "the round from which the false bell rings more and more, one more each round, up to twelve times"
+   ],
+   [
+    "false_warp",
+    0.7,
+    "float",
+    0.2,
+    1.0,
+    "how warped the false bell sounds, from 0.2 (subtle, hard to tell) to 1.0 (very); 0.7 is Call of Fate's usual"
    ]
   ]
  },
@@ -1794,7 +1842,7 @@ export const NAMES = {
 };
 
 // Settings that come in pairs: the first may not be more than the second.
-export const PAIRS = [["redlight", "green_least", "green_most"], ["redlight", "red_least", "red_most"], ["mines", "mines_share", "share_most"], ["stones", "first_length", "longest"], ["pong", "ball_speed", "top_speed"], ["gallery", "shortest", "up_seconds"], ["odd", "things_first", "things_most"], ["odd", "difference_least", "difference_first"], ["dance", "first_length", "longest"], ["crossing", "lanes_first", "lanes_most"], ["march", "beat_least", "beat_seconds"], ["count", "most_first", "most"], ["tide", "row_least", "row_seconds"], ["code", "pads_first", "pads_most"], ["map", "legs_first", "legs_most"]];
+export const PAIRS = [["redlight", "green_least", "green_most"], ["redlight", "red_least", "red_most"], ["mines", "mines_share", "share_most"], ["stones", "first_length", "longest"], ["pong", "ball_speed", "top_speed"], ["gallery", "shortest", "up_seconds"], ["odd", "things_first", "things_most"], ["odd", "difference_least", "difference_first"], ["dance", "first_length", "longest"], ["crossing", "lanes_first", "lanes_most"], ["march", "beat_least", "beat_seconds"], ["count", "most_first", "most"], ["count", "false_from", "false_more_from"], ["tide", "row_least", "row_seconds"], ["code", "pads_first", "pads_most"], ["map", "legs_first", "legs_most"]];
 
 // Where an empty sound setting plays a recording from the packs when it is there.
 export const REC_DEFAULTS = {
@@ -1946,7 +1994,7 @@ export const HELP = [
  },
  {
   "title": "Events Count the Chimes",
-  "desc": "Chimes ring a number of times. Walk that many steps forward from where the round began, then press Space. Right is worth points. Wrong costs a life, and the voice says the number. Later rounds ring more chimes, faster. Enter tells you the round and your lives.",
+  "desc": "Chimes ring a number of times. Walk that many steps forward from where the round began, then press Space. Right is worth points. Wrong costs a life, and the voice says the number. Later rounds ring more chimes, faster. In some events the later rounds also ring unevenly, or have a false bell, which is a warped copy of the chime: count only the real one. Enter tells you the round and your lives.",
   "sound": null
  },
  {

@@ -22,7 +22,8 @@ import { livesLeft } from '../../left.js';
 import { spokenTime } from '../../clock.js';     // (10.0.12) one voice for every clock
 import { MORE, REC_DEFAULTS } from './more-spec.js';
 import { pyRound, staySeconds } from './schema.js';
-import { addMade, fromBuffer, pitch } from './sounds.js';
+import { addMade, fromBuffer, pitch, warpCopy } from './sounds.js';
+import { monoCopy } from '../../audio.js';
 import { uniform, randint, randrange, choice, random, shuffle } from './py.js';
 
 const STEP = 3.0;
@@ -33,6 +34,10 @@ const RED_GRACE = 0.35;            // seconds after the music stops before a ste
 const CLICK_GAP = 0.13;            // seconds between a minefield's clicks
 const DANCE_AFTER_SLIP = 0.7;      // Dance Steps: after a slip the row waits this much more, while the voice says the lives left (11.5.0)
 const COUNT_AFTER_MISS = 2.0;      // Count the Chimes: after a miscount, the next count waits this much more (6.1.0)
+const COUNT_LEAST_GAP = 0.15;      // Count the Chimes: seconds between two chimes, at the very least
+const UNEVEN = [0.6, 1.4];         // its uneven rhythm: each gap is this much of the round's own (11.9.0)
+const FALSE_FIRST = 3;             // its false bell rings up to this many times a round at first...
+const FALSE_MOST = 12;             // ...and never more than this many
 const GALLERY_AIM = 0.27;          // (10.0.22) how far off centre the Shooting Gallery's shot still counts: about fifteen degrees
 const PONG_REACH = 1.9;            // how near the ball's line counts as in it (a square is 3 across)
 const SCALE = [0, 2, 4, 7, 9, 12, 9, 7, 4, 2];            // the notes of a path of stones, rising and falling
@@ -1498,7 +1503,34 @@ export const MoreMixin = {
   _x_count_start(c) {
     this.xLives = c.lives;
     this.x.snd = this._xSnd('chime_sound', 'pickup', 'event_pickup_bell');
+    if (c.false_bell) this._x_count_false(c);      // made now, before the first round, so no round waits for it
     this._x_count_round(c);
+  },
+
+  // (11.9.0, Russell: "the same bell, and you can just make a false copy of it like call of fate") The false bell: a
+  // warped copy of this event's own chime, just as loud, made as Call of Fate's are (warpCopy) and kept under a name of
+  // its own. null if it could not be made: then none rings.
+  _x_count_false(c) {
+    const name = `${this.x.snd}_false${Math.round(c.false_warp * 100)}`;
+    if (!this.audio.has(name)) {
+      const src = this.audio.buffers.get('dry:' + this.x.snd);
+      if (!src) return null;
+      const at = this.x.snd.indexOf('_file_');
+      const stem = at < 0 ? 'theme_bell' : this.x.snd.slice(at + 6);
+      addMade(this.audio, name, warpCopy(fromBuffer(monoCopy(this.audio.ctx, src)), c.false_warp,
+        this._eventWarpDraws()[stem] || [105, 425, 5.5, 8.0]));
+    }
+    return name;
+  },
+
+  // How many times the false bell rings in a round: one to three at first; from `false_more_from`, at most one more each
+  // round, up to FALSE_MOST, and never under half of that most.
+  _x_count_false_rings(c, number) {
+    if (!c.false_bell || number < c.false_from) return 0;
+    const more = number - c.false_more_from + 1;
+    if (more <= 0) return randint(1, FALSE_FIRST);
+    const most = Math.min(FALSE_MOST, FALSE_FIRST + more);
+    return randint(Math.floor((most + 1) / 2), most);
   },
 
   // `wait`: seconds more before the first chime (6.1.0, Russell: after a miscount the
@@ -1506,13 +1538,23 @@ export const MoreMixin = {
   _x_count_round(c, wait = 0) {
     const n = Math.floor(this.arenaLimit / STEP);
     const most = Math.min(c.most, c.most_first + c.more_each * this.xDone, 2 * n);
-    const gap = Math.max(0.15, c.chime_seconds * (1.0 - c.faster_each) ** this.xDone);
+    const gap = Math.max(COUNT_LEAST_GAP, c.chime_seconds * (1.0 - c.faster_each) ** this.xDone);
     Object.assign(this.x, { number: randint(1, Math.max(1, most)), home: n });
     this.playerPos = [0.0, n * STEP];
     this.xPending = [];
-    const first = 1.0 + wait;
-    for (let k = 0; k < this.x.number; k++) this._xSoon(first + k * gap, this.x.snd, null, 1.0, 'chime');
-    this.x.until = this.evElapsed + first + (this.x.number - 1) * gap;
+    // (11.9.0, Russell) Two settings of an event: from one round on the gaps are uneven, and from a later one a false bell
+    // rings among the real ones. The real ones are as many as ever, and only they count.
+    const number = this.xDone + 1;
+    const fake = c.false_bell && number >= c.false_from ? this._x_count_false(c) : null;
+    const rings = new Array(this.x.number).fill(true).concat(new Array(fake ? this._x_count_false_rings(c, number) : 0).fill(false));
+    shuffle(rings);
+    const uneven = c.uneven && number >= c.uneven_from;
+    let at = 1.0 + wait;
+    rings.forEach((real, k) => {
+      if (k) at += uneven ? Math.max(COUNT_LEAST_GAP, gap * uniform(...UNEVEN)) : gap;
+      this._xSoon(at, real ? this.x.snd : fake, null, 1.0, real ? 'chime' : 'false');
+    });
+    this.x.until = this.evElapsed + at;
   },
 
   _x_count_fire(c) {

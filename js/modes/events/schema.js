@@ -584,6 +584,11 @@ function checkMore(ev, errors) {
       texts[`${mid}.${key}`] = text;
       if (kind === 'int' || kind === 'float' || kind === 'steps') {
         sec[key] = num(errors, label, v, a, b, kind !== 'float');
+      } else if (kind === 'bool') {
+        if (typeof v !== 'boolean') {
+          errors.push(`${label} must be true or false.`);
+          sec[key] = def;
+        }
       } else if (kind === 'choice') {
         if (!(typeof v === 'string' && Object.prototype.hasOwnProperty.call(a, v))) {
           errors.push(`${label} must be one of: ` + Object.keys(a).join(', ') + '.');
