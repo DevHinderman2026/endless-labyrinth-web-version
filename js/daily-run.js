@@ -66,7 +66,7 @@ const PROGRESS = {
 // A number that going down is the day's mistake.
 const FALLING = {
   wizard: (g) => (g.cp ? g.cp.lives : null),
-  cursed: (g) => (g.cp ? g.cp.lives : null),
+  cursed: (g) => (g.cp ? g.cp.hp : null),     // (11.9.0: its health bar)
   findvoice: (g) => (g.fv ? g.fv.lives : null),
   abyss: (g) => (g.ab ? g.ab.lives : null),
   tower: (g) => g.towerHp,

@@ -43,7 +43,7 @@ let r = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const out = {};
   const cp0 = await import('./js/modes/cursedpark.js');
   t.start('cursed');
-  const cp = g.cp; cp.lives = 40;
+  const cp = g.cp; cp.hp = 900;
   for (const x of cp.rides) { x.alive = false; if (x.voice) x.voice.stop(); } cp.rides = []; cp.lvl.queue = []; cp.grace = 0;
   const ride = g._cpWake('slide', 0); ride.pos = [0.4, -20]; g.playerPos = [0, 0];
   t.played.length = 0;
@@ -52,11 +52,11 @@ let r = await page.evaluate(async () => {
   out.gaps = [];
   for (let i = 0; i + 1 < ev.length; i++) if (ev[i][0] === 'ut_slide' && ev[i + 1][0] === 'player_hit') out.gaps.push(+(ev[i + 1][1] - ev[i][1]).toFixed(2));
   out.stood = Math.hypot(ride.pos[0], ride.pos[1]) < 0.01;
-  out.lives = cp.lives;
+  out.lives = cp.hp;
   // A step aside during the rush still saves you.
   cp.grace = 0; ride.phase = 'approach'; ride.rest = 0; ride.rush = null; ride.pos = [0, -10]; g.playerPos = [0, 0];
-  await t.frames(0.3); const l = cp.lives; g.playerPos = [6, 0]; await t.frames(3.2);
-  out.aside = cp.lives === l;
+  await t.frames(0.3); const l = cp.hp; g.playerPos = [6, 0]; await t.frames(3.2);
+  out.aside = cp.hp === l;
   // The speed limit: level 10.
   out.top = cp0.CP_SPEED_TOP;
   out.speeds = [8, 9, 10, 11, 25].map((lv) => { cp.level = lv; return g._cpSpeed(); }).join(',');

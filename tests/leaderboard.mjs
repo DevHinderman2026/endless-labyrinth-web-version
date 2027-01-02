@@ -377,7 +377,7 @@ const rw = await page.evaluate(async ({ id, last }) => {
     t.stop(); g.startIsland(); o.island = g.ammo;
     t.stop(); g.startTower(); o.tower = g.towerHp;
     t.stop(); g.startAbyss(); o.abyss = g.ab && g.ab.lives; o.abyssT = Math.round(g.timeLeft);
-    t.stop(); g.startCursedPark(); o.cursed = g.cp && g.cp.lives; o.cursedShots = g.cp && g.cp.shots;
+    t.stop(); g.startCursedPark(); o.cursed = g.cp && g.cp.hp; o.cursedShots = g.cp && g.cp.shots;
     t.stop();
     return o;
   };
@@ -418,7 +418,7 @@ const up = (n) => Math.ceil(n * 1.5);
 check(rw.ammo.battleA === up(P.battleA) && rw.ammo.chaosA === up(P.chaosA) && rw.ammo.drive === up(P.drive) && rw.ammo.island === up(P.island) && rw.ammo.cursedShots === up(P.cursedShots),
   `ammo: 50 percent more, rounded up: Battle ${P.battleA} -> ${rw.ammo.battleA}, Driving ${P.drive} -> ${rw.ammo.drive}, Island ${P.island} -> ${rw.ammo.island}, Chaos ${P.chaosA} -> ${rw.ammo.chaosA}, Cursed Park ${P.cursedShots} -> ${rw.ammo.cursedShots}`);
 check(same(rw.ammo, ['standard', 'battleT', 'chaosT', 'tower', 'abyss', 'cursed', 'chaosHp']), '...and nothing else');
-check(rw.health.tower === Math.round(P.tower * 1.25) && rw.health.chaosHp === Math.round(P.chaosHp * 1.25) && rw.health.fv === P.fv && rw.health.ab === P.ab && rw.health.abyss === P.abyss + 1 && rw.health.cursed === P.cursed + 1,
+check(rw.health.tower === Math.round(P.tower * 1.25) && rw.health.chaosHp === Math.round(P.chaosHp * 1.25) && rw.health.fv === P.fv && rw.health.ab === P.ab && rw.health.abyss === P.abyss + 1 && rw.health.cursed === Math.round(P.cursed * 1.25),
   `health: 25 percent more where there is health, one more life where there are lives (Chaos: its health only, Russell 8 December): Tower ${P.tower} -> ${rw.health.tower}, Chaos ${P.chaosHp} -> ${rw.health.chaosHp}, The Abyss ${P.abyss} -> ${rw.health.abyss}, The Cursed Park ${P.cursed} -> ${rw.health.cursed}`);
 check(same(rw.health, ['standard', 'battleT', 'battleA', 'drive', 'island']), '...and nothing else');
 check(same(rw.other, Object.keys(P)) && same(rw.old, Object.keys(P)), 'another browser\'s win, or a win from an older week, gives nothing');

@@ -43,7 +43,7 @@ const start = await page.evaluate(async () => {
   t.start('cursed');
   await t.frames(0.5);
   const cp = g.cp;
-  out.state = g.state; out.lives = cp.lives; out.shots = cp.shots; out.level = cp.level;
+  out.state = g.state; out.lives = [cp.hp, cp.lives].join(); out.shots = cp.shots; out.level = cp.level;
   out.level1 = cp.level === 1 && !t.said.some((x) => /^Level \d+\.$/.test(x));     // (8.3.4: the voice no longer says the level)
   out.rides = cp.rides.length;
   out.noAir = !t.played.includes('wp_park');
@@ -52,7 +52,7 @@ const start = await page.evaluate(async () => {
   return out;
 });
 check(start.place && start.inDark, 'The Cursed Park is in Dark Modes, after The Abyss and before The Museum');
-check(start.state === 'cursed' && start.lives === 3 && start.shots === 5 && start.level1 && start.rides === 1, `a run: three lives, five shots, level 1 with one ride hunting, the level not said (${start.rides})`);
+check(start.state === 'cursed' && start.lives === '100,0' && start.shots === 5 && start.level1 && start.rides === 1, `a run: a health of 100 (11.9.0) and no lives, five shots, level 1 with one ride hunting, the level not said (${start.rides})`);
 check(start.noAir, 'no park air at all: silence, and what hunts you');
 check(start.boards === 'The Cursed Park: No score yet', 'it has its own high score board: ' + start.boards);
 
@@ -72,9 +72,9 @@ const pistol = await page.evaluate(async () => {
   out.queue = cp.lvl.total === 4 && cp.lvl.atOnce === 1 && cp.lvl.queue.length === 3 && !cp.brk && cp.rides.filter((x) => x.alive).length === 0;
   await t.frames(0.5); out.notYet = cp.rides.filter((x) => x.alive).length === 0;
   await t.frames(1.2); out.next = cp.rides.filter((x) => x.alive).length === 1 && cp.lvl.queue.length === 2;
-  t.said.length = 0; g._cpReport(); out.report = t.said.some((x) => /^Level 1\. 1 ride hunting\. 2 to come\. \d+ (life|lives)\. \d+ shots?\. Score 1\./.test(x));
+  t.said.length = 0; g._cpReport(); out.report = t.said.some((x) => /^Level 1\. 1 ride hunting\. 2 to come\. \d+ health\. \d+ shots?\. Score 1\./.test(x));
   // The rest of them, one after another, and only then the break.
-  cp.shots = 10; cp.lives = 40;
+  cp.shots = 10; cp.hp = 900;
   for (let k = 0; k < 12 && !cp.brk; k++) {
     for (let i = 0; i < 40 && !cp.rides.some((x) => x.alive); i++) await t.frames(0.1);
     const x = cp.rides.find((y) => y.alive); if (!x) break;
@@ -109,7 +109,7 @@ check(pistol.queue && pistol.notYet && pistol.next && pistol.oneAtATime, '(8.3.2
 check(pistol.report, '(8.3.2) a double tap says the rides hunting and the rides still to come');
 check(pistol.brk && pistol.noHorn, '(10.0.7) every ride down: no break, he casts the curse again in five seconds, no cartridge laid, no war horn' + (pistol.brk ? '' : ' ' + pistol.brkWhy));
 check(pistol.castClick && pistol.charge === '4,true', '(10.0.7) as he casts, the pistol only clicks, and charges by itself with four shots: ' + pistol.charge);
-check(/^Level 1\. All rides down\. \d+ lives\. \d+ shots\. Score 4\./.test(pistol.castReport), 'and a double tap says all rides are down: ' + pistol.castReport);
+check(/^Level 1\. All rides down\. \d+ health\. \d+ shots\. Score 4\./.test(pistol.castReport), 'and a double tap says all rides are down: ' + pistol.castReport);
 check(pistol.cartStays, '(10.0.7) a cartridge still lying there stays as the next level begins');
 check(pistol.cartQuiet, '(8.3.2) taking a cartridge, the voice does not say your shots');
 check(pistol.cart, 'a cartridge walked onto: its one or two shots, with the charge-up, not the usual pickup sound');
@@ -124,49 +124,49 @@ const rides = await page.evaluate(async () => {
   out.more = [1, 3, 4, 6, 7, 12, 13, 15, 20].map(chaosRidesFor).join();     // (its Chaos levels, as before)
   out.speed = [speedFor(1), speedFor(10)];
   out.fill = bucketFillFor(1);
-  const cp = g.cp; cp.lives = 40;
+  const cp = g.cp; cp.hp = 900;
   const only = async (kind) => { for (const r of cp.rides) { r.alive = false; if (r.voice) r.voice.stop(); } cp.rides = []; if (cp.lvl) cp.lvl.queue = []; cp.grace = 0; return g._cpWake(kind, 0); };
   // The bucket: drifts, then counts three bells a second apart, then dumps; under it, a life.
   let r = await only('bucket'); r.pos = [0, -6]; r.t = r.fill - 3.2; t.played.length = 0;
-  const lives0 = cp.lives;
+  const lives0 = cp.hp;
   g.playerPos = [0, -6.5]; await t.frames(3.5);
   out.bells = t.played.filter((n) => n === 'evt_bell_real_6' || /bell_real/.test(n)).length;
-  out.dumped = t.played.includes('wp_bucket_dump') && cp.lives === lives0 - 1;
+  out.dumped = t.played.includes('wp_bucket_dump') && cp.hp === lives0 - 20;
   // The slide: closes in, rushes; a step aside and it goes past.
   g.playerPos = [0, 0]; cp.grace = 0;
   r = await only('slide'); r.pos = [0, -13];
   await t.frames(0.2);
   out.windup = r.phase === 'windup' && t.played.includes('ut_slide');
   g.playerPos = [3, 0];
-  const l1 = cp.lives; await t.frames(2.0);
-  out.sidestep = cp.lives === l1;
+  const l1 = cp.hp; await t.frames(2.0);
+  out.sidestep = cp.hp === l1;
   // The ducks: a duck flies straight at you; reaching you, a life.
-  cp.grace = 0; r = await only('duck'); const l2 = cp.lives; await t.frames(26);     // (8.4.0: it flies in from its corner first)
-  out.duck = cp.lives < l2 && t.played.includes('evt_duck');
+  cp.grace = 0; r = await only('duck'); const l2 = cp.hp; await t.frames(26);     // (8.4.0: it flies in from its corner first)
+  out.duck = cp.hp < l2 && t.played.includes('evt_duck');
   // The wave pool: standing still as the wave breaks costs nothing.
-  cp.grace = 0; r = await only('wave'); r.pos = [0, -20]; r.next = 0.05; const l3 = cp.lives; await t.frames(2.0);
-  out.waveStill = cp.lives === l3 && t.played.includes('wp_wave');
+  cp.grace = 0; r = await only('wave'); r.pos = [0, -20]; r.next = 0.05; const l3 = cp.hp; await t.frames(2.0);
+  out.waveStill = cp.hp === l3 && t.played.includes('wp_wave');
   // (8.3.5) Caught by a wave: the wave is cut off at once; the splash and the hit are what you hear.
   {
     const { PK_WAVE_BREAK } = await import('./js/modes/park.js');
     cp.grace = 0; r = await only('wave'); r.pos = [0, -20]; r.next = 0.05;
     for (let i = 0; i < 30 && !r.wave; i++) await t.frames(0.05);
     const wv = r.wave && r.wave.voice;
-    r.wave.t = PK_WAVE_BREAK - 0.05; const l = cp.lives; t.played.length = 0;
+    r.wave.t = PK_WAVE_BREAK - 0.05; const l = cp.hp; t.played.length = 0;
     cp.lastStepAt = cp.clock; g.frame(1 / 30);
     await new Promise((res) => setTimeout(res, 250));
-    out.waveCut = !!wv && !wv.busy && cp.lives === l - 1 && t.played.includes('player_hit');
+    out.waveCut = !!wv && !wv.busy && cp.hp === l - 20 && t.played.includes('player_hit');
   }
   // The diving pool: its water spreads; reaching you, you are pulled under; out of breath, a life.
   cp.grace = 0; g.playerPos = [0, 0]; r = await only('dive'); r.pos = [0, -10]; r.reach = 9.8; await t.frames(0.5);
   out.under = !!cp.under && t.played.includes('underwater');
-  const l4 = cp.lives; await t.frames(16);
-  out.drowned = !cp.under && cp.lives === l4 - 1 && r.reach < 6;
+  const l4 = cp.hp; await t.frames(16);
+  out.drowned = !cp.under && cp.hp === l4 - 20 && r.reach < 6;
   // Pulled under again, and swum up to the bell: no life lost.
   cp.grace = 0; r.reach = Math.hypot(r.pos[0] - g.playerPos[0], r.pos[1] - g.playerPos[1]) + 0.1; await t.frames(0.2);
-  const l5 = cp.lives;
+  const l5 = cp.hp;
   if (cp.under) { g.playerPos = [...cp.under.up]; await t.frames(0.1); }
-  out.swum = !cp.under && cp.lives === l5;
+  out.swum = !cp.under && cp.hp === l5;
   return out;
 });
 check(rides.table === '1,1,1,2,2,3,3,4,5,6', `(10.0.6) rides hunting at once: one to level 5, then one more after each of the wizard's fights: ${rides.table}`);
@@ -185,22 +185,25 @@ const feats = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const out = {};
   const cp = g.cp;
   // A feat (a clean level, here): by chance, a life, and his word for it.
-  let got = false; let tries = 0; const l0 = cp.lives; t.said.length = 0; t.played.length = 0;
+  cp.hp = 100; out.full = ![...Array(400)].some(() => g._cpFeat('double')) && cp.hp === 100;     // (11.9.0) a full bar: no gift, and none wasted
+  cp.hp = 60;
+  let got = false; let tries = 0; const l0 = cp.hp; t.said.length = 0; t.played.length = 0;
   if (cp.lvl) cp.lvl.lifeGiven = false;
   cp.featLevel = 0;     // (a feat won by chance in the checks above would rightly refuse one now)
   for (; tries < 2000 && !got; tries++) got = g._cpFeat('clean');
-  out.feat = got && cp.lives === l0 + 1 && /^cursed\.wizard\.impressed\./.test(cp.speaker ? cp.speaker.ln.id : '') && tries > 0;
+  out.feat = got && cp.hp === l0 + 10 && /^cursed\.wizard\.impressed\./.test(cp.speaker ? cp.speaker.ln.id : '') && tries > 0;
   // (8.3.2) As in The Abyss: the heart, and the voice says it with your lives; (8.3.4) only once he
   // has had his word.
-  out.featFirst = !t.said.some((x) => /^Extra life/.test(x)) && !t.played.includes('event_pickup_heart');
-  for (let i = 0; i < 80 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 20)); }
+  out.featFirst = !t.said.some((x) => /^\d+ health\./.test(x)) && !t.played.includes('event_pickup_heart');
+  for (let i = 0; i < 200 && cp.speaker; i++) { await t.frames(0.1); await new Promise((r) => setTimeout(r, 20)); }
   await t.frames(0.1);
-  out.featSaid = !cp.speaker && t.said.includes(`Extra life, ${cp.lives} lives.`) && t.played.includes('event_pickup_heart');
+  out.featWhy = JSON.stringify([t.said, cp.hp, cp.lifeNews, !!cp.speaker, l0]);
+  out.featSaid = !cp.speaker && t.said.includes(`10 health. You have ${cp.hp}.`) && t.played.includes('event_pickup_heart');
   // ... and rare now: about one clean level in ten.
   const { CP_FEATS, CP_FREE_LIFE, CP_CAST_EVERY, CP_RECAST, CP_RECAST_SHOTS, CP_FIGHT_SHOTS, CP_CART_SHOTS, CP_BONUS_CHANCE, CP_BONUS, levelRidesFor } = await import('./js/modes/cursedpark.js');
   out.odds = JSON.stringify([CP_FEATS.clean, CP_FEATS.nowaste, CP_FEATS.close, CP_FEATS.double, CP_FREE_LIFE]) === JSON.stringify([1 / 50, 1 / 40, 1 / 30, 1 / 30, 1 / 15]);
   // (8.3.3) One extra life a level at most: a second feat in the same level gives nothing.
-  { const l1 = cp.lives; let more = false; for (let i = 0; i < 300 && !more; i++) more = g._cpFeat('double'); out.onePerLevel = !more && cp.lives === l1; }
+  { const l1 = cp.hp; let more = false; for (let i = 0; i < 300 && !more; i++) more = g._cpFeat('double'); out.onePerLevel = !more && cp.hp === l1; }
   // (8.3.3) The rides stop growing faster at level 12 (Chaos as before).
   { const lv = cp.level; const sp = []; for (const L of [1, 7, 8, 9, 12, 40]) { cp.level = L; sp.push(+g._cpSpeed().toFixed(2)); } cp.level = lv; out.speedCap = sp.join(); }
   out.ammo = JSON.stringify([CP_RECAST, CP_RECAST_SHOTS, CP_FIGHT_SHOTS, CP_CART_SHOTS, CP_BONUS_CHANCE, CP_BONUS]) === JSON.stringify([5, 4, 10, [1, 2], 1 / 5, [1, 2]]);     // (10.0.7)
@@ -209,14 +212,15 @@ const feats = await page.evaluate(async () => {
   await t.frames(6);
   // Lives run out: the run is over.
   const wv = g._cpPlay('wp_wave', { at: [0, -10], volume: 1.0, keep: true });
-  cp.lives = 1; cp.grace = 0; t.played.length = 0; g._cpHurt(null);
+  cp.hp = 20; cp.grace = 0; t.played.length = 0; g._cpHurt(null);
   await new Promise((res) => setTimeout(res, 250));
   out.overQuiet = !!wv && !wv.busy && t.played.includes('player_hit');
   out.over = g.state === 'game_over' && t.said.some((s) => /Game Over\. You destroyed \d+ rides? and reached level \d+\. Score \d+\./.test(s));
   return out;
 });
-check(feats.feat, 'a feat catches the wizard\'s eye: by chance, a life, and he says so');
-check(feats.featFirst && feats.featSaid, '(8.3.4) an extra life: the wizard speaks first; then the heart, and the voice says Extra life, with your lives');
+check(feats.feat, 'a feat catches the wizard\'s eye: by chance, 10 health (a life until 11.9.0), and he says so');
+check(feats.featFirst && feats.featSaid, '(8.3.4) his gift: the wizard speaks first; then the heart, and the voice says what you gained and what you have' + (feats.featSaid ? '' : ' ' + feats.featWhy))
+check(feats.full, '(11.9.0) no gift while your health is full');
 check(feats.odds, '(10.0.9) extra lives rarer: 1 in 50, 1 in 40, 1 in 30, 1 in 30; the free park 1 in 15, as before');
 check(feats.onePerLevel, '(8.3.3) never more than one extra life in a level');
 check(feats.speedCap === '3,4.5,4.75,5,5.25,5.25', `(9.1.4) ride speed: from 3, a quarter more each level, no faster from level 10 (level 8 from 8.4.16): ${feats.speedCap}`);
@@ -230,7 +234,7 @@ check(feats.over, 'the last life lost ends the run, with the rides destroyed, th
 const fight = await page.evaluate(async () => {
   const g = window.__el.game; const t = window.__t; const out = {};
   t.start('cursed'); await t.frames(0.2);
-  const cp = g.cp; cp.lives = 40; cp.shots = 20;
+  const cp = g.cp; cp.hp = 900; cp.shots = 20;
   cp.level = 9; t.clear();
   const s9 = cp.shots; cp.speaker = null; cp.lifeNews = false;
   await t.frames(2); out.richBreak = cp.shots === s9 + 10 && !!cp.brk;     // (10.0.7)
@@ -250,26 +254,26 @@ const fight = await page.evaluate(async () => {
   for (let i = 0; i < 100 && !f.cast; i++) await t.frames(0.25);
   const target = f.cast ? [...f.cast.target] : [0, 0];
   g.playerPos = [target[0] + 10, target[1]];
-  const l0 = cp.lives; await t.frames(3.2);
-  out.dodged = cp.lives === l0;
+  const l0 = cp.hp; await t.frames(3.2);
+  out.dodged = cp.hp === l0;
   for (let i = 0; i < 100 && !f.cast; i++) await t.frames(0.25);
   g.playerPos = [...f.cast.target];
-  const l1 = cp.lives; await t.frames(3.2);
-  out.struck = cp.lives === l1 - 1;
+  const l1 = cp.hp; await t.frames(3.2);
+  out.struck = cp.hp === l1 - 25;     // (11.9.0: level 10)
   // Five hits: each one a cry and a vanishing; the last, the scream.
   let lives = 0; let shots = 0;
   // (8.4.28) His spells keep a steady beat, and after a hit mid-spell he stays gone until its bolt:
   // wait for him as long as it takes, and fire until he falls (a peak hit counts twice).
   for (let k = 0; k < 40 && !f.down; k++) {     // (8.4.48: twice the hits)
     for (let i = 0; i < 60 && f.hidden > 0; i++) await t.frames(0.2);
-    t.face(f.pos); t.played.length = 0; lives = cp.lives; shots = cp.shots - 1; g.input('space');
+    t.face(f.pos); t.played.length = 0; lives = cp.hp = 50; shots = cp.shots - 1; g.input('space');
   }
   out.down = f.down && t.played.some((n) => /ed_scream|cp_scream/.test(n));
-  out.prize = cp.lives === lives + 1 && cp.shots === shots + 5;      // (10.0.10: one life, two from 9.1.27; 8.4.16: five shots)
+  out.prize = cp.hp === lives + 25 && cp.shots === shots + 5;      // (10.0.10: one life, two from 9.1.27; 8.4.16: five shots)
   await t.frames(3.5);
   out.free = g.state === 'park' && cp.inPark && !!g.pk && !!g.pk.free && t.played.includes('wp_park');
   // In the free park nothing can hurt you: a mistake is the whistle, nothing lost.
-  const tl = g.timeLeft; g._pkWhistle(); out.freeWhistle = Math.abs(g.timeLeft - tl) < 0.05 && cp.lives === lives + 1;
+  const tl = g.timeLeft; g._pkWhistle(); out.freeWhistle = Math.abs(g.timeLeft - tl) < 0.05 && cp.hp === lives + 25;
   const at = g.pk.attractions[0]; const s0 = cp.shots; g._pkToken(at); out.freeReward = cp.shots === s0 + 2;
   // (10.0.10) A hundred and forty-five seconds; his incantation in its last fifteen, twice as loud as in a break.
   out.freeLong = Math.abs(tl - 145) < 4;
@@ -304,7 +308,7 @@ const late = await page.evaluate(async () => {
   out.noLines = !WIZARD_LINES.confess && !WIZARD_LINES.spared;
   out.grow = [0, 1, 2, 3, 4, 5, 9].map((k) => cpFightHits(k) + '/' + cpFightSpeed(k)).join() + ' ' + [0, 5, 9].map((k) => cpFightDistract(k).join('-')).join() + ' every ' + CP_FIGHT_EVERY;
   t.start('cursed'); await t.frames(0.2);
-  let cp = g.cp; cp.lives = 40; cp.shots = 40;
+  let cp = g.cp; cp.hp = 900; cp.shots = 40;
   out.noConfess = cp.confessAt === undefined && cp.wild === undefined;
   // (8.4.0, Russell) A ride wakes in the corner of the park farthest from you.
   const lim = 43;
@@ -318,7 +322,7 @@ const late = await page.evaluate(async () => {
   if (cp.under) g._cpSurface(true);     // (not pulled under by the level before)
   cp.fights = 11; cp.level = 59; t.clear(); await t.frames(40.5);     // (8.4.50)
   out.fifth = cp.level === 60 && !!cp.fight && cp.fight.need === 52 && cp.fight.speed === 5.25;     // (9.1.27: 52, four more a fight past level 30; 28 from 8.4.48)
-  out.fifthWhy = JSON.stringify([cp.level, !!cp.fight, cp.fight && cp.fight.need, cp.fight && cp.fight.speed, g.state, cp.lives, cp.done]);
+  out.fifthWhy = JSON.stringify([cp.level, !!cp.fight, cp.fight && cp.fight.need, cp.fight && cp.fight.speed, g.state, cp.hp, cp.done]);
   // (8.4.1, Russell) The lightning reaches across the whole park: the diving pool in the far corner,
   // faced from the opposite one, is destroyed.
   {
@@ -335,7 +339,7 @@ const late = await page.evaluate(async () => {
   for (const r of cp.rides) { r.alive = false; if (r.voice) r.voice.stop(); } cp.rides = []; cp.lvl.queue = [];
   const duck = g._cpWake('duck', 0); duck.phase = 'dive'; duck.t = 0; duck.pos = [g.playerPos[0], g.playerPos[1] - 0.5];
   const bucket = g._cpWake('bucket', Math.PI);
-  cp.lives = 1; cp.grace = 0; g.frame(1 / 30);
+  cp.hp = 20; cp.grace = 0; g.frame(1 / 30);
   await new Promise((res) => setTimeout(res, 300));
   out.endState = g.state;
   out.endQuiet = g.state === 'game_over' && !(bucket.voice && bucket.voice.busy) && !(cp.oneShots || []).some((v) => v.busy);
@@ -348,10 +352,35 @@ check(late.grow === '10/3,14/3.45,18/3.9,20/4.35,24/4.8,28/5.25,44/5.25 16-32,7.
 check(late.farShot, '(8.4.1) faced, a ride is hit however far away it is: the diving pool from the opposite corner');
 check(late.endQuiet, `(8.4.0) a ride takes the last life: the run ends, and no other ride starts its sound again (${late.endState})`);
 
+// ------------------------------------------------------------------ (11.9.0) the health bar
+const bar = await page.evaluate(async () => {
+  const g = window.__el.game; const t = window.__t; const out = {}; const M = await import('./js/modes/cursedpark.js');
+  out.table = [1, 5, 6, 10, 11, 15, 16, 20, 50, 200].map(M.cpHit).join();
+  t.start('cursed'); await t.frames(0.2); const cp = g.cp; cp.rides = []; if (cp.lvl) cp.lvl.queue = [];
+  const hits = []; for (const [lv, n] of [[1, 2], [7, 1], [30, 1]]) for (let i = 0; i < n; i++) { cp.level = lv; cp.grace = 0; cp.speaker = null; t.said.length = 0; g._cpHurt(null); hits.push([cp.hp, t.said[0]].join()); }
+  out.hits = hits.join(' '); out.lives = cp.lives;
+  t.said.length = 0; M.default.input ? M.default.input(g, 'clock') : M.cpInput(g, 'clock'); out.clock = t.said[0]; out.status = M.default.status(g);
+  cp.hp = 95; out.heal = [g._cpHeal(10), cp.hp, g._cpHeal(25), cp.hp].join(); cp.hp = 125; out.over = [g._cpHeal(25), cp.hp].join();
+  // His taunts about how many you have are not said here.
+  cp.hp = 50; const said = new Set(); for (let i = 0; i < 400; i++) { said.add(g._cpWizardSay('taunt').id); said.add(g._cpWizardSay('taunt', { duel: true }).id); } cp.speaker = null;
+  out.taunts = !said.has('cursed.wizard.taunt.3') && !said.has('wizard.duel.taunt.2') && said.has('cursed.wizard.taunt.1') && said.has('wizard.duel.taunt.1') && said.size >= 10;
+  cp.level = 30; cp.hp = 35; cp.grace = 0; g._cpHurt(null); out.end = g.state;
+  g._toMenu(''); g.startWizard(); await t.frames(0.2); out.wizard = [g.cp.lives, g.cp.bar, g.cp.hp].join(); g.cp.speaker = null; g.cp.grace = 0; t.said.length = 0; g._cpHurt(null); out.wizard += ' ' + t.said[0];
+  return out;
+});
+check(bar.table === '20,20,25,25,30,30,35,35,35,35', `(11.9.0) a hit takes 20 to level 5, then 5 more after each of his fights, never over 35: ${bar.table}`);
+check(bar.hits === '80,80 health left. 60,60 health left. 35,35 health left. 0,' || bar.hits.startsWith('80,80 health left. 60,60 health left. 35,35 health left.'), `each hit is told: ${bar.hits}`);
+check(bar.end === 'game_over' && bar.lives === 0, `no health left ends the run (${bar.end})`);
+check(/^No clock here\. \d+ health\.$/.test(bar.clock) && / \d+ health\. /.test(bar.status), `${bar.clock} | ${bar.status}`);
+check(bar.heal === '5,100,0,100' && bar.over === '0,125', `nothing fills it past 100: ${bar.heal} ${bar.over}`);
+check(bar.taunts, 'his taunts that count your lives are not said in the park');
+check(bar.wizard === '3,false,0 2 lives left.', `Wizard keeps its three lives: ${bar.wizard}`);
+
 // ------------------------------------------------------------------ the voice
 const voice = await page.evaluate(() => {
   const b = window.__el.game.tts.bella;
-  const lines = ['Level 1.', 'Level 14.', '2 lives left.', '1 life left.', 'No shots.', 'Low air.', '1 more life. 10 more shots. 6 lives, 19 shots.', 'Extra life, 4 lives.', 'Extra life, 12 lives.', 'Level 3. 1 ride hunting. 3 to come. 3 lives. 5 shots. Score 4.', 'Level 13. 5 rides hunting. 3 to come. 3 lives. 5 shots. Score 40.', 'Level 3. 2 rides hunting. 3 lives. 5 shots. Score 4.', 'Break, 12 seconds.', 'No clock here. 3 lives.'];
+  const lines = ['Level 1.', 'Level 14.', '2 lives left.', '1 life left.', 'No shots.', 'Low air.', 'Extra life, 4 lives.', 'Extra life, 12 lives.', 'Break, 12 seconds.'];
+  for (let h = 1; h <= 125; h++) lines.push(`${h} health left.`, `10 health. You have ${h}.`, `${Math.min(25, h)} health. You have 100. 5 more shots. 12 shots.`, `${h} health. 5 more shots. 12 shots.`, `No clock here. ${h} health.`, `Level 13. 5 rides hunting. 3 to come. ${h} health. 5 shots. Score 40.`, `The curse is lifted. 2 of 6 attractions. 1 minute 20 seconds left. ${h} health, 9 shots.`);     // (11.9.0)
   return lines.map((l) => [l, b.canSay(l)]);
 });
 check(voice.every(([, ok]) => ok), 'every line Bella says in the park is a recording: ' + voice.filter(([, ok]) => !ok).map(([l]) => l).join(' | '));

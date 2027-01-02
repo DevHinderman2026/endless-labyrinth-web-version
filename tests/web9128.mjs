@@ -125,21 +125,21 @@ const c = await page.evaluate(async () => {
   out.kinds = [M.CP_KINDS.length, M.WZ_KINDS.length, M.WZ_KINDS.includes('coaster')];
   out.deck = [...Array(100)].every(() => { const d = M.levelDeck(12); return new Set(d.slice(0, 6)).size === 6 && d.every((k, i) => !i || d[i - 1] !== k); });
   t.menu(); g.startCursedPark(); await t.frames(0.3);
-  const cp = g.cp; cp.lives = 40; cp.shots = 20;
+  const cp = g.cp; cp.hp = 900; cp.shots = 20;
   const only = () => { for (const x of cp.rides) { x.alive = false; if (x.voice) x.voice.stop(); if (x.rush && x.rush.voice) x.rush.voice.stop(); } cp.rides = []; cp.lvl.queue = ['duck']; cp.lvl.nextIn = 1e9; cp.grace = 0; return g._cpWake('coaster', 0); };
   const run = async (aside, from = [0, 0]) => {
-    g.playerPos = [...from]; const r = only(); const lives = cp.lives; t.played.length = 0;
+    g.playerPos = [...from]; const r = only(); const lives = cp.hp; t.played.length = 0;
     let time = 0; let quietAt = null; let hitAt = null; let through = null; const ds = []; let jump = 0; let last = [...r.pos]; let chain = null; let loudAt = null;
     for (let i = 0; i < 1200; i++) {
       cp.grace = 0; g.frame(1 / 30); time += 1 / 30; if (i % 20 === 0) await new Promise((x) => setTimeout(x, 1));
       if (r.phase === 'climb') { ds.push(Math.hypot(r.pos[0] - from[0], r.pos[1] - from[1])); chain = r.voice && r.voice.name; }
       if (r.phase !== 'charge') jump = Math.max(jump, Math.hypot(r.pos[0] - last[0], r.pos[1] - last[1])); last = [...r.pos];
       if (quietAt === null && r.phase === 'quiet') { quietAt = time; out.silent = r.voice === null; const d = Math.hypot(r.pos[0] - from[0], r.pos[1] - from[1]); const side = (k) => g._cpInside([from[0] - k * (r.pos[1] - from[1]) / d * aside, from[1] + k * (r.pos[0] - from[0]) / d * aside]); const go = (q) => Math.hypot(q[0] - from[0], q[1] - from[1]); g.playerPos = go(side(1)) >= go(side(-1)) ? side(1) : side(-1); }     // (by the fence, the open side)
-      if (hitAt === null && cp.lives < lives) hitAt = time;
+      if (hitAt === null && cp.hp < lives) hitAt = time;
       if (r.phase === 'charge') { const d = Math.hypot(r.pos[0] - from[0], r.pos[1] - from[1]); if (loudAt === null || d < through) { through = d; loudAt = time - quietAt; } }
       if (quietAt !== null && (r.phase === 'flyin' || r.phase === 'climb')) break;
     }
-    return { chain, climbed: ds.length / 30, near: Math.min(...ds), far: Math.max(...ds), hit: hitAt === null ? -1 : +(hitAt - quietAt).toFixed(2), lost: lives - cp.lives, through: +through.toFixed(1), loudAt: +loudAt.toFixed(2), beyond: +Math.hypot(r.pos[0] - from[0], r.pos[1] - from[1]).toFixed(1), jump: +jump.toFixed(2), rush: t.played.filter((n) => /coaster_curve/.test(n)).length };
+    return { chain, climbed: ds.length / 30, near: Math.min(...ds), far: Math.max(...ds), hit: hitAt === null ? -1 : +(hitAt - quietAt).toFixed(2), lost: lives - cp.hp, through: +through.toFixed(1), loudAt: +loudAt.toFixed(2), beyond: +Math.hypot(r.pos[0] - from[0], r.pos[1] - from[1]).toFixed(1), jump: +jump.toFixed(2), rush: t.played.filter((n) => /coaster_curve/.test(n)).length };
   };
   out.still = await run(0); out.one = await run(3); out.two = await run(6); out.corner = await run(0, [41, 41]); out.corner2 = await run(6, [-41, 30]);
   // Shot while it climbs; a close call in its charge.
@@ -151,16 +151,16 @@ const c = await page.evaluate(async () => {
   t.menu();
   // (9.1.47) Wizard throws it too.
   g.startWizard(); await t.frames(0.2); const kinds = new Set(); const wake = g._cpWake; g._cpWake = function (k, ...a) { kinds.add(k); return wake.call(this, k, ...a); };
-  for (let i = 0; i < 200; i++) { const f = g.cp.fight; f.starting = false; g.cp.speaker = null; g.cp.rides = []; f.ride = null; f.distractIn = 0.01; g.cp.lives = 40; g.cp.under = null; g.cp.grace = 9; g.frame(1 / 30); }
+  for (let i = 0; i < 200; i++) { const f = g.cp.fight; f.starting = false; g.cp.speaker = null; g.cp.rides = []; f.ride = null; f.distractIn = 0.01; g.cp.hp = 900; g.cp.under = null; g.cp.grace = 9; g.frame(1 / 30); }
   out.wizard = [...kinds].sort().join(); g._cpWake = wake;
   t.menu();
   return out;
 });
 check(c.kinds.join() === '6,6,true' && c.deck, 'six rides in The Cursed Park, each once before any comes again; (9.1.47) the wizard throws all six in Wizard');
 check(c.still.chain === 'wp_coaster_chain' && c.silent && c.still.climbed > 4.5 && c.still.climbed < 5.3 && c.still.near > 15 && c.still.far < 19, `it circles you six steps away, its chain clacking for five seconds, then silence (${JSON.stringify(c.still)})`);
-check(c.still.lost === 1 && c.still.hit > 1.9 && c.still.hit < 2.6 && c.still.through < 0.6 && Math.abs(c.still.loudAt - 2.5) < 0.2 && c.still.beyond > 14 && c.still.rush === 1, 'a second of quiet, then straight through the spot where you stood, and out the other side; standing still is a life, one only');
-check(c.one.lost === 1 && c.two.lost === 0, `one step aside is not enough, two are (${c.one.hit}, ${c.two.hit})`);
-check(c.corner.lost === 1 && c.corner.climbed > 4 && c.corner2.lost === 0, `by the fence it still climbs, charges, and can be stepped aside from (${JSON.stringify([c.corner, c.corner2])})`);
+check(c.still.lost === 20 && c.still.hit > 1.9 && c.still.hit < 2.6 && c.still.through < 0.6 && Math.abs(c.still.loudAt - 2.5) < 0.2 && c.still.beyond > 14 && c.still.rush === 1, 'a second of quiet, then straight through the spot where you stood, and out the other side; standing still is a life, one only');
+check(c.one.lost === 20 && c.two.lost === 0, `one step aside is not enough, two are (${c.one.hit}, ${c.two.hit})`);
+check(c.corner.lost === 20 && c.corner.climbed > 4 && c.corner2.lost === 0, `by the fence it still climbs, charges, and can be stepped aside from (${JSON.stringify([c.corner, c.corner2])})`);
 check([c.still, c.one, c.two, c.corner, c.corner2].every((x) => x.jump < 1.2), `it never jumps from one place to another (${[c.still, c.one, c.two, c.corner, c.corner2].map((x) => x.jump)})`);
 check(c.shot.join() === '1,false,true', 'one shot destroys it while it climbs');
 check(c.held.join() === 'true,true,true', 'with no shots left its charge is called off');

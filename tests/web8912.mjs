@@ -32,7 +32,7 @@ const r = await page.evaluate(async () => {
   const start = (key) => { if (g.state !== 'menu') { g._stopRunSounds(); g.runId += 1; g.state = 'menu'; g._refreshMenu(); } g.menuIndex = g._menuGoto(key); g.input('enter'); g.frame(1 / 30); };
   const clear = () => { const cp = g.cp; for (const x of cp.rides) { x.alive = false; if (x.voice) x.voice.stop(); } cp.rides = []; if (cp.lvl) cp.lvl.queue = []; g._cpLevelCleared(); };
   start('cursed'); await frames(0.2);
-  const cp = g.cp; cp.lives = 40; cp.shots = 40;
+  const cp = g.cp; cp.hp = 900; cp.shots = 40;
   const only = (kind) => { for (const x of cp.rides) { x.alive = false; if (x.voice) x.voice.stop(); } cp.rides = []; if (cp.lvl) cp.lvl.queue = []; cp.grace = 0; return g._cpWake(kind, 0); };
   // The slide: from its rush heard to its splash, the whole three seconds of its sound.
   g.playerPos = [0, 0];
@@ -48,20 +48,20 @@ const r = await page.evaluate(async () => {
   // its rush is first heard, and not before.
   g.playerPos = [0, 0]; s = only('slide'); s.pos = [0, -13];
   for (let i = 0; i < 90 && s.phase !== 'windup'; i++) await frames(1 / 30);
-  let l0 = cp.lives; let hitAt = null; tt = 0;
-  for (let i = 0; i < 150 && hitAt === null; i++) { g.frame(1 / 30); tt += 1 / 30; if (cp.lives < l0) hitAt = tt; }
+  let l0 = cp.hp; let hitAt = null; tt = 0;
+  for (let i = 0; i < 150 && hitAt === null; i++) { g.frame(1 / 30); tt += 1 / 30; if (cp.hp < l0) hitAt = tt; }
   out.caught = hitAt === null ? -1 : hitAt;
   // A step aside and it goes past.
   g.playerPos = [0, 0]; s = only('slide'); s.pos = [0, -13];
   for (let i = 0; i < 90 && s.phase !== 'windup'; i++) await frames(1 / 30);
-  g.playerPos = [3, 0]; l0 = cp.lives; await frames(3.5);
-  out.aside = cp.lives === l0;
+  g.playerPos = [3, 0]; l0 = cp.hp; await frames(3.5);
+  out.aside = cp.hp === l0;
   // (9.0.5) Even two seconds into its rush, a step aside is in time.
   g.playerPos = [0, 0]; s = only('slide'); s.pos = [0, -13];
   for (let i = 0; i < 90 && s.phase !== 'windup'; i++) await frames(1 / 30);
-  l0 = cp.lives; await frames(2.0); const early = cp.lives === l0;
+  l0 = cp.hp; await frames(2.0); const early = cp.hp === l0;
   g.playerPos = [3, 0]; await frames(1.5);
-  out.late = early && cp.lives === l0;
+  out.late = early && cp.hp === l0;
   // (8.9.13) The bucket: after its dump, 1.2 seconds of silence, then it fills again.
   g.playerPos = [0, 0]; const b = only('bucket'); b.pos = [0, -20]; b.t = b.fill - 0.1;
   let dumpAt = null; let quiet = true; let refillAt = null; tt = 0;
@@ -81,7 +81,7 @@ const r = await page.evaluate(async () => {
   Object.defineProperty(g.tts, 'speaking', { configurable: true, get: () => false, set() {} });     // (11.5.0: his lines wait for Bella, who speaks in real time while these frames fly by)
   // The wizard's prize: five shots (10.0.9: no lives; two from 9.1.27).
   start('cursed'); await frames(0.2);
-  const c2 = g.cp; c2.lives = 40; c2.shots = 20; c2.level = 9; clear();
+  const c2 = g.cp; c2.hp = 900; c2.shots = 20; c2.level = 9; clear();
   await frames(40.5);
   const f = c2.fight;
   if (f) { f.distractIn = 1e9; for (let i = 0; i < 100 && c2.speaker; i++) await frames(0.1); await frames(0.2); }
@@ -104,16 +104,16 @@ const r = await page.evaluate(async () => {
     out.hushQuiet = !v || !v.busy;
     f.hidden = 0;
   }
-  const lives = c2.lives; const shots = c2.shots;
+  c2.hp = 50; const lives = c2.hp; const shots = c2.shots;
   if (f) { f.hits = f.need - 1; f.hidden = 0; g._cpWizardHit(); }
-  out.prize = !!f && f.down && c2.lives === lives + 1 && c2.shots === shots + 5;
+  out.prize = !!f && f.down && c2.hp === lives + 25 && c2.shots === shots + 5;
   // (9.0.6) In the park, his own bolt brings his duel taunts ("You cannot dodge forever."), a ride's hit his park
   // taunts ("Please keep your arms inside the ride at all times.").
   {
     const keep = Math.random; Math.random = () => 0;
     const taunts = [];
     for (const by of [null, { kind: 'slide' }, null, { kind: 'bucket' }]) {
-      c2.speaker = null; c2.grace = 0; c2.lives = 40; c2.done = false; c2.wizard = 'free';
+      c2.speaker = null; c2.grace = 0; c2.hp = 100; c2.done = false; c2.wizard = 'free';
       g._cpHurt(by);
       taunts.push(c2.speaker && c2.speaker.ln ? c2.speaker.ln.id : null);
     }
@@ -135,8 +135,8 @@ check(r.hush && r.hush[0] && r.hush[1] && r.hushQuiet, `(9.0.7) hit while he spe
 check(Math.abs(r.bucketGap - 1.2) < 0.1, `after its dump the bucket waits 1.2 seconds before filling again: ${r.bucketGap.toFixed(2)} s`);
 check(r.bucketQuiet, 'its filling is silent in that time');
 check(r.bucketFills, 'then it is heard filling again');
-check(r.prize, 'beating the wizard: five more shots and one more life (10.0.10)');
-check(/^1 more life\. 5 more shots\. /.test(r.said), 'the voice says the lives and the shots: ' + r.said);
+check(r.prize, 'beating the wizard: five more shots and 25 health (11.9.0)');
+check(/5 more shots\. \d+ shots\.$/.test(r.said), 'the voice says the health and the shots: ' + r.said);
 check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
 process.exit(failures ? 1 : 0);

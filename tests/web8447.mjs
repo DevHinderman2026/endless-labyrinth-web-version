@@ -154,15 +154,15 @@ const status = await page.evaluate(async () => {
   await window.__menu();
   g.startCursedPark();
   await frames(0.3);
-  g.cp.lives = 1; g.cp.shots = 1;
+  g.cp.hp = 20; g.cp.shots = 1;
   const c1 = cursed.status(g);
-  g.cp.lives = 2; g.cp.shots = 0;
+  g.cp.hp = 65; g.cp.shots = 0;
   const c2 = cursed.status(g);
   await window.__menu();
   return { w1, w2, c1, c2 };
 });
 check(/ 1 life\. 1 shot\. 1 round won\.$/.test(status.w1) && / 3 lives\. 5 shots\. 0 rounds won\.$/.test(status.w2), `Wizard's status line: ${status.w1} | ${status.w2}`);
-check(/ 1 life\. 1 shot\. Score /.test(status.c1) && / 2 lives\. 0 shots\. Score /.test(status.c2), `The Cursed Park's status line: ${status.c1} | ${status.c2}`);
+check(/ 20 health\. 1 shot\. Score /.test(status.c1) && / 65 health\. 0 shots\. Score /.test(status.c2), `The Cursed Park's status line: ${status.c1} | ${status.c2}`);
 
 // ---------------------------------------------------------------- what the voice says of one second
 const one = await page.evaluate(async () => {

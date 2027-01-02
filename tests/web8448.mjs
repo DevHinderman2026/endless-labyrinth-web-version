@@ -67,7 +67,7 @@ const out = await page.evaluate(async () => {
   await menu();
   // A feat's life: once in two levels.
   g.startCursedPark(); await frames(0.5);
-  { const cp = g.cp; const tryFeat = () => { for (let i = 0; i < 400; i++) if (g._cpFeat('double')) return true; return false; };
+  { const cp = g.cp; cp.hp = 20; const tryFeat = () => { for (let i = 0; i < 400; i++) if (g._cpFeat('double')) return true; return false; };
     const at = (L) => { cp.level = L; cp.lvl = { lost: false, missed: false, kills: 0 }; return tryFeat(); };
     r.feats = [at(20), at(21), at(22), at(23), at(25)].map((x) => (x ? 'life' : '-')).join(','); cp.speaker = null; cp.lifeNews = false; }
   await menu();

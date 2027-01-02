@@ -22,7 +22,7 @@ const r = await page.evaluate(async () => {
     g.startCursedPark(); await sleep(100); const cp = g.cp; let last = -9; let brkAt = null; let taken = 0; let level = 1;
     const note = () => { const o = out.levels[level] ||= { carts: 0, n: 0, start: 0 }; o.carts += taken; o.n += 1; taken = 0; };
     for (let i = 0; i < 40000 && cp.level < 30 && g.cp === cp; i++) {
-      cp.lives = 40; cp.grace = 9;
+      cp.hp = 900; cp.grace = 9;
       if (cp.fight) {     // (his fight left out: about ten hits' worth of shots, his five, and the free park's twelve)
         note(); cp.fight = null; cp.speaker = null; cp.shots = Math.max(0, cp.shots - 10) + 17; for (const x of cp.rides) x.alive = false; cp.rides = []; g._cpLevel(); level = cp.level; out.levels[level] ||= { carts: 0, n: 0, start: 0 }; out.levels[level].start += cp.shots; continue;
       }

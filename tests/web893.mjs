@@ -133,7 +133,7 @@ const rw = await page.evaluate(async () => {
     if (m === 'tower') Object.assign(o, { hp: g.towerHp, max: g.towerMaxHp });
     if (m === 'findvoice') o.lives = g.fv && g.fv.lives;
     if (m === 'abyss') o.lives = g.ab && g.ab.lives;
-    if (m === 'cursed' || m === 'wizard') Object.assign(o, { lives: g.cp && g.cp.lives, shots: g.cp && g.cp.shots });
+    if (m === 'cursed' || m === 'wizard') Object.assign(o, { lives: g.cp && g.cp.lives, hp: m === 'cursed' ? g.cp && g.cp.hp : undefined, shots: g.cp && g.cp.shots });
     if (m === 'museum') o.clock = g.mu && g.mu.clock;
     if (m === 'toymemory') o.lives = g.tm && g.tm.lives;
     if (m === 'ultimate') Object.assign(o, { hp: g.ut && g.ut.hp, uAmmo: g.ut && g.ut.ammo, items: g.ut && g.ut.items });
@@ -193,8 +193,8 @@ const expect = (kind) => {
     }
     if (kind === 'health') {
       if (m === 'tower') { b.hp = Math.round(b.hp * 1.25); b.max = Math.round(b.max * 1.25); }
-      if (m === 'ultimate' || m === 'chaos') b.hp = Math.round(b.hp * 1.25);
-      if (['findvoice', 'abyss', 'cursed', 'wizard', 'toymemory'].includes(m)) b.lives += 1;
+      if (m === 'ultimate' || m === 'chaos' || m === 'cursed') b.hp = Math.round(b.hp * 1.25);
+      if (['findvoice', 'abyss', 'wizard', 'toymemory'].includes(m)) b.lives += 1;
     }
     e[m] = b;
   }
