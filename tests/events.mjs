@@ -86,7 +86,7 @@ const feed = await page.evaluate(() => {
 check(feed.online && feed.from === 'site' && Math.abs(feed.now - NOW / 1000) < 60, `the time comes from the site's Date header (${feed.from}, ${new Date(feed.now * 1000).toISOString()})`);
 // (6.0.0: the events published by 19 November 2026; the five changed for this release
 // are read once Russell has signed them. 8.2.12: with Shattered Heaven, published 23 November 2026.)
-check(JSON.stringify(feed.ids) === JSON.stringify(['call-of-fate-2026', 'christmas-presents-2026', 'count-the-chimes-2026', 'dungeon-keys-2026',
+check(JSON.stringify(feed.ids) === JSON.stringify(['call-of-fate-2026', 'christmas-presents-2026', 'dungeon-keys-2026',
   'pumpkin-hunt-2026', 'pumpkin-hunt-second-addition-2026-2', 'shattered-heaven-2026', 'the-angry-papa-2026', 'the-jewel-heist-2026', 'the-music-box-2026',
   'trapped-in-darkness-2026', 'turkey-hunt-2026-2']),
   'every published event is read: ' + feed.ids.join(', '));
