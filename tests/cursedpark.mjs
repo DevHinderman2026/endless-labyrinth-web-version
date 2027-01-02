@@ -266,14 +266,14 @@ const fight = await page.evaluate(async () => {
   // wait for him as long as it takes, and fire until he falls (a peak hit counts twice).
   for (let k = 0; k < 40 && !f.down; k++) {     // (8.4.48: twice the hits)
     for (let i = 0; i < 60 && f.hidden > 0; i++) await t.frames(0.2);
-    t.face(f.pos); t.played.length = 0; lives = cp.hp = 50; shots = cp.shots - 1; g.input('space');
+    t.face(f.pos); t.played.length = 0; lives = cp.hp = 40; shots = cp.shots - 1; g.input('space');
   }
   out.down = f.down && t.played.some((n) => /ed_scream|cp_scream/.test(n));
-  out.prize = cp.hp === lives + 25 && cp.shots === shots + 5;      // (10.0.10: one life, two from 9.1.27; 8.4.16: five shots)
+  out.prize = cp.hp === lives + 50 && cp.shots === shots + 5;      // (10.0.10: one life, two from 9.1.27; 8.4.16: five shots)
   await t.frames(3.5);
   out.free = g.state === 'park' && cp.inPark && !!g.pk && !!g.pk.free && t.played.includes('wp_park');
   // In the free park nothing can hurt you: a mistake is the whistle, nothing lost.
-  const tl = g.timeLeft; g._pkWhistle(); out.freeWhistle = Math.abs(g.timeLeft - tl) < 0.05 && cp.hp === lives + 25;
+  const tl = g.timeLeft; g._pkWhistle(); out.freeWhistle = Math.abs(g.timeLeft - tl) < 0.05 && cp.hp === lives + 50;
   const at = g.pk.attractions[0]; const s0 = cp.shots; g._pkToken(at); out.freeReward = cp.shots === s0 + 2;
   // (10.0.10) A hundred and forty-five seconds; his incantation in its last fifteen, twice as loud as in a break.
   out.freeLong = Math.abs(tl - 145) < 4;
@@ -380,7 +380,7 @@ check(bar.wizard === '3,false,0 2 lives left.', `Wizard keeps its three lives: $
 const voice = await page.evaluate(() => {
   const b = window.__el.game.tts.bella;
   const lines = ['Level 1.', 'Level 14.', '2 lives left.', '1 life left.', 'No shots.', 'Low air.', 'Extra life, 4 lives.', 'Extra life, 12 lives.', 'Break, 12 seconds.'];
-  for (let h = 1; h <= 125; h++) lines.push(`${h} health left.`, `10 health. You have ${h}.`, `${Math.min(25, h)} health. You have 100. 5 more shots. 12 shots.`, `${h} health. 5 more shots. 12 shots.`, `No clock here. ${h} health.`, `Level 13. 5 rides hunting. 3 to come. ${h} health. 5 shots. Score 40.`, `The curse is lifted. 2 of 6 attractions. 1 minute 20 seconds left. ${h} health, 9 shots.`);     // (11.9.0)
+  for (let h = 1; h <= 125; h++) lines.push(`${h} health left.`, `10 health. You have ${h}.`, `${Math.min(50, h)} health. You have ${h}. 5 more shots. 12 shots.`, `${h} health. 5 more shots. 12 shots.`, `No clock here. ${h} health.`, `Level 13. 5 rides hunting. 3 to come. ${h} health. 5 shots. Score 40.`, `The curse is lifted. 2 of 6 attractions. 1 minute 20 seconds left. ${h} health, 9 shots.`);     // (11.9.0)
   return lines.map((l) => [l, b.canSay(l)]);
 });
 check(voice.every(([, ok]) => ok), 'every line Bella says in the park is a recording: ' + voice.filter(([, ok]) => !ok).map(([l]) => l).join(' | '));
