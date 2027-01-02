@@ -1,9 +1,11 @@
 // Web 11.9.0 (Russell, 1 January 2027): Count the Chimes' uneven rhythm and its false bell, each a setting of the event.
-//   node --import ./tests/github-stub.mjs tests/web1190count.mjs http://localhost:8765 [folder of the published events]
-import fs from 'node:fs'; import path from 'node:path';
+//   node --import ./tests/github-stub.mjs tests/web1190count.mjs http://localhost:8765
 import { chromium } from 'playwright';
-const base = process.argv[2] || 'http://localhost:8765'; const dir = process.argv[3] || '../winpub/events';
-const raw = JSON.parse(fs.readFileSync(path.join(dir, 'count-the-chimes-2026.json'), 'utf8'));
+const base = process.argv[2] || 'http://localhost:8765';
+// Count the Chimes as its event was before there were any of these settings.
+const raw = { format: 2, id: 'count-test', enabled: true, protected: false, name: 'Count the Chimes', description: 'Count the chimes.', start: '', end: '', mission: 'count', room: 'cathedral',
+  room_size: 42, ambience: 'evt_amb_cathedral.ogg', clock: { on: false }, medals: { bronze: 30, silver: 80, gold: 150 },
+  count: { most_first: 5, more_each: 1, most: 12, chime_seconds: 1.2, faster_each: 0.03, lives: 3, points_per_round: 10, chime_sound: 'evt_church_bell.ogg' } };
 let failures = 0; const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) failures += 1; };
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(String(e.stack || e)));
@@ -65,7 +67,7 @@ check(on.early && on.heard && on.loud && on.right && on.wrong, 'a round of 25 pl
 const own = await run({ false_bell: true, false_from: 2, false_more_from: 3, false_warp: 1, chime_sound: '' });
 check(own.snd === 'event_pickup_bell' && own.made && own.rounds.filter((x) => x.r === 1).every((x) => !x.fake) && own.rounds.filter((x) => x.r === 2).every((x) => x.fake >= 1 && x.fake <= 3) && own.rounds.every(even),
   'the game\'s own bell has its false copy too; the false bell alone keeps an even rhythm, and starts at the round set');
-const bad = await page.evaluate(async (ev0) => { const S = await import('./js/modes/events/schema.js'); const t = (x) => { const d = structuredClone(ev0); Object.assign(d.count, x); return S.checkEvent(d)[1].join(' '); };
+const bad = await page.evaluate(async (ev0) => { const S = await import('./js/modes/events/schema.js'); const t = (x) => { const d = structuredClone(ev0); d.start = '2026-12-01T00:00:00Z'; d.end = '2027-11-01T00:00:00Z'; Object.assign(d.count, x); return S.checkEvent(d)[1].join(' '); };
   return [t({ false_bell: 1 }), t({ false_from: 30 }), t({ false_warp: 2 }), t({ false_from: 1 })]; }, raw);
 check(/must be true or false/.test(bad[0]) && /cannot be more than/.test(bad[1]) && /between 0.2 and 1/.test(bad[2]) && /between 2 and 100/.test(bad[3]), 'a wrong setting is refused, in words');
 check(!errors.length, 'no errors: ' + errors.slice(0, 2).join(' | '));
