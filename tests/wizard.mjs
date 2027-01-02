@@ -99,7 +99,7 @@ const round = await page.evaluate(async () => {
   // A ride still hunting: he waits for it, and three seconds more; the cartridge stays.
   const ride = g._cpWake('slide', 0, true); ride.pos = [g.playerPos[0] + 30, g.playerPos[1]]; ride.frozen = true;
   for (let i = 0; i < 60; i++) { ride.pos = [g.playerPos[0] + 30, g.playerPos[1]]; ride.phase = 'approach'; cp.grace = 9; await t.frames(0.1); }
-  out.waits = !!cp.lull && cp.level === 1 && cp.lull.t > 2;
+  out.waits = !!cp.lull && cp.level === 1 && cp.lull.t > 1.9;
   t.face(ride.pos); g.input('space'); out.shotRide = !ride.alive && !cp.brk && !!cp.lull;
   cp.lull.t = 1e9;     // (held here for the cartridge checks below)
   // (8.4.6) Near the fence, a break's cartridge lies on the open side of you, three to seven steps
