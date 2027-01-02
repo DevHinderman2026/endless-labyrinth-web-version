@@ -1173,10 +1173,12 @@ const mixin = {
 
   _abAttack() {
     const ab = this.ab;
-    if (ab.exit || ab.lift) { this.audio.play('empty_click'); return; }
+    // (11.9.0, Russell, 1 January 2027: "if they don't have a weapon, there shouldn't be a click".) Away from a case it does
+    // nothing and makes no sound: here, in The Museum, the Water Park, The Ship, an event with no laser, those chapters of
+    // Story Mode, and the same places in World Survival and Chaos Mode.
+    if (ab.exit || ab.lift) return;
     const c = this._abCaseInReach();
-    if (c) { this._abSmash(c); return; }
-    this.audio.play('empty_click');
+    if (c) this._abSmash(c);
   },
 
   // Enter's report: the cases smashed, your lives, the clock, and the way you face (in

@@ -107,7 +107,7 @@ export default {
     x.driven = true;
   },
 
-  attack(g) { g.audio.play('empty_click'); return true; },
+  attack() { return true; },     // (11.9.0: the laser has no use here, and makes no click: see ../../abyss.js)
 
   subInput(g, sub, k) {
     if (k === 'accel_on') sub.throttle = true;
@@ -116,7 +116,6 @@ export default {
     else if (sub.drop > 0 || sub.hold > 0) return;
     else if (k === 'left' || k === 'right') g._utTurnQuick(k === 'right' ? 1 : -1);
     else if (k === 'down') { if (sub.speed > 1.0) g.audio.play('brake'); sub.speed = Math.max(0, sub.speed - CAVE_BRAKE); }
-    else if (k === 'space') g.audio.play('empty_click');
   },
 
   subUpdate(g, sub, dt) {

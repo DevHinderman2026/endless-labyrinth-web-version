@@ -68,6 +68,6 @@ export default {
     fieldSmash(g, a.x.field, c.pos, (pos) => g._utReach(a, pos, 120));
   },
 
-  attack(g) { g.audio.play('empty_click'); return true; },
+  attack() { return true; },     // (11.9.0: the laser has no use here, and makes no click: see ../../abyss.js)
   dangers(g, a) { return [...a.x.field.creatures.map((c) => [c.pos, 9.0]), ...a.x.cases.filter((c) => !c.smashed).map((c) => [c.pos, 0])]; },
 };

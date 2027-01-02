@@ -521,7 +521,7 @@ export default {
     this._take(g, a, c.memory, true);
   },
 
-  attack(g) { g.audio.play('empty_click'); return true; },
+  attack() { return true; },     // (11.9.0: the laser has no use here, and makes no click: see ../../abyss.js)
   dangers(g, a) { return [...a.x.pools.map((o) => [o.pos, o.r]), ...a.x.creatures.map((c) => [c.pos, 6.0])]; },
   nearby(g, a) { const t = this._target(g, a); return t && !t.inCase ? [{ name: 'a memory', pos: t.pos }] : []; },
 };

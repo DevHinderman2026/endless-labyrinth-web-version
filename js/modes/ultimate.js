@@ -328,7 +328,11 @@ export const COMPASS_BEEP_TURNING = 0.16;       // while you turn with the compa
 // (10.1.0, Russell, 24 December 2026: it "freezes the player for about 30 seconds that can obviously be removed".) It never
 // stops the world now, nor muffles it, and can be turned on again at once: while it was frozen the regeneration's clock ran on,
 // and half a minute of that is a whole world now. From 6.0.0 it froze the world for up to thirty seconds, then rested fifteen.
-export const GUIDE_LEVEL = 0.6;                 // the guide's beep (the compass beep's old level)
+// (11.9.0, Russell, 1 January 2027: the compass's beeping "needs to be louder ... way louder. You need to be able to hear it
+// over the sound of the enemies charging you", but not so loud that it hurts.) Four times as strong, twelve decibels: it was
+// about ten quieter than an enemy beside you, and is now about level with one. (A tone of 0.3 at a level of 0.6 until then.)
+export const COMPASS_PEAK = 0.9;
+export const GUIDE_LEVEL = 0.8;                 // the guide's beep (the compass beep's old level)
 const GOAL_WORDS = { 'the safe zone': 'Safe zone', 'the way out': 'The way out', 'the bus': 'The bus', 'the way up': 'The way up' };
 // ---- turning (web 4.0.0; shared with every mode that turns since 5.0.0: js/turning.js).
 // The facing is an angle, clockwise from north.
@@ -777,7 +781,7 @@ export function makeSounds(audio) {
   addMade(audio, 'ut_low_ammo_demo', joined([5, 4, 3, 2, 1].map((n) => tone(LOW_AMMO_HZ[n], 0.22)), 0.3));
   for (let s = 0; s <= 8; s++) {
     const hz = COMPASS_HZ[0] * Math.pow(COMPASS_HZ[1] / COMPASS_HZ[0], s / 8);
-    addMade(audio, compassName(s), tone(hz, 0.16, 0.3));
+    addMade(audio, compassName(s), tone(hz, 0.16, COMPASS_PEAK));
   }
   addMade(audio, 'ut_compass_demo', joined([0, 2, 4, 6, 8, 6, 4, 2, 0].map((s) => {
     const hz = COMPASS_HZ[0] * Math.pow(COMPASS_HZ[1] / COMPASS_HZ[0], s / 8);

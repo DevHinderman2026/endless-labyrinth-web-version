@@ -429,14 +429,13 @@ export default {
     if (k === 'enter') g._utReport();
     else if (sub.c) { if (k === 'left' || k === 'right') rideLean(sub.c, k === 'left' ? -1 : 1, this._rideOn(g, sub)); }
     else if (k === 'left' || k === 'right') g._utTurnQuick(k === 'right' ? 1 : -1);
-    else if (k === 'space') g.audio.play('empty_click');
     else if (k === 'up' || k === 'down') this.subStep(g, sub, k);
   },
 
   // The duck stand's air rifle: free shots. Anywhere else in the park the attack fires nothing.
   attack(g, a) {
     const at = a.x.atts.find((o) => o.kind === 'duck' && o.round);
-    if (!at) { g.audio.play('empty_click'); return true; }
+    if (!at) return true;     // (11.9.0: no click: see ../../abyss.js)
     const r = at.round;
     if (r.reload > 0) return true;
     r.reload = PK_RELOAD;

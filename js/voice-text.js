@@ -71,14 +71,18 @@ export function sentenceParts(text) {
 // (11.5.0, Russell, 29 December 2026: of "15 shots", "it just says teen, and it barely enunciates" the rest) Bella's lines with fifteen in
 // them were recorded again, both halves of the word stressed; he chose it by ear from four. No recording is ever changed, so the new ones have
 // names of their own, and the first ones stay in their packs, unplayed.
-const SAID_AGAIN = /(^| )fifteen( |$)/;
-const AGAIN_PREFIX = 'vb_15_';
+// (11.9.0, Russell, 1 January 2027: "ammo" was cut short to "am" before the next piece of a line, and eighteen was weak before
+// "shots": said again, tools/voice/again1190.mjs. Eighteen as a sentence's end, and in a line of its own, stays as it was.)
+const SAID_AGAIN = [
+  { prefix: 'vb_15_', replaces: (e) => /(^| )fifteen( |$)/.test(e.key) },
+  { prefix: 'vb_again_', replaces: (e) => /(^| )ammo( |$)/.test(e.key) || (e.key === 'eighteen' && !e.end) },
+];
 export function makeIndex(entries) {
   const index = new Map();
   let longest = 1;
   for (const e of entries) {
     if (!e || !e.key) continue;
-    if (SAID_AGAIN.test(e.key) && /^vb_/.test(e.name) && !e.name.startsWith(AGAIN_PREFIX)) continue;
+    if (/^vb_/.test(e.name) && SAID_AGAIN.some((a) => !e.name.startsWith(a.prefix) && a.replaces(e))) continue;
     const list = index.get(e.key) || [];
     list.push({ name: e.name, end: !!e.end, kind: e.k || 'line' });
     index.set(e.key, list);

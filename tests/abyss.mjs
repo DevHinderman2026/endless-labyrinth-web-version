@@ -257,9 +257,9 @@ const cases = await page.evaluate(async () => {
   t.played.length = 0; ab.grace = 1; g.input('space');
   delete g._abStrikeSpot;
   out.lightningCase = t.played.some((n) => /thunder/.test(n)) && a.charge === 0 && a.storm > 0;
-  // Nothing in reach: a click.
+  // Nothing in reach: nothing at all (11.9.0; a click until then).
   ab.cover = 0; g.playerPos = [5000, 5000]; g.updateAbyss(1 / 30);
-  t.played.length = 0; g.input('space'); out.click = t.played.includes('empty_click');
+  t.played.length = 0; g.input('space'); out.quiet = !t.played.length;
   // The odds.
   const n = { 5: 0, 7: 0, 10: 0, 20: 0, 30: 0, 60: 0 };
   for (let i = 0; i < 40000; i++) n[mod.rollReward()] += 1;
@@ -279,7 +279,7 @@ check(cases.charging > 0 && cases.charging <= 3 && cases.closer && cases.chargeO
 check(cases.refilled === 3, 'a new case appears in its place, so three are always around');
 check(cases.coveredSmash, 'a smash under the lightning\'s cover brings no charge');
 check(cases.lightningCase, 'a lightning case sends a strike, and the creatures run to it instead of you');
-check(cases.click, 'with nothing in reach, the attack clicks');
+check(cases.quiet, 'with nothing in reach, the attack is silent: there is no weapon here (11.9.0)');
 const o = cases.odds; const sh = (k) => o[k] / 40000;
 check(o[10] === 40000 && o[5] === 0 && o[7] === 0 && o[20] === 0 && o[30] === 0 && o[60] === 0, 'every case starts at 10 seconds (8.2.14; 7 in 8.2.13, 5 in 8.2.11), never 20, 30 or 60: ' + JSON.stringify(o));
 { const oc = cases.chaosOdds; const sc = (k) => oc[k] / 40000;

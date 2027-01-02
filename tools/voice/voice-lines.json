@@ -21952,6 +21952,195 @@
 "from": [
 "11.5.0: a toy room's gift"
 ]
+},
+{
+"name": "vb_again_1",
+"kind": "line",
+"end": 1,
+"text": "shots of ammo.",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_2",
+"kind": "line",
+"end": 0,
+"text": "shots of ammo and",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_3",
+"kind": "line",
+"end": 0,
+"text": "shots of ammo",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_4",
+"kind": "line",
+"end": 0,
+"text": "ammo",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_5",
+"kind": "line",
+"end": 0,
+"text": "Nearby: ammo",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_6",
+"kind": "line",
+"end": 1,
+"text": "Nearby: ammo, right here.",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_7",
+"kind": "line",
+"end": 1,
+"text": "ammo, right here.",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_8",
+"kind": "line",
+"end": 0,
+"text": "ammo, right here",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_9",
+"kind": "line",
+"end": 0,
+"text": "steps away, starting south, to your right; ammo",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_10",
+"kind": "line",
+"end": 0,
+"text": "degrees to your right; ammo",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_11",
+"kind": "line",
+"end": 0,
+"text": "steps away, starting east, straight ahead; ammo",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_12",
+"kind": "line",
+"end": 0,
+"text": "degrees to your left; ammo",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_13",
+"kind": "line",
+"end": 0,
+"text": "steps away, starting south, to your left; ammo",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_14",
+"kind": "line",
+"end": 1,
+"text": "Their reward, all this week: 50 percent more ammo.",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_15",
+"kind": "line",
+"end": 1,
+"text": "Your reward, in every run all this week: 50 percent more ammo.",
+"from": [
+"11.9.0: ammo said again"
+]
+},
+{
+"name": "vb_again_16",
+"kind": "line",
+"end": 1,
+"text": "18 shots.",
+"from": [
+"11.9.0: eighteen in one breath with the shots"
+]
+},
+{
+"name": "vb_again_17",
+"kind": "line",
+"end": 0,
+"text": "18 shots remaining",
+"from": [
+"11.9.0: eighteen in one breath with the shots"
+]
+},
+{
+"name": "vb_again_18",
+"kind": "line",
+"end": 0,
+"text": "18 shots and",
+"from": [
+"11.9.0: eighteen in one breath with the shots"
+]
+},
+{
+"name": "vb_again_19",
+"kind": "line",
+"end": 1,
+"text": "18 shots and full health.",
+"from": [
+"11.9.0: eighteen in one breath with the shots"
+]
+},
+{
+"name": "vb_again_20",
+"kind": "line",
+"end": 0,
+"text": "18 shots, full health and",
+"from": [
+"11.9.0: eighteen in one breath with the shots"
+]
+},
+{
+"name": "vb_again_21",
+"kind": "num",
+"end": 0,
+"text": "eighteen",
+"from": [
+"11.9.0: eighteen in one breath with the shots"
+]
 }
 ],
 "guide": [

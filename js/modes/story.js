@@ -745,7 +745,7 @@ const mixin = {
         this._smShot(CASE_SMASH, c.pos, 1.0, true);
         this._smUnplace(c, 80);
         this._smTaskDone();
-      } else this.audio.play('empty_click');
+      }     // (11.9.0: no weapon, no click: see abyss.js)
       return;
     }
     this.audio.play('laser');
@@ -818,7 +818,7 @@ const mixin = {
 
   // (11.1.0) The Ship's chapter: a blow on a plank, beside the hole and once you have the planks; the third closes it.
   _smShipBlow(room) {
-    if (room.step !== 2 || !room.hole || dist2(room.hole.pos, this.playerPos) >= SH_REACH) { this.audio.play('empty_click'); return; }
+    if (room.step !== 2 || !room.hole || dist2(room.hole.pos, this.playerPos) >= SH_REACH) return;     // (11.9.0: no weapon, no click)
     if (room.blowGap > 0) return;
     room.blowGap = SH_BLOW_GAP; room.blows += 1;
     this.audio.play('sh_hammer', { volume: 1.0, keep: true });

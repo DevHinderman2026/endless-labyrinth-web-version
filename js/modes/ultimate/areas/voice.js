@@ -186,7 +186,7 @@ export default {
     return bank.length ? choice(bank) : null;
   },
 
-  attack(g) { g.audio.play('empty_click'); return true; },
+  attack() { return true; },     // (11.9.0: the laser has no use here, and makes no click: see ../../abyss.js)
   dangers(g, a) { return [[a.x.creature.pos, 9.0], ...[...a.x.glass].map((k) => [posOf(...k.split(',').map(Number)), 0])]; },
   nearby(g, a) { return a.x.silent ? [] : [{ name: 'the voice', pos: a.x.guide.pos }]; },
   stop() { try { guideRunEnds(); } catch (e) { /* nothing held */ } },

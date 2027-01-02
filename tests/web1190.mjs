@@ -106,5 +106,31 @@ check(k.caught[0] === 1 && /2 lives left/.test(k.caught[1]) && k.caught[2] === '
 check(k.size === 30 && k.near >= 17.9 && k.goal >= 7.5 && k.facing === 0, `the cell stays its size; no guard starts within six steps of you, beside the key or the portal, or facing you (${k.size}, ${k.near.toFixed(1)}, ${k.goal.toFixed(1)}, ${k.facing})`);
 console.log('steps between the two nearest guards, by how many there are:', JSON.stringify(k.gaps));
 check(k.gaps[2] >= 5.9 && k.gaps[5] >= 3.5, 'guards stand well apart, closer as there are more');
+// ---- no weapon, no click; the pistol's click alone; the compass; the voice
+const w = await page.evaluate(async () => {
+  const G = window.__el.game; const t = window.__t; const a = window.__el.audio; const o = { quiet: {}, loud: {} };
+  const played = []; const play = a.play.bind(a); a.play = (n, x) => { played.push([n, x]); return play(n, x); };
+  const clicks = () => { played.length = 0; for (let i = 0; i < 3; i++) { G.input('space'); } return played.filter(([n]) => n === 'empty_click').length; };
+  for (const m of ['Abyss', 'Museum', 'Park', 'Ship']) { if (G.state !== 'menu') G.triggerGameOver(); G._toMenu(''); G['start' + m](); await t.go(3); o.quiet[m] = [G.state, clicks()]; }
+  G.triggerGameOver(); G._toMenu(''); G.startCursedPark(); await t.go(8); { const cp = G.cp; cp.brk = null; cp.lull = false; cp.wait = 0; cp.shots = 0; t.said.length = 0; o.loud.cursed = [clicks(), t.said.filter((x) => /No shots/.test(x)).length]; }
+  // The same places in World Survival: the areas' own attack.
+  const A = await import('./js/modes/ultimate/areas.js'); o.areas = {};
+  for (const k of ['museum', 'abyss', 'voice', 'road', 'cave', 'park']) { const m = A.AREAS[k]; played.length = 0; m.attack(G, { x: { atts: [] } }); o.areas[k] = played.length; }
+  const U = await import('./js/modes/ultimate.js'); o.level = U.COMPASS_PEAK * U.GUIDE_LEVEL / (0.3 * 0.6);
+  const b = a.buffers.get('dry:ut_compass_8') || null; o.peak = b ? Math.max(...b.getChannelData(0)) : null;
+  a.play = play;
+  return o;
+});
+console.log(JSON.stringify(w));
+check(Object.values(w.quiet).every((x) => x[1] === 0), 'no click where there is no weapon: The Abyss, The Museum, the Water Park, The Ship');
+check(Object.values(w.areas).length === 6 && Object.values(w.areas).every((x) => x === 0), 'nor in those areas of World Survival and Chaos Mode');
+check(w.loud.cursed[0] === 3 && w.loud.cursed[1] === 0, 'The Cursed Park with no shots: the click alone, nothing said');
+check(Math.abs(w.level - 4) < 0.01, 'the compass beep is four times as strong');
+const V = await import('../js/voice-text.js'); const lines = JSON.parse(fs.readFileSync(new URL('../tools/voice/voice-lines.json', import.meta.url), 'utf8')).bella;
+const B = await import('../js/voice-text.js');
+const entries = lines.map((x) => ({ name: x.name, key: B.sentencesOf(x.text).map((s) => B.keyOf(B.wordsOfSentence(s).words)).join(' '), end: x.end, k: x.kind }));
+const index = V.makeIndex(entries); const says = (s) => (V.plan(s, index) || []).flat().map((p) => p.name);
+for (const s of ['18 shots.', '2 lives. 18 shots. Score 40.', '12 shots of ammo.', 'Nearby: ammo, 5 steps away, starting east, straight ahead.', '118 health left.']) { const n = says(s); check(n.some((x) => x.startsWith('vb_again_')), `"${s}" uses the new recordings (${n})`); }
+check(says('Level 18.').join() && !says('Level 18.').some((x) => x.startsWith('vb_again_')) && says('15 shots.').some((x) => x.startsWith('vb_15_')), 'Level 18 and fifteen stay as they were');
 check(!errors.length, 'no errors: ' + errors.slice(0, 2).join(' | '));
 await browser.close(); console.log(failures ? failures + ' FAILED' : 'ALL PASSED'); process.exit(failures ? 1 : 0);

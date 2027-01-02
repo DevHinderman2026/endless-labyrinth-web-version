@@ -1284,8 +1284,7 @@ function input(game, g) {
     return;
   }
   if (g === 'space') {
-    if (pk.at && pk.at.kind === 'duck') game._pkFire();
-    else game.audio.play('empty_click');
+    if (pk.at && pk.at.kind === 'duck') game._pkFire();     // (11.9.0: anywhere else there is no weapon, so no click: see abyss.js)
     return;
   }
   if (g === 'left' || g === 'right') { game._turnQuick(g === 'right' ? 1 : -1); return; }

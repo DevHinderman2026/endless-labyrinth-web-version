@@ -162,6 +162,7 @@ check(plan('Press the zorblax key.', index) === null && plan('Score: 5 / 10', in
   const evFile = join(root, 'tests', 'voice-event-lines.json');
   if (existsSync(evFile)) for (const l of JSON.parse(readFileSync(evFile, 'utf8'))) heard.push(l);
   const kindOf = new Map(bellaEntries.map((e) => [e.name, e]));
+  // (11.9.0: "18 shots" is one recording, which begins with its number.)
   let ends = 0; let said = 0; const joins = new Set();
   for (const l of heard) {
     const p = plan(l, index);
@@ -171,7 +172,7 @@ check(plan('Press the zorblax key.', index) === null && plan('Score: 5 / 10', in
       if (!kindOf.get(s[s.length - 1].name).end) ends += 1;
       for (let i = 0; i + 1 < s.length; i++) {
         const a = kindOf.get(s[i].name); const b = kindOf.get(s[i + 1].name);
-        if (a.k !== 'num' && b.k !== 'num' && (a.key.split(' ').length === 1 || b.key.split(' ').length === 1)) joins.add(`${a.key} | ${b.key}`);
+        if (a.k !== 'num' && b.k !== 'num' && !b.key.startsWith('eighteen ') && (a.key.split(' ').length === 1 || b.key.split(' ').length === 1)) joins.add(`${a.key} | ${b.key}`);
       }
     }
   }

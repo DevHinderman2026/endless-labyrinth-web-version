@@ -76,7 +76,7 @@ export const HELP = [
     { title: 'Battle Credit Beacons', sound: 'credit_beacon_scale_demo', desc: 'All three battle mode credit beacons in order: fifteen seconds, then twenty-five, then thirty-five. Higher and faster is worth more.' },
     { title: 'Laser', sound: 'laser', desc: 'Your laser pistol firing when you tap with two fingers.' },
     { title: 'Enemy Destroyed', sound: 'explosion', desc: 'The explosion when a shot connects, from wherever the enemy was standing.' },
-    { title: 'Empty Click', sound: 'empty_click', desc: 'The trigger pulled on nothing. In every mode that shoots or throws, this is what you hear when you are out of ammo, out of items, or there is nothing left to aim at.' },
+    { title: 'Empty Click', sound: 'empty_click', desc: 'The trigger pulled on nothing. In every mode that shoots or throws, this is what you hear when you are out of ammo, out of items, or there is nothing left to aim at. Where you have no weapon at all, such as The Abyss, The Museum, the Water Park or The Ship, pressing it with nothing in reach makes no sound.' },
     { title: 'Hit By An Enemy', sound: 'player_hit', desc: 'An enemy reached you. In battle mode this ends the run.' },
     { title: 'Ammo Beacon', sound: 'ammo_beacon', desc: 'The fast spinning beacon of a cartridge on the floor. In battle mode only one is ever out at a time, during a break, or once a wave if you run dry mid-wave.' },
     { title: 'Ammo Collected', sound: 'ammo', desc: 'You picked up a cartridge and it clicked into your pistol.' },

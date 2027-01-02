@@ -353,7 +353,7 @@ export default {
   subAttack(g, sub) {
     if (sub.stage !== 'below') return;
     const c = g._utCaseInReach();
-    if (c) g._utSmash(c); else g.audio.play('empty_click');
+    if (c) g._utSmash(c);     // (11.9.0: else nothing, and no click: see ../../abyss.js)
   },
 
   subInput(g, sub, k) {

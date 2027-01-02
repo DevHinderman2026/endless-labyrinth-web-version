@@ -413,7 +413,7 @@ const tw = await page.evaluate(async () => {
     const tg = g.sm.twist.targets;
     if (kind === 'abyss') {
       g._turnStop(); g._face(Math.atan2(tg[0].pos[0], -tg[0].pos[1]) + Math.PI, true);
-      t.played.length = 0; g.input('space'); r.farClick = t.played.includes('empty_click');
+      t.played.length = 0; g.input('space'); r.farQuiet = !t.played.includes('empty_click') && !t.played.includes('ut_glass_smash');
       await t.walkTo(tg[0].pos, 3.0); r.glass = t.played.some((n) => /glass_step/.test(n));
       t.face(tg[0].pos); g.input('space'); r.smash = t.played.includes('ut_glass_smash');
     } else {
@@ -434,7 +434,7 @@ const tw = await page.evaluate(async () => {
 check(tw.through && tw.line === 'story.twist.twist' && !tw.thunderFirst && tw.thunder && tw.areaWaits && tw.areaLine && tw.targetsQuiet, `after chapter 13's door (Volcanic Caves), the twist (${tw.twist}): Bella's line first, then the thunder, then the area, its targets sounding only after her line`);
 check(tw.battle.targets === 3 && tw.battle.hits === 3 && tw.battle.done === 'done', 'the battle area: three enemies standing still, shot down');
 check(tw.guardian.targets === 1 && tw.guardian.hits === 2 && tw.guardian.down && tw.guardian.done === 'done', 'the island guardian: three centred shots');
-check(tw.abyss.farClick && tw.abyss.glass && tw.abyss.smash && tw.abyss.done === 'done', 'the abyss: glass underfoot, the case smashed only within reach');
+check(tw.abyss.farQuiet && tw.abyss.glass && tw.abyss.smash && tw.abyss.done === 'done', 'the abyss: glass underfoot, the case smashed only within reach');
 check(tw.back === 14 && tw.noTwist, 'then back into the story: chapter 14');
 
 // ------------------------------------------------------------------ chapters 11 to 20
@@ -520,11 +520,11 @@ const late = await page.evaluate(async () => {
   await t.toTask(); t.played.length = 0; await t.frames(3.0);
   out.knocks = t.played.filter((n) => n === 'sh_hammer').length; out.leak = !!sr.hole.voice;
   const hole = [...sr.hole.pos];
-  await t.walkTo(hole, 2.0); t.played.length = 0; g.input('space'); g.input('space'); g.input('space'); out.noPlanks = t.played.filter((n) => n === 'empty_click').length === 3 && g.sm.phase === 'task' && !!sr.hole;
+  await t.walkTo(hole, 2.0); t.played.length = 0; g.input('space'); g.input('space'); g.input('space'); out.noPlanks = !t.played.includes('empty_click') && g.sm.phase === 'task' && !!sr.hole;
   await t.walkTo(sr.planks, 1.6); await t.frames(0.1); out.took = sr.step === 1 && t.lines.length >= 0;
   await t.skip(); await t.frames(0.2); out.second = sr.step === 2 && t.lines[t.lines.length - 1][0] === 'story.ship.task2';
   t.played.length = 0; await t.frames(2.0); out.stops = !t.played.includes('sh_hammer');
-  g.input('space'); out.farBlow = t.played.includes('empty_click') && sr.blows === 0;
+  g.input('space'); out.farBlow = !t.played.includes('empty_click') && sr.blows === 0;
   t.played.length = 0; await t.walkTo(hole, 2.0); await t.frames(0.1); out.shipBell = t.played.includes('evt_chime_clear');
   t.played.length = 0; for (let k = 0; k < 3; k++) { if (k === 2) out.notTwo = g.sm.phase === 'task'; g.input('space'); await t.frames(0.7); }
   out.blows = t.played.filter((n) => n === 'sh_hammer').length; out.cShip = g.sm.phase;

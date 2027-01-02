@@ -363,7 +363,7 @@ const chaos = await page.evaluate(async () => {
   }
   r.lift = !!ab.lift; r.after = { creatures: ab.creatures.length, cases: ab.cases.length, exit: !!ab.exit };
   t.played.length = 0; t.frames(2.0); r.calls = t.played.filter((n) => n === 'elevator_arrive_1').length; r.hum = !!(ab.lift && ab.lift.hum);
-  t.played.length = 0; g.input('space'); r.clickAtLift = t.played.includes('empty_click');
+  t.played.length = 0; g.input('space'); r.quietAtLift = !t.played.includes('empty_click');
   // Into the elevator: the ride stops the clock, then you are back on the stone with 60 seconds more.
   g.playerPos = [ab.lift.pos[0], ab.lift.pos[1] + 1]; t.frames(0.1);
   r.riding = !!(ab.lift && ab.lift.ride); const c4 = g.timeLeft;
@@ -410,7 +410,7 @@ check(chaos.reportBelow.length === 1 && /^0 of 3 glass cases\. \d+ health\. \d+ 
 check(chaos.catchHp === 25 && Math.abs(chaos.catchTime - 10) < 0.01 && chaos.catchSaid.includes('Caught. Lost 10 seconds. 40 health left.'), `a catch below costs 25 health and 10 seconds (${chaos.catchHp}, ${chaos.catchTime.toFixed(2)}): ` + chaos.catchSaid.join(' | '));
 check(chaos.smash.every(([dt, said]) => dt === 0 && said === ''), 'cases below give no time, and smashing one says nothing (8.1.2): ' + JSON.stringify(chaos.smash));
 check(chaos.lift && chaos.after.creatures === 0 && chaos.after.cases === 0 && !chaos.after.exit, 'the last case brings an elevator, not an exit, and the creatures and cases go');
-check(chaos.hum && chaos.calls >= 1 && chaos.clickAtLift, 'the elevator hums and calls with its single note; the attack only clicks');
+check(chaos.hum && chaos.calls >= 1 && chaos.quietAtLift, 'the elevator hums and calls with its single note; the attack is silent (11.9.0)');
 check(chaos.riding && chaos.clockRide < 0.01, 'walking in starts the ride up, and the clock stops for it: ' + chaos.clockRide);
 {
   const w = chaos.rideWind; const low = w.full * w.part;

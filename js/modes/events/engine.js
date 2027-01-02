@@ -1002,7 +1002,7 @@ export const EngineMixin = {
     if (ev && ev.mission === 'rhythm') { this.mTap(); return; }
     if (ev && this._xFire()) return;        // web 5.0.0: the attack is the mission's own (a replay, a ping, a dig, its own shot)
     if (ev && this._bFire()) return;        // web 5.0.0: it smashed the glass case beside you, or threw a stone
-    if (!ev || !ev.weapon.enabled) { this.audio.play('empty_click'); return; }
+    if (!ev || !ev.weapon.enabled) return;     // (11.9.0: no weapon, no click: see ../abyss.js)
     if (!this.evUnlimited()) {
       if (this.evShots <= 0) { this.audio.play('empty_click'); return; }
       this.evShots -= 1;

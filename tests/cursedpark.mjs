@@ -90,7 +90,7 @@ const pistol = await page.evaluate(async () => {
   { cp.speaker = null; const s1 = cp.shots; t.played.length = 0; g.input('space'); out.castClick = cp.shots === s1 && t.played.includes('empty_click'); t.played.length = 0; await t.frames(2); out.charge = [cp.shots - s1, t.played.some((n) => n === 'cp_charge' || /power_up/.test(n))].join(); t.said.length = 0; g._cpReport(); out.castReport = t.said[t.said.length - 1] || ''; }
   // No shots: the click.
   const keep = cp.shots; const brk = cp.brk; cp.brk = null; cp.shots = 0; t.played.length = 0; t.said.length = 0; g.input('space');     // (9.1.32: in a break the pistol is off)
-  out.empty = t.played.includes('empty_click') && t.said.includes('No shots.');
+  out.empty = t.played.includes('empty_click') && !t.said.length;
   cp.shots = keep; cp.brk = brk;
   cp.speaker = null; for (let i = 0; i < 60 && cp.brk; i++) { cp.speaker = null; await t.frames(0.1); }
   out.level2 = cp.level === 2 && cp.rides.length === 1 && cp.lvl.queue.length === 3 && !cp.brk;
@@ -113,7 +113,7 @@ check(/^Level 1\. All rides down\. \d+ lives\. \d+ shots\. Score 4\./.test(pisto
 check(pistol.cartStays, '(10.0.7) a cartridge still lying there stays as the next level begins');
 check(pistol.cartQuiet, '(8.3.2) taking a cartridge, the voice does not say your shots');
 check(pistol.cart, 'a cartridge walked onto: its one or two shots, with the charge-up, not the usual pickup sound');
-check(pistol.empty, 'no shots: the click, and the voice says so');
+check(pistol.empty, 'no shots: the click alone (11.9.0: the voice no longer says so)');
 check(pistol.level2 && pistol.incant && pistol.crack, 'the wizard\'s incantation over the break, its crack of magic, then level 2');
 
 // ------------------------------------------------------------------ the rides

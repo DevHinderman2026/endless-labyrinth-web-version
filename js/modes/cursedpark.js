@@ -1221,9 +1221,7 @@ const mixin = {
     // no shot used. So too once a Chaos level's exit is open.)
     if (cp.under || cp.inPark || cp.brk || cp.exit || (cp.lull && !this._cpAlive().length) || cp.wait || cp.shift || (cp.fight && cp.fight.starting && !(this._wzMode() && this._cpAlive().length))) { this.audio.play('empty_click'); return; }     // (10.0.8: in Wizard a ride still hunting you can be shot as he speaks)     // (9.1.48: nor in cp.wait, as he falls, or while he speaks as the curse returns)     // (8.4.2: not while he speaks before his fight)
     if (cp.shots <= 0) {
-      this.audio.play('empty_click');
-      const now = performance.now();
-      if (now - (cp.noShotsAt || 0) > 2500) { cp.noShotsAt = now; const say = () => { if (cp.shots <= 0) this.tts.speak('No shots.', { interrupt: true }); }; if (!this._cpAfterHim(say)) say(); }
+      this.audio.play('empty_click');     // (11.9.0, Russell: the click alone; the voice said "No shots." too until then)
       return;
     }
     cp.shots -= 1;

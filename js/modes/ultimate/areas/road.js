@@ -140,7 +140,7 @@ export default {
     this._populate(g, sub);
   },
 
-  attack(g) { g.audio.play('empty_click'); return true; },
+  attack() { return true; },     // (11.9.0: the laser has no use here, and makes no click: see ../../abyss.js)
 
   // ---------------------------------------------------------------- the drive
   subInput(g, sub, k) {

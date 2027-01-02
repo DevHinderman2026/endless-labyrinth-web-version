@@ -414,13 +414,12 @@ const mixin = {
 
   _shAct() {
     const sh = this.sh;
-    if (sh.down > 0 || sh.climb > 0 || sh.sinking || sh.exit) { this.audio.play('empty_click'); return; }
+    if (sh.down > 0 || sh.climb > 0 || sh.sinking || sh.exit) return;     // (11.9.0: no weapon, no click: see abyss.js)
     let near = null; let nearD = SH_REACH;
     for (const d of sh.damage) { if (d.deck !== sh.deck) continue; const q = dist2(d.pos, this.playerPos); if (q < nearD) { near = d; nearD = q; } }
     if (near) {
       const s = SH_SUPPLIES[SH_DAMAGE[near.kind].supply];
       if (!sh.hands.includes(SH_DAMAGE[near.kind].supply)) {
-        this.audio.play('empty_click');
         if (sh.clock - sh.lastNeedAt > 1.5) { sh.lastNeedAt = sh.clock; this._shSay(s.need); }
         return;
       }
@@ -431,8 +430,7 @@ const mixin = {
       return;
     }
     const store = this._shStoreHere();
-    if (store) { this._shTake(store); return; }
-    this.audio.play('empty_click');
+    if (store) this._shTake(store);
   },
 
   _shMended(d) {

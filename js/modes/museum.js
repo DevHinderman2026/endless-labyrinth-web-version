@@ -1429,9 +1429,9 @@ const mixin = {
 
   _muAttack() {
     const mu = this.mu;
-    if (mu.door || mu.walk || mu.firework) { this.audio.play('empty_click'); return; }
+    if (mu.door || mu.walk || mu.firework) return;     // (11.9.0: no weapon, no click: see abyss.js)
     const m = this._muCaseInReach();
-    if (!m) { this.audio.play('empty_click'); return; }
+    if (!m) return;
     // Smashed: the memory is yours at once, and the noise wakes the creatures.
     if (m.voice) { m.voice.stop(); m.voice = null; }
     const smash = this.audio.has(CASE_SMASH) ? CASE_SMASH : aliasRecording(this.audio, 'evt_glass_smash', 'event_sfx_file_evt_glass_smash');
